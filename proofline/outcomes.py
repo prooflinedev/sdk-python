@@ -7,6 +7,7 @@ from typing import Literal
 from uuid import UUID
 
 from ._generated.models.customer_code_assessment import CustomerCodeAssessment
+from ._generated.models.customer_finding import CustomerFinding
 from ._generated.models.customer_review_detail import CustomerReviewDetail
 from ._generated.types import Unset
 from ._transport import ProoflineError
@@ -14,6 +15,7 @@ from ._transport import ProoflineError
 OutcomeStatus = Literal["COMPLETED", "INCOMPLETE", "FAILED", "STOPPED", "TIMED_OUT"]
 COMPLETE_CHECKS = frozenset(("READY", "BLOCKED", "NOT_APPLICABLE"))
 COMPLETE_LIFECYCLES = frozenset(("GATING", "SHADOW", "QUARANTINED", "RETIRED"))
+_SEVERITY_RANK = {"SERIOUS": 0, "HIGH": 1, "WARNING": 2}
 _KNOWN_ASSESSMENTS = frozenset(
     ("PENDING", "RUNNING", "COMPLETED", "INCOMPLETE", "FAILED", "STOPPED", "SUPERSEDED", "EXCLUDED")
 )
@@ -44,12 +46,67 @@ class AssessmentGap:
 
 
 @dataclass(frozen=True)
+class RecordedFinding:
+    """One recorded finding paired with the assessment or code review that produced it."""
+
+    finding: CustomerFinding
+    assessment_id: UUID | None = None
+    environment_display_name: str | None = None
+    from_code_assessment: bool = False
+
+
+@dataclass(frozen=True)
 class ReviewOutcome:
     status: OutcomeStatus
     review_url: str
     review: CustomerReviewDetail | None = field(default=None, repr=False)
     gaps: tuple[AssessmentGap, ...] = field(default=(), repr=False)
     reason: str | None = None
+
+    @property
+    def gap_codes(self) -> tuple[str, ...]:
+        """Deduplicated gap and unresolved-check reason codes in recorded order."""
+        codes: list[str] = []
+        for gap in self.gaps:
+            codes.extend(gap.reason_codes)
+            for check in gap.checks:
+                if check.unresolved_reason:
+                    codes.append(check.unresolved_reason)
+        return tuple(dict.fromkeys(codes))
+
+    def recorded_findings(
+        self,
+        *,
+        severity: str | None = None,
+        unresolved_only: bool = False,
+    ) -> tuple[RecordedFinding, ...]:
+        """Collect recorded findings with provenance, ordered by severity then lifecycle state."""
+        if self.review is None:
+            return ()
+        collected: list[RecordedFinding] = []
+        if self.review.assessments:
+            for item in self.review.assessments:
+                env_name = text(item.environment_display_name)
+                for found in item.findings:
+                    if found.risk_domain == _WITHHELD_MARKER:
+                        continue
+                    collected.append(RecordedFinding(found, item.id, env_name, False))
+        else:
+            code = _code_assessment(self.review)
+            if code is not None:
+                for found in code.findings:
+                    collected.append(RecordedFinding(found, code.id, None, True))
+        if severity is not None:
+            collected = [item for item in collected if item.finding.severity == severity]
+        if unresolved_only:
+            collected = [item for item in collected if item.finding.lifecycle_state != "RESOLVED"]
+        collected.sort(
+            key=lambda item: (
+                _SEVERITY_RANK.get(item.finding.severity, 3),
+                1 if item.finding.lifecycle_state == "RESOLVED" else 0,
+            )
+        )
+        return tuple(collected)
 
 
 def text(value: object) -> str | None:

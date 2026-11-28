@@ -61,7 +61,7 @@ from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
 from .exports import ExportDataset, ExportFormat, ExportGroupBy, ExportPage
 from .knowledge import KnowledgeResult, WalkthroughResult
 from .notifications import NotificationDefaultUpdate, NotificationKind
-from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
+from .outcomes import AssessmentGap, CheckGap, RecordedFinding, ReviewOutcome
 
 __all__ = [
     "AgentSession",
@@ -108,6 +108,7 @@ __all__ = [
     "ProoflineClient",
     "ProoflineError",
     "ProposeChange",
+    "RecordedFinding",
     "RecheckRequest",
     "RepositoryGuidance",
     "RepositoryNames",
