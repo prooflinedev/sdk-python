@@ -179,22 +179,21 @@ def _read_prepared_coverage_files(prepared: _PreparedCoverageUpload) -> Coverage
             raise ValueError(f"Coverage report path {item.raw_path!r} must be inside root.")
         resolved_files.append((item, real_path))
 
-    # Report bytes alone can exceed the 30 MiB body limit; bound reads on open descriptors
-    # so oversized or non-regular files fail before allocating full buffers.
+    # Check size on the open fd first so huge files don't blow up memory.
     remaining_budget = MAX_BODY_BYTES
     reports: list[UploadedReport] = []
     for item, real_path in resolved_files:
         raw = _read_regular_file(real_path, item.name, remaining_budget)
         remaining_budget -= len(raw)
         try:
-            # Strict UTF-8 keeps a leading BOM intact so content matches the written file.
+            # Keep leading BOM intact (don't use utf-8-sig).
             content = raw.decode("utf-8")
         except UnicodeDecodeError:
             raise ValueError(f"Coverage report {item.name!r} is not UTF-8 text.") from None
         reports.append(UploadedReport(name=item.name, content=content))
 
     request = CoverageUploadRequest(tested_sha=prepared.tested_sha, reports=reports)
-    # Match httpx2's compact UTF-8 JSON encoding used by upload_coverage_reports.
+    # Same compact json encoding httpx2 uses on the wire.
     wire = json.dumps(
         request.to_dict(),
         ensure_ascii=False,

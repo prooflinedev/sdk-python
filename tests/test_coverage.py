@@ -165,7 +165,7 @@ def test_local_validation_refuses_bad_counts_duplicates_escapes_and_binary_befor
                 ),
                 (["../nonexistent.info"], "inside root"),
                 ([outside], "inside root"),
-                # Explicit custom name must not allow reading a path outside root.
+                # Custom name shouldn't bypass root check.
                 ([CoverageFile(outside, name="lcov.info")], "inside root"),
                 ([""], "inside root"),
                 (["."], "inside root"),
@@ -264,7 +264,6 @@ def test_thirty_mib_limit_enforced_for_sparse_files_and_exact_wire_json(tmp_path
     with pytest.raises(ValueError, match="30 MiB"):
         read_coverage_files(SHA, ["huge.info"], root=tmp_path)
 
-    # Compute exact compact JSON overhead for a single report named "a.info".
     empty_envelope = json.dumps(
         {"tested_sha": SHA, "reports": [{"name": "a.info", "content": ""}]},
         ensure_ascii=False,
@@ -277,7 +276,7 @@ def test_thirty_mib_limit_enforced_for_sparse_files_and_exact_wire_json(tmp_path
     built = read_coverage_files(SHA, ["a.info"], root=tmp_path)
     assert len(built.reports[0].content) == exact_content_len
 
-    # One extra byte — or a quote character that JSON-escapes to two bytes — crosses 30 MiB.
+    # +1 byte or a quote (escapes to \") pushes us over 30 MiB
     exact.write_bytes(b"x" * (exact_content_len + 1))
     with pytest.raises(ValueError, match="30 MiB"):
         read_coverage_files(SHA, ["a.info"], root=tmp_path)
