@@ -121,7 +121,7 @@ To upload coverage reports from CI, use a repository-restricted token with `cove
 import os
 from pathlib import Path
 from uuid import UUID
-from proofline import CoverageUploadRequest, ProoflineClient, UploadedReport
+from proofline import CoverageFile, CoverageUploadRequest, ProoflineClient, UploadedReport
 
 with ProoflineClient() as client:
     report = client.upload_coverage_reports(
@@ -138,6 +138,20 @@ with ProoflineClient() as client:
         ),
     )
 ```
+
+To upload coverage reports directly from disk, use `upload_coverage_files` (or build the request with `read_coverage_files`):
+
+```python
+with ProoflineClient() as client:
+    report = client.upload_coverage_files(
+        UUID(os.environ["PROOFLINE_ORGANIZATION_ID"]),
+        UUID(os.environ["PROOFLINE_REPOSITORY_ID"]),
+        tested_sha=os.environ["TESTED_SHA"],
+        files=["coverage/lcov.info", CoverageFile("go/cover.out", name="go/coverage.out")],
+    )
+```
+
+`upload_coverage_files` validates `tested_sha`, checks the 1 to 50 report bound and 30 MiB JSON limit before making a request, enforces relative POSIX names without symlink escapes, and preserves exact UTF-8 report bytes (including BOM and `\r\n` line endings). Missing files retain `FileNotFoundError`; invalid inputs raise `ValueError` or `TypeError`.
 
 The response names the recorded report and its covered and instrumented line counts. An identical upload returns that report with `created=False`. Refused reports raise `ProoflineError`. Uploading a report does not establish a check verdict.
 
