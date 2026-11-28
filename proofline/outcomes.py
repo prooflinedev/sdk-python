@@ -6,9 +6,11 @@ from dataclasses import dataclass, field
 from typing import Literal
 from uuid import UUID
 
+from ._generated.models.check_file import CheckFile
 from ._generated.models.customer_code_assessment import CustomerCodeAssessment
 from ._generated.models.customer_finding import CustomerFinding
 from ._generated.models.customer_review_detail import CustomerReviewDetail
+from ._generated.models.domain_view import DomainView
 from ._generated.types import Unset
 from ._transport import ProoflineError
 
@@ -27,12 +29,23 @@ _HEAD_REASONS = {
 
 
 @dataclass(frozen=True)
+class DomainCoverage:
+    """One risk domain an assessment evaluated, with its recorded status and reason."""
+
+    domain: str
+    status: str
+    reason: str = field(repr=False)
+
+
+@dataclass(frozen=True)
 class CheckGap:
     name: str = field(repr=False)
     outcome: str
     lifecycle: str
     unresolved_reason: str | None = field(default=None, repr=False)
     detail: str | None = field(default=None, repr=False)
+    files: tuple[CheckFile, ...] = field(default=(), repr=False)
+    evaluated_at: str | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True)
@@ -43,6 +56,8 @@ class AssessmentGap:
     incompleteness_kind: str | None = None
     release_evidence_gap: str | None = field(default=None, repr=False)
     checks: tuple[CheckGap, ...] = field(default=(), repr=False)
+    environment: str | None = field(default=None, repr=False)
+    domains: tuple[DomainCoverage, ...] = field(default=(), repr=False)
 
 
 @dataclass(frozen=True)
@@ -73,6 +88,15 @@ class ReviewOutcome:
                 if check.unresolved_reason:
                     codes.append(check.unresolved_reason)
         return tuple(dict.fromkeys(codes))
+
+    @property
+    def environments(self) -> tuple[str, ...]:
+        """Distinct environments whose gaps kept the outcome from completing, in recorded order."""
+        names: list[str] = []
+        for gap in self.gaps:
+            if gap.environment and gap.environment not in names:
+                names.append(gap.environment)
+        return tuple(names)
 
     def recorded_findings(
         self,
@@ -111,6 +135,12 @@ class ReviewOutcome:
 
 def text(value: object) -> str | None:
     return value if isinstance(value, str) and value else None
+
+
+def _environment(value: object) -> str | None:
+    # A withheld environment value carries no name a caller may act on.
+    name = text(value)
+    return None if name == _WITHHELD_MARKER else name
 
 
 def _invalid() -> ProoflineError:
@@ -175,6 +205,8 @@ def _validate(review: CustomerReviewDetail, review_id: UUID | None) -> None:
         if (
             not isinstance(assessment.id, UUID)
             or not isinstance(assessment.status, str)
+            or not isinstance(assessment.environment_display_name, str)
+            or not isinstance(assessment.domains, list)
             or not isinstance(assessment.checks.status, str)
             or type(assessment.checks.receipt_recorded) is not bool
             or not isinstance(assessment.checks.families, list)
@@ -187,6 +219,14 @@ def _validate(review: CustomerReviewDetail, review_id: UUID | None) -> None:
         seen.add(assessment.id)
         if not _optional_texts(assessment.reason_codes):
             raise _invalid()
+        for domain in assessment.domains:
+            if (
+                not isinstance(domain, DomainView)
+                or not isinstance(domain.domain, str)
+                or not isinstance(domain.status, str)
+                or not isinstance(domain.reason, str)
+            ):
+                raise _invalid()
         for check in assessment.checks.families:
             if (
                 not isinstance(check.name, str)
@@ -194,8 +234,17 @@ def _validate(review: CustomerReviewDetail, review_id: UUID | None) -> None:
                 or not isinstance(check.lifecycle, str)
                 or not _optional_text(check.detail)
                 or not _optional_text(check.unresolved_reason)
+                or not _optional_text(check.evaluated_at)
+                or not isinstance(check.files, list)
             ):
                 raise _invalid()
+            for evidence in check.files:
+                if (
+                    not isinstance(evidence, CheckFile)
+                    or evidence.revision not in ("BASE_CODE_REVISION", "PROPOSED_CODE_REVISION")
+                    or not isinstance(evidence.path.untrusted_text, str)
+                ):
+                    raise _invalid()
 
 
 def _head_gap(review: CustomerReviewDetail, head_commit_sha: str | None) -> str | None:
@@ -257,6 +306,8 @@ def outcome(
                 check.lifecycle,
                 text(check.unresolved_reason),
                 text(check.detail),
+                tuple(check.files),
+                text(check.evaluated_at),
             )
             for check in assessment.checks.families
             if check.outcome not in COMPLETE_CHECKS or check.lifecycle not in COMPLETE_LIFECYCLES
@@ -273,7 +324,20 @@ def outcome(
                     else "UNKNOWN_ASSESSMENT_STATUS",
                 )
             gaps.append(
-                AssessmentGap(assessment.id, assessment.status, reasons, kind, evidence, checks)
+                AssessmentGap(
+                    assessment.id,
+                    assessment.status,
+                    reasons,
+                    kind,
+                    evidence,
+                    checks,
+                    _environment(assessment.environment_display_name),
+                    tuple(
+                        DomainCoverage(domain.domain, domain.status, domain.reason)
+                        for domain in assessment.domains
+                        if domain.domain != _WITHHELD_MARKER
+                    ),
+                )
             )
     if review.assessment_count != len(review.assessments):
         gaps.append(AssessmentGap(None, "UNKNOWN", ("ASSESSMENT_HISTORY_UNAVAILABLE",)))
