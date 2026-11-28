@@ -11,7 +11,9 @@ from pydantic import SecretStr
 
 from proofline import (
     AsyncProoflineClient,
+    DomainCoverage,
     ProoflineClient,
+    ProoflineError,
     RecordedFinding,
     ReviewOutcome,
     _sync_http,
@@ -278,3 +280,133 @@ def test_recorded_findings_respects_code_only_precedence_and_withheld_guard() ->
     assert parsed_mixed.recorded_findings() == ()
     assert parsed_mixed.gap_codes == ("ASSESSMENT_HISTORY_UNAVAILABLE",)
     assert ReviewOutcome("TIMED_OUT", "https://proofline.sh/r/1").recorded_findings() == ()
+
+
+def test_gap_attributes_environment_domains_and_check_evidence() -> None:
+    payload = review("COMPLETED")
+    payload["assessments"][0].update(
+        status="INCOMPLETE",
+        environment_display_name="production",
+        reason_codes=["WORLD_UNAVAILABLE"],
+        domains=[
+            {
+                "domain": "SECURITY",
+                "status": "SKIPPED",
+                "reason": "No authentication change observed.",
+            },
+            {
+                "domain": "PERFORMANCE",
+                "status": "CONSIDERED",
+                "reason": "Reviewed the query path.",
+            },
+        ],
+        checks={
+            "families": [
+                {
+                    "name": "Unit tests",
+                    "outcome": "UNRESOLVED",
+                    "lifecycle": "GATING",
+                    "unresolved_reason": "NEEDS_EVIDENCE",
+                    "evaluated_at": "2026-01-01T00:00:00Z",
+                    "files": [
+                        {
+                            "revision": "PROPOSED_CODE_REVISION",
+                            "path": {"untrusted_text": "src/app.py"},
+                        },
+                        {
+                            "revision": "BASE_CODE_REVISION",
+                            "path": {"untrusted_text": "src/app.py"},
+                        },
+                    ],
+                }
+            ],
+            "receipt_recorded": True,
+            "status": "READY",
+        },
+    )
+
+    parsed = outcome(CustomerReviewDetail.from_dict(payload), "https://proofline.sh/r/1")
+    assert parsed is not None
+    assert parsed.status == "INCOMPLETE"
+
+    gap = parsed.gaps[0]
+    assert gap.environment == "production"
+    assert parsed.environments == ("production",)
+    assert gap.domains == (
+        DomainCoverage("SECURITY", "SKIPPED", "No authentication change observed."),
+        DomainCoverage("PERFORMANCE", "CONSIDERED", "Reviewed the query path."),
+    )
+
+    check = gap.checks[0]
+    assert (check.name, check.outcome, check.lifecycle) == ("Unit tests", "UNRESOLVED", "GATING")
+    assert check.unresolved_reason == "NEEDS_EVIDENCE"
+    assert check.evaluated_at == "2026-01-01T00:00:00Z"
+    assert [(f.revision, f.path.untrusted_text) for f in check.files] == [
+        ("PROPOSED_CODE_REVISION", "src/app.py"),
+        ("BASE_CODE_REVISION", "src/app.py"),
+    ]
+
+
+def test_withheld_environment_and_domains_are_not_exposed() -> None:
+    payload = review("COMPLETED")
+    payload["assessments"][0].update(
+        status="INCOMPLETE",
+        environment_display_name="[withheld: environment value]",
+        reason_codes=["WORLD_UNAVAILABLE"],
+        domains=[
+            {
+                "domain": "[withheld: environment value]",
+                "status": "CONSIDERED",
+                "reason": "Withheld.",
+            },
+            {"domain": "SECURITY", "status": "SKIPPED", "reason": "Out of scope."},
+        ],
+    )
+
+    parsed = outcome(CustomerReviewDetail.from_dict(payload), "https://proofline.sh/r/1")
+    assert parsed is not None
+
+    gap = parsed.gaps[0]
+    assert gap.environment is None
+    assert parsed.environments == ()
+    assert [domain.domain for domain in gap.domains] == ["SECURITY"]
+
+
+@MODES
+@pytest.mark.parametrize(
+    "assessment_override",
+    [
+        {
+            "checks": {
+                "families": [
+                    {
+                        "name": "Unit tests",
+                        "outcome": "UNRESOLVED",
+                        "lifecycle": "GATING",
+                        "unresolved_reason": "NEEDS_EVIDENCE",
+                        "evaluated_at": 42,
+                        "files": [],
+                    }
+                ],
+                "receipt_recorded": True,
+                "status": "READY",
+            }
+        },
+        {
+            "domains": [{"domain": "SECURITY", "status": "SKIPPED", "reason": 7}],
+        },
+        {"environment_display_name": 5},
+    ],
+)
+async def test_invalid_gap_metadata_is_refused(
+    mode: str, assessment_override: dict[str, Any]
+) -> None:
+    payload = review("COMPLETED")
+    payload["assessments"][0].update(status="INCOMPLETE", reason_codes=["WORLD_UNAVAILABLE"])
+    payload["assessments"][0].update(assessment_override)
+
+    with Server(lambda request, index: Reply(body=payload)) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as error:
+                await invoke(client, ORG, REVIEW, timeout=5)
+    assert error.value.type == "urn:proofline:sdk:invalid-response"
