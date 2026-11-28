@@ -841,6 +841,7 @@ async def test_retry_count_is_bounded_for_rate_limit_and_provider_unavailable(
             with pytest.raises(ProoflineError) as raised:
                 await call(client, "get_finding", ORG, FINDING)
             assert raised.value.status == status
+            assert raised.value.retry_after_seconds == 0
         assert len(server.requests) == 4
     with Server(
         lambda request, index: Reply(status, {"detail": "Unavailable."}, {"Retry-After": "0"})
@@ -849,6 +850,7 @@ async def test_retry_count_is_bounded_for_rate_limit_and_provider_unavailable(
             with pytest.raises(ProoflineError) as raised:
                 await call(client, "rerun_review", ORG, REVIEW)
             assert raised.value.status == status
+            assert raised.value.retry_after_seconds == 0
         assert len(server.requests) == 1
         assert server.requests[0].method == "POST"
         assert server.requests[0].path.endswith(f"/reviews/{REVIEW}/rerun")
@@ -885,7 +887,13 @@ async def test_long_retry_after_is_not_retried_early(
 
     monkeypatch.setattr(_transport, "datetime", Calendar)
     future = datetime(2069, 11, 6, 8, 49, 37, tzinfo=UTC)
-    for header in ["61", future.strftime("%A, %d-%b-%y %H:%M:%S GMT")]:
+    for header, expected in [
+        ("61", 61.0),
+        (
+            future.strftime("%A, %d-%b-%y %H:%M:%S GMT"),
+            (future - Calendar.now()).total_seconds(),
+        ),
+    ]:
         with Server(
             lambda request, index: Reply(503, {"detail": "Unavailable."}, {"Retry-After": header})
         ) as server:
@@ -893,6 +901,7 @@ async def test_long_retry_after_is_not_retried_early(
                 with pytest.raises(ProoflineError) as raised:
                     await call(client, "get_finding", ORG, FINDING)
                 assert raised.value.status == 503
+                assert raised.value.retry_after_seconds == expected
             assert len(server.requests) == 1
     # An obsolete year more than fifty years ahead belongs to the past, not a later century.
     for header in [
@@ -932,7 +941,30 @@ async def test_malformed_retry_after_refuses_retry_without_interpreting_number_a
                 with pytest.raises(ProoflineError) as raised:
                     await call(client, "get_finding", ORG, FINDING)
                 assert raised.value.status == 429
+                assert raised.value.retry_after_seconds is None
             assert len(server.requests) == 1
+
+
+@MODES
+@pytest.mark.parametrize(
+    ("status", "headers", "expected"),
+    [
+        (429, {}, None),
+        (503, {"Retry-After": "120"}, 120.0),
+        (403, {"Retry-After": "120"}, None),
+    ],
+)
+async def test_retry_after_metadata_on_non_json_write_errors(
+    mode: str, status: int, headers: dict[str, str], expected: float | None
+) -> None:
+    with Server(lambda request, index: Reply(status, b"proxy error", headers)) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await call(client, "rerun_review", ORG, REVIEW)
+        assert raised.value.status == status
+        assert raised.value.retry_after_seconds == expected
+        assert repr(raised.value) == f"ProoflineError(status={status})"
+        assert len(server.requests) == 1
 
 
 @MODES
