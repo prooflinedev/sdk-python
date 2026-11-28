@@ -36,7 +36,7 @@ from ._transport import ProoflineError, RunNowRefusal
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
 from .exports import ExportDataset, ExportFormat, ExportPage
 from .knowledge import KnowledgeResult
-from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
+from .outcomes import AssessmentGap, CheckGap, RecordedFinding, ReviewOutcome
 
 __all__ = [
     "AgentSession",
@@ -62,6 +62,7 @@ __all__ = [
     "PatchTriggerSource",
     "ProoflineClient",
     "ProoflineError",
+    "RecordedFinding",
     "RepositoryGuidance",
     "RepositoryNames",
     "RerunResponse",
