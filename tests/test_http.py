@@ -125,12 +125,17 @@ class ManualTimer:
     """A call_at handle that fires only when the test explicitly says so."""
 
     def __init__(
-        self, callback: Any, args: tuple[Any, ...], kwargs: dict[str, Any] | None = None
+        self,
+        callback: Any,
+        args: tuple[Any, ...],
+        kwargs: dict[str, Any] | None = None,
+        deadline: float | None = None,
     ) -> None:
         self.callback = callback
         self.args = args
         self.kwargs = kwargs or {}
         self.owner = getattr(callback, "__self__", None)
+        self.deadline = deadline
         self.cancelled = False
 
     def fire(self) -> None:
@@ -141,20 +146,29 @@ class ManualTimer:
         self.cancelled = True
 
 
-def patch_helper_timer(monkeypatch: pytest.MonkeyPatch, loop: Any) -> list[ManualTimer]:
-    """Control the helper cutoff without capturing asyncio.wait_for's watchdog."""
+def patch_helper_timer(
+    monkeypatch: pytest.MonkeyPatch, loop: Any, deadlines: tuple[float, ...] = ()
+) -> list[ManualTimer]:
+    """Control named helper cutoffs without capturing loop watchdogs."""
     timers: list[ManualTimer] = []
     real_call_at = loop.call_at
+    real_loop_time = loop.time
 
     def call_at(when: float, callback: Any, *args: Any, **kwargs: Any) -> Any:
+        owner = getattr(callback, "__self__", None)
         if (
             getattr(callback, "__name__", None) == "set_result"
-            and isinstance(getattr(callback, "__self__", None), asyncio.Future)
+            and isinstance(owner, asyncio.Future)
             and args == (None,)
+            and not owner.done()
         ):
-            timer = ManualTimer(callback, args, kwargs)
-            timers.append(timer)
-            return timer
+            actual_delay = when - real_loop_time()
+            for deadline in deadlines:
+                expected_delay = max(0.0, deadline - client_module.monotonic())
+                if abs(actual_delay - expected_delay) < 1e-6:
+                    timer = ManualTimer(callback, args, kwargs, deadline)
+                    timers.append(timer)
+                    return timer
         return real_call_at(when, callback, *args, **kwargs)
 
     monkeypatch.setattr(loop, "call_at", call_at)
@@ -201,7 +215,8 @@ class Clock:
             await asyncio.sleep(0)
             if event.is_set():
                 arrived_at = self.now
-        if arrived_at is not None and arrived_at < cutoff:
+        publication_deadline = signal.end if signal is not None else cutoff
+        if arrived_at is not None and arrived_at < publication_deadline:
             if signal is not None:
                 signal.record(arrived_at)
             return True
@@ -1548,9 +1563,9 @@ async def test_async_wait_for_event_ignores_a_signal_after_cutoff(
 ) -> None:
     real_wait = client_module._async_wait_for_event
     clock = Clock(monkeypatch)
-    timers = patch_helper_timer(monkeypatch, asyncio.get_running_loop())
     event = asyncio.Event()
     cutoff = clock.now + 0.01
+    timers = patch_helper_timer(monkeypatch, asyncio.get_running_loop(), (cutoff,))
     task = asyncio.create_task(real_wait(event, cutoff))
     try:
         await wait_until(lambda: bool(event._waiters))
@@ -1678,10 +1693,11 @@ async def test_async_wait_for_event_overlapping_waits_keep_both_waiters(
 ) -> None:
     real_wait = client_module._async_wait_for_event
     clock = Clock(monkeypatch)
-    timers = patch_helper_timer(monkeypatch, asyncio.get_running_loop())
     event = asyncio.Event()
     setter = event.set
-    first = asyncio.create_task(real_wait(event, clock.now + 0.01))
+    short_cutoff = clock.now + 0.01
+    timers = patch_helper_timer(monkeypatch, asyncio.get_running_loop(), (short_cutoff,))
+    first = asyncio.create_task(real_wait(event, short_cutoff))
     second = asyncio.create_task(real_wait(event, clock.now + 10.0))
     try:
         await wait_until(lambda: len(event._waiters) >= 2)
@@ -1706,10 +1722,11 @@ async def test_async_wait_for_event_restores_the_waiter_without_touching_the_set
 ) -> None:
     real_wait = client_module._async_wait_for_event
     clock = Clock(monkeypatch)
-    timers = patch_helper_timer(monkeypatch, asyncio.get_running_loop())
+    cutoff = clock.now + 0.01
+    timers = patch_helper_timer(monkeypatch, asyncio.get_running_loop(), (cutoff,))
     event = asyncio.Event()
     setter = event.set
-    task = asyncio.create_task(real_wait(event, clock.now + 0.01))
+    task = asyncio.create_task(real_wait(event, cutoff))
     try:
         await wait_until(lambda: bool(event._waiters))
         future = next(iter(event._waiters))
@@ -1875,7 +1892,12 @@ async def test_async_wait_for_event_supports_a_read_only_setter(
             timer.cancel()
 
 
-async def test_async_wait_for_event_requires_notification_on_the_event() -> None:
+async def test_async_wait_for_event_requires_notification_on_the_event(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    real_wait = client_module._async_wait_for_event
+    clock = Clock(monkeypatch)
+
     class BackingOnlyEvent(asyncio.Event):
         def __init__(self) -> None:
             super().__init__()
@@ -1888,15 +1910,20 @@ async def test_async_wait_for_event_requires_notification_on_the_event() -> None
             self.backing.set()
 
     event = BackingOnlyEvent()
-    task = asyncio.create_task(client_module._async_wait_for_event(event, time.monotonic() + 0.05))
+    cutoff = clock.now + 0.05
+    timers = patch_helper_timer(monkeypatch, asyncio.get_running_loop(), (cutoff,))
+    task = asyncio.create_task(real_wait(event, cutoff))
     try:
         await wait_until(lambda: bool(event._waiters))
         event.set()
-        assert await asyncio.wait_for(task, 1.0) is False
         assert event.is_set()
+        timers[0].fire()
+        assert await asyncio.wait_for(task, 1.0) is False
     finally:
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
+        for timer in timers:
+            timer.cancel()
 
 
 def test_condition_observation_preserves_a_replacement_setter(
@@ -1922,14 +1949,15 @@ async def test_async_wait_for_event_preserves_a_replacement_setter(
 ) -> None:
     real_wait = client_module._async_wait_for_event
     clock = Clock(monkeypatch)
-    timers = patch_helper_timer(monkeypatch, asyncio.get_running_loop())
+    cutoff = clock.now + 0.01
+    timers = patch_helper_timer(monkeypatch, asyncio.get_running_loop(), (cutoff,))
     event = asyncio.Event()
 
     def replacement() -> None:
         return None
 
     event.set = replacement  # type: ignore[method-assign]
-    task = asyncio.create_task(real_wait(event, clock.now + 0.01))
+    task = asyncio.create_task(real_wait(event, cutoff))
     try:
         await wait_until(lambda: bool(event._waiters))
         timers[0].fire()
@@ -1966,7 +1994,8 @@ async def test_async_wait_for_event_unregisters_waiter_when_restore_raises(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     loop = asyncio.get_running_loop()
-    timers = patch_helper_timer(monkeypatch, loop)
+    cutoff = loop.time() + 100.0
+    timers = patch_helper_timer(monkeypatch, loop, (cutoff,))
     event = asyncio.Event()
     real_restore = client_module._AsyncFutureWatch.restore
     captured: list[Any] = []
@@ -1976,7 +2005,7 @@ async def test_async_wait_for_event_unregisters_waiter_when_restore_raises(
         raise RuntimeError("restore failed")
 
     monkeypatch.setattr(client_module._AsyncFutureWatch, "restore", raise_on_restore)
-    task = asyncio.create_task(client_module._async_wait_for_event(event, loop.time() + 100.0))
+    task = asyncio.create_task(client_module._async_wait_for_event(event, cutoff))
     try:
         await wait_until(lambda: bool(event._waiters))
         future = next(iter(event._waiters))
@@ -2037,7 +2066,7 @@ def test_condition_tracker_validates_each_subscriber_event(
         assert second_deadline.signalled_at is None
 
         client_module._untrack_thread_signal(first, first_deadline)
-        tracker = client_module._notify_trackers.get(id(condition))
+        tracker = client_module._notify_trackers.get(condition)
         assert tracker is not None
         assert len(tracker.subscribers) == 1
 
@@ -2061,12 +2090,14 @@ def test_condition_tracker_preserves_a_replaced_notify_all(
         return None
 
     client_module._track_thread_signal(event, deadline)
+    tracker = client_module._notify_trackers[condition]
     try:
         condition.notify_all = replacement  # type: ignore[method-assign]
     finally:
         client_module._untrack_thread_signal(event, deadline)
     assert condition.notify_all is replacement
-    assert "notify" not in vars(condition)
+    assert condition.notify is tracker.installed_notify
+    assert tracker.subscribers == {}
 
 
 def test_condition_tracker_stamps_one_notification_once_for_all_deadlines(
@@ -2109,7 +2140,7 @@ def test_condition_tracker_rolls_back_both_hooks_when_setup_fails() -> None:
         client_module._track_thread_signal(event, deadline)
     assert "notify_all" not in vars(condition)
     assert "notify" not in vars(condition)
-    assert id(condition) not in client_module._notify_trackers
+    assert condition not in client_module._notify_trackers
 
 
 def test_sync_deadline_lock_is_reentrant_for_signal_handlers() -> None:
@@ -2252,7 +2283,7 @@ def test_sleep_with_cancel_records_a_set_clear_before_wait_registration(
     clock = Clock(monkeypatch)
     event = threading.Event()
     condition = event._cond
-    notify_all = condition.notify_all
+    original_notify_all = condition.notify_all
     setter = event.set
 
     def wait_for_event(wait_event: Any, timeout: float, deadline: Any | None = None) -> bool:
@@ -2264,8 +2295,12 @@ def test_sleep_with_cancel_records_a_set_clear_before_wait_registration(
 
     monkeypatch.setattr(client_module, "_wait_for_event", wait_for_event)
     assert client_module._sleep_with_cancel(5, event, cutoff=101.0) is False
+    tracker = client_module._notify_trackers[condition]
     assert event.set == setter
-    assert condition.notify_all == notify_all
+    assert condition.notify_all is tracker.installed_notify_all
+    assert condition.notify is tracker.installed_notify
+    assert tracker.original_notify_all == original_notify_all
+    assert tracker.subscribers == {}
     assert clock.delays == []
 
 
@@ -2299,9 +2334,11 @@ def test_sleep_with_cancel_latches_an_inherited_wait_set_clear_before_registrati
     event = InheritedEvent()
     condition = event._cond
     assert client_module._sleep_with_cancel(5, event, cutoff=101.0) is False
+    tracker = client_module._notify_trackers[condition]
     assert clock.delays == []
-    assert "notify_all" not in vars(condition)
-    assert "notify" not in vars(condition)
+    assert condition.notify_all is tracker.installed_notify_all
+    assert condition.notify is tracker.installed_notify
+    assert tracker.subscribers == {}
 
 
 def test_sleep_with_cancel_ignores_an_unrelated_condition(
@@ -2359,7 +2396,9 @@ def test_sleep_with_cancel_accepts_a_read_only_setter_through_its_condition(
     condition = event._cond
     notify_all = condition.notify_all
     assert client_module._sleep_with_cancel(0, event) is True
-    assert condition.notify_all == notify_all
+    tracker = client_module._notify_trackers[condition]
+    assert condition.notify_all is tracker.installed_notify_all
+    assert tracker.original_notify_all == notify_all
     assert "set" not in vars(event)
 
 
@@ -2413,7 +2452,10 @@ thread.join(2.0)
 assert not thread.is_alive()
 assert failures == []
 assert result is False
-assert "notify_all" not in vars(event.backing._cond)
+backing_condition = event.backing._cond
+tracker = t.client_module._notify_trackers[backing_condition]
+assert backing_condition.notify_all is tracker.installed_notify_all
+assert tracker.subscribers == {}
 print("OK")
 """
     root = Path(__file__).resolve().parents[1]
@@ -2449,10 +2491,12 @@ def test_sleep_with_cancel_restores_inherited_condition_methods(
     event = InheritedEvent()
     condition = event._cond
     assert client_module._sleep_with_cancel(0, event) is True
-    assert "notify_all" not in vars(condition)
-    assert "notify" not in vars(condition)
-    assert condition.notify_all.__func__ is ClassCondition.notify_all
-    assert condition.notify.__func__ is ClassCondition.notify
+    tracker = client_module._notify_trackers[condition]
+    assert condition.notify_all is tracker.installed_notify_all
+    assert condition.notify is tracker.installed_notify
+    assert tracker.original_notify_all.__func__ is ClassCondition.notify_all
+    assert tracker.original_notify.__func__ is ClassCondition.notify
+    assert tracker.subscribers == {}
 
 
 def test_sleep_with_cancel_preserves_an_instance_condition_override(
@@ -2469,7 +2513,9 @@ def test_sleep_with_cancel_preserves_an_instance_condition_override(
 
     condition.notify_all = notify_all
     assert client_module._sleep_with_cancel(0, event) is True
-    assert condition.notify_all is notify_all
+    tracker = client_module._notify_trackers[condition]
+    assert tracker.saved_notify_all is notify_all
+    assert condition.notify_all is tracker.installed_notify_all
 
 
 def test_sleep_with_cancel_ignores_a_nested_marker_event(
@@ -2487,7 +2533,8 @@ def test_sleep_with_cancel_ignores_a_nested_marker_event(
 
     monkeypatch.setattr(client_module, "_wait_for_event", wait_for_event)
     assert client_module._sleep_with_cancel(5, event, cutoff=101.0) is True
-    assert "notify_all" not in vars(event.marker._cond)  # type: ignore[attr-defined]
+    tracker = client_module._notify_trackers[event.marker._cond]
+    assert tracker.subscribers == {}
 
 
 def test_sleep_with_cancel_does_not_call_is_set_under_the_condition(
@@ -2548,8 +2595,9 @@ def test_sleep_with_cancel_does_not_wrap_a_replaced_backing_condition(
 
     monkeypatch.setattr(client_module, "_wait_for_event", wait_for_event)
     assert client_module._sleep_with_cancel(5, event, cutoff=101.0) is False
+    original_tracker = client_module._notify_trackers[original_condition]
     assert clock.delays == []
-    assert "notify_all" not in vars(original_condition)
+    assert original_condition.notify_all is original_tracker.installed_notify_all
     assert "notify_all" not in vars(event.backing._cond)
 
 
@@ -2580,47 +2628,67 @@ def test_sleep_with_cancel_observes_an_overridden_setter_with_inherited_wait(
     assert "set" not in vars(event)
 
 
-def test_sleep_with_cancel_supports_an_instance_wait_override(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    real_wait = client_module._wait_for_event
-    clock = Clock(monkeypatch)
-    monkeypatch.setattr(client_module, "_wait_for_event", real_wait)
+def test_sleep_with_cancel_supports_an_instance_wait_override() -> None:
+    # A deadlocked inline wait must be terminable by the parent test.
+    code = """
+import sys
+import threading
 
-    class NeverWaitEvent(threading.Event):
-        def wait(self, timeout: float | None = None) -> bool:
-            raise AssertionError("the SDK must not call the caller's wait() override")
+sys.path.insert(0, sys.argv[1])
+from proofline import client
 
-    event = NeverWaitEvent()
-    ready = threading.Event()
-    failures: list[str] = []
-    real_track = client_module._track_sync_cancel
+clock = [100.0]
+client.monotonic = lambda: clock[0]
 
-    def track(event_arg: Any, deadline: Any) -> None:
-        real_track(event_arg, deadline)
-        ready.set()
 
-    monkeypatch.setattr(client_module, "_track_sync_cancel", track)
+class NeverWaitEvent(threading.Event):
+    def wait(self, timeout=None):
+        raise AssertionError("the SDK must not call the caller's wait() override")
 
-    def signal() -> None:
-        if not ready.wait(2.0):
-            failures.append("the cancellation observers were never installed")
-            clock.now = 101.5
-            event.set()
-            return
-        clock.now = 100.5
+
+event = NeverWaitEvent()
+ready = threading.Event()
+failures = []
+real_track = client._track_sync_cancel
+
+
+def track(event_arg, deadline):
+    real_track(event_arg, deadline)
+    ready.set()
+
+
+client._track_sync_cancel = track
+
+
+def signal():
+    if not ready.wait(2.0):
+        failures.append("the cancellation observers were never installed")
+        clock[0] = 101.5
         event.set()
-        clock.now = 102.0
+        return
+    clock[0] = 100.5
+    event.set()
+    clock[0] = 102.0
 
-    thread = threading.Thread(target=signal, daemon=True)
-    thread.start()
-    try:
-        assert client_module._sleep_with_cancel(5, event, cutoff=101.0) is False
-    finally:
-        thread.join(2.0)
-    assert not thread.is_alive()
-    assert failures == []
-    assert clock.delays == []
+
+thread = threading.Thread(target=signal, daemon=True)
+thread.start()
+result = client._sleep_with_cancel(5, event, cutoff=101.0)
+thread.join(2.0)
+assert not thread.is_alive()
+assert failures == []
+assert result is False
+print("OK")
+"""
+    root = Path(__file__).resolve().parents[1]
+    result = subprocess.run(
+        [sys.executable, "-c", code, str(root)],
+        capture_output=True,
+        text=True,
+        timeout=8,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "OK"
 
 
 @MODES
@@ -4416,8 +4484,8 @@ async def test_async_waiter_registration_rejects_a_foreign_loop_waiter() -> None
         event._waiters.remove(foreign)  # type: ignore[arg-type]
 
 
-def test_condition_tracker_registration_waits_for_a_restoring_teardown() -> None:
-    # A stuck restore must not keep the parent pytest process alive.
+def test_condition_tracker_registration_waits_for_a_held_notification_lock() -> None:
+    # A held tracker lock must not keep the parent pytest process alive.
     code = """
 import sys
 import threading
@@ -4428,48 +4496,67 @@ from proofline import client
 condition = threading.Condition()
 event = threading.Event()
 event._cond = condition
-original_notify_all = condition.notify_all
-original_notify = condition.notify
 first = client._SignalDeadline(101.0)
 second = client._SignalDeadline(101.0)
 client._track_thread_signal(event, first)
-tracker = client._notify_trackers[id(condition)]
-real_restore = tracker.restore
-ready_to_restore = threading.Event()
-allow_restore = threading.Event()
+real_lock = client._notify_lock
+lock_held = threading.Event()
+allow_lock = threading.Event()
+register_attempted = threading.Event()
 
-def slow_restore():
-    ready_to_restore.set()
-    if allow_restore.wait(5.0):
-        real_restore()
 
-tracker.restore = slow_restore
+class ProbeLock:
+    def __enter__(self):
+        name = threading.current_thread().name
+        if name == "teardown":
+            real_lock.acquire()
+            lock_held.set()
+            assert allow_lock.wait(5.0)
+            return self
+        if name == "register":
+            register_attempted.set()
+        real_lock.acquire()
+        return self
+
+    def __exit__(self, *exc):
+        real_lock.release()
+        return False
+
+    def _is_owned(self):
+        return real_lock._is_owned()
+
+
+client._notify_lock = ProbeLock()
 registered = threading.Event()
+
 
 def teardown():
     client._untrack_thread_signal(event, first)
+
 
 def register():
     client._track_thread_signal(event, second)
     registered.set()
 
-leaver = threading.Thread(target=teardown, daemon=True)
-joiner = threading.Thread(target=register, daemon=True)
+
+leaver = threading.Thread(target=teardown, name="teardown", daemon=True)
+joiner = threading.Thread(target=register, name="register", daemon=True)
 leaver.start()
-assert ready_to_restore.wait(2.0), "the old wrapper was never retired"
+assert lock_held.wait(2.0), "teardown never held the tracker lock"
 joiner.start()
-assert not registered.wait(0.05), "registration saw the outgoing wrapper"
-allow_restore.set()
-assert registered.wait(2.0), "registration did not follow restoration"
+assert register_attempted.wait(2.0), "registration never reached the lock"
+assert not registered.is_set(), "registration skipped the held lock"
+allow_lock.set()
+assert registered.wait(2.0), "registration did not follow teardown"
 leaver.join(2.0)
 joiner.join(2.0)
 assert not leaver.is_alive()
 assert not joiner.is_alive()
-assert id(condition) in client._notify_trackers
+tracker = client._notify_trackers[condition]
+assert set(tracker.subscribers) == {second}
+assert condition.notify_all is tracker.installed_notify_all
 client._untrack_thread_signal(event, second)
-assert condition.notify_all == original_notify_all
-assert condition.notify == original_notify
-assert id(condition) not in client._notify_trackers
+assert tracker.subscribers == {}
 print("OK")
 """
     root = Path(__file__).resolve().parents[1]
@@ -4483,7 +4570,7 @@ print("OK")
     assert result.stdout.strip() == "OK"
 
 
-def test_async_future_registration_waits_for_a_restoring_teardown() -> None:
+def test_async_future_registration_waits_for_a_held_future_lock() -> None:
     code = """
 import asyncio
 import sys
@@ -4492,8 +4579,35 @@ import threading
 sys.path.insert(0, sys.argv[1])
 from proofline import client
 
-ready_to_restore = threading.Event()
-allow_restore = threading.Event()
+state = threading.local()
+lock_held = threading.Event()
+allow_lock = threading.Event()
+register_attempted = threading.Event()
+real_lock = client._async_future_lock
+
+
+class ProbeLock:
+    def __enter__(self):
+        mode = getattr(state, "mode", None)
+        if mode == "teardown":
+            real_lock.acquire()
+            lock_held.set()
+            assert allow_lock.wait(5.0)
+            return self
+        if mode == "register":
+            register_attempted.set()
+        real_lock.acquire()
+        return self
+
+    def __exit__(self, *exc):
+        real_lock.release()
+        return False
+
+    def _is_owned(self):
+        return real_lock._is_owned()
+
+
+client._async_future_lock = ProbeLock()
 
 
 async def main():
@@ -4502,48 +4616,38 @@ async def main():
     first = client._SignalDeadline(101.0)
     second = client._SignalDeadline(101.0)
     client._watch_async_future(future, event, first)
-    watch = client._async_future_watches[id(future)]
-    real_restore = watch.restore
+    registered = threading.Event()
 
-    def slow_restore():
-        ready_to_restore.set()
-        if allow_restore.wait(5.0):
-            real_restore()
+    def teardown():
+        state.mode = "teardown"
+        client._unwatch_async_future(future, first)
 
-    watch.restore = slow_restore
-    teardown = asyncio.create_task(
-        asyncio.to_thread(client._unwatch_async_future, future, first)
-    )
+    def register():
+        state.mode = "register"
+        client._watch_async_future(future, event, second)
+        registered.set()
+
+    teardown_task = asyncio.create_task(asyncio.to_thread(teardown))
     joiner = None
     try:
-        assert await asyncio.to_thread(ready_to_restore.wait, 5.0)
-        registered = threading.Event()
-
-        def register():
-            client._watch_async_future(future, event, second)
-            registered.set()
-
+        assert await asyncio.to_thread(lock_held.wait, 5.0)
         joiner = asyncio.create_task(asyncio.to_thread(register))
-        await asyncio.sleep(0.05)
-        assert not registered.is_set(), "registration saw the outgoing future hook"
-        allow_restore.set()
-        await asyncio.wait_for(teardown, 2.0)
+        assert await asyncio.to_thread(register_attempted.wait, 5.0)
+        assert not registered.is_set(), "registration skipped the held lock"
+        allow_lock.set()
+        await asyncio.wait_for(teardown_task, 2.0)
         assert await asyncio.to_thread(registered.wait, 2.0)
-        assert await asyncio.wait_for(joiner, 2.0) is None
+        await asyncio.wait_for(joiner, 2.0)
         assert client._unwatch_async_future(future, second) is True
     finally:
-        allow_restore.set()
-        for task in (teardown, joiner):
+        allow_lock.set()
+        for task in (teardown_task, joiner):
             if task is not None:
                 task.cancel()
         await asyncio.gather(
-            *(task for task in (teardown, joiner) if task is not None),
+            *(task for task in (teardown_task, joiner) if task is not None),
             return_exceptions=True,
         )
-        try:
-            real_restore()
-        except Exception:
-            pass
     assert "set_result" not in getattr(future, "__dict__", {})
 
 
@@ -4580,7 +4684,7 @@ def test_condition_tracker_rolls_back_a_failing_first_assignment() -> None:
         client_module._track_thread_signal(event, deadline)
     assert "notify_all" not in vars(condition)
     assert "notify" not in vars(condition)
-    assert id(condition) not in client_module._notify_trackers
+    assert condition not in client_module._notify_trackers
 
 
 async def test_async_future_watch_stamps_one_notification_for_all_observers(
@@ -4729,52 +4833,71 @@ def test_sleep_with_cancel_does_not_backdate_a_late_flag_from_an_unverified_wake
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     clock = Clock(monkeypatch)
+    real_track = client_module._track_sync_cancel
+
+    class CheckpointCondition(threading.Condition):
+        def notify_all(self) -> None:
+            if not event.pulsed.is_set():
+                event.pulsed.set()
+                assert event.proceed.wait(2.0), "the late checkpoint never arrived"
+            super().notify_all()
 
     class GatedEvent(threading.Event):
         def __init__(self) -> None:
             super().__init__()
-            self.hinted = threading.Event()
-            self.revealed = threading.Event()
+            self.revealed = False
+            self.installed = threading.Event()
+            self.pulsed = threading.Event()
+            self.proceed = threading.Event()
+            self._cond = CheckpointCondition(threading.Lock())
 
         def is_set(self) -> bool:
-            return self.revealed.is_set()
+            return self.revealed
 
-        def set(self) -> None:
-            self.revealed.set()
-            self.hinted.set()
+        def pulse(self) -> None:
+            with self._cond:
+                self._flag = True
+                self._cond.notify_all()
+                self._flag = False
+
+        def reveal_late(self) -> None:
+            self.revealed = True
+            self.proceed.set()
+            with self._cond:
+                self._flag = True
+                self._cond.notify_all()
+                self._flag = False
 
     event = GatedEvent()
-    ready = threading.Event()
 
     def track(event_arg: Any, deadline: Any) -> None:
-        client_module._track_thread_signal(event_arg, deadline)
-        ready.set()
+        real_track(event_arg, deadline)
+        event.installed.set()
 
     monkeypatch.setattr(client_module, "_track_sync_cancel", track)
 
-    def wait_for_event(wait_event: Any, timeout: float, deadline: Any | None = None) -> bool:
-        assert ready.wait(2.0), "the cancellation observers were never installed"
-        clock.now = 100.5
-        wait_event.hinted.set()
-        assert wait_event.revealed.wait(2.0), "the late signal never arrived"
-        return False
-
-    monkeypatch.setattr(client_module, "_wait_for_event", wait_for_event)
-
     def signal() -> None:
-        assert ready.wait(2.0)
-        while not event.hinted.wait(0.001):
-            pass
-        clock.now = 101.5
-        event.revealed.set()
+        assert event.installed.wait(2.0), "cancellation was never observed"
+        clock.now = 100.5
+        event.pulse()
 
-    thread = threading.Thread(target=signal, daemon=True)
-    thread.start()
+    def late() -> None:
+        assert event.pulsed.wait(2.0), "the early wake never arrived"
+        clock.now = 101.5
+        event.reveal_late()
+
+    early_thread = threading.Thread(target=signal, daemon=True)
+    late_thread = threading.Thread(target=late, daemon=True)
+    early_thread.start()
+    late_thread.start()
     try:
         assert client_module._sleep_with_cancel(5, event, cutoff=101.0) is True
     finally:
-        thread.join(2.0)
-    assert not thread.is_alive()
+        event.proceed.set()
+        early_thread.join(2.0)
+        late_thread.join(2.0)
+    assert not early_thread.is_alive()
+    assert not late_thread.is_alive()
 
 
 def test_async_waiter_registration_is_atomic_across_event_loops() -> None:
@@ -4868,32 +4991,34 @@ def test_condition_tracker_drains_under_the_deadline_lock(monkeypatch: pytest.Mo
         client_module._untrack_thread_signal(event, deadline)
 
 
-def test_condition_tracker_restores_both_hooks_after_a_failure(
+def test_condition_tracker_keeps_one_reusable_hook_after_teardown(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     event = threading.Event()
     condition = event._cond
-    original_notify = condition.notify
-    deadline = client_module._SignalDeadline(time.monotonic() + 10.0)
-    client_module._track_thread_signal(event, deadline)
-    tracker = client_module._notify_trackers[id(condition)]
-    saved = tracker.saved_notify_all
+    first = client_module._SignalDeadline(time.monotonic() + 10.0)
+    second = client_module._SignalDeadline(time.monotonic() + 10.0)
+    attempts: list[tuple[Any, ...]] = []
+
+    def forbid_restore(*args: Any) -> None:
+        attempts.append(args)
+        raise AssertionError("teardown must not unwind a caller-owned hook")
+
+    monkeypatch.setattr(client_module, "_restore_method", forbid_restore)
+    client_module._track_thread_signal(event, first)
+    tracker = client_module._notify_trackers[condition]
     installed = tracker.installed_notify_all
-    had_instance = tracker.had_notify_all
-    real_restore = client_module._restore_method
-
-    def restore_method(target: Any, name: str, had: bool, saved_value: Any, wrapper: Any) -> None:
-        if name == "notify_all":
-            raise RuntimeError("notify_all restore failed")
-        real_restore(target, name, had, saved_value, wrapper)
-
-    monkeypatch.setattr(client_module, "_restore_method", restore_method)
-    with pytest.raises(RuntimeError, match="notify_all restore failed"):
-        client_module._untrack_thread_signal(event, deadline)
-    assert condition.notify == original_notify
-    assert "notify_all" in vars(condition)
-    real_restore(condition, "notify_all", had_instance, saved, installed)
-    assert "notify_all" not in vars(condition)
+    try:
+        client_module._untrack_thread_signal(event, first)
+        client_module._track_thread_signal(event, second)
+        assert client_module._notify_trackers[condition] is tracker
+        assert condition.notify_all is installed
+        assert condition.notify is tracker.installed_notify
+        assert set(tracker.subscribers) == {second}
+    finally:
+        client_module._untrack_thread_signal(event, second)
+    assert tracker.subscribers == {}
+    assert attempts == []
 
 
 async def test_async_event_set_publishes_once_for_all_watched_waiters(
@@ -4929,12 +5054,14 @@ async def test_async_event_set_publishes_once_for_all_watched_waiters(
                 event._waiters.remove(future)
             except ValueError:
                 pass
-        for deadline in deadlines:
-            client_module._unwatch_async_future(future, deadline)
+        for future, deadline in zip(futures, deadlines):
+            assert client_module._unwatch_async_future(future, deadline) is True
+        assert all(id(future) not in client_module._async_future_watches for future in futures)
+        assert all("set_result" not in getattr(future, "__dict__", {}) for future in futures)
         client_module._async_signal_watches.pop(id(event), None)
 
 
-async def test_async_future_observer_stays_armed_after_an_unverified_wake(
+async def test_async_future_observer_defers_an_unverified_wake(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     clock = Clock(monkeypatch)
@@ -4948,23 +5075,31 @@ async def test_async_future_observer_stays_armed_after_an_unverified_wake(
             return self.gate and super().is_set()
 
     event = GatedEvent()
-    deadline = client_module._SignalDeadline(clock.now + 10.0)
-    waiter = client_module._watch_async_waiter(event, deadline)
+    early = client_module._SignalDeadline(clock.now + 10.0)
+    waiter = client_module._watch_async_waiter(event, early)
     future = waiter.future
     assert future is not None
     try:
         clock.now = 100.1
         event.set()
-        assert not future.done()
-        assert deadline.signalled_at is None
-        event.clear()
-        clock.now = 100.2
-        event.gate = True
-        event.set()
         assert future.done()
-        assert deadline.signalled_at == 100.2
+        assert early.signalled_at is None
     finally:
-        client_module._unwatch_async_waiter(waiter, deadline)
+        client_module._unwatch_async_waiter(waiter, early)
+
+    late = client_module._SignalDeadline(clock.now + 10.0)
+    fresh = client_module._watch_async_waiter(event, late)
+    try:
+        event.clear()
+        event.gate = True
+        clock.now = 100.2
+        event.set()
+        assert fresh.future is not None and fresh.future.done()
+        assert late.signalled_at is None
+        assert client_module._record_signal_before(event, late, late.end) is True
+        assert late.signalled_at == 100.2
+    finally:
+        client_module._unwatch_async_waiter(fresh, late)
 
 
 async def test_async_wait_for_review_checks_loop_ownership_under_lock(
