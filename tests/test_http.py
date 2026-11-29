@@ -174,6 +174,7 @@ class Clock:
         self.now = 100.0
         self.delays: list[float] = []
         self.publication = threading.Event()
+        self.publication_at: float | None = None
         self.deadline_reached = threading.Event()
         monkeypatch.setattr(client_module, "monotonic", lambda: self.now)
         monkeypatch.setattr(_transport, "monotonic", lambda: self.now)
@@ -187,6 +188,7 @@ class Clock:
 
     def publish(self) -> None:
         """Mark a cancellation as explicitly published at the current fake time."""
+        self.publication_at = self.now
         self.publication.set()
 
     def reach_deadline(self) -> None:
@@ -206,12 +208,18 @@ class Clock:
         return woke
 
     def _record_async_arrival(
-        self, event: Any, cutoff: float, signal: Any | None, published: bool = False
+        self,
+        event: Any,
+        cutoff: float,
+        signal: Any | None,
+        published: bool = False,
+        arrival: float | None = None,
     ) -> bool:
-        if not published or not event.is_set() or self.now >= cutoff:
+        when = self.now if arrival is None else arrival
+        if not published or not event.is_set() or when >= cutoff:
             return False
         if signal is not None:
-            signal.record(min(self.now, signal.end))
+            signal.record(min(when, signal.end))
         return True
 
     async def async_wait_for_event(
@@ -219,7 +227,8 @@ class Clock:
     ) -> bool:
         if self.publication.is_set():
             self.publication.clear()
-            if self._record_async_arrival(event, cutoff, signal, published=True):
+            arrival, self.publication_at = self.publication_at, None
+            if self._record_async_arrival(event, cutoff, signal, published=True, arrival=arrival):
                 return True
         if not self.deadline_reached.is_set():
             raise AssertionError("advance the fake async deadline explicitly")
@@ -2212,19 +2221,28 @@ def test_sync_set_publication_holds_the_deadline_lock(monkeypatch: pytest.Monkey
 async def test_async_wait_for_event_does_not_replace_the_event_setter() -> None:
     event = asyncio.Event()
     setter = event.set
-
-    assert await client_module._async_wait_for_event(event, time.monotonic() - 1.0) is False
-    assert event.set == setter
+    task = asyncio.create_task(client_module._async_wait_for_event(event, time.monotonic() + 10.0))
+    try:
+        await wait_until(lambda: bool(event._waiters))
+        assert event.set == setter
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
     assert not event._waiters
 
 
 async def test_async_wait_for_event_propagates_external_cancellation() -> None:
     event = asyncio.Event()
     task = asyncio.create_task(client_module._async_wait_for_event(event, time.monotonic() + 10.0))
-    await asyncio.sleep(0)
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task
+    try:
+        await wait_until(lambda: bool(event._waiters))
+        assert len(event._waiters) == 1
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+    finally:
+        await asyncio.gather(task, return_exceptions=True)
+    assert not event._waiters
 
 
 def test_sleep_with_cancel_returns_true_at_deadline_without_a_signal(
@@ -2889,8 +2907,18 @@ async def main():
 
     async def async_wait(*args, **kwargs):
         helper = asyncio.create_task(real_wait(*args, **kwargs))
+
+        async def wait_for_waiters():
+            for _ in range(200):
+                if helper.done():
+                    await helper
+                if len(event._waiters) >= 2:
+                    return
+                await asyncio.sleep(0)
+            raise AssertionError("the backoff waiter was never registered")
+
         try:
-            await t.wait_until(lambda: len(event._waiters) >= 2)
+            await wait_for_waiters()
             ready.set()
             return await helper
         finally:
@@ -2905,13 +2933,13 @@ async def main():
 
     setter = asyncio.create_task(set_later())
     started = time.monotonic()
-    with t.Server(lambda request, index: t.Reply(body=body)) as server:
-        async with t.session("async", server.url) as client:
-            result = await t.call(
-                client, "wait_for_review", t.ORG, t.REVIEW, timeout=5, cancel_event=event
-            )
     verified = False
     try:
+        with t.Server(lambda request, index: t.Reply(body=body)) as server:
+            async with t.session("async", server.url) as client:
+                result = await t.call(
+                    client, "wait_for_review", t.ORG, t.REVIEW, timeout=5, cancel_event=event
+                )
         assert time.monotonic() - started < 2.0
         assert ready.is_set()
         assert len(server.requests) == 1
@@ -3040,6 +3068,8 @@ async def test_wait_for_review_invalid_response_after_deadline_keeps_timeout(
                 nonlocal calls
                 calls += 1
                 clock.now += 101.0
+                event.set()
+                assert event.is_set()
                 raise _transport.invalid_response()
 
             monkeypatch.setattr(client, "get_review", get_review)
@@ -3049,7 +3079,7 @@ async def test_wait_for_review_invalid_response_after_deadline_keeps_timeout(
             assert calls == 1
     assert result.status == "TIMED_OUT"
     assert result.review is None
-    assert not event.is_set()
+    assert event.is_set()
 
 
 @MODES
@@ -4785,6 +4815,8 @@ async def test_async_future_watch_stamps_one_notification_for_all_observers(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     clock = Clock(monkeypatch)
+    samples = iter((100.02, 100.03, 100.04))
+    monkeypatch.setattr(client_module, "monotonic", lambda: next(samples, 100.04))
     event = asyncio.Event()
     future = asyncio.get_running_loop().create_future()
     first = client_module._SignalDeadline(clock.now + 0.1)
@@ -4792,10 +4824,10 @@ async def test_async_future_watch_stamps_one_notification_for_all_observers(
     client_module._watch_async_future(future, event, first)
     client_module._watch_async_future(future, event, second)
     try:
-        clock.now = 100.02
         event.set()
         future.set_result(True)
-        assert first.signalled_at == second.signalled_at == 100.02
+        assert first.signalled_at == 100.02
+        assert second.signalled_at == 100.02
     finally:
         client_module._unwatch_async_future(future, first)
         client_module._unwatch_async_future(future, second)
@@ -5038,6 +5070,7 @@ registered = threading.Event()
 release = threading.Event()
 second_done = threading.Event()
 attempts = []
+paused_ident = []
 real_lock = client._async_future_lock
 real_watch_future = client._watch_async_future
 
@@ -5055,10 +5088,11 @@ client._async_future_lock = InstrumentedLock()
 
 
 def paused_registration(*args, **kwargs):
-    result = real_watch_future(*args, **kwargs)
-    registered.set()
-    assert release.wait(5.0), "the first registration was never released"
-    return result
+    if not paused_ident:
+        paused_ident.append(threading.get_ident())
+        registered.set()
+        assert release.wait(5.0), "the paused registration was never released"
+    return real_watch_future(*args, **kwargs)
 
 
 client._watch_async_future = paused_registration
@@ -5086,14 +5120,14 @@ def run():
 threads = [threading.Thread(target=run, daemon=True) for _ in range(2)]
 for thread in threads:
     thread.start()
-assert registered.wait(5.0), "the first registration never started"
-second_ident = threads[1].ident
+assert registered.wait(5.0), "the paused registration never started"
+assert paused_ident
 for _ in range(500):
-    if second_ident in attempts:
+    if any(ident != paused_ident[0] for ident in attempts):
         break
     time.sleep(0.01)
 else:
-    raise AssertionError("the second registration did not attempt the lock")
+    raise AssertionError("the contending registration did not attempt the lock")
 assert not release.is_set(), "the first registration resumed before the lock attempt"
 release.set()
 for thread in threads:
@@ -5761,3 +5795,212 @@ async def test_clock_async_wait_uses_an_explicit_deadline_gate(
     clock.publish()
     assert await clock.async_wait_for_event(event, signal.end, signal) is True
     assert signal.signalled_at == 100.1
+
+
+def test_condition_tracker_rehook_preserves_a_captured_wrapper_delegate(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clock = Clock(monkeypatch)
+    condition = threading.Condition(threading.Lock())
+    event = threading.Event()
+    event._cond = condition
+    first = client_module._SignalDeadline(clock.now + 10.0)
+    client_module._track_thread_signal(event, first)
+    captured = condition.notify_all
+
+    def forwarding(*args: Any, **kwargs: Any) -> Any:
+        return captured(*args, **kwargs)
+
+    condition.notify_all = forwarding  # type: ignore[method-assign]
+    second = client_module._SignalDeadline(clock.now + 10.0)
+    client_module._track_thread_signal(event, second)
+    try:
+        clock.now = 100.5
+        event.set()
+        assert first.signalled_at == 100.5
+        assert second.signalled_at == 100.5
+    finally:
+        client_module._untrack_thread_signal(event, first)
+        client_module._untrack_thread_signal(event, second)
+
+
+def test_condition_tracker_rolls_back_a_hook_that_fails_after_storing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clock = Clock(monkeypatch)
+
+    class RaisingCondition(threading.Condition):
+        def __setattr__(self, name: str, value: Any) -> None:
+            if name == "notify_all" and getattr(self, "_fail", False):
+                super().__setattr__(name, value)
+                raise RuntimeError("hook failed")
+            super().__setattr__(name, value)
+
+    condition = RaisingCondition(threading.Lock())
+    event = threading.Event()
+    event._cond = condition
+    first = client_module._SignalDeadline(clock.now + 10.0)
+    client_module._track_thread_signal(event, first)
+    tracker = client_module._notify_trackers[condition]
+
+    def replacement(*args: Any, **kwargs: Any) -> None:
+        threading.Condition.notify_all(condition, *args, **kwargs)
+
+    condition.notify_all = replacement  # type: ignore[method-assign]
+    condition._fail = True  # type: ignore[attr-defined]
+    second = client_module._SignalDeadline(clock.now + 10.0)
+    with pytest.raises(RuntimeError, match="hook failed"):
+        client_module._track_thread_signal(event, second)
+    condition._fail = False  # type: ignore[attr-defined]
+    assert condition.notify_all is replacement
+    assert first in tracker.subscribers
+    assert second not in tracker.subscribers
+    client_module._untrack_thread_signal(event, first)
+
+
+def test_condition_tracker_defers_an_overridden_predicate_until_a_checkpoint(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class GatedEvent(threading.Event):
+        def __init__(self) -> None:
+            super().__init__()
+            self.gate = False
+
+        def is_set(self) -> bool:
+            return self.gate and super().is_set()
+
+    clock = Clock(monkeypatch)
+    event = GatedEvent()
+    deadline = client_module._SignalDeadline(clock.now + 10.0)
+    client_module._track_thread_signal(event, deadline)
+    try:
+        clock.now = 100.5
+        event.set()
+        event.clear()
+        assert deadline.signalled_at is None
+        event.gate = True
+        event.set()
+        assert client_module._record_signal_before(event, deadline, deadline.end) is True
+        assert deadline.signalled_at is not None
+    finally:
+        client_module._untrack_thread_signal(event, deadline)
+
+
+def test_condition_tracker_verifies_a_backing_notification_from_the_supplied_flag(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class BackingEvent(threading.Event):
+        def __init__(self) -> None:
+            super().__init__()
+            self.backing = threading.Event()
+            self.is_set = threading.Event.is_set.__get__(self, threading.Event)
+
+        def set(self) -> None:
+            self._flag = True
+            self.backing.set()
+
+    clock = Clock(monkeypatch)
+    event = BackingEvent()
+    deadline = client_module._SignalDeadline(clock.now + 10.0)
+    client_module._track_thread_signal(event, deadline)
+    try:
+        clock.now = 100.5
+        event.set()
+        event.clear()
+        assert deadline.signalled_at == 100.5
+    finally:
+        client_module._untrack_thread_signal(event, deadline)
+
+
+async def test_async_future_watch_wakes_without_stopping_when_predicate_is_closed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class GatedEvent(asyncio.Event):
+        def __init__(self) -> None:
+            super().__init__()
+            self.gate = False
+
+        def is_set(self) -> bool:
+            return self.gate and super().is_set()
+
+    clock = Clock(monkeypatch)
+    event = GatedEvent()
+    deadline = client_module._SignalDeadline(clock.now + 10.0)
+    waiter = client_module._watch_async_waiter(event, deadline)
+    try:
+        clock.now = 100.5
+        event.set()
+        event.clear()
+        assert deadline.signalled_at is None
+        event.gate = True
+        event.set()
+        await asyncio.sleep(0)
+        assert client_module._record_signal_before(event, deadline, deadline.end) is True
+        assert deadline.signalled_at is not None
+    finally:
+        client_module._unwatch_async_waiter(waiter, deadline)
+
+
+async def test_async_binding_clears_for_a_native_waiter_registered_after_teardown() -> None:
+    event = asyncio.Event()
+    deadline = client_module._SignalDeadline(asyncio.get_running_loop().time() + 10.0)
+    sdk_waiter = client_module._watch_async_waiter(event, deadline)
+    first_native = asyncio.create_task(event.wait())
+    await wait_until(lambda: len(event._waiters) == 2)
+    client_module._unwatch_async_waiter(sdk_waiter, deadline)
+
+    second_native = asyncio.create_task(event.wait())
+    await wait_until(lambda: len(event._waiters) == 2)
+    first_native.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await first_native
+    await wait_until(lambda: len(event._waiters) == 1)
+
+    second_native.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await second_native
+    await wait_until(
+        lambda: event._loop is None and event not in client_module._async_loop_bindings
+    )
+    assert not event._waiters
+
+
+async def test_async_waiter_rolls_back_a_binding_created_by_a_failing_binder() -> None:
+    class BindingThenFailingEvent(asyncio.Event):
+        def _get_loop(self) -> None:
+            self._loop = asyncio.get_running_loop()
+            raise RuntimeError("bind failed")
+
+    event = BindingThenFailingEvent()
+    deadline = client_module._SignalDeadline(asyncio.get_running_loop().time() + 10.0)
+    with pytest.raises(RuntimeError, match="different event loop"):
+        client_module._watch_async_waiter(event, deadline)
+    assert event._loop is None
+    assert event not in client_module._async_loop_bindings
+
+
+@MODES
+async def test_cancellable_wait_budget_starts_before_timeout_validation(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    event = asyncio.Event() if mode == "async" else threading.Event()
+
+    class SlowTimeout:
+        def __float__(self) -> float:
+            clock.now += 2.0
+            return 1.0
+
+        def __lt__(self, other: object) -> bool:
+            return float(self) < float(other)  # type: ignore[arg-type]
+
+        def __radd__(self, other: float) -> float:
+            return other + float(self)
+
+    with Server(lambda request, index: Reply(body=review("RUNNING"))) as server:
+        async with session(mode, server.url) as client:
+            result = await call(
+                client, "wait_for_review", ORG, REVIEW, timeout=SlowTimeout(), cancel_event=event
+            )
+        assert server.requests == []
+    assert result.status == "TIMED_OUT"
