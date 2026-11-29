@@ -20,7 +20,6 @@ from types import TracebackType
 from typing import Any, Self, TypedDict, TypeVar, Unpack, cast
 from urllib.parse import quote
 from uuid import UUID
-from weakref import WeakKeyDictionary
 from weakref import ref as weak_ref
 
 import httpx2
@@ -289,12 +288,31 @@ def _event_attributes_snapshot(value: Any) -> tuple[Any, ...]:
         return tuple(_instance_attributes(value).values())
 
 
-def _standard_thread_is_set(value: Any) -> bool:
-    """Whether the predicate is the standard Event.is_set(), without an override."""
-    method = getattr(value, "is_set", None)
-    return getattr(method, "__func__", None) is threading.Event.is_set and (
-        getattr(method, "__self__", None) is value
-    )
+def _event_has_standard_predicate(value: Any) -> bool:
+    """Whether the instance uses the standard predicate, without invoking descriptors."""
+    if "is_set" in _instance_attributes(value):
+        return False
+    for cls in type(value).__mro__:
+        if "is_set" in cls.__dict__:
+            return cls.__dict__["is_set"] is threading.Event.is_set
+    return False
+
+
+def _thread_predicate_for_notification(value: Any) -> Callable[[], bool] | None:
+    """Resolve a callable predicate without invoking a property descriptor."""
+    attributes = _instance_attributes(value)
+    if "is_set" in attributes:
+        candidate = attributes["is_set"]
+        if callable(candidate) and not isinstance(candidate, property):
+            return lambda: bool(candidate())
+        return None
+    for cls in type(value).__mro__:
+        if "is_set" in cls.__dict__:
+            raw = cls.__dict__["is_set"]
+            if isinstance(raw, property) or not callable(raw):
+                return None
+            return lambda: bool(raw(value))
+    return None
 
 
 def _restore_method(target: Any, name: str, had_instance: bool, saved: Any, installed: Any) -> None:
@@ -468,6 +486,52 @@ class _ConditionSignalTracker:
             )
             raise
 
+    def _hooks_installed(self) -> bool:
+        condition = self.condition_ref()
+        return condition is not None and (
+            getattr(condition, "notify_all", None) is self.installed_notify_all
+            and getattr(condition, "notify", None) is self.installed_notify
+        )
+
+    def _rehook(self) -> None:
+        """Wrap the current methods when a caller has replaced either hook."""
+        condition = self.condition_ref()
+        if condition is None:
+            return
+        attributes = _instance_attributes(condition)
+        changed: list[tuple[str, bool, Any, Any]] = []
+        try:
+            for name, original_name, had_name, saved_name, installed in (
+                (
+                    "notify_all",
+                    "original_notify_all",
+                    "had_notify_all",
+                    "saved_notify_all",
+                    self.installed_notify_all,
+                ),
+                (
+                    "notify",
+                    "original_notify",
+                    "had_notify",
+                    "saved_notify",
+                    self.installed_notify,
+                ),
+            ):
+                if getattr(condition, name, None) is installed:
+                    continue
+                had_instance = name in attributes
+                saved = attributes.get(name)
+                method = getattr(condition, name)
+                setattr(self, had_name, had_instance)
+                setattr(self, saved_name, saved)
+                setattr(self, original_name, _weak_bound_method(method))
+                setattr(condition, name, installed)
+                changed.append((name, had_instance, saved, installed))
+        except BaseException:
+            for name, had_instance, saved, installed in changed:
+                _rollback_condition_hook(condition, name, had_instance, saved, installed)
+            raise
+
     def record(self) -> None:
         # Sample and stage before contending for the deadline decision lock, so
         # a paused notifier cannot hide a timely signal from the final check.
@@ -480,7 +544,10 @@ class _ConditionSignalTracker:
         for deadline, (watched, backing, caller) in subscribers:
             if not bool(getattr(watched, "_flag", False)):
                 continue
-            verified = not backing and watched is caller and _standard_thread_is_set(caller)
+            verified = not backing and watched is caller
+            if verified:
+                predicate = _thread_predicate_for_notification(caller)
+                verified = predicate is not None and bool(predicate())
             staged.append((deadline, now, verified))
         _stage_signals(tuple(staged))
         _drain_signals()
@@ -563,6 +630,8 @@ def _track_thread_signal(event: threading.Event, deadline: _SignalDeadline) -> _
             if tracker is None:
                 tracker = _ConditionSignalTracker(tracked)
                 _notify_trackers[tracked] = tracker
+            elif not tracker._hooks_installed():
+                tracker._rehook()
             with tracker._subscription_lock:
                 tracker.subscribers[deadline] = (watched_event, backing, event)
     return deadline
@@ -590,23 +659,35 @@ def _track_sync_cancel(event: threading.Event, deadline: _SignalDeadline) -> Non
     _track_thread_signal(event, deadline)
 
 
+def _ordered_condition_locks(
+    conditions: tuple[threading.Condition, ...],
+) -> tuple[Any, ...]:
+    """Dedupe shared locks and return one stable acquisition order."""
+    locks: dict[int, Any] = {}
+    for condition in conditions:
+        lock = getattr(condition, "_lock", condition)
+        locks.setdefault(id(lock), lock)
+    return tuple(sorted(locks.values(), key=id))
+
+
 def _initial_sync_signal(event: threading.Event, deadline: _SignalDeadline) -> tuple[bool, float]:
     """Install observers and sample the entry flag under the condition locks.
 
-    The caller's predicate is read only after those locks are released, so an
-    override that acquires the same non-reentrant lock cannot deadlock setup.
+    Every distinct underlying lock is acquired once in identity order, so linked
+    conditions and conditions sharing one non-reentrant lock cannot deadlock
+    setup. An overridden predicate is read only after those locks are released.
     """
     conditions = tuple(item[0] for item in _discover_thread_conditions(event))
-    # Mutually linked events expose the same conditions in opposite order. A
-    # single identity order prevents two setup threads from acquiring them in
-    # opposite directions and deadlocking before any wait deadline applies.
+    standard_predicate = _event_has_standard_predicate(event)
     with ExitStack() as stack:
-        for condition in sorted(conditions, key=id):
-            stack.enter_context(condition)
+        for lock in _ordered_condition_locks(conditions):
+            stack.enter_context(lock)
         _track_sync_cancel(event, deadline)
         sampled = monotonic()
         flagged = bool(getattr(event, "_flag", False))
-    entry_set = flagged and _thread_event_is_set(event)
+    # A standard predicate cannot race the locked flag sample. An override is
+    # still consulted outside the locks so it cannot re-enter a held lock.
+    entry_set = flagged if standard_predicate else flagged and _thread_event_is_set(event)
     if entry_set:
         deadline.record_entry(sampled)
     _drain_signals()
@@ -722,26 +803,25 @@ def _async_flag_is_set(event: AsyncEvent) -> bool:
 
 
 def _check_async_event_loop(event: asyncio.Event) -> None:
-    """Bind ownership with native registration before scanning waiters.
+    """Reject foreign waiters before native registration can bind the event.
 
     The caller holds ``_async_future_lock``, so a competing native ``wait()``
-    cannot bind the event to a different loop between the check and the SDK
-    attaching its own waiter.
+    cannot register a waiter between the scan and the SDK attaching its own.
     """
+    loop = async_get_running_loop()
+    for pending in getattr(event, "_waiters", ()) or ():
+        pending_loop = getattr(pending, "_loop", None)
+        if pending_loop is not None and pending_loop is not loop:
+            raise RuntimeError("cancel_event has waiters on a different event loop.")
+    event_loop = getattr(event, "_loop", None)
+    if event_loop is not None and event_loop is not loop:
+        raise RuntimeError("cancel_event is already bound to a different event loop.")
     binder = getattr(event, "_get_loop", None)
     if binder is not None:
         try:
             binder()
         except RuntimeError:
             raise RuntimeError("cancel_event is already bound to a different event loop.") from None
-    loop = async_get_running_loop()
-    event_loop = getattr(event, "_loop", None)
-    if event_loop is not None and event_loop is not loop:
-        raise RuntimeError("cancel_event is already bound to a different event loop.")
-    for pending in getattr(event, "_waiters", ()) or ():
-        pending_loop = getattr(pending, "_loop", None)
-        if pending_loop is not None and pending_loop is not loop:
-            raise RuntimeError("cancel_event has waiters on a different event loop.")
 
 
 class _AsyncSignalWatch:
@@ -889,9 +969,53 @@ class _AsyncLoopBinding:
         self.loop = loop
         self.owned = owned
         self.count = 0
+        self.cleanup_armed = False
 
 
-_async_loop_bindings: WeakKeyDictionary[AsyncEvent, _AsyncLoopBinding] = WeakKeyDictionary()
+class _AsyncBindingRegistry:
+    """Identity-keyed weak bindings, including events that are unhashable."""
+
+    def __init__(self) -> None:
+        self._events: dict[int, Any] = {}
+        self._bindings: dict[int, _AsyncLoopBinding] = {}
+
+    def _discard(self, key: int, binding: _AsyncLoopBinding | None = None) -> None:
+        if binding is None or self._bindings.get(key) is binding:
+            self._bindings.pop(key, None)
+            self._events.pop(key, None)
+
+    def __setitem__(self, event: AsyncEvent, binding: _AsyncLoopBinding) -> None:
+        key = id(event)
+        self._discard(key)
+
+        def event_gone(_: Any) -> None:
+            self._discard(key)
+
+        self._events[key] = weak_ref(event, event_gone)
+        self._bindings[key] = binding
+
+    def get(self, event: AsyncEvent) -> _AsyncLoopBinding | None:
+        key = id(event)
+        event_ref = self._events.get(key)
+        binding = self._bindings.get(key)
+        if event_ref is None or binding is None:
+            return None
+        if event_ref() is not event:
+            self._discard(key)
+            return None
+        return binding
+
+    def discard(self, event: AsyncEvent, binding: _AsyncLoopBinding) -> None:
+        self._discard(id(event), binding)
+
+    def __contains__(self, event: object) -> bool:
+        return isinstance(event, asyncio.Event) and self.get(event) is not None
+
+    def __delitem__(self, event: AsyncEvent) -> None:
+        self._discard(id(event))
+
+
+_async_loop_bindings = _AsyncBindingRegistry()
 
 
 class _AsyncSignalWaiter:
@@ -903,8 +1027,20 @@ class _AsyncSignalWaiter:
         self.binding: _AsyncLoopBinding | None = None
 
 
+def _clear_temporary_async_binding(event: AsyncEvent, binding: _AsyncLoopBinding) -> None:
+    """Clear a temporary ownership once the last native waiter has drained."""
+    with _async_future_lock:
+        if binding.count or _async_loop_bindings.get(event) is not binding:
+            return
+        if getattr(event, "_waiters", None):
+            return
+        _async_loop_bindings.discard(event, binding)
+        if binding.owned and getattr(event, "_loop", None) is binding.loop:
+            event._loop = None  # type: ignore[attr-defined]
+
+
 def _release_async_binding(waiter: _AsyncSignalWaiter) -> None:
-    """Release one SDK waiter, clearing a temporary binding when the last leaves."""
+    """Release one SDK waiter, retaining ownership until native waiters drain."""
     binding = waiter.binding
     event = waiter.event
     waiter.binding = None
@@ -913,11 +1049,28 @@ def _release_async_binding(waiter: _AsyncSignalWaiter) -> None:
     binding.count -= 1
     if binding.count > 0:
         return
-    if _async_loop_bindings.get(event) is binding:
-        del _async_loop_bindings[event]
     waiters = getattr(event, "_waiters", None)
-    if binding.owned and not waiters and getattr(event, "_loop", None) is binding.loop:
-        event._loop = None  # type: ignore[attr-defined]
+    if waiters:
+        if not binding.cleanup_armed:
+            binding.cleanup_armed = True
+
+            def drain(_: Any) -> None:
+                try:
+                    binding.loop.call_soon(_clear_temporary_async_binding, event, binding)
+                except RuntimeError:
+                    pass
+
+            for pending in tuple(waiters):
+                try:
+                    pending.add_done_callback(drain)
+                except Exception:
+                    pass
+            try:
+                binding.loop.call_soon(_clear_temporary_async_binding, event, binding)
+            except RuntimeError:
+                pass
+        return
+    _clear_temporary_async_binding(event, binding)
 
 
 def _watch_async_waiter(event: AsyncEvent, deadline: _SignalDeadline) -> _AsyncSignalWaiter:
@@ -1472,10 +1625,11 @@ class ProoflineClient(Operations):
         another head ends the wait on that read and is never COMPLETED.
 
         An event already set at entry stops the wait before any request, even
-        when ``timeout`` is zero. cancel_event then stops the wait before another
-        request. It is checked before each poll, during the backoff, and after
-        each read. An in-flight read is not interrupted: cancellation waits for
-        that read to finish, including transport retries and their delays. Those
+        when ``timeout`` is zero, once argument validation has succeeded.
+        cancel_event then stops the wait before another request. It is checked
+        before each poll, during the backoff, and after each read. An in-flight
+        read is not interrupted: cancellation waits for that read to finish,
+        including transport retries and their delays. Those
         delays count toward the overall wait deadline rather than a single HTTP
         timeout. A cancellable wait samples its deadline before validation, so
         validation and URL construction count toward the polling budget and can
@@ -1494,7 +1648,9 @@ class ProoflineClient(Operations):
         backing object the caller does not expose, cannot wake an in-progress
         backoff. Verified backing notifications are timestamped when they occur;
         unverified wakes are rechecked against the supplied event's flag at the
-        next checkpoint.
+        next checkpoint. A subclass whose ``is_set()`` forwards to the standard
+        predicate is supported because native delivery is latched from the raw
+        flag; an override that hides that flag is not.
         """
 
         if not math.isfinite(timeout) or timeout < 0:
@@ -1923,10 +2079,11 @@ class AsyncProoflineClient(AsyncOperations):
         """Wait for recorded review completion or return TIMED_OUT.
 
         An event already set at entry stops the wait before any request, even
-        when ``timeout`` is zero. cancel_event then stops the wait before another
-        request. It is checked before each poll, during the backoff, and after
-        each read. An in-flight read is not interrupted. A cancellable wait
-        samples its deadline before validation, so validation and URL
+        when ``timeout`` is zero, once argument validation has succeeded.
+        cancel_event then stops the wait before another request. It is checked
+        before each poll, during the backoff, and after each read. An in-flight
+        read is not interrupted. A cancellable wait samples its deadline before
+        validation, so validation and URL
         construction count toward the polling budget and can exhaust it without
         a request; notifications observed during setup use that same deadline.
         Without a cancellation event, validation and URL construction happen
@@ -1939,9 +2096,10 @@ class AsyncProoflineClient(AsyncOperations):
         a check after a read but will not wake an in-progress backoff. Native
         event registration establishes loop ownership under the waiter lock;
         an event or existing waiter already bound to another loop is rejected
-        before the early check or the first request. That SDK-owned binding is
-        released when the last waiter is removed, so the event can be reused on
-        another loop later.
+        before the early check or the first request. An SDK-owned temporary
+        binding is released when its last waiter is removed; if native waiters
+        remain, ownership is retained until they drain, so reuse on another loop
+        is possible only after both SDK and native waiters are gone.
         """
         if not math.isfinite(timeout) or timeout < 0:
             raise ValueError("The review timeout must be a finite nonnegative number of seconds.")

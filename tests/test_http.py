@@ -205,28 +205,27 @@ class Clock:
             woke = True
         return woke
 
-    def _record_async_arrival(self, event: Any, deadline: float, signal: Any | None) -> bool:
-        if not event.is_set() or self.now >= deadline:
+    def _record_async_arrival(
+        self, event: Any, cutoff: float, signal: Any | None, published: bool = False
+    ) -> bool:
+        if not published or not event.is_set() or self.now >= cutoff:
             return False
         if signal is not None:
-            signal.record(self.now)
+            signal.record(min(self.now, signal.end))
         return True
 
     async def async_wait_for_event(
         self, event: Any, cutoff: float, signal: Any | None = None
     ) -> bool:
-        deadline = signal.end if signal is not None else cutoff
         if self.publication.is_set():
             self.publication.clear()
-            if self._record_async_arrival(event, deadline, signal):
+            if self._record_async_arrival(event, cutoff, signal, published=True):
                 return True
-        if self._record_async_arrival(event, deadline, signal):
-            return True
         if not self.deadline_reached.is_set():
             raise AssertionError("advance the fake async deadline explicitly")
         self.deadline_reached.clear()
-        self.sleep(max(0.0, deadline - self.now))
-        return self._record_async_arrival(event, deadline, signal)
+        self.sleep(max(0.0, cutoff - self.now))
+        return self._record_async_arrival(event, cutoff, signal)
 
     def sleep(self, delay: float) -> None:
         self.delays.append(delay)
@@ -2423,9 +2422,18 @@ class BackingEvent(threading.Event):
         super().__init__()
         self.backing = threading.Event()
         self.is_set = threading.Event.is_set.__get__(self, threading.Event)
+        self.primary_notifications = 0
+        original_notify_all = self._cond.notify_all
+
+        def notify_all(*args, **kwargs):
+            self.primary_notifications += 1
+            return original_notify_all(*args, **kwargs)
+
+        self._cond.notify_all = notify_all
 
     def set(self):
-        super().set()
+        # Publish on the backing condition only; never notify the primary one.
+        self._flag = True
         self.backing.set()
 
 event = BackingEvent()
@@ -2440,15 +2448,29 @@ def track(event_arg, deadline):
 t.client_module._track_sync_cancel = track
 t.client_module.monotonic = lambda: now[0]
 now = [100.0]
+woke_at = []
+waiting = threading.Event()
+revealed = threading.Event()
+real_wait = t.client_module._wait_for_event
+
+def wait_for_event(event_arg, timeout, deadline=None):
+    waiting.set()
+    woke = real_wait(event_arg, timeout, deadline)
+    woke_at.append(now[0])
+    revealed.set()
+    return woke
+
+t.client_module._wait_for_event = wait_for_event
 
 def signal():
-    if not ready.wait(2.0):
-        failures.append("the cancellation observers were never installed")
+    if not ready.wait(2.0) or not waiting.wait(2.0):
+        failures.append("the waiter was never registered")
         now[0] = 101.5
         event.set()
         return
     now[0] = 100.5
     event.set()
+    assert revealed.wait(2.0), "the waiter did not observe the backing wake"
     now[0] = 102.0
 
 thread = threading.Thread(target=signal, daemon=True)
@@ -2458,6 +2480,8 @@ thread.join(2.0)
 assert not thread.is_alive()
 assert failures == []
 assert result is False
+assert woke_at and woke_at[0] < 101.0
+assert event.primary_notifications == 0
 backing_condition = event.backing._cond
 tracker = t.client_module._notify_trackers[backing_condition]
 assert backing_condition.notify_all is tracker.installed_notify_all
@@ -2886,14 +2910,18 @@ async def main():
             result = await t.call(
                 client, "wait_for_review", t.ORG, t.REVIEW, timeout=5, cancel_event=event
             )
-    await t.finish_sender(setter)
-    assert time.monotonic() - started < 2.0
-    assert ready.is_set()
-    assert len(server.requests) == 1
-    assert result.status == "STOPPED"
-    assert result.reason == "The wait was cancelled by the caller."
-    assert result.review is not None
-    assert result.review.id == t.REVIEW
+    verified = False
+    try:
+        assert time.monotonic() - started < 2.0
+        assert ready.is_set()
+        assert len(server.requests) == 1
+        assert result.status == "STOPPED"
+        assert result.reason == "The wait was cancelled by the caller."
+        assert result.review is not None
+        assert result.review.id == t.REVIEW
+        verified = True
+    finally:
+        await t.finish_sender(setter, check=verified)
 
 asyncio.run(main())
 print("OK")
@@ -4498,9 +4526,56 @@ async def test_async_waiter_registration_rejects_a_foreign_loop_waiter() -> None
         with pytest.raises(RuntimeError, match="different event loop"):
             client_module._watch_async_waiter(event, deadline)
         assert list(event._waiters) == [foreign]
+        assert event._loop is None
         assert id(event) not in client_module._async_signal_watches
+        assert event not in client_module._async_loop_bindings
     finally:
         event._waiters.remove(foreign)  # type: ignore[arg-type]
+    waiter = client_module._watch_async_waiter(event, deadline)
+    try:
+        assert event._loop is asyncio.get_running_loop()
+    finally:
+        client_module._unwatch_async_waiter(waiter, deadline)
+    assert event._loop is None
+
+
+async def test_async_waiter_keeps_a_temporary_binding_until_native_waiters_drain() -> None:
+    event = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    deadline = client_module._SignalDeadline(loop.time() + 10.0)
+    sdk_waiter = client_module._watch_async_waiter(event, deadline)
+    native = asyncio.create_task(event.wait())
+    await wait_until(lambda: len(event._waiters) == 2)
+    client_module._unwatch_async_waiter(sdk_waiter, deadline)
+    assert event in client_module._async_loop_bindings
+    assert event._loop is loop
+    assert len(event._waiters) == 1
+
+    native.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await native
+    await wait_until(
+        lambda: event._loop is None and event not in client_module._async_loop_bindings
+    )
+    assert not event._waiters
+
+
+async def test_wait_for_review_accepts_an_unhashable_async_event_already_set(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class UnhashableEvent(asyncio.Event):
+        __hash__ = None  # type: ignore[assignment]
+
+    Clock(monkeypatch)
+    event = UnhashableEvent()
+    event.set()
+    with Server(lambda request, index: Reply(body=review("RUNNING"))) as server:
+        async with session("async", server.url) as client:
+            result = await client.wait_for_review(ORG, REVIEW, timeout=0, cancel_event=event)
+        assert server.requests == []
+    assert result.status == "STOPPED"
+    assert result.reason == "The wait was cancelled by the caller."
+    assert event not in client_module._async_loop_bindings
 
 
 def test_condition_tracker_registration_waits_for_a_held_notification_lock() -> None:
@@ -5300,7 +5375,7 @@ def test_condition_tracker_publishes_once_per_dispatch(monkeypatch: pytest.Monke
 
 def test_initial_sync_signal_orders_linked_condition_locks() -> None:
     # Two events that reference each other expose the same locks in opposite
-    # order; a regression must be caught by the subprocess watchdog.
+    # order; each setup must record the same identity order under a watchdog.
     code = """
 import sys
 import threading
@@ -5309,11 +5384,48 @@ import time
 sys.path.insert(0, sys.argv[1])
 from proofline import client
 
+
+class TrackingLock:
+    def __init__(self, order):
+        self._lock = threading.Lock()
+        self._order = order
+
+    def __enter__(self):
+        self._order.append((threading.get_ident(), id(self)))
+        self._lock.acquire()
+        return self
+
+    def __exit__(self, *exc):
+        self._lock.release()
+        return False
+
+    def acquire(self, *args, **kwargs):
+        acquired = self._lock.acquire(*args, **kwargs)
+        if acquired:
+            self._order.append((threading.get_ident(), id(self)))
+        return acquired
+
+    def release(self):
+        self._lock.release()
+
+    def locked(self):
+        return self._lock.locked()
+
+    def _is_owned(self):
+        return self._lock._is_owned()
+
+
+order_log = []
+first_lock = TrackingLock(order_log)
+second_lock = TrackingLock(order_log)
 first = threading.Event()
 second = threading.Event()
+first._cond = threading.Condition(first_lock)
+second._cond = threading.Condition(second_lock)
 first.other = second
 second.other = first
 barrier = threading.Barrier(2)
+orders = [first, second]
 errors = []
 
 
@@ -5327,13 +5439,19 @@ def run(event):
         errors.append(repr(error))
 
 
-threads = [threading.Thread(target=run, args=(event,), daemon=True) for event in (first, second)]
+threads = [threading.Thread(target=run, args=(event,), daemon=True) for event in orders]
 for thread in threads:
     thread.start()
 for thread in threads:
     thread.join(5.0)
 assert not any(thread.is_alive() for thread in threads), "linked setup deadlocked"
 assert errors == [], errors
+by_thread = {}
+for thread_id, lock_id in order_log:
+    by_thread.setdefault(thread_id, []).append(lock_id)
+assert len(by_thread) == 2
+assert all(len(order) == 2 and tuple(order) == tuple(sorted(order)) for order in by_thread.values())
+assert len({tuple(order) for order in by_thread.values()}) == 1
 print("OK")
 """
     root = Path(__file__).resolve().parents[1]
@@ -5345,6 +5463,141 @@ print("OK")
     )
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == "OK"
+
+
+def test_initial_sync_signal_uses_a_shared_non_reentrant_lock_once() -> None:
+    # Holding one lock twice would hang before any wait deadline is established.
+    code = """
+import sys
+import threading
+import time
+
+sys.path.insert(0, sys.argv[1])
+from proofline import client
+
+lock = threading.Lock()
+first = threading.Event()
+second = threading.Event()
+first._cond = threading.Condition(lock)
+second._cond = threading.Condition(lock)
+first.backing = second
+deadline = client._SignalDeadline(time.monotonic() + 5.0)
+client._initial_sync_signal(first, deadline)
+client._untrack_sync_cancel(first, deadline)
+print("OK")
+"""
+    root = Path(__file__).resolve().parents[1]
+    result = subprocess.run(
+        [sys.executable, "-c", code, str(root)],
+        capture_output=True,
+        text=True,
+        timeout=8,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "OK"
+
+
+def test_condition_notification_does_not_invoke_an_is_set_descriptor() -> None:
+    code = """
+import sys
+import threading
+
+sys.path.insert(0, sys.argv[1])
+from proofline import client
+
+
+class DescriptorEvent(threading.Event):
+    @property
+    def is_set(self):
+        assert not self._cond._lock.locked(), "descriptor invoked under the condition"
+        return bool(self._flag)
+
+
+event = DescriptorEvent()
+now = [100.0]
+client.monotonic = lambda: now[0]
+
+
+def wait_for_event(wait_event, timeout, deadline=None):
+    now[0] = 100.5
+    wait_event.set()
+    wait_event.clear()
+    return False
+
+
+client._wait_for_event = wait_for_event
+result = client._sleep_with_cancel(5, event, cutoff=101.0)
+assert result is True
+print("OK")
+"""
+    root = Path(__file__).resolve().parents[1]
+    result = subprocess.run(
+        [sys.executable, "-c", code, str(root)],
+        capture_output=True,
+        text=True,
+        timeout=8,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "OK"
+
+
+def test_condition_tracker_latches_a_forwarding_is_set_override(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class ForwardingEvent(threading.Event):
+        def is_set(self) -> bool:
+            return super().is_set()
+
+    clock = Clock(monkeypatch)
+    event = ForwardingEvent()
+    deadline = client_module._SignalDeadline(clock.now + 10.0)
+    client_module._track_thread_signal(event, deadline)
+    try:
+        clock.now = 100.5
+        event.set()
+        event.clear()
+        assert not event.is_set()
+        assert deadline.signalled_at == 100.5
+    finally:
+        client_module._untrack_thread_signal(event, deadline)
+
+
+def test_condition_tracker_rewraps_replaced_hooks_before_reuse(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clock = Clock(monkeypatch)
+    condition = threading.Condition(threading.Lock())
+    event = threading.Event()
+    event._cond = condition
+    standard_all = threading.Condition.notify_all
+    standard_notify = threading.Condition.notify
+    first = client_module._SignalDeadline(clock.now + 10.0)
+    second = client_module._SignalDeadline(clock.now + 10.0)
+    client_module._track_thread_signal(event, first)
+    tracker = client_module._notify_trackers[condition]
+
+    def replacement_all(*args: Any, **kwargs: Any) -> None:
+        standard_all(condition, *args, **kwargs)
+
+    def replacement_notify(*args: Any, **kwargs: Any) -> None:
+        standard_notify(condition, *args, **kwargs)
+
+    condition.notify_all = replacement_all  # type: ignore[method-assign]
+    condition.notify = replacement_notify  # type: ignore[method-assign]
+    client_module._track_thread_signal(event, second)
+    try:
+        assert condition.notify_all is tracker.installed_notify_all
+        assert condition.notify is tracker.installed_notify
+        assert tracker.saved_notify_all is replacement_all
+        assert tracker.saved_notify is replacement_notify
+        clock.now = 100.5
+        event.set()
+        event.clear()
+        assert first.signalled_at == 100.5
+        assert second.signalled_at == 100.5
+    finally:
+        client_module._untrack_thread_signal(event, first)
+        client_module._untrack_thread_signal(event, second)
 
 
 def test_async_waiter_releases_a_shared_loop_binding_with_its_last_waiter() -> None:
@@ -5497,7 +5750,14 @@ async def test_clock_async_wait_uses_an_explicit_deadline_gate(
 
     clock.now = 100.1
     event.set()
-    clock.publish()
     signal = client_module._SignalDeadline(clock.now + 10.0)
+    clock.reach_deadline()
+    assert await clock.async_wait_for_event(event, signal.end, signal) is False
+    assert signal.signalled_at is None
+    assert clock.delays == [10.0, 10.0]
+
+    clock.now = 100.1
+    signal = client_module._SignalDeadline(clock.now + 10.0)
+    clock.publish()
     assert await clock.async_wait_for_event(event, signal.end, signal) is True
     assert signal.signalled_at == 100.1
