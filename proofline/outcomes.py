@@ -17,7 +17,7 @@ from ._transport import ProoflineError
 OutcomeStatus = Literal["COMPLETED", "INCOMPLETE", "FAILED", "STOPPED", "TIMED_OUT"]
 COMPLETE_CHECKS = frozenset(("READY", "BLOCKED", "NOT_APPLICABLE"))
 COMPLETE_LIFECYCLES = frozenset(("GATING", "SHADOW", "QUARANTINED", "RETIRED"))
-_SEVERITY_RANK = {"SERIOUS": 0, "HIGH": 1, "WARNING": 2}
+_SEVERITY_RANK = {"SERIOUS": 0, "WARNING": 1}
 _KNOWN_ASSESSMENTS = frozenset(
     ("PENDING", "RUNNING", "COMPLETED", "INCOMPLETE", "FAILED", "STOPPED", "SUPERSEDED", "EXCLUDED")
 )
@@ -126,7 +126,7 @@ class ReviewOutcome:
             collected = [item for item in collected if item.finding.lifecycle_state != "RESOLVED"]
         collected.sort(
             key=lambda item: (
-                _SEVERITY_RANK.get(item.finding.severity, 3),
+                _SEVERITY_RANK.get(item.finding.severity, len(_SEVERITY_RANK)),
                 1 if item.finding.lifecycle_state == "RESOLVED" else 0,
             )
         )

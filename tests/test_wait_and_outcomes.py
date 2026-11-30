@@ -238,6 +238,34 @@ def test_recorded_findings_orders_by_severity_and_preserves_provenance() -> None
     ]
 
 
+def test_recorded_findings_sorts_unknown_severity_last() -> None:
+    known = {
+        **finding(),
+        "id": "00000000-0000-4000-8000-000000000021",
+        "severity": "WARNING",
+        "lifecycle_state": "NEW",
+    }
+    unknown = {
+        **finding(),
+        "id": "00000000-0000-4000-8000-000000000022",
+        "severity": "FUTURE_LABEL",
+        "lifecycle_state": "NEW",
+    }
+    payload = review()
+    payload["assessment_count"] = 1
+    payload["assessments"] = [{**assessment(), "findings": [unknown, known]}]
+
+    parsed = outcome(
+        CustomerReviewDetail.from_dict(payload),
+        f"https://proofline.sh/orgs/by-id/{ORG}/reviews/{REVIEW}",
+    )
+    assert parsed is not None
+    assert [item.finding.severity for item in parsed.recorded_findings()] == [
+        "WARNING",
+        "FUTURE_LABEL",
+    ]
+
+
 def test_recorded_findings_respects_code_only_precedence_and_withheld_guard() -> None:
     code_payload = review()
     code_payload["assessment_count"] = 0
