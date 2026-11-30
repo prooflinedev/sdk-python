@@ -2633,6 +2633,10 @@ async def test_request_reverification_rejects_invalid_inputs(mode: str) -> None:
         (["f-1", "f-1"], valid_sha, None),
         (["f-1"], valid_sha, ""),
         (["f-1"], valid_sha, "x" * 2001),
+        ("f-1", valid_sha, "valid note"),
+        (b"f-1", valid_sha, "valid note"),
+        ([f"f-{i}" for i in range(21)], valid_sha, "valid note"),
+        (["f-1", "   "], valid_sha, "valid note"),
     ]
 
     with Server(respond) as server:
