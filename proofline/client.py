@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from asyncio import sleep as async_sleep
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator, Sequence
 from string import hexdigits
 from time import monotonic, sleep
 from types import TracebackType
@@ -12,6 +12,7 @@ from typing import Any, Self, TypedDict, TypeVar, Unpack, cast
 from urllib.parse import quote
 from uuid import UUID
 
+import anyio
 import httpx2
 from pydantic import SecretStr
 
@@ -72,6 +73,13 @@ from ._generated.models.stop_response import StopResponse
 from ._generated.types import UNSET, Response, Unset
 from ._mcp import AsyncMcpClient, McpClient
 from ._transport import ProoflineError
+from .coverage import (
+    CoverageFileInput,
+    CoveragePath,
+    _prepare_coverage_files,
+    _read_prepared_coverage_files,
+    read_coverage_files,
+)
 from .exports import ExportDataset, ExportFormat, ExportPage, decode_export
 from .fixes import AsyncFixesClient, FixesClient
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
@@ -479,6 +487,19 @@ class ProoflineClient(Operations):
             body=body,
         )
 
+    def upload_coverage_files(
+        self,
+        organization_id: UUID,
+        repository_id: UUID,
+        tested_sha: str,
+        files: Sequence[CoverageFileInput],
+        *,
+        root: CoveragePath | None = None,
+    ) -> CoverageUploadResponse:
+        """Read coverage report files from disk and upload them for one commit."""
+        body = read_coverage_files(tested_sha, files, root=root)
+        return self.upload_coverage_reports(organization_id, repository_id, body=body)
+
     def request_file_review(
         self, organization_id: UUID, repository_id: UUID, *, body: FileReviewRequest
     ) -> FileReviewResponse:
@@ -869,6 +890,20 @@ class AsyncProoflineClient(AsyncOperations):
             repository_id,
             body=body,
         )
+
+    async def upload_coverage_files(
+        self,
+        organization_id: UUID,
+        repository_id: UUID,
+        tested_sha: str,
+        files: Sequence[CoverageFileInput],
+        *,
+        root: CoveragePath | None = None,
+    ) -> CoverageUploadResponse:
+        """Read coverage report files from disk and upload them for one commit."""
+        prepared = _prepare_coverage_files(tested_sha, files, root=root)
+        body = await anyio.to_thread.run_sync(_read_prepared_coverage_files, prepared)
+        return await self.upload_coverage_reports(organization_id, repository_id, body=body)
 
     async def request_file_review(
         self, organization_id: UUID, repository_id: UUID, *, body: FileReviewRequest

@@ -160,6 +160,25 @@ with ProoflineClient() as client:
     )
 ```
 
+To upload reports directly from disk, `upload_coverage_files` reads each file as UTF-8 text and names it by its POSIX path relative to `root`, which defaults to the working directory. Wrap an entry in `CoverageFile` to choose a different report name, or call `read_coverage_files` to build the `CoverageUploadRequest` without sending it.
+
+```python
+from proofline import CoverageFile, ProoflineClient
+
+with ProoflineClient() as client:
+    report = client.upload_coverage_files(
+        UUID(os.environ["PROOFLINE_ORGANIZATION_ID"]),
+        UUID(os.environ["PROOFLINE_REPOSITORY_ID"]),
+        os.environ["TESTED_SHA"],
+        [
+            "coverage/lcov.info",
+            CoverageFile("go/cover.out", name="go/coverage.out"),
+        ],
+    )
+```
+
+`upload_coverage_files` and `read_coverage_files` raise `ValueError` before sending anything when `tested_sha` is not a full 40-character hexadecimal SHA, the report count is outside 1 to 50, two reports share a name, a report path or name escapes `root`, a report is not a regular UTF-8 file, or the serialized JSON body would exceed 30 MiB. Filesystem errors such as a missing report propagate unchanged as `OSError`.
+
 The response names the recorded report and its covered and instrumented line counts. An identical upload returns that report with `created=False`. Refused reports raise `ProoflineError`. Uploading a report does not establish a check verdict.
 
 ## MCP organization selection
