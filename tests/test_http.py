@@ -1933,12 +1933,14 @@ async def test_export_row_iterator_flattens_pages_lazily(mode: str) -> None:
         }
         if index == 0:
             headers["X-Proofline-Export-Next-Cursor"] = "second"
-        return Reply(
-            body=(
+            body = (
                 b'{"dataset_version":1,"claim":"first"}\n'
-                if index == 0
-                else b'{"dataset_version":1,"claim":"second"}\n'
-            ),
+                b'{"dataset_version":1,"claim":"second"}\n'
+            )
+        else:
+            body = b'{"dataset_version":1,"claim":"third"}\n'
+        return Reply(
+            body=body,
             headers=headers,
         )
 
@@ -1954,6 +1956,8 @@ async def test_export_row_iterator_flattens_pages_lazily(mode: str) -> None:
             assert (await next_export(rows))["claim"] == "first"
             assert len(server.requests) == 1
             assert (await next_export(rows))["claim"] == "second"
+            assert len(server.requests) == 1
+            assert (await next_export(rows))["claim"] == "third"
             if mode == "sync":
                 with pytest.raises(StopIteration):
                     next(rows)
