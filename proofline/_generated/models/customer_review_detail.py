@@ -228,8 +228,7 @@ class CustomerReviewDetail:
             when the review names no repository.
         repository_name (None | str | Unset): The repository's name within its owner. Absent when the review names no
             repository.
-        repository_url (None | str | Unset): The repository on GitHub. Absent when the deployment's web base
-             cannot be joined with the stored name.
+        repository_url (None | str | Unset): The repository on its recorded source host, when it has a web destination.
         requested_by (ActorView | None | Unset): Who asked for this review, for the reviews a person asked for: the
              run-now button, a rerun, a pull request `review` command, or local
              changes and pushed commits sent from the CLI or an editor. Absent on
@@ -267,6 +266,10 @@ class CustomerReviewDetail:
             per
              file. Absent until the walkthrough is stored, and for a review that
              has none.
+        change_url (None | str | Unset): The native change on the repository's recorded host, when this review names
+            one.
+        source_provider (None | str | Unset): The repository's source provider. Legacy GitHub repositories report
+            `github`.
     """
 
     actions: ReviewActions
@@ -356,6 +359,8 @@ class CustomerReviewDetail:
     superseded_by_review_id: None | Unset | UUID = UNSET
     trigger_source: None | PatchTriggerSource | Unset = UNSET
     walkthrough: None | Unset | WalkthroughView = UNSET
+    change_url: None | str | Unset = UNSET
+    source_provider: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -851,6 +856,18 @@ class CustomerReviewDetail:
         else:
             walkthrough = self.walkthrough
 
+        change_url: None | str | Unset
+        if isinstance(self.change_url, Unset):
+            change_url = UNSET
+        else:
+            change_url = self.change_url
+
+        source_provider: None | str | Unset
+        if isinstance(self.source_provider, Unset):
+            source_provider = UNSET
+        else:
+            source_provider = self.source_provider
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -996,6 +1013,10 @@ class CustomerReviewDetail:
             field_dict["trigger_source"] = trigger_source
         if walkthrough is not UNSET:
             field_dict["walkthrough"] = walkthrough
+        if change_url is not UNSET:
+            field_dict["change_url"] = change_url
+        if source_provider is not UNSET:
+            field_dict["source_provider"] = source_provider
 
         return field_dict
 
@@ -1940,6 +1961,24 @@ class CustomerReviewDetail:
 
         walkthrough = _parse_walkthrough(d.pop("walkthrough", UNSET))
 
+        def _parse_change_url(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        change_url = _parse_change_url(d.pop("change_url", UNSET))
+
+        def _parse_source_provider(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        source_provider = _parse_source_provider(d.pop("source_provider", UNSET))
+
         customer_review_detail = cls(
             actions=actions,
             assessment_count=assessment_count,
@@ -2018,6 +2057,8 @@ class CustomerReviewDetail:
             superseded_by_review_id=superseded_by_review_id,
             trigger_source=trigger_source,
             walkthrough=walkthrough,
+            change_url=change_url,
+            source_provider=source_provider,
         )
 
         customer_review_detail.additional_properties = d

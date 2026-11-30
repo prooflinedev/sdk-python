@@ -180,6 +180,19 @@ async def test_all_public_operations_use_generated_models_and_scoped_paths(mode:
             RepositoryNames,
         ),
         (
+            "GET",
+            f"{prefix}/repositories/source",
+            {
+                "repository_id": str(REPOSITORY),
+                "provider": "gitlab",
+                "host": "git.example.org:8443",
+                "object_id": "17",
+                "full_name": "group/subgroup/project",
+                "permalink": f"{prefix}/repositories/source?repository_id={REPOSITORY}",
+            },
+            models.RepositoryAddress,
+        ),
+        (
             "POST",
             f"{prefix}/repositories/{REPOSITORY}/pull-requests/42/review",
             {
@@ -212,7 +225,14 @@ async def test_all_public_operations_use_generated_models_and_scoped_paths(mode:
     def respond(request: Request, index: int) -> Reply:
         method, path, body, _ = paths[index]
         assert request.method == method
-        assert urlsplit(request.path).path == path
+        url = urlsplit(request.path)
+        assert url.path == path
+        if path.endswith("/repositories/source"):
+            assert parse_qs(url.query) == {
+                "full_name": [body["full_name"]],
+                "host": [body["host"]],
+                "provider": [body["provider"]],
+            }
         return Reply(body=body, headers={"Set-Cookie": "session=must-not-replay; Path=/"})
 
     with Server(respond) as server:
@@ -243,6 +263,15 @@ async def test_all_public_operations_use_generated_models_and_scoped_paths(mode:
                 ("get_finding_fix_prompt", (ORG, FINDING), {}),
                 ("get_review_guidance", (ORG, REPOSITORY), {}),
                 ("list_repositories", (ORG,), {}),
+                (
+                    "resolve_source_repository",
+                    (ORG,),
+                    {
+                        "full_name": "group/subgroup/project",
+                        "host": "git.example.org:8443",
+                        "provider": models.SourceProvider.GITLAB,
+                    },
+                ),
                 ("request_review", (ORG, REPOSITORY, 42), {}),
                 ("stop_review", (ORG, REVIEW), {}),
                 ("rerun_review", (ORG, REVIEW), {}),
@@ -258,6 +287,8 @@ async def test_all_public_operations_use_generated_models_and_scoped_paths(mode:
                         "CONSOLE",
                         1,
                     )
+                elif isinstance(result, models.RepositoryAddress):
+                    assert (result.repository_id, result.object_id) == (REPOSITORY, "17")
                 elif isinstance(result, StopResponse):
                     assert result.review_id == REVIEW
                     assert result.status == "STOPPED"

@@ -123,6 +123,7 @@ from .questions_unavailable_reason import QuestionsUnavailableReason
 from .refresh_view import RefreshView
 from .refused_environment import RefusedEnvironment
 from .related_review import RelatedReview
+from .repository_address import RepositoryAddress
 from .repository_guidance import RepositoryGuidance
 from .repository_name import RepositoryName
 from .repository_names import RepositoryNames
@@ -161,6 +162,7 @@ from .run_now_response import RunNowResponse
 from .run_progress import RunProgress
 from .scan_request_body import ScanRequestBody
 from .scan_response import ScanResponse
+from .source_provider import SourceProvider
 from .spend_account_kind import SpendAccountKind
 from .spend_export_row import SpendExportRow
 from .start_session import StartSession
@@ -306,6 +308,7 @@ __all__ = (
     "RefreshView",
     "RefusedEnvironment",
     "RelatedReview",
+    "RepositoryAddress",
     "RepositoryGuidance",
     "RepositoryName",
     "RepositoryNames",
@@ -344,6 +347,7 @@ __all__ = (
     "RunProgress",
     "ScanRequestBody",
     "ScanResponse",
+    "SourceProvider",
     "SpendAccountKind",
     "SpendExportRow",
     "StartSession",

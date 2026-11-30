@@ -41,6 +41,27 @@ asyncio.run(main())
 
 The [SDK guide](https://proofline.sh/docs/sdks/) and [API reference](https://proofline.sh/docs/api/) cover every operation.
 
+## Resolve a repository
+
+Use the registered host and full repository path, including any subgroups. The token needs `reviews:read` and access to the repository.
+
+```python
+import os
+from uuid import UUID
+
+from proofline import ProoflineClient, models
+
+with ProoflineClient() as client:
+    repository = client.resolve_source_repository(
+        UUID(os.environ["PROOFLINE_ORGANIZATION_ID"]),
+        provider=models.SourceProvider.GITLAB,
+        host="gitlab.com",
+        full_name="group/subgroup/project",
+    )
+```
+
+A provider object ID can replace `full_name` on the same host. For later requests, use the returned Proofline `repository_id`, which also resolves on its own within the organization.
+
 ## Errors and refusals
 
 A refused request raises `ProoflineError` with the server problem's `status`, `type`, `title` and `detail`. When a review request creates nothing, the error also carries `refusal`, whose `reason` names the setting to change, such as `NO_LINKED_ENVIRONMENT` or `ENVIRONMENT_NOT_READY`, and `repository_name`. `RunNowRefusal` names the type of `refusal`. A refusal that does not match the public contract keeps its status, `title` and `detail` with the type `urn:proofline:sdk:invalid-response` and no `refusal`. Any other status, such as the 402 a review request answers when credits cannot pay, is a plain problem with no `refusal`. The token is redacted from every text field, and `repr` and `str` show only the status.

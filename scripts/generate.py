@@ -112,6 +112,12 @@ def generate(destination: Path) -> None:
         **{k: v for k, v in deploy["properties"].items() if k not in later},
         **{k: deploy["properties"][k] for k in later},
     }
+    # Existing review constructors accept every earlier field positionally.
+    # Append the recorded source fields after those arguments on both models.
+    for name in ("ReviewSummary", "CustomerReviewDetail"):
+        properties = document["components"]["schemas"][name]["properties"]
+        for field in ("change_url", "source_provider"):
+            properties[field] = properties.pop(field)
     # The server adds gaps, states and results within a minor version. A
     # pinned SDK returns one it does not list as its string, which callers
     # read as not established, instead of failing the whole deploy read.
