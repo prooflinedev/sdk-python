@@ -44,6 +44,7 @@ from ._generated.client import AuthenticatedClient
 from ._generated.models.agent_session import AgentSession
 from ._generated.models.agent_session_prompt_type_0 import AgentSessionPromptType0
 from ._generated.models.agent_session_prompt_type_1 import AgentSessionPromptType1
+from ._generated.models.commit_deploy_verifications import CommitDeployVerifications
 from ._generated.models.commit_review_request import CommitReviewRequest
 from ._generated.models.commit_review_response import CommitReviewResponse
 from ._generated.models.coverage_upload_request import CoverageUploadRequest
@@ -51,6 +52,7 @@ from ._generated.models.coverage_upload_response import CoverageUploadResponse
 from ._generated.models.customer_assessment_detail import CustomerAssessmentDetail
 from ._generated.models.customer_finding import CustomerFinding
 from ._generated.models.customer_review_detail import CustomerReviewDetail
+from ._generated.models.deploy_checkpoint import DeployCheckpoint
 from ._generated.models.file_review_request import FileReviewRequest
 from ._generated.models.file_review_response import FileReviewResponse
 from ._generated.models.finding_fix_prompt_type_0 import FindingFixPromptType0
@@ -72,6 +74,11 @@ from ._generated.models.stop_response import StopResponse
 from ._generated.types import UNSET, Response, Unset
 from ._mcp import AsyncMcpClient, McpClient
 from ._transport import ProoflineError
+from .deploy_outcomes import (
+    DeployVerificationOutcome,
+    evaluate_deploy_verifications,
+    normalize_checkpoint,
+)
 from .exports import ExportDataset, ExportFormat, ExportPage, decode_export
 from .fixes import AsyncFixesClient, FixesClient
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
@@ -153,6 +160,9 @@ def _page_limits(page_size: int, max_pages: int, max_items: int) -> None:
         )
 
 
+_LOWER_HEX = frozenset("0123456789abcdef")
+
+
 def _head_commit(value: str | None) -> None:
     # Only a full SHA names one exact commit; a branch or an abbreviation does not.
     if value is not None and (
@@ -161,6 +171,28 @@ def _head_commit(value: str | None) -> None:
         or any(character not in hexdigits for character in value)
     ):
         raise ValueError("The head commit must be a full 40 or 64 character hexadecimal SHA.")
+
+
+def _commit_sha40(value: str) -> None:
+    if (
+        not isinstance(value, str)
+        or len(value) != 40
+        or any(character not in _LOWER_HEX for character in value)
+    ):
+        raise ValueError("The commit SHA must be a full 40-character lowercase hexadecimal SHA.")
+
+
+def _deploy_wait_inputs(
+    commit_sha: str,
+    timeout: float,
+    until_checkpoint: DeployCheckpoint | str | None,
+) -> str | None:
+    if isinstance(timeout, bool) or not math.isfinite(timeout) or timeout < 0:
+        raise ValueError(
+            "The deploy verification timeout must be a finite nonnegative number of seconds."
+        )
+    _commit_sha40(commit_sha)
+    return normalize_checkpoint(until_checkpoint)
 
 
 def _next_cursor(page: ReviewPage, seen: set[str]) -> str | None:
@@ -583,6 +615,63 @@ class ProoflineClient(Operations):
         finally:
             _transport.DEADLINE.reset(deadline)
 
+    def wait_for_commit_deploy_verifications(
+        self,
+        organization_id: UUID,
+        repository_id: UUID,
+        commit_sha: str,
+        *,
+        timeout: float = 300,
+        environment_id: UUID | None = None,
+        github_environment: str | None = None,
+        deployment_task: str | None = None,
+        until_checkpoint: DeployCheckpoint | str | None = None,
+        fail_fast: bool = True,
+    ) -> DeployVerificationOutcome:
+        """Wait for a commit's deploy verifications to settle or reach a checkpoint."""
+        target = _deploy_wait_inputs(commit_sha, timeout, until_checkpoint)
+        last: CommitDeployVerifications | None = None
+        deadline = _transport.DEADLINE.set(monotonic() + timeout)
+        interval = 5.0
+        try:
+            while (_transport.remaining() or 0) > 0:
+                try:
+                    last = self.get_commit_deploy_verifications(
+                        organization_id, repository_id, commit_sha
+                    )
+                except ProoflineError as error:
+                    if error.status == 0 and (_transport.remaining() or 0) <= 0:
+                        break
+                    raise
+                if (_transport.remaining() or 0) <= 0:
+                    break
+                result = evaluate_deploy_verifications(
+                    last,
+                    commit_sha,
+                    environment_id=environment_id,
+                    github_environment=github_environment,
+                    deployment_task=deployment_task,
+                    until_checkpoint=target,
+                    fail_fast=fail_fast,
+                )
+                if result is not None:
+                    return result
+                sleep(min(interval, _transport.remaining() or 0))
+                interval = min(60, interval * 2)
+            timed_out = evaluate_deploy_verifications(
+                last,
+                commit_sha,
+                "TIMED_OUT",
+                environment_id=environment_id,
+                github_environment=github_environment,
+                deployment_task=deployment_task,
+                until_checkpoint=target,
+                fail_fast=fail_fast,
+            )
+            return timed_out or DeployVerificationOutcome("TIMED_OUT", commit_sha, False)
+        finally:
+            _transport.DEADLINE.reset(deadline)
+
 
 class AsyncProoflineClient(AsyncOperations):
     def __init__(
@@ -966,5 +1055,62 @@ class AsyncProoflineClient(AsyncOperations):
                 interval = min(60, interval * 2)
             timed_out = outcome(last, url, "TIMED_OUT", head_commit_sha=head_commit_sha)
             return timed_out or ReviewOutcome("TIMED_OUT", url)
+        finally:
+            _transport.DEADLINE.reset(deadline)
+
+    async def wait_for_commit_deploy_verifications(
+        self,
+        organization_id: UUID,
+        repository_id: UUID,
+        commit_sha: str,
+        *,
+        timeout: float = 300,
+        environment_id: UUID | None = None,
+        github_environment: str | None = None,
+        deployment_task: str | None = None,
+        until_checkpoint: DeployCheckpoint | str | None = None,
+        fail_fast: bool = True,
+    ) -> DeployVerificationOutcome:
+        """Wait for a commit's deploy verifications to settle or reach a checkpoint."""
+        target = _deploy_wait_inputs(commit_sha, timeout, until_checkpoint)
+        last: CommitDeployVerifications | None = None
+        deadline = _transport.DEADLINE.set(monotonic() + timeout)
+        interval = 5.0
+        try:
+            while (_transport.remaining() or 0) > 0:
+                try:
+                    last = await self.get_commit_deploy_verifications(
+                        organization_id, repository_id, commit_sha
+                    )
+                except ProoflineError as error:
+                    if error.status == 0 and (_transport.remaining() or 0) <= 0:
+                        break
+                    raise
+                if (_transport.remaining() or 0) <= 0:
+                    break
+                result = evaluate_deploy_verifications(
+                    last,
+                    commit_sha,
+                    environment_id=environment_id,
+                    github_environment=github_environment,
+                    deployment_task=deployment_task,
+                    until_checkpoint=target,
+                    fail_fast=fail_fast,
+                )
+                if result is not None:
+                    return result
+                await async_sleep(min(interval, _transport.remaining() or 0))
+                interval = min(60, interval * 2)
+            timed_out = evaluate_deploy_verifications(
+                last,
+                commit_sha,
+                "TIMED_OUT",
+                environment_id=environment_id,
+                github_environment=github_environment,
+                deployment_task=deployment_task,
+                until_checkpoint=target,
+                fail_fast=fail_fast,
+            )
+            return timed_out or DeployVerificationOutcome("TIMED_OUT", commit_sha, False)
         finally:
             _transport.DEADLINE.reset(deadline)

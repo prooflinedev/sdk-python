@@ -97,6 +97,28 @@ if outcome.status != "COMPLETED":
 
 `head_commit_sha` is a full SHA of 40 or 64 hexadecimal characters; any other value raises `ValueError` before a request. A review pinned to another head ends the wait on the read that names it. Its outcome is `INCOMPLETE` whatever the review's own status, its last gap has the reason code `HEAD_COMMIT_MISMATCH`, and `reason` says that the review is pinned to another head commit. A settled review that names no head has `HEAD_COMMIT_UNAVAILABLE` instead and is not `COMPLETED` either. `outcome.review.head_commit_sha` is the commit the review is pinned to. A patch review's head is a derived revision ID, so no commit matches it. In a GitHub Actions `pull_request` job, `GITHUB_SHA` is the merge commit; pass the pull request's head.
 
+## Waiting on commit deploy verifications
+
+`wait_for_commit_deploy_verifications` polls `get_commit_deploy_verifications` for one exact 40-character lowercase commit SHA, optionally filtered by `environment_id`, `github_environment`, or `deployment_task`, and evaluates recorded evidence via `evaluate_deploy_verifications`.
+
+```python
+from proofline import DeployCheckpoint, ProoflineClient
+
+with ProoflineClient() as client:
+    deploy = client.wait_for_commit_deploy_verifications(
+        organization_id,
+        repository_id,
+        commit_sha,
+        github_environment="production",
+        until_checkpoint=DeployCheckpoint.LANDING,
+        timeout=180,
+    )
+    if deploy.status not in ("VERIFIED", "CHECKPOINT_VERIFIED"):
+        print(deploy.status, deploy.gaps, deploy.reason)
+```
+
+Pass `until_checkpoint` (`LANDING`, `MINUTES_20`, `HOUR_1`, or `DAY_1`) to settle once every checkpoint up to that window records a result, or omit it to wait for full deploy verification. Regressions (`REGRESSED`), rollbacks (`ROLLED_BACK`), and deployment failures (`FAILED`) short-circuit immediately when `fail_fast=True`, and recorded gaps never resolve as `VERIFIED` or `CHECKPOINT_VERIFIED`.
+
 ## Review exports
 
 `export_reviews` reads one CSV or NDJSON page over the bounded transport. Export tokens require `analytics:read`.

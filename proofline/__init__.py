@@ -6,6 +6,9 @@ from ._generated import models
 from ._generated.models import (
     AgentSession,
     AgentVendor,
+    CommitDeploy,
+    CommitDeployRollback,
+    CommitDeployVerifications,
     CommitReviewRequest,
     CommitReviewResponse,
     CoverageUploadRequest,
@@ -13,6 +16,8 @@ from ._generated.models import (
     CustomerAssessmentDetail,
     CustomerFinding,
     CustomerReviewDetail,
+    DeployCheckpoint,
+    DeployCoverageCheckpoint,
     FileReviewRequest,
     FileReviewResponse,
     PatchReviewRequest,
@@ -34,6 +39,13 @@ from ._generated.models import (
 from ._transport import VERSION as __version__
 from ._transport import ProoflineError, RunNowRefusal
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
+from .deploy_outcomes import (
+    DeployCheckpointGap,
+    DeployEvaluation,
+    DeployOutcomeStatus,
+    DeployVerificationOutcome,
+    evaluate_deploy_verifications,
+)
 from .exports import ExportDataset, ExportFormat, ExportPage
 from .knowledge import KnowledgeResult
 from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
@@ -44,6 +56,9 @@ __all__ = [
     "AssessmentGap",
     "AsyncProoflineClient",
     "CheckGap",
+    "CommitDeploy",
+    "CommitDeployRollback",
+    "CommitDeployVerifications",
     "CommitReviewRequest",
     "CommitReviewResponse",
     "CoverageUploadRequest",
@@ -51,6 +66,12 @@ __all__ = [
     "CustomerAssessmentDetail",
     "CustomerFinding",
     "CustomerReviewDetail",
+    "DeployCheckpoint",
+    "DeployCheckpointGap",
+    "DeployCoverageCheckpoint",
+    "DeployEvaluation",
+    "DeployOutcomeStatus",
+    "DeployVerificationOutcome",
     "ExportDataset",
     "ExportFormat",
     "ExportPage",
@@ -79,5 +100,6 @@ __all__ = [
     "StopResponse",
     "UploadedReport",
     "__version__",
+    "evaluate_deploy_verifications",
     "models",
 ]

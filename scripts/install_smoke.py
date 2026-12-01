@@ -13,12 +13,20 @@ from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
 import proofline
-from proofline import AsyncProoflineClient, ProoflineClient, ReviewFilters, SecretStr
+from proofline import (
+    AsyncProoflineClient,
+    DeployCheckpoint,
+    ProoflineClient,
+    ReviewFilters,
+    SecretStr,
+)
 
 ORG = UUID("00000000-0000-4000-8000-000000000001")
 REVIEW = UUID("00000000-0000-4000-8000-000000000002")
 ASSESSMENT = UUID("00000000-0000-4000-8000-000000000003")
 FINDING = UUID("00000000-0000-4000-8000-000000000004")
+REPOSITORY = UUID("00000000-0000-4000-8000-000000000005")
+COMMIT_SHA = "a" * 40
 TOKEN = "pln_synthetic_installed_package_token"
 QUERY = '(status:COMPLETED OR status:FAILED) AND -author:"release bot"'
 
@@ -76,6 +84,28 @@ def main() -> None:
         ],
     }
 
+    deploy_verifications = {
+        "recorded": True,
+        "deploys": [
+            {
+                "environment_id": str(ASSESSMENT),
+                "github_environment": "production",
+                "deployment_task": "deploy",
+                "state": "NOT_YET_DUE",
+                "regressed": False,
+                "gaps": [],
+                "checkpoints": [
+                    {
+                        "checkpoint": "LANDING",
+                        "due_at": "2026-01-01T00:05:00Z",
+                        "result": "HEALTHY",
+                        "gaps": [],
+                    }
+                ],
+            }
+        ],
+    }
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: object) -> None:
             pass
@@ -84,7 +114,10 @@ def main() -> None:
             assert self.headers["Authorization"] == f"Bearer {TOKEN}"
             assert self.headers["User-Agent"] == f"proofline-python/{package_version}"
             calls.append(self.path)
-            body = finding if "/findings/" in self.path else review
+            if "/deploy-verifications" in self.path:
+                body: object = deploy_verifications
+            else:
+                body = finding if "/findings/" in self.path else review
             path = urlsplit(self.path)
             if path.path in (
                 f"/api/v1/organizations/{ORG}/reviews",
@@ -119,6 +152,15 @@ def main() -> None:
             result = await client.wait_for_review(ORG, REVIEW, timeout=2)
             assert result.status == "INCOMPLETE"
             assert result.gaps[0].reason_codes[0] == "WORLD_UNAVAILABLE"
+            deploy = await client.wait_for_commit_deploy_verifications(
+                ORG,
+                REPOSITORY,
+                COMMIT_SHA,
+                github_environment="production",
+                until_checkpoint=DeployCheckpoint.LANDING,
+                timeout=2,
+            )
+            assert deploy.status == "CHECKPOINT_VERIFIED"
             assert TOKEN not in repr(client)
 
     try:
@@ -131,9 +173,18 @@ def main() -> None:
             result = client.wait_for_review(ORG, REVIEW, timeout=2)
             assert result.status == "INCOMPLETE"
             assert result.gaps[0].reason_codes[0] == "WORLD_UNAVAILABLE"
+            deploy = client.wait_for_commit_deploy_verifications(
+                ORG,
+                REPOSITORY,
+                COMMIT_SHA,
+                github_environment="production",
+                until_checkpoint=DeployCheckpoint.LANDING,
+                timeout=2,
+            )
+            assert deploy.status == "CHECKPOINT_VERIFIED"
             assert TOKEN not in repr(client)
         asyncio.run(asynchronous())
-        assert len(calls) == 10
+        assert len(calls) == 12
     finally:
         server.shutdown()
         server.server_close()
