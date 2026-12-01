@@ -3,16 +3,16 @@
 from __future__ import annotations
 
 import math
-from asyncio import sleep as async_sleep
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from string import hexdigits
-from time import monotonic, sleep
+from time import sleep
 from types import TracebackType
 from typing import Any, Self, TypedDict, TypeVar, Unpack, cast
 from urllib.parse import quote
 from uuid import UUID
 
 import httpx2
+from anyio import sleep as async_sleep
 from pydantic import SecretStr
 
 from . import _transport
@@ -561,27 +561,29 @@ class ProoflineClient(Operations):
         _head_commit(head_commit_sha)
         url = _review_url(self._base_url, organization_id, review_id)
         last: CustomerReviewDetail | None = None
-        deadline = _transport.DEADLINE.set(monotonic() + timeout)
         interval = 5.0
-        try:
-            while (_transport.remaining() or 0) > 0:
+        with _transport.review_wait_budget(timeout):
+            while timeout == 0 or (_transport.remaining() or 0) > 0:
                 try:
                     last = self.get_review(organization_id, review_id)
+                except _transport.RetryDeadlineExceeded:
+                    break
                 except ProoflineError as error:
-                    if error.status == 0 and (_transport.remaining() or 0) <= 0:
+                    if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
                         break
                     raise
-                if (_transport.remaining() or 0) <= 0:
-                    break
                 result = outcome(last, url, review_id=review_id, head_commit_sha=head_commit_sha)
                 if result is not None:
                     return result
-                sleep(min(interval, _transport.remaining() or 0))
+                budget = _transport.remaining()
+                if timeout == 0 or not budget:
+                    break
+                sleep(min(interval, budget))
                 interval = min(60, interval * 2)
-            timed_out = outcome(last, url, "TIMED_OUT", head_commit_sha=head_commit_sha)
+            timed_out = outcome(
+                last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
+            )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
-        finally:
-            _transport.DEADLINE.reset(deadline)
 
 
 class AsyncProoflineClient(AsyncOperations):
@@ -947,24 +949,26 @@ class AsyncProoflineClient(AsyncOperations):
         _head_commit(head_commit_sha)
         url = _review_url(self._base_url, organization_id, review_id)
         last: CustomerReviewDetail | None = None
-        deadline = _transport.DEADLINE.set(monotonic() + timeout)
         interval = 5.0
-        try:
-            while (_transport.remaining() or 0) > 0:
+        with _transport.review_wait_budget(timeout):
+            while timeout == 0 or (_transport.remaining() or 0) > 0:
                 try:
                     last = await self.get_review(organization_id, review_id)
+                except _transport.RetryDeadlineExceeded:
+                    break
                 except ProoflineError as error:
-                    if error.status == 0 and (_transport.remaining() or 0) <= 0:
+                    if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
                         break
                     raise
-                if (_transport.remaining() or 0) <= 0:
-                    break
                 result = outcome(last, url, review_id=review_id, head_commit_sha=head_commit_sha)
                 if result is not None:
                     return result
-                await async_sleep(min(interval, _transport.remaining() or 0))
+                budget = _transport.remaining()
+                if timeout == 0 or not budget:
+                    break
+                await async_sleep(min(interval, budget))
                 interval = min(60, interval * 2)
-            timed_out = outcome(last, url, "TIMED_OUT", head_commit_sha=head_commit_sha)
+            timed_out = outcome(
+                last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
+            )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
-        finally:
-            _transport.DEADLINE.reset(deadline)

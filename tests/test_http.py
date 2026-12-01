@@ -22,6 +22,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
+import anyio
 import httpx2
 import pytest
 from pydantic import SecretStr
@@ -55,6 +56,7 @@ from proofline import (
     models,
 )
 from proofline import client as client_module
+from proofline._generated.models.customer_code_assessment import CustomerCodeAssessment
 from proofline._generated.models.export_review_kind import ExportReviewKind
 from proofline._generated.models.finding_fix_prompt_type_0 import FindingFixPromptType0
 from proofline._generated.models.finding_fix_prompt_type_1 import FindingFixPromptType1
@@ -110,7 +112,6 @@ class Clock:
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.now = 100.0
         self.delays: list[float] = []
-        monkeypatch.setattr(client_module, "monotonic", lambda: self.now)
         monkeypatch.setattr(_transport, "monotonic", lambda: self.now)
         monkeypatch.setattr(_sync_http, "monotonic", lambda: self.now)
         monkeypatch.setattr(client_module, "sleep", self.sleep)
@@ -1430,11 +1431,6 @@ async def test_polling_backoff_and_timeout_keep_review_url_and_last_record(
     body.update(assessment_count=0, assessments=[], code_assessment=code_assessment("RUNNING"))
     with Server(lambda request, index: Reply(body=body)) as server:
         async with session(mode, server.url) as client:
-            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
-            assert result.status == "TIMED_OUT"
-            assert result.review is None
-            assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
-            assert server.requests == []
             result = await call(client, "wait_for_review", ORG, REVIEW, timeout=260)
             assert result.status == "TIMED_OUT"
             assert result.review.id == REVIEW
@@ -1446,19 +1442,116 @@ async def test_polling_backoff_and_timeout_keep_review_url_and_last_record(
 
 
 @MODES
+@pytest.mark.parametrize("status", ["COMPLETED", "RUNNING"])
+async def test_zero_wait_reads_once(
+    mode: str, status: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    with Server(lambda request, index: Reply(body=review(status))) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
+        assert result.status == ("COMPLETED" if status == "COMPLETED" else "TIMED_OUT")
+        assert result.review.id == REVIEW
+        assert len(server.requests) == 1
+        assert clock.delays == []
+
+
+@MODES
+async def test_zero_wait_keeps_a_retryable_problem_without_a_second_read(mode: str) -> None:
+    with Server(
+        lambda request, index: Reply(503, {"detail": "Unavailable."}, {"Retry-After": "0"})
+    ) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
+        assert raised.value.status == 503
+        assert len(server.requests) == 1
+
+
+@MODES
+@pytest.mark.parametrize("wrong_id", [False, True])
+async def test_wait_evaluates_review_decoded_at_the_deadline(
+    mode: str, wrong_id: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    body = review("RUNNING" if wrong_id else "COMPLETED")
+    if wrong_id:
+        body["id"] = str(FINDING)
+    sync_get = ProoflineClient.get_review
+    async_get = AsyncProoflineClient.get_review
+
+    def finish_sync(client: ProoflineClient, org_id: UUID, review_id: UUID) -> CustomerReviewDetail:
+        decoded = sync_get(client, org_id, review_id)
+        clock.now += 10
+        return decoded
+
+    async def finish_async(
+        client: AsyncProoflineClient, org_id: UUID, review_id: UUID
+    ) -> CustomerReviewDetail:
+        decoded = await async_get(client, org_id, review_id)
+        clock.now += 10
+        return decoded
+
+    monkeypatch.setattr(ProoflineClient, "get_review", finish_sync)
+    monkeypatch.setattr(AsyncProoflineClient, "get_review", finish_async)
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            if wrong_id:
+                with pytest.raises(ProoflineError) as raised:
+                    await call(client, "wait_for_review", ORG, REVIEW, timeout=10)
+                assert raised.value.type == "urn:proofline:sdk:invalid-response"
+            else:
+                result = await call(client, "wait_for_review", ORG, REVIEW, timeout=10)
+                assert result.status == "COMPLETED"
+                assert result.review.id == REVIEW
+        assert len(server.requests) == 1
+        assert clock.delays == []
+
+
+@pytest.mark.parametrize("backend", ["asyncio", "trio"])
+def test_async_wait_retries_and_polls_on_anyio_backends(
+    backend: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    poll_sleep = client_module.async_sleep
+
+    async def checkpoint(_delay: float) -> None:
+        # Exercise the actual scheduler checkpoint without waiting five seconds.
+        await poll_sleep(0)
+
+    monkeypatch.setattr(client_module, "async_sleep", checkpoint)
+    replies = [
+        Reply(429, {"detail": "Rate limit."}, {"Retry-After": "0"}),
+        Reply(503, {"detail": "Unavailable."}, {"Retry-After": "0"}),
+        Reply(body=review("RUNNING")),
+        Reply(body=review()),
+    ]
+
+    async def wait(url: str) -> None:
+        async with AsyncProoflineClient(SecretStr(TOKEN), base_url=url) as client:
+            result = await client.wait_for_review(ORG, REVIEW)
+        assert result.status == "COMPLETED"
+        assert result.review.id == REVIEW
+
+    with Server(lambda request, index: replies[index]) as server:
+        anyio.run(wait, server.url, backend=backend)
+        assert len(server.requests) == len(replies)
+
+
+@MODES
+@pytest.mark.parametrize("retry_after", ["10", "20"])
 async def test_retry_after_is_bounded_by_wait_deadline(
-    mode: str, monkeypatch: pytest.MonkeyPatch
+    mode: str, retry_after: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     clock = Clock(monkeypatch)
     with Server(
-        lambda request, index: Reply(503, {"detail": "Unavailable."}, {"Retry-After": "20"})
+        lambda request, index: Reply(503, {"detail": "Unavailable."}, {"Retry-After": retry_after})
     ) as server:
         async with session(mode, server.url) as client:
             result = await call(client, "wait_for_review", ORG, REVIEW, timeout=10)
             assert result.status == "TIMED_OUT"
             assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
         assert len(server.requests) == 1
-        assert clock.delays == [10]
+        assert clock.delays == []
 
 
 @MODES
@@ -2330,6 +2423,28 @@ async def test_fixes_preserve_unavailable_context_and_never_retry(mode: str) -> 
             with pytest.raises(ProoflineError):
                 await invoke("request_reverification", str(REVIEW), [str(REVIEW)], "a" * 40)
             assert len(observed) == 5
+
+
+@MODES
+async def test_shared_finding_vocabulary_survives_review_decode(mode: str) -> None:
+    vocabulary = json.loads(
+        (Path(__file__).parent / "fixtures/finding-vocabulary.json").read_text()
+    )
+    pairs = [
+        (severity, domain)
+        for severity in vocabulary["severities"]
+        for domain in vocabulary["code_domains"]
+    ]
+    code = code_assessment()
+    code["findings"] = [
+        {**finding(), "severity": severity, "risk_domain": domain} for severity, domain in pairs
+    ]
+    body = {**review(), "code_assessment": code}
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "get_review", ORG, REVIEW)
+    assert isinstance(result.code_assessment, CustomerCodeAssessment)
+    assert [(item.severity, item.risk_domain) for item in result.code_assessment.findings] == pairs
 
 
 @MODES

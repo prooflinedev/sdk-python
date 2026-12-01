@@ -113,7 +113,8 @@ class CustomerReviewDetail:
             still pending or running.
         cost_funding (None | ReviewCostFunding | Unset): What paid for `cost_microcredits`, read from each debit's own
             funding
-             records. Present exactly when `cost_microcredits` is.
+             records, and the own-key equivalent beside it. Present exactly when
+             `cost_microcredits` is.
         cost_microcredits (int | None | Unset): The credits this run was charged so far, in microcredits, whoever
              paid: the plan, the free review month or the organization's credits.
              Null for a caller who is not a member of the organization.

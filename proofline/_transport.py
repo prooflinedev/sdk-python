@@ -6,7 +6,6 @@ import ipaddress
 import math
 import os
 import re
-from asyncio import sleep as async_sleep
 from collections.abc import AsyncIterator, Callable, Generator, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -18,6 +17,7 @@ from urllib.parse import urlsplit
 
 import anyio
 import httpx2
+from anyio import sleep as async_sleep
 from pydantic import SecretStr
 
 from ._generated.models import (
@@ -38,7 +38,7 @@ from ._generated.types import Unset
 from ._sync_http import IO_DEADLINE
 from ._sync_http import Transport as SyncHTTPTransport
 
-VERSION = "10.3.0"
+VERSION = "10.4.0"
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 WEEKDAY = r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)"
 FULL_WEEKDAY = r"(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"
@@ -65,6 +65,7 @@ RunNowRefusal: TypeAlias = (
     | RunNowRefusalViewType9
 )
 DEADLINE: ContextVar[float | None] = ContextVar("proofline_request_deadline", default=None)
+RETRY_READS: ContextVar[bool] = ContextVar("proofline_retry_reads", default=True)
 
 
 class BearerAuth(httpx2.Auth):
@@ -175,6 +176,23 @@ def operation_errors() -> Iterator[None]:
 
 def timeout_error() -> ProoflineError:
     return ProoflineError(0, "urn:proofline:sdk:timeout", "The request deadline expired.")
+
+
+class RetryDeadlineExceeded(ProoflineError):
+    """The review wait expires before another read can start."""
+
+
+@contextmanager
+def review_wait_budget(timeout: float) -> Iterator[None]:
+    deadline = DEADLINE.set(monotonic() + timeout) if timeout else None
+    retries = RETRY_READS.set(False) if timeout == 0 else None
+    try:
+        yield
+    finally:
+        if deadline is not None:
+            DEADLINE.reset(deadline)
+        if retries is not None:
+            RETRY_READS.reset(retries)
 
 
 def remaining() -> float | None:
@@ -330,9 +348,12 @@ def problem(response: httpx2.Response, token: SecretStr) -> ProoflineError:
     )
 
 
-def delay_within_deadline(delay: float) -> float:
+def require_retry_budget(delay: float) -> None:
     budget = remaining()
-    return delay if budget is None else min(delay, budget)
+    if budget is not None and delay >= budget:
+        raise RetryDeadlineExceeded(
+            0, "urn:proofline:sdk:timeout", "The review wait expires before the next retry."
+        )
 
 
 def redirect_error(status: int) -> ProoflineError:
@@ -471,12 +492,14 @@ class RetryTransport(httpx2.BaseTransport):
             delay = retry_delay(response.headers.get("Retry-After"), attempt)
             if (
                 request.method != "GET"
+                or not RETRY_READS.get()
                 or response.status_code not in (429, 503)
                 or attempt == 3
                 or delay is None
             ):
                 raise error from None
-            sleep(delay_within_deadline(delay))
+            require_retry_budget(delay)
+            sleep(delay)
         raise timeout_error()
 
     def close(self) -> None:
@@ -522,12 +545,14 @@ class AsyncRetryTransport(httpx2.AsyncBaseTransport):
             delay = retry_delay(response.headers.get("Retry-After"), attempt)
             if (
                 request.method != "GET"
+                or not RETRY_READS.get()
                 or response.status_code not in (429, 503)
                 or attempt == 3
                 or delay is None
             ):
                 raise error from None
-            await async_sleep(delay_within_deadline(delay))
+            require_retry_budget(delay)
+            await async_sleep(delay)
         raise timeout_error()
 
     async def aclose(self) -> None:

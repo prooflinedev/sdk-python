@@ -1,29 +1,40 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
+
+from ..types import UNSET, Unset
 
 T = TypeVar("T", bound="ReviewCostFunding")
 
 
 @_attrs_define
 class ReviewCostFunding:
-    """What paid for a run's credit cost, as Usage splits a day. The three parts
-    add up to the cost.
+    """What paid for a run's credit cost, as Usage splits a day. The plan, free
+    review month and organization parts add up to the cost; the own-key
+    equivalent is apart from it.
 
        Attributes:
            free_review_microcredits (int): Paid by the free review month: the same organization's
                 `free-review:{debit_id}` grants for the run's debits.
            organization_microcredits (int): Taken from the organization's shared credit balance.
            plan_microcredits (int): Paid by the workspace allowance or the author's seat.
+           own_key_microcredits (int | None | Unset): The run's model usage on the organization's own provider key, priced
+                at Proofline's credit tariff for comparison. It is reported apart from
+                `cost_microcredits` and is no part of it. The provider bills that
+                usage and it spends no credits; an own-key debit written before
+                2026-10-07T02:48:06Z also reduced the organization's credit balance
+                and is still reported here, not in the cost. Null when the run used
+                no own key.
     """
 
     free_review_microcredits: int
     organization_microcredits: int
     plan_microcredits: int
+    own_key_microcredits: int | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -32,6 +43,12 @@ class ReviewCostFunding:
         organization_microcredits = self.organization_microcredits
 
         plan_microcredits = self.plan_microcredits
+
+        own_key_microcredits: int | None | Unset
+        if isinstance(self.own_key_microcredits, Unset):
+            own_key_microcredits = UNSET
+        else:
+            own_key_microcredits = self.own_key_microcredits
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -42,6 +59,8 @@ class ReviewCostFunding:
                 "plan_microcredits": plan_microcredits,
             }
         )
+        if own_key_microcredits is not UNSET:
+            field_dict["own_key_microcredits"] = own_key_microcredits
 
         return field_dict
 
@@ -54,10 +73,20 @@ class ReviewCostFunding:
 
         plan_microcredits = d.pop("plan_microcredits")
 
+        def _parse_own_key_microcredits(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        own_key_microcredits = _parse_own_key_microcredits(d.pop("own_key_microcredits", UNSET))
+
         review_cost_funding = cls(
             free_review_microcredits=free_review_microcredits,
             organization_microcredits=organization_microcredits,
             plan_microcredits=plan_microcredits,
+            own_key_microcredits=own_key_microcredits,
         )
 
         review_cost_funding.additional_properties = d
