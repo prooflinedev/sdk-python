@@ -32,7 +32,14 @@ from proofline import (
 from proofline import client as client_module
 from proofline.knowledge import _walkthrough
 
-from .client_session import MODES, Clock, call, collect, session
+from .client_session import (
+    MODES,
+    Clock,
+    call,
+    collect,
+    collect_pull_request_reviews,
+    session,
+)
 from .fixtures import (
     ASSESSMENT,
     FINDING,
@@ -592,6 +599,23 @@ def test_token_rejects_control_and_non_ascii(monkeypatch: pytest.MonkeyPatch, va
             ProoflineClient(token)
         assert str(error.value) == "Proofline token must contain only printable ASCII characters."
         assert value not in str(error.value)
+
+
+@MODES
+async def test_iter_pull_request_reviews_refuses_cycles_and_bounds(mode: str) -> None:
+    with Server(lambda request, index: Reply(body=page(cursor="stuck", truncated=True))) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await collect_pull_request_reviews(client)
+            assert raised.value.type == "urn:proofline:sdk:invalid-pagination"
+    with Server(
+        lambda request, index: Reply(body=page(cursor=str(index), truncated=True))
+    ) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await collect_pull_request_reviews(client, max_pages=2)
+            assert raised.value.type == "urn:proofline:sdk:pagination-limit"
+        assert len(server.requests) == 2
 
 
 def test_token_environment_and_https_origin_rejection(monkeypatch: pytest.MonkeyPatch) -> None:
