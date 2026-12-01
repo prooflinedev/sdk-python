@@ -167,6 +167,23 @@ with ProoflineClient() as client:
 
 The response names the recorded report and its covered and instrumented line counts. An identical upload returns that report with `created=False`. Refused reports raise `ProoflineError`. Uploading a report does not establish a check verdict.
 
+## MCP tool discovery
+
+Use `client.mcp.list_tools()` to read one page of the server's advertised tool definitions. Each page is an `McpToolPage` with a `tools` list of `McpToolDefinition` values and an optional `nextCursor`. Additional server metadata is preserved.
+
+```python
+from proofline import McpToolPage, ProoflineClient
+
+with ProoflineClient() as client:
+    page: McpToolPage = client.mcp.list_tools()
+    for tool in page["tools"]:
+        print(tool["name"], tool["inputSchema"])
+    if (cursor := page.get("nextCursor")) is not None:
+        next_page = client.mcp.list_tools(cursor=cursor)
+```
+
+With `AsyncProoflineClient`, use `await client.mcp.list_tools()` and await any subsequent page. Pass the cursor back unchanged. The catalog describes the server's tools. It does not invoke them or establish that the credential can call them. HTTP and protocol failures raise `ProoflineError`.
+
 ## MCP organization selection
 
 With an MCP OAuth credential approved for several organizations, discover its currently authorized targets with `client.mcp.list_organizations()`. It returns a `KnowledgeResult`; inspect `isError` before reading `structuredContent["data"]["organizations"]`. Each entry contains `organization_id`, `github_login`, and `scopes`.

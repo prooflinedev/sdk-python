@@ -62,6 +62,7 @@ from proofline._generated.models.finding_fix_prompt_type_0 import FindingFixProm
 from proofline._generated.models.finding_fix_prompt_type_1 import FindingFixPromptType1
 from proofline._generated.models.reviews_export_row import ReviewsExportRow
 from proofline._generated.types import UNSET
+from proofline._mcp import AsyncMcpClient, McpClient
 from proofline._transport import REFUSAL_SHAPES
 
 from .fixtures import (
@@ -96,7 +97,9 @@ async def session(mode: str, url: str, **kwargs: Any) -> AsyncIterator[Client]:
             yield async_client
 
 
-async def call(client: Client, name: str, *args: Any, **kwargs: Any) -> Any:
+async def call(
+    client: Client | McpClient | AsyncMcpClient, name: str, *args: Any, **kwargs: Any
+) -> Any:
     result = getattr(client, name)(*args, **kwargs)
     return await result if inspect.isawaitable(result) else result
 
@@ -2309,6 +2312,178 @@ async def test_review_export_retains_every_recorded_kind(mode: str, format: str)
             assert page.next_cursor is None
 
 
+def catalog_initialize(version: str = "2025-11-25", identity: int = 1) -> Reply:
+    return Reply(
+        body={
+            "jsonrpc": "2.0",
+            "id": identity,
+            "result": {
+                "protocolVersion": version,
+                "capabilities": {"tools": {}},
+                "serverInfo": {"name": "test", "version": "1"},
+            },
+        }
+    )
+
+
+@MODES
+async def test_mcp_lists_tools_with_cursor_and_server_metadata(mode: str) -> None:
+    cursor = "opaque + / тест"
+    first = {
+        "tools": [
+            {
+                "name": "get_review_status",
+                "title": "Review status",
+                "description": "Untrusted tool description",
+                "inputSchema": {"type": "object", "required": ["review_id"]},
+                "outputSchema": {"type": "object"},
+                "annotations": {"readOnlyHint": True},
+                "_meta": {"example.org/scopes": ["reviews:read"]},
+                "execution": {"taskSupport": "optional"},
+            }
+        ],
+        "nextCursor": cursor,
+        "_meta": {"example.org/catalog": 1},
+        "serverExtension": {"revision": 2},
+    }
+    second: dict[str, Any] = {"tools": []}
+
+    def respond(request: Request, index: int) -> Reply:
+        frame = json.loads(request.body)
+        if frame["method"] == "initialize":
+            return catalog_initialize()
+        if frame["method"] == "notifications/initialized":
+            return Reply(status=202, body=b"")
+        return Reply(
+            body={"jsonrpc": "2.0", "id": 2, "result": first if index == 2 else second},
+            headers={"Content-Type": "Application/JSON; charset=utf-8"},
+        )
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            assert await call(client.mcp, "list_tools") == first
+            assert await call(client.mcp, "list_tools", cursor=cursor) == second
+        frames = [json.loads(request.body) for request in server.requests]
+        assert [frame["method"] for frame in frames] == [
+            "initialize",
+            "notifications/initialized",
+            "tools/list",
+        ] * 2
+        assert frames[2] == {"jsonrpc": "2.0", "method": "tools/list", "id": 2}
+        assert frames[5] == {**frames[2], "params": {"cursor": cursor}}
+        assert all(request.path == "/mcp" for request in server.requests)
+        assert all(
+            request.headers["Authorization"] == f"Bearer {TOKEN}" for request in server.requests
+        )
+        assert [request.headers.get("MCP-Protocol-Version") for request in server.requests] == [
+            None,
+            "2025-11-25",
+            "2025-11-25",
+        ] * 2
+
+
+@MODES
+@pytest.mark.parametrize(
+    "result",
+    [
+        {"nextCursor": "opaque"},
+        {"tools": {}},
+        {"tools": [None]},
+        {"tools": [{"inputSchema": {"type": "object"}}]},
+        {"tools": [{"name": "review", "inputSchema": {"type": "array"}}]},
+        {"tools": [{"name": "review", "inputSchema": {"type": "object"}, "annotations": []}]},
+        {"tools": [], "nextCursor": None},
+        {"tools": [], "_meta": []},
+    ],
+)
+async def test_mcp_list_tools_rejects_malformed_pages(mode: str, result: dict[str, Any]) -> None:
+    def respond(request: Request, index: int) -> Reply:
+        if index == 0:
+            return catalog_initialize()
+        if index == 1:
+            return Reply(status=202, body=b"")
+        return Reply(body={"jsonrpc": "2.0", "id": 2, "result": result})
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as error:
+                await call(client.mcp, "list_tools")
+            assert error.value.detail == "Invalid or refused MCP response."
+        assert len(server.requests) == 3
+
+
+@MODES
+@pytest.mark.parametrize(
+    ("frame_index", "reply"),
+    [
+        (0, Reply(body={"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-11-25"}})),
+        (0, catalog_initialize(version="2025-06-18")),
+        (0, catalog_initialize(identity=True)),
+        (1, Reply(status=202, body=TOKEN.encode())),
+        (2, Reply(status=302, headers={"Location": "http://127.0.0.1:1/mcp"})),
+        (2, Reply(status=403, body={"detail": f"{TOKEN} private diagnostic"})),
+        (2, Reply(status=503, body={"detail": TOKEN}, headers={"Retry-After": "0"})),
+        (2, Reply(body={"jsonrpc": "2.0", "id": 99, "result": {"tools": []}})),
+        (2, Reply(body={"jsonrpc": "2.0", "id": 2.0, "result": {"tools": []}})),
+        (2, Reply(body={"jsonrpc": "2.0", "id": 2, "error": {"code": -32601, "message": TOKEN}})),
+        (2, Reply(body=TOKEN.encode())),
+        (2, Reply(body=b'{"jsonrpc":"2.0","id":2,"result":{"tools":[],"_meta":{"bad":NaN}}}')),
+    ],
+)
+async def test_mcp_list_tools_protocol_failures_are_safe(
+    mode: str, frame_index: int, reply: Reply
+) -> None:
+    def respond(request: Request, index: int) -> Reply:
+        if index == frame_index:
+            return reply
+        return catalog_initialize() if index == 0 else Reply(status=202, body=b"")
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as error:
+                await call(client.mcp, "list_tools")
+            assert error.value.type == "urn:proofline:sdk:mcp"
+            if reply.status >= 300:
+                assert error.value.status == reply.status
+                assert error.value.detail == "MCP HTTP request failed."
+            else:
+                assert error.value.detail == "Invalid or refused MCP response."
+            assert TOKEN not in str(error.value)
+            assert TOKEN not in repr(error.value)
+            assert error.value.__context__ is None
+            assert error.value.__cause__ is None
+        assert len(server.requests) == frame_index + 1
+
+
+@MODES
+async def test_mcp_list_tools_refuses_deeply_nested_http_error(mode: str) -> None:
+    def respond(request: Request, index: int) -> Reply:
+        if index == 0:
+            return catalog_initialize()
+        if index == 1:
+            return Reply(status=202, body=b"")
+        return Reply(status=403, body=b'{"nested":' + b"[" * 2000 + b"0" + b"]" * 2000 + b"}")
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as error:
+                await call(client.mcp, "list_tools")
+            assert error.value.detail == "Invalid or refused MCP response."
+            assert error.value.__context__ is None
+        assert len(server.requests) == 3
+
+
+@MODES
+async def test_mcp_list_tools_checks_cursor_before_network_access(mode: str) -> None:
+    with Server(lambda request, index: Reply(status=500)) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ValueError, match="cursor must be a string"):
+                await call(client.mcp, "list_tools", cursor=123)
+            with pytest.raises(ValueError, match="MCP request exceeds 8192 bytes"):
+                await call(client.mcp, "list_tools", cursor="λ" * 4096)
+        assert server.requests == []
+
+
 @MODES
 async def test_knowledge_negotiation_scope_and_no_retry(mode: str) -> None:
     refusal = False
@@ -2663,7 +2838,10 @@ async def test_mcp_per_call_organizations_and_refusals(mode: str) -> None:
 def test_mcp_public_types_accept_legacy_and_targeted_calls(tmp_path: Path) -> None:
     # Compile consumer code through the public entry point; dynamic HTTP tests
     # cannot catch a missing keyword in just one sync/async method signature.
-    lines = ["from proofline import ProoflineClient, AsyncProoflineClient, KnowledgeResult"]
+    lines = [
+        "from proofline import (ProoflineClient, AsyncProoflineClient, KnowledgeResult, "
+        "McpToolPage, McpToolDefinition)"
+    ]
     calls = [
         'knowledge.list_wiki_pages("owner/name", commit="a" * 40)',
         'knowledge.get_wiki_page("owner/name", "index")',
@@ -2683,6 +2861,9 @@ def test_mcp_public_types_accept_legacy_and_targeted_calls(tmp_path: Path) -> No
     ]:
         lines.append(f"{prefix}def use_{kind}(client: {kind}) -> None:")
         lines.append(f"    result: KnowledgeResult = {wait}client.mcp.list_organizations()")
+        lines.append(f"    page: McpToolPage = {wait}client.mcp.list_tools()")
+        lines.append(f'    page = {wait}client.mcp.list_tools(cursor=page.get("nextCursor"))')
+        lines.append('    tool: McpToolDefinition = page["tools"][0]')
         for expression in calls:
             lines.append(f"    result = {wait}client.{expression}")
             targeted = expression[:-1] + ', organization_id="00000000-0000-7000-8000-000000000001")'
