@@ -1806,6 +1806,23 @@ async def test_iter_pull_request_reviews_walks_the_pages(mode: str) -> None:
         assert len(server.requests) == 2
 
 
+@MODES
+async def test_iter_pull_request_reviews_refuses_cycles_and_bounds(mode: str) -> None:
+    with Server(lambda request, index: Reply(body=page(cursor="stuck", truncated=True))) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await collect_pull_request_reviews(client)
+            assert raised.value.type == "urn:proofline:sdk:invalid-pagination"
+    with Server(
+        lambda request, index: Reply(body=page(cursor=str(index), truncated=True))
+    ) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await collect_pull_request_reviews(client, max_pages=2)
+            assert raised.value.type == "urn:proofline:sdk:pagination-limit"
+        assert len(server.requests) == 2
+
+
 def test_token_environment_and_https_origin_rejection(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PROOFLINE_TOKEN", TOKEN)
     with ProoflineClient() as client:
