@@ -511,11 +511,16 @@ class ProoflineClient(Operations):
         self,
         organization_id: UUID,
         *,
-        page_size: int = 100,
+        page_size: int | None = None,
         max_pages: int = 100,
         max_items: int = 10_000,
         filters: ReviewFilters | None = None,
     ) -> Iterator[ReviewSummary]:
+        requested = filters.get("limit") if filters else None
+        if page_size is None:
+            page_size = requested if requested is not None else 100
+        elif requested is not None and requested != page_size:
+            raise ValueError("Pass page_size or a limit filter, not both.")
         _page_limits(page_size, max_pages, max_items)
         params: ReviewFilters = {}
         if filters:
@@ -906,11 +911,16 @@ class AsyncProoflineClient(AsyncOperations):
         self,
         organization_id: UUID,
         *,
-        page_size: int = 100,
+        page_size: int | None = None,
         max_pages: int = 100,
         max_items: int = 10_000,
         filters: ReviewFilters | None = None,
     ) -> AsyncIterator[ReviewSummary]:
+        requested = filters.get("limit") if filters else None
+        if page_size is None:
+            page_size = requested if requested is not None else 100
+        elif requested is not None and requested != page_size:
+            raise ValueError("Pass page_size or a limit filter, not both.")
         _page_limits(page_size, max_pages, max_items)
         params: ReviewFilters = {}
         if filters:

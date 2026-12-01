@@ -1770,6 +1770,52 @@ async def test_cursor_pagination_preserves_filters_and_refuses_cycles_or_bounds(
             assert raised.value.type == "urn:proofline:sdk:pagination-limit"
 
 
+@MODES
+async def test_reviews_iterator_honors_the_limit_filter(mode: str) -> None:
+    def respond(request: Request, index: int) -> Reply:
+        query = parse_qs(urlsplit(request.path).query)
+        assert query["limit"] == ["2"]
+        return Reply(body=page())
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            items = await collect(client, filters={"limit": 2})
+        assert [item.id for item in items] == [REVIEW]
+    assert len(server.requests) == 1
+
+
+@MODES
+async def test_reviews_iterator_accepts_agreeing_page_size_and_limit_filter(mode: str) -> None:
+    def respond(request: Request, index: int) -> Reply:
+        query = parse_qs(urlsplit(request.path).query)
+        assert query["limit"] == ["2"]
+        return Reply(body=page())
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            items = await collect(client, page_size=2, filters={"limit": 2})
+        assert [item.id for item in items] == [REVIEW]
+    assert len(server.requests) == 1
+
+
+@MODES
+async def test_reviews_iterator_refuses_conflicting_page_size_and_limit_filter(mode: str) -> None:
+    with Server(lambda request, index: Reply(body=page())) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ValueError, match="not both"):
+                await collect(client, page_size=3, filters={"limit": 2})
+        assert not server.requests
+
+
+@MODES
+async def test_reviews_iterator_bounds_the_honored_limit_filter(mode: str) -> None:
+    with Server(lambda request, index: Reply(body=page())) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ValueError, match="Pagination requires"):
+                await collect(client, filters={"limit": 101})
+        assert not server.requests
+
+
 def test_token_environment_and_https_origin_rejection(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PROOFLINE_TOKEN", TOKEN)
     with ProoflineClient() as client:

@@ -97,6 +97,19 @@ if outcome.status != "COMPLETED":
 
 `head_commit_sha` is a full SHA of 40 or 64 hexadecimal characters; any other value raises `ValueError` before a request. A review pinned to another head ends the wait on the read that names it. Its outcome is `INCOMPLETE` whatever the review's own status, its last gap has the reason code `HEAD_COMMIT_MISMATCH`, and `reason` says that the review is pinned to another head commit. A settled review that names no head has `HEAD_COMMIT_UNAVAILABLE` instead and is not `COMPLETED` either. `outcome.review.head_commit_sha` is the commit the review is pinned to. A patch review's head is a derived revision ID, so no commit matches it. In a GitHub Actions `pull_request` job, `GITHUB_SHA` is the merge commit; pass the pull request's head.
 
+## Listing reviews
+
+`iter_reviews` follows page cursors and yields each review summary. `ReviewFilters` carries the same filters as `list_reviews`; a `limit` filter sets the page size exactly as `page_size` does, bounded from 1 to 100. Pass one of the two, or an agreeing pair; a conflicting pair raises `ValueError` before any request. A `cursor` filter resumes an iteration. Iteration stops only when the server omits the continuation cursor, and exhausting `max_pages` (1 to 1000) or `max_items` (1 to 100000) raises `urn:proofline:sdk:pagination-limit`, so a partial collection cannot silently appear complete.
+
+```python
+with ProoflineClient() as client:
+    for review in client.iter_reviews(
+        organization_id,
+        filters={"status": "COMPLETED", "limit": 50},
+    ):
+        print(review.id, review.status)
+```
+
 ## Review exports
 
 `export_reviews` reads one CSV or NDJSON page over the bounded transport. Export tokens require `analytics:read`.
