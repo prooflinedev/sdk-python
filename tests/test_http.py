@@ -63,6 +63,7 @@ from proofline._generated.models.finding_fix_prompt_type_1 import FindingFixProm
 from proofline._generated.models.reviews_export_row import ReviewsExportRow
 from proofline._generated.types import UNSET
 from proofline._transport import REFUSAL_SHAPES
+from proofline.exports import ExportFormat
 
 from .fixtures import (
     ASSESSMENT,
@@ -2157,6 +2158,190 @@ async def test_export_iterator_never_yields_the_page_with_an_invalid_cursor(
         assert raised.value.type == "urn:proofline:sdk:invalid-pagination"
         assert [page.rows[0]["page"] for page in pages] == list(range(yielded))
         assert len(server.requests) == yielded + 1
+
+
+def export_reply(body: bytes, format: str = "ndjson", next_cursor: str | None = None) -> Reply:
+    headers = {
+        "Content-Type": "text/csv" if format == "csv" else "application/x-ndjson",
+        "X-Proofline-Export-Version": "1",
+        "X-Proofline-Export-Settled-Until": "2026-10-25T00:00:00Z",
+    }
+    if next_cursor is not None:
+        headers["X-Proofline-Export-Next-Cursor"] = next_cursor
+    return Reply(body=body, headers=headers)
+
+
+async def collect_rows(iterator: Any) -> list[dict[str, Any]]:
+    if hasattr(iterator, "__aiter__"):
+        return [row async for row in iterator]
+    return list(iterator)
+
+
+@MODES
+@pytest.mark.parametrize("format", ["csv", "ndjson"])
+async def test_export_rows_read_a_whole_window_across_pages(
+    mode: str, format: ExportFormat
+) -> None:
+    # A caller summing a month of finding outcomes per repository should not have to
+    # handle cursors: rows arrive in page order, empty pages included, filters intact.
+    pages = {
+        "csv": [
+            b"dataset_version,repository,accepted\r\n1,api,3\r\n1,web,1\r\n",
+            b"dataset_version,repository,accepted\r\n",
+            b"dataset_version,repository,accepted\r\n1,api,2\r\n",
+        ],
+        "ndjson": [
+            b'{"dataset_version":1,"repository":"api","accepted":3}\n'
+            b'{"dataset_version":1,"repository":"web","accepted":1}\n',
+            b"",
+            b'{"dataset_version":1,"repository":"api","accepted":2}\n',
+        ],
+    }[format]
+    cursors = ["page/2", "page/3", None]
+
+    def respond(request: Request, index: int) -> Reply:
+        assert request.path.startswith(f"/api/v1/organizations/{ORG}/exports/finding_outcomes?")
+        query = parse_qs(urlsplit(request.path).query)
+        expected = {
+            "from": ["2026-10-01T00:00:00Z"],
+            "to": ["2026-11-01T00:00:00Z"],
+            "format": [format],
+            "group_by": ["repository"],
+        }
+        if index:
+            expected["cursor"] = [f"page/{index + 1}"]
+        assert query == expected
+        return export_reply(pages[index], format, cursors[index])
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            rows = client.iter_export_rows(
+                ORG,
+                "finding_outcomes",
+                from_time="2026-10-01T00:00:00Z",
+                to_time="2026-11-01T00:00:00Z",
+                format=format,
+                group_by="repository",
+            )
+            assert not server.requests
+            accepted: dict[str, int] = {}
+            for row in await collect_rows(rows):
+                accepted[row["repository"]] = accepted.get(row["repository"], 0) + int(
+                    row["accepted"]
+                )
+        assert accepted == {"api": 5, "web": 1}
+        assert len(server.requests) == 3
+
+
+@MODES
+async def test_export_rows_keep_each_format_types(mode: str) -> None:
+    def respond(request: Request, index: int) -> Reply:
+        if "format=csv" in request.path:
+            return export_reply(b"dataset_version,count\r\n1,7\r\n", "csv")
+        return export_reply(b'{"dataset_version":1,"count":7}\n')
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            start, end = "2026-10-01T00:00:00Z", "2026-11-01T00:00:00Z"
+            csv_rows = await collect_rows(
+                client.iter_export_rows(ORG, "reviews", format="csv", from_time=start, to_time=end)
+            )
+            json_rows = await collect_rows(
+                client.iter_export_rows(ORG, "reviews", from_time=start, to_time=end)
+            )
+        assert csv_rows == [{"dataset_version": "1", "count": "7"}]
+        assert json_rows == [{"dataset_version": 1, "count": 7}]
+
+
+@MODES
+@pytest.mark.parametrize("max_rows", [2, 3])
+async def test_export_rows_refuse_to_truncate_at_the_row_bound(mode: str, max_rows: int) -> None:
+    # Two pages of two rows: a bound below four must fail loudly, whether it falls on a
+    # page boundary (2) or inside a page (3), after yielding exactly max_rows rows.
+    def respond(request: Request, index: int) -> Reply:
+        body = b"".join(f'{{"dataset_version":1,"n":{index * 2 + n}}}\n'.encode() for n in range(2))
+        return export_reply(body, next_cursor="page/2" if index == 0 else None)
+
+    received: list[int] = []
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            rows = client.iter_export_rows(
+                ORG,
+                "reviews",
+                from_time="2026-10-01T00:00:00Z",
+                to_time="2026-11-01T00:00:00Z",
+                max_rows=max_rows,
+            )
+            with pytest.raises(ProoflineError) as raised:
+                while True:
+                    received.append((await next_export(rows))["n"])
+        assert raised.value.type == "urn:proofline:sdk:pagination-limit"
+        assert received == list(range(max_rows))
+        assert len(server.requests) == 2
+
+
+@MODES
+async def test_export_rows_end_exactly_at_the_row_bound(mode: str) -> None:
+    with Server(lambda request, index: export_reply(b'{"dataset_version":1}\n' * 3)) as server:
+        async with session(mode, server.url) as client:
+            rows = await collect_rows(
+                client.iter_export_rows(
+                    ORG,
+                    "reviews",
+                    from_time="2026-10-01T00:00:00Z",
+                    to_time="2026-11-01T00:00:00Z",
+                    max_rows=3,
+                )
+            )
+        assert len(rows) == 3
+
+
+@MODES
+async def test_export_rows_never_yield_rows_from_a_page_with_an_invalid_cursor(mode: str) -> None:
+    def respond(request: Request, index: int) -> Reply:
+        body = f'{{"dataset_version":1,"page":{index}}}\n'.encode()
+        return export_reply(body, next_cursor="same")
+
+    received: list[int] = []
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            rows = client.iter_export_rows(
+                ORG, "reviews", from_time="2026-10-01T00:00:00Z", to_time="2026-11-01T00:00:00Z"
+            )
+            with pytest.raises(ProoflineError) as raised:
+                while True:
+                    received.append((await next_export(rows))["page"])
+        assert raised.value.type == "urn:proofline:sdk:invalid-pagination"
+        assert received == [0]
+        assert len(server.requests) == 2
+
+
+@MODES
+@pytest.mark.parametrize(
+    ("bounds", "message"),
+    [
+        ({"max_rows": 0}, "max_rows"),
+        ({"max_rows": 1_000_001}, "max_rows"),
+        ({"max_rows": True}, "max_rows"),
+        ({"max_rows": 1.5}, "max_rows"),
+        ({"max_pages": 0}, "max_pages"),
+    ],
+)
+async def test_export_rows_validate_bounds_before_requests(
+    mode: str, bounds: dict[str, Any], message: str
+) -> None:
+    with Server(lambda request, index: Reply(body={})) as server:
+        async with session(mode, server.url) as client:
+            rows = client.iter_export_rows(
+                ORG,
+                "reviews",
+                from_time="2026-10-01T00:00:00Z",
+                to_time="2026-11-01T00:00:00Z",
+                **bounds,
+            )
+            with pytest.raises(ValueError, match=message):
+                await next_export(rows)
+        assert not server.requests
 
 
 @MODES
