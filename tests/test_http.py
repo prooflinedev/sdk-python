@@ -14,7 +14,7 @@ import threading
 import time
 import tomllib
 import traceback
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -2653,8 +2653,8 @@ async def test_request_reverification_rejects_invalid_inputs(mode: str) -> None:
 
 @MODES
 async def test_request_reverification_accepts_valid_inputs(mode: str) -> None:
-
     expected = {"content": [{"type": "text", "text": "accepted"}]}
+    seen_arguments: list[dict[str, Any]] = []
 
     def respond(request: Request, index: int) -> Reply:
         body = json.loads(request.body)
@@ -2665,10 +2665,12 @@ async def test_request_reverification_accepts_valid_inputs(mode: str) -> None:
             )
         if body["method"] == "notifications/initialized":
             return Reply(status=202, body=b"")
+        seen_arguments.append(body["params"]["arguments"])
         return Reply(body={"jsonrpc": "2.0", "id": 2, "result": expected})
 
-    valid_cases = [
+    valid_cases: list[tuple[Sequence[str], str, str | None]] = [
         (["f-1"], "a" * 40, None),
+        (("f-1", "f-2"), "c" * 40, None),
         ([f"f-{i}" for i in range(20)], "0123456789abcdefABCDEF" * 2 + "0" * 20, "x"),
         (["f-1"], "b" * 64, "x" * 2000),
     ]
@@ -2681,4 +2683,16 @@ async def test_request_reverification_accepts_valid_inputs(mode: str) -> None:
                 )
                 result = await answer if inspect.isawaitable(answer) else answer
                 assert result == expected
+
         assert len(server.requests) == len(valid_cases) * 3
+        expected_arguments: list[dict[str, Any]] = []
+        for finding_ids, commit_sha, note in valid_cases:
+            args: dict[str, Any] = {
+                "review_id": str(REVIEW),
+                "finding_ids": list(finding_ids),
+                "commit_sha": commit_sha,
+            }
+            if note is not None:
+                args["note"] = note
+            expected_arguments.append(args)
+        assert seen_arguments == expected_arguments
