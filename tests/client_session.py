@@ -56,6 +56,13 @@ async def collect(client: Client, **kwargs: Any) -> list[Any]:
     return list(iterator)
 
 
+async def collect_pull_request_reviews(client: Client, **kwargs: Any) -> list[Any]:
+    iterator = client.iter_pull_request_reviews(ORG, "repo/name", 42, **kwargs)
+    if hasattr(iterator, "__aiter__"):
+        return [item async for item in iterator]
+    return list(iterator)
+
+
 class Clock:
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.now = 100.0
