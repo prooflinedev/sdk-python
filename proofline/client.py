@@ -194,6 +194,15 @@ def _export_page_limit(max_pages: int) -> None:
         raise ValueError("Export pagination requires max_pages 1..1000.")
 
 
+def _export_row_limit(max_rows: int) -> None:
+    if (
+        isinstance(max_rows, bool)
+        or not isinstance(max_rows, int)
+        or not 1 <= max_rows <= 1_000_000
+    ):
+        raise ValueError("Export row iteration requires max_rows 1..1000000.")
+
+
 def _export_next_cursor(page: ExportPage, seen: set[str]) -> str | None:
     cursor = page.next_cursor
     if cursor is None:
@@ -335,6 +344,45 @@ class ProoflineClient(Operations):
             if cursor is None:
                 return
         raise _pagination_limit("Export")
+
+    def iter_export_rows(
+        self,
+        organization_id: UUID,
+        dataset: ExportDataset,
+        *,
+        from_time: str,
+        to_time: str,
+        format: ExportFormat = "ndjson",
+        cursor: str | None = None,
+        group_by: str | None = None,
+        max_pages: int = 100,
+        max_rows: int = 100_000,
+    ) -> Iterator[dict[str, Any]]:
+        """Stream decoded export rows across pages, within the page and row bounds.
+
+        Rows keep the types their page decoded: CSV cells are strings and NDJSON values keep
+        their JSON types. A traversal that would pass max_pages or max_rows raises a
+        pagination-limit error instead of stopping silently. To resume a traversal, use
+        iter_export_pages, whose pages carry next_cursor.
+        """
+        _export_page_limit(max_pages)
+        _export_row_limit(max_rows)
+        count = 0
+        for page in self.iter_export_pages(
+            organization_id,
+            dataset,
+            from_time=from_time,
+            to_time=to_time,
+            format=format,
+            cursor=cursor,
+            group_by=group_by,
+            max_pages=max_pages,
+        ):
+            for row in page.rows:
+                if count == max_rows:
+                    raise _pagination_limit("Export")
+                yield row
+                count += 1
 
     def list_reviews(self, organization_id: UUID, **filters: Unpack[ReviewFilters]) -> ReviewPage:
         return self._call(list_reviews.sync_detailed, ReviewPage, organization_id, **filters)
@@ -707,6 +755,45 @@ class AsyncProoflineClient(AsyncOperations):
             if cursor is None:
                 return
         raise _pagination_limit("Export")
+
+    async def iter_export_rows(
+        self,
+        organization_id: UUID,
+        dataset: ExportDataset,
+        *,
+        from_time: str,
+        to_time: str,
+        format: ExportFormat = "ndjson",
+        cursor: str | None = None,
+        group_by: str | None = None,
+        max_pages: int = 100,
+        max_rows: int = 100_000,
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Stream decoded export rows across pages, within the page and row bounds.
+
+        Rows keep the types their page decoded: CSV cells are strings and NDJSON values keep
+        their JSON types. A traversal that would pass max_pages or max_rows raises a
+        pagination-limit error instead of stopping silently. To resume a traversal, use
+        iter_export_pages, whose pages carry next_cursor.
+        """
+        _export_page_limit(max_pages)
+        _export_row_limit(max_rows)
+        count = 0
+        async for page in self.iter_export_pages(
+            organization_id,
+            dataset,
+            from_time=from_time,
+            to_time=to_time,
+            format=format,
+            cursor=cursor,
+            group_by=group_by,
+            max_pages=max_pages,
+        ):
+            for row in page.rows:
+                if count == max_rows:
+                    raise _pagination_limit("Export")
+                yield row
+                count += 1
 
     async def list_reviews(
         self, organization_id: UUID, **filters: Unpack[ReviewFilters]
