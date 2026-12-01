@@ -12,12 +12,11 @@ T = TypeVar("T", bound="PatchVerification")
 
 @_attrs_define
 class PatchVerification:
-    """One finding a patch review re-verifies against the patch.
+    """One finding named in a patch review request.
 
     Attributes:
-        finding_id (UUID): The finding being re-verified against this patch.
-        iteration (int): This request's number among the requests to re-verify the finding's
-             series on this patch, at most 3.
+        finding_id (UUID): The named finding.
+        iteration (int): This request's number for the finding series on this patch, at most 3.
     """
 
     finding_id: UUID

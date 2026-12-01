@@ -75,12 +75,11 @@ def sync_detailed(
 ) -> Response[PatchReviewResponse | Problem | RunNowRefused]:
     """Review local changes
 
-     Reviews a unified diff against a commit GitHub has in the repository, and returns that patch's
-    review when one exists. The review reads only that commit and the patch, and is never posted to a
-    pull request. With `verify_finding_ids`, the review also re-verifies those open findings of one pull
-    request against the patch and reports each outcome on the review, without changing the pull
-    request's findings. Requires live GitHub read access; the same patch on the same base, re-verifying
-    the same findings, always returns the same review.
+     Reviews a unified diff against a commit GitHub has in the repository. The review reads only that
+    commit and the patch, runs no assessment, and never posts to a pull request. With
+    `verify_finding_ids`, the review detail lists one outcome for each named finding series, `PENDING`
+    and then `NOT_VERIFIED`. For a kept check, `stored_check` gives its command and last result.
+    Requires live GitHub read access. The same base, patch and set of findings return the same review.
 
     Args:
         org_id (UUID):
@@ -118,12 +117,11 @@ def sync(
 ) -> PatchReviewResponse | Problem | RunNowRefused | None:
     """Review local changes
 
-     Reviews a unified diff against a commit GitHub has in the repository, and returns that patch's
-    review when one exists. The review reads only that commit and the patch, and is never posted to a
-    pull request. With `verify_finding_ids`, the review also re-verifies those open findings of one pull
-    request against the patch and reports each outcome on the review, without changing the pull
-    request's findings. Requires live GitHub read access; the same patch on the same base, re-verifying
-    the same findings, always returns the same review.
+     Reviews a unified diff against a commit GitHub has in the repository. The review reads only that
+    commit and the patch, runs no assessment, and never posts to a pull request. With
+    `verify_finding_ids`, the review detail lists one outcome for each named finding series, `PENDING`
+    and then `NOT_VERIFIED`. For a kept check, `stored_check` gives its command and last result.
+    Requires live GitHub read access. The same base, patch and set of findings return the same review.
 
     Args:
         org_id (UUID):
@@ -156,12 +154,11 @@ async def asyncio_detailed(
 ) -> Response[PatchReviewResponse | Problem | RunNowRefused]:
     """Review local changes
 
-     Reviews a unified diff against a commit GitHub has in the repository, and returns that patch's
-    review when one exists. The review reads only that commit and the patch, and is never posted to a
-    pull request. With `verify_finding_ids`, the review also re-verifies those open findings of one pull
-    request against the patch and reports each outcome on the review, without changing the pull
-    request's findings. Requires live GitHub read access; the same patch on the same base, re-verifying
-    the same findings, always returns the same review.
+     Reviews a unified diff against a commit GitHub has in the repository. The review reads only that
+    commit and the patch, runs no assessment, and never posts to a pull request. With
+    `verify_finding_ids`, the review detail lists one outcome for each named finding series, `PENDING`
+    and then `NOT_VERIFIED`. For a kept check, `stored_check` gives its command and last result.
+    Requires live GitHub read access. The same base, patch and set of findings return the same review.
 
     Args:
         org_id (UUID):
@@ -197,12 +194,11 @@ async def asyncio(
 ) -> PatchReviewResponse | Problem | RunNowRefused | None:
     """Review local changes
 
-     Reviews a unified diff against a commit GitHub has in the repository, and returns that patch's
-    review when one exists. The review reads only that commit and the patch, and is never posted to a
-    pull request. With `verify_finding_ids`, the review also re-verifies those open findings of one pull
-    request against the patch and reports each outcome on the review, without changing the pull
-    request's findings. Requires live GitHub read access; the same patch on the same base, re-verifying
-    the same findings, always returns the same review.
+     Reviews a unified diff against a commit GitHub has in the repository. The review reads only that
+    commit and the patch, runs no assessment, and never posts to a pull request. With
+    `verify_finding_ids`, the review detail lists one outcome for each named finding series, `PENDING`
+    and then `NOT_VERIFIED`. For a kept check, `stored_check` gives its command and last result.
+    Requires live GitHub read access. The same base, patch and set of findings return the same review.
 
     Args:
         org_id (UUID):

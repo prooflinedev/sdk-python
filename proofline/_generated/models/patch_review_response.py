@@ -25,8 +25,11 @@ class PatchReviewResponse:
              the repository and base commit.
         review_id (UUID): The review of this patch on this base, readable through the review
              and findings routes.
-        verify (list[PatchVerification]): Each finding of `verify_finding_ids` the review re-verifies, one per
-             finding series. Empty without `verify_finding_ids`.
+        verify (list[PatchVerification]): The accepted findings from `verify_finding_ids`, one per series.
+             The patch review runs no assessment. In the review detail,
+             `local_reverifications` shows `PENDING` and then `NOT_VERIFIED`.
+             For a kept check, `stored_check` gives its command and last result.
+             Empty without `verify_finding_ids`.
     """
 
     existing: bool

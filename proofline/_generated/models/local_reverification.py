@@ -19,20 +19,18 @@ T = TypeVar("T", bound="LocalReverification")
 
 @_attrs_define
 class LocalReverification:
-    """One finding a patch review re-verified against the patch. The outcome is
-    local: the pull request's finding is unchanged whatever it is.
+    """The status of one finding named in a patch review request. This status
+    has no effect on the pull request's finding.
 
        Attributes:
-           checks (Any): Each deterministic check the finding cited and its result on the
-                patched head. Empty until an outcome is recorded.
-           finding_id (UUID): The finding being re-verified against this patch.
-           iteration (int): The request's number among the requests to re-verify the finding's
-                series on this patch, at most 3.
-           outcome (LocalReverificationOutcome): `RESOLVED_VERIFIED` needs the re-investigation to reject the finding's
-                hypothesis and every cited check to pass. `STILL_PRESENT`: the hypothesis
-                is supported, or a check still finds the mechanism. `NOT_VERIFIED`:
-                anything else, including a review that ended without an answer.
-                `PENDING`: the review is still running.
+           checks (Any): Empty because the patch review runs no checks.
+           finding_id (UUID): The named finding.
+           iteration (int): The request's number for the finding series on this patch, at most 3.
+           outcome (LocalReverificationOutcome): A patch review runs no assessment. A named finding is `PENDING` until
+                the review ends, then `NOT_VERIFIED`. The review detail's `stored_check`
+                still gives a kept check's command and last result.
+                `RESOLVED_VERIFIED` and `STILL_PRESENT` remain in the response enum for
+                compatibility.
            stored_check (LocalStoredCheck | None | Unset): The check a code reproduction stored for the finding, which a
                pushed
                 head runs again; run its command against the local changes before

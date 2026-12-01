@@ -167,11 +167,11 @@ class CustomerReviewDetail:
              reads no linked issues, a run that has not prepared its context yet,
              a run that predates receipts, or a receipt that does not decode. Null
              never means that no issue was captured.
-        local_reverifications (list[LocalReverification] | Unset): For a patch review requested with
-            `verify_finding_ids`, each finding
-             it re-verifies against the patch and the outcome. The outcome is
-             local: the pull request's finding is unchanged whatever it is. Absent
-             otherwise.
+        local_reverifications (list[LocalReverification] | Unset): The findings named in `verify_finding_ids`, one per
+            series. A patch
+             review runs no assessment, so each outcome is `PENDING` and then
+             `NOT_VERIFIED`. For a kept check, `stored_check` gives its command
+             and last result. Absent without `verify_finding_ids`.
         merge_gate (None | PullRequestMergeGate | Unset): The deterministic policy for this exact repository/head, when
             opted in.
              Its captured review owner and GitHub bypass remain separate history.
