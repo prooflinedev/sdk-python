@@ -106,6 +106,13 @@ async def collect(client: Client, **kwargs: Any) -> list[Any]:
     return list(iterator)
 
 
+async def collect_pull_request_reviews(client: Client, **kwargs: Any) -> list[Any]:
+    iterator = client.iter_pull_request_reviews(ORG, "repo/name", 42, **kwargs)
+    if hasattr(iterator, "__aiter__"):
+        return [item async for item in iterator]
+    return list(iterator)
+
+
 class Clock:
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.now = 100.0
@@ -1768,6 +1775,35 @@ async def test_cursor_pagination_preserves_filters_and_refuses_cycles_or_bounds(
             with pytest.raises(ProoflineError) as raised:
                 await collect(client, max_items=1, filters={"cursor": "initial"})
             assert raised.value.type == "urn:proofline:sdk:pagination-limit"
+
+
+@MODES
+async def test_iter_pull_request_reviews_walks_the_pages(mode: str) -> None:
+    first = page(cursor="next/+page", truncated=True)
+    second = page()
+    second["items"] = [{**second["items"][0], "id": str(ASSESSMENT)}]
+    bodies = [first, second]
+
+    def respond(request: Request, index: int) -> Reply:
+        assert (
+            urlsplit(request.path).path == f"/api/v1/organizations/{ORG}/reviews/pr/repo%2Fname/42"
+        )
+        query = parse_qs(urlsplit(request.path).query)
+        assert query["limit"] == ["2"]
+        assert query["status"] == ["COMPLETED"]
+        if index == 0:
+            assert "cursor" not in query
+        else:
+            assert query["cursor"] == ["next/+page"]
+        return Reply(body=bodies[index])
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            items = await collect_pull_request_reviews(
+                client, page_size=2, filters={"status": "COMPLETED"}
+            )
+            assert [item.id for item in items] == [REVIEW, ASSESSMENT]
+        assert len(server.requests) == 2
 
 
 def test_token_environment_and_https_origin_rejection(monkeypatch: pytest.MonkeyPatch) -> None:
