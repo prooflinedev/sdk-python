@@ -7,7 +7,7 @@ from typing import Any, NotRequired, TypedDict, cast
 
 import httpx2
 
-from ._transport import ProoflineError
+from ._transport import BearerAuth, ProoflineError, redacted
 
 PROTOCOL = "2025-11-25"
 
@@ -27,6 +27,23 @@ def _refused() -> ProoflineError:
     return ProoflineError(0, "urn:proofline:sdk:mcp", "Invalid or refused MCP response.")
 
 
+def _rpc_error(error: object, secret: str | None) -> ProoflineError:
+    """Keep a well-formed JSON-RPC error's code and message, with the token redacted."""
+    if not isinstance(error, dict):
+        return _refused()
+    code, message = error.get("code"), error.get("message")
+    if not isinstance(code, int) or isinstance(code, bool) or not isinstance(message, str):
+        return _refused()
+    if secret:
+        message = cast(str, redacted(message, secret))
+    return ProoflineError(0, "urn:proofline:sdk:mcp", message, title=f"JSON-RPC error {code}")
+
+
+def _secret(http: httpx2.Client | httpx2.AsyncClient) -> str | None:
+    auth = http.auth
+    return auth.token.get_secret_value() if isinstance(auth, BearerAuth) else None
+
+
 def _body(method: str, params: dict[str, Any] | None, identity: int | None) -> bytes:
     value: dict[str, Any] = {"jsonrpc": "2.0", "method": method}
     if identity is not None:
@@ -39,7 +56,9 @@ def _body(method: str, params: dict[str, Any] | None, identity: int | None) -> b
     return data
 
 
-def _decode(response: httpx2.Response, identity: int | None) -> dict[str, Any]:
+def _decode(
+    response: httpx2.Response, identity: int | None, secret: str | None = None
+) -> dict[str, Any]:
     if (
         response.status_code != (202 if identity is None else 200)
         or "mcp-session-id" in response.headers
@@ -55,6 +74,14 @@ def _decode(response: httpx2.Response, identity: int | None) -> dict[str, Any]:
         value = response.json()
     except ValueError:
         raise _refused() from None
+    if (
+        isinstance(value, dict)
+        and value.get("jsonrpc") == "2.0"
+        and value.get("id") == identity
+        and "error" in value
+        and "result" not in value
+    ):
+        raise _rpc_error(value["error"], secret)
     if (
         not isinstance(value, dict)
         or value.get("jsonrpc") != "2.0"
@@ -132,7 +159,7 @@ class McpTools:
                 raise ProoflineError(
                     0, "urn:proofline:sdk:transport", "MCP transport failed."
                 ) from None
-            result = _decode(response, identity)
+            result = _decode(response, identity, _secret(self._http))
             if identity == 1 and result.get("protocolVersion") != PROTOCOL:
                 raise _refused()
         return _result(result)
@@ -181,7 +208,7 @@ class AsyncMcpTools:
                 raise ProoflineError(
                     0, "urn:proofline:sdk:transport", "MCP transport failed."
                 ) from None
-            result = _decode(response, identity)
+            result = _decode(response, identity, _secret(self._http))
             if identity == 1 and result.get("protocolVersion") != PROTOCOL:
                 raise _refused()
         return _result(result)

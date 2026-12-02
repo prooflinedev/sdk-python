@@ -72,6 +72,10 @@ class BearerAuth(httpx2.Auth):
     def __init__(self, token: SecretStr) -> None:
         self._token = token
 
+    @property
+    def token(self) -> SecretStr:
+        return self._token
+
     def auth_flow(
         self, request: httpx2.Request
     ) -> Generator[httpx2.Request, httpx2.Response, None]:

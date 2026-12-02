@@ -2732,3 +2732,59 @@ async def test_export_ndjson_preserves_unicode_line_separators(mode: str) -> Non
                 assert len(exported.rows) == 1
                 assert exported.rows[0]["claim"] == row["claim"]
                 assert exported.next_cursor == "next-page"
+
+
+@MODES
+async def test_mcp_jsonrpc_error_keeps_code_and_redacted_message(mode: str) -> None:
+    errors: list[Any] = [
+        {"code": -32602, "message": f"Invalid params: commit must be a full SHA ({TOKEN})"},
+        {"code": "-32602", "message": "code is not an integer"},
+        {"code": True, "message": "code is a boolean"},
+        {"code": -32602},
+        "not an object",
+    ]
+    current: dict[str, Any] = {}
+
+    def respond(request: Request, index: int) -> Reply:
+        body = json.loads(request.body)
+        if body["method"] == "initialize":
+            return Reply(
+                body={"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-11-25"}}
+            )
+        if body["method"] == "notifications/initialized":
+            return Reply(status=202, body=b"")
+        return Reply(body={"jsonrpc": "2.0", "id": 2, **current})
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+
+            async def invoke() -> Any:
+                result = client.knowledge.get_wiki_page("owner/name", "index", commit="a" * 40)
+                return await result if inspect.isawaitable(result) else result
+
+            current.clear()
+            current["error"] = errors[0]
+            with pytest.raises(ProoflineError) as caught:
+                await invoke()
+            assert caught.value.type == "urn:proofline:sdk:mcp"
+            assert caught.value.title == "JSON-RPC error -32602"
+            assert caught.value.detail == ("Invalid params: commit must be a full SHA ([redacted])")
+            assert TOKEN not in repr(caught.value) + str(caught.value)
+
+            for error in errors[1:]:
+                current.clear()
+                current["error"] = error
+                with pytest.raises(ProoflineError) as caught:
+                    await invoke()
+                assert caught.value.title is None
+                assert caught.value.detail == "Invalid or refused MCP response."
+
+            # A response carrying both members is not a valid JSON-RPC error.
+            current.clear()
+            current.update(error=errors[0], result={"content": []})
+            with pytest.raises(ProoflineError) as caught:
+                await invoke()
+            assert caught.value.title is None
+            assert TOKEN not in caught.value.detail
+        # Each call initializes and makes one tool request, never retrying an error.
+        assert len(server.requests) == 6 * 3
