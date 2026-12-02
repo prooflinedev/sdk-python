@@ -9,6 +9,7 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.incomplete_cause_type_0 import IncompleteCauseType0
+from ..models.model_budget_bound import ModelBudgetBound
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
@@ -119,6 +120,11 @@ class ReviewSummary:
             one.
         source_provider (None | str | Unset): The repository's source provider. Legacy GitHub repositories report
             `github`.
+        model_budget_bounds (list[ModelBudgetBound] | Unset): The distinct bounds the review's `MODEL_BUDGET_EXHAUSTED`
+            causes
+             recorded, in name order: who controls the model limit that stopped
+             it. Absent when it counts no such cause or none recorded a bound; no
+             bound is inferred from status prose.
     """
 
     assessment_count: int
@@ -169,6 +175,7 @@ class ReviewSummary:
     run_number: int | None | Unset = UNSET
     change_url: None | str | Unset = UNSET
     source_provider: None | str | Unset = UNSET
+    model_budget_bounds: list[ModelBudgetBound] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -394,6 +401,13 @@ class ReviewSummary:
         else:
             source_provider = self.source_provider
 
+        model_budget_bounds: list[str] | Unset = UNSET
+        if not isinstance(self.model_budget_bounds, Unset):
+            model_budget_bounds = []
+            for model_budget_bounds_item_data in self.model_budget_bounds:
+                model_budget_bounds_item = model_budget_bounds_item_data.value
+                model_budget_bounds.append(model_budget_bounds_item)
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -466,6 +480,8 @@ class ReviewSummary:
             field_dict["change_url"] = change_url
         if source_provider is not UNSET:
             field_dict["source_provider"] = source_provider
+        if model_budget_bounds is not UNSET:
+            field_dict["model_budget_bounds"] = model_budget_bounds
 
         return field_dict
 
@@ -902,6 +918,15 @@ class ReviewSummary:
 
         source_provider = _parse_source_provider(d.pop("source_provider", UNSET))
 
+        _model_budget_bounds = d.pop("model_budget_bounds", UNSET)
+        model_budget_bounds: list[ModelBudgetBound] | Unset = UNSET
+        if _model_budget_bounds is not UNSET:
+            model_budget_bounds = []
+            for model_budget_bounds_item_data in _model_budget_bounds:
+                model_budget_bounds_item = ModelBudgetBound(model_budget_bounds_item_data)
+
+                model_budget_bounds.append(model_budget_bounds_item)
+
         review_summary = cls(
             assessment_count=assessment_count,
             created_at=created_at,
@@ -941,6 +966,7 @@ class ReviewSummary:
             run_number=run_number,
             change_url=change_url,
             source_provider=source_provider,
+            model_budget_bounds=model_budget_bounds,
         )
 
         review_summary.additional_properties = d

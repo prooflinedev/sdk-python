@@ -114,10 +114,11 @@ def generate(destination: Path) -> None:
         **{k: deploy["properties"][k] for k in later},
     }
     # Existing review constructors accept every earlier field positionally.
-    # Append the recorded source fields after those arguments on both models.
+    # Append the recorded source fields and the model budget bounds after
+    # those arguments on both models.
     for name in ("ReviewSummary", "CustomerReviewDetail"):
         properties = document["components"]["schemas"][name]["properties"]
-        for field in ("change_url", "source_provider"):
+        for field in ("change_url", "source_provider", "model_budget_bounds"):
             properties[field] = properties.pop(field)
     # Preserve the positional arguments of existing finding constructors.
     fields = document["components"]["schemas"]["ReviewInvestigationFinding"]["properties"]
