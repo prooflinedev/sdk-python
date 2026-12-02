@@ -89,6 +89,7 @@ class FixesClient(McpTools):
 
         _validate_wait_args(request_id, timeout, poll_interval)
         interval = poll_interval
+        max_interval = max(60.0, poll_interval)
         with _transport.review_wait_budget(timeout):
             while timeout == 0 or (_transport.remaining() or 0) > 0:
                 try:
@@ -105,7 +106,7 @@ class FixesClient(McpTools):
                 if timeout == 0 or not budget:
                     break
                 sleep(min(interval, budget))
-                interval = min(60.0, interval * 2)
+                interval = min(max_interval, interval * 2)
         raise TimeoutError(f"Reverification {request_id!r} did not complete within {timeout}s.")
 
 
@@ -163,6 +164,7 @@ class AsyncFixesClient(AsyncMcpTools):
 
         _validate_wait_args(request_id, timeout, poll_interval)
         interval = poll_interval
+        max_interval = max(60.0, poll_interval)
         with _transport.review_wait_budget(timeout):
             while timeout == 0 or (_transport.remaining() or 0) > 0:
                 try:
@@ -181,5 +183,5 @@ class AsyncFixesClient(AsyncMcpTools):
                 if timeout == 0 or not budget:
                     break
                 await async_sleep(min(interval, budget))
-                interval = min(60.0, interval * 2)
+                interval = min(max_interval, interval * 2)
         raise TimeoutError(f"Reverification {request_id!r} did not complete within {timeout}s.")

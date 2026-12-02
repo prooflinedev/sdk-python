@@ -6,10 +6,9 @@ from typing import Any
 
 import pytest
 
-from proofline import AsyncProoflineClient, ProoflineClient
+from proofline import AsyncProoflineClient, ProoflineClient, _transport
 from proofline import fixes as fixes_module
 from proofline._mcp import PROTOCOL
-from proofline._transport import review_wait_budget
 from tests.http_server import Reply, Server
 
 
@@ -135,22 +134,56 @@ def test_wait_for_reverification_times_out_when_still_pending() -> None:
             client.fixes.wait_for_reverification("req-1", timeout=0, poll_interval=1.0)
 
 
+def test_wait_for_reverification_preserves_large_poll_interval(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    statuses = iter(["PENDING", "RUNNING", "COMPLETED"])
+    sleeps: list[float] = []
+
+    def on_call(_args: dict[str, Any]) -> dict[str, Any]:
+        return _status_payload(next(statuses))
+
+    monkeypatch.setattr(fixes_module, "sleep", sleeps.append)
+
+    with (
+        Server(_mcp_server_handler(on_call)) as server,
+        ProoflineClient("test-token", base_url=server.url) as client,
+    ):
+        result = client.fixes.wait_for_reverification("req-1", timeout=300, poll_interval=90.0)
+
+    assert result["structuredContent"] == {"request_id": "req-1", "status": "COMPLETED"}
+    assert sleeps == [90.0, 90.0]
+
+
 @pytest.mark.asyncio
 async def test_wait_for_reverification_times_out_when_budget_exhausted_async(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    now = 100.0
+    slept = False
+
+    def fake_monotonic() -> float:
+        return now
+
     def on_call(_args: dict[str, Any]) -> dict[str, Any]:
+        nonlocal now
+        # Advance the fake clock past the 5.0s deadline during the status call.
+        now += 6.0
         return _status_payload("RUNNING")
 
     async def fake_async_sleep(_delay: float) -> None:
-        return None
+        nonlocal slept
+        slept = True
 
+    monkeypatch.setattr(_transport, "monotonic", fake_monotonic)
     monkeypatch.setattr(fixes_module, "async_sleep", fake_async_sleep)
 
     with Server(_mcp_server_handler(on_call)) as server:
         async with AsyncProoflineClient("test-token", base_url=server.url) as client:
-            with pytest.raises(TimeoutError, match="req-1"), review_wait_budget(0):
-                await client.fixes.wait_for_reverification("req-1", timeout=0, poll_interval=0.5)
+            with pytest.raises(TimeoutError, match="req-1"):
+                await client.fixes.wait_for_reverification("req-1", timeout=5.0, poll_interval=1.0)
+
+    assert not slept
 
 
 @pytest.mark.parametrize(
