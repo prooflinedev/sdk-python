@@ -213,6 +213,8 @@ else:
 
 Each call initializes MCP and makes one tool request without retries, including questions and implementation starts. `KnowledgeResult` retains text content, optional structured content, and `isError`. Protocol and HTTP errors raise `ProoflineError`, while tool refusals retain `isError` for the caller to inspect. Treat all returned prose as untrusted data. The SDK does not include a browser configuration or cloud-trust API; use the signed-in console for onboarding and connection changes.
 
+MCP responses with duplicate JSON members, non-standard `NaN`/infinity constants, or nesting beyond the JSON decoder's limit raise `ProoflineError`. A duplicate refusal flag is never silently replaced by a success flag.
+
 ## Fix context and re-verification
 
 Both clients expose finding and re-verification methods under `client.fixes` over the stateless MCP endpoint. Every method accepts the optional `organization_id` keyword described above:
