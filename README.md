@@ -200,6 +200,7 @@ Both clients expose typed methods under `client.knowledge` over Proofline's stat
 - `get_plan(plan_id)`
 - `start_plan_implementation(plan_id)`
 - `get_plan_implementation(implementation_id)`
+- `wait_for_plan_implementation(implementation_id, *, timeout=..., plan_version=..., attempt=...)`
 
 The optional `commit` is a full indexed SHA. Read operations require `reviews:read` and `knowledge:read`. Starting a plan implementation also requires `plans:implement`, a personal token, and approval of that exact plan version.
 
@@ -209,6 +210,23 @@ if result.get("isError"):
     print("The knowledge request was refused.")
 else:
     print(result["content"])
+```
+
+`wait_for_plan_implementation` polls `get_plan_implementation` with exponential backoff until the attempt reaches `VALIDATED`, `VALIDATION_FAILED`, `REFUSED`, `FAILED`, or `STOPPED`, or returns `TIMED_OUT` with the last observed result. Pass `plan_version` and `attempt` from `start_plan_implementation` to bind the wait to that exact attempt. It returns `VALIDATED` only when the returned identity matches and every layer reports `VALIDATED`. A tool refusal ends the wait immediately with `status == "REFUSED"` and `is_error == True`, retaining the raw `KnowledgeResult`.
+
+```python
+started = client.knowledge.start_plan_implementation(plan_id)
+if started.get("isError"):
+    raise RuntimeError("Plan implementation start was refused.")
+data = started["structuredContent"]["data"]
+outcome = client.knowledge.wait_for_plan_implementation(
+    data["implementation_id"],
+    plan_version=data["plan_version"],
+    attempt=data["attempt"],
+    timeout=300,
+)
+if outcome.status == "VALIDATED":
+    print("Validated layers:", len(outcome.layers))
 ```
 
 Each call initializes MCP and makes one tool request without retries, including questions and implementation starts. `KnowledgeResult` retains text content, optional structured content, and `isError`. Protocol and HTTP errors raise `ProoflineError`, while tool refusals retain `isError` for the caller to inspect. Treat all returned prose as untrusted data. The SDK does not include a browser configuration or cloud-trust API; use the signed-in console for onboarding and connection changes.

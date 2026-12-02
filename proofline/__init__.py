@@ -35,7 +35,13 @@ from ._transport import VERSION as __version__
 from ._transport import ProoflineError, RunNowRefusal
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
 from .exports import ExportDataset, ExportFormat, ExportPage
-from .knowledge import KnowledgeResult
+from .knowledge import (
+    KnowledgeResult,
+    LayerOutcome,
+    LayerValidation,
+    PlanImplementationOutcome,
+    PlanImplementationStatus,
+)
 from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
 
 __all__ = [
@@ -57,9 +63,13 @@ __all__ = [
     "FileReviewRequest",
     "FileReviewResponse",
     "KnowledgeResult",
+    "LayerOutcome",
+    "LayerValidation",
     "PatchReviewRequest",
     "PatchReviewResponse",
     "PatchTriggerSource",
+    "PlanImplementationOutcome",
+    "PlanImplementationStatus",
     "ProoflineClient",
     "ProoflineError",
     "RepositoryGuidance",
