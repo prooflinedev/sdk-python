@@ -44,9 +44,12 @@ class CustomerCodeAssessment:
                 `POLICY_EXCLUDED`, `EVIDENCE_UNAVAILABLE`, `HYPOTHESES_UNRESOLVED` or
                 `MODEL_BUDGET_EXHAUSTED`. Null otherwise.
            reason_codes (list[str] | None | Unset): Public causes of an `INCOMPLETE` code assessment: `OUT_OF_CREDITS`
-                when credits refused its model, and `MODEL_ANSWER_WITHHELD` when the
-                credential mask withheld its model's answer after the source was read.
-                Absent otherwise; other recorded details stay private.
+                when credits refused its model, `MODEL_ANSWER_WITHHELD` when the
+                credential mask withheld its model's answer after the source was read,
+                `SPEND_LIMIT_REACHED` when a monthly spend limit refused it,
+                `GITHUB_REFUSED` when GitHub refused its read of the repository, and
+                `MODEL_<cause>` when its model binding did not resolve. Absent
+                otherwise; other recorded details stay private.
            started_at (datetime.datetime | None | Unset): When the code assessment started. Null until it starts.
     """
 
