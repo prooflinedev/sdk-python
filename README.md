@@ -102,6 +102,31 @@ the wait returns `TIMED_OUT` immediately.
 
 `head_commit_sha` is a full SHA of 40 or 64 hexadecimal characters; any other value raises `ValueError` before a request. A review pinned to another head ends the wait on the read that names it. Its outcome is `INCOMPLETE` whatever the review's own status, its last gap has the reason code `HEAD_COMMIT_MISMATCH`, and `reason` says that the review is pinned to another head commit. A settled review that names no head has `HEAD_COMMIT_UNAVAILABLE` instead and is not `COMPLETED` either. `outcome.review.head_commit_sha` is the commit the review is pinned to. A patch review's head is a derived revision ID, so no commit matches it. In a GitHub Actions `pull_request` job, `GITHUB_SHA` is the merge commit; pass the pull request's head.
 
+## JUnit report for CI
+
+GitLab merge request test reports, Jenkins, Azure DevOps, CircleCI and Buildkite read JUnit XML. `review_junit` turns the outcome of `wait_for_review` into that format, so findings appear beside the test results a team already watches. It needs no extra request.
+
+```python
+from pathlib import Path
+
+from proofline import review_junit
+
+outcome = client.wait_for_review(organization_id, review_id, head_commit_sha=head_commit_sha)
+Path("proofline-junit.xml").write_text(review_junit(outcome, fail_on="SERIOUS"), encoding="utf-8")
+```
+
+```yaml
+# .gitlab-ci.yml
+proofline:
+  script: python review.py
+  artifacts:
+    when: always
+    reports:
+      junit: proofline-junit.xml
+```
+
+Each assessment is a test suite, named `Code` or after its environment, and each finding is a test case. An open finding at or above `fail_on` (default `WARNING`; `NOTE`, `WARNING`, `SERIOUS`, `CRITICAL`) is a failure, an open finding below it is skipped, and a `RESOLVED` finding passes. A test case carries `file` and `line` only for a verified repository read at the review's head commit, the same rule the CLI's SARIF output uses. Every assessment gap, and any outcome other than `COMPLETED`, is an error, so a review that did not finish never produces a passing report. An unsupported severity raises `ProoflineError`.
+
 ## Review exports
 
 `export_reviews` reads one CSV or NDJSON page over the bounded transport. Export tokens require `analytics:read`.
