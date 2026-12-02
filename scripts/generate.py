@@ -119,6 +119,11 @@ def generate(destination: Path) -> None:
         properties = document["components"]["schemas"][name]["properties"]
         for field in ("change_url", "source_provider"):
             properties[field] = properties.pop(field)
+    # Preserve the positional arguments of existing finding constructors.
+    fields = document["components"]["schemas"]["ReviewInvestigationFinding"]["properties"]
+    for field in ("session_anchor", "session_target_id"):
+        if field in fields:
+            fields[field] = fields.pop(field)
     # The server adds gaps, states and results within a minor version. A
     # pinned SDK returns one it does not list as its string, which callers
     # read as not established, instead of failing the whole deploy read.

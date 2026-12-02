@@ -54,6 +54,11 @@ class PullRequestMergeGate:
             is recorded.
         review_id (None | Unset | UUID): The review the gate decides from: the first review captured, or the one retry
             that replaced a review that could not finish. Null when its trigger was refused before a review existed.
+        severity_applied (None | str | Unset): The threshold the recorded decision applied, WARNING or SERIOUS. A
+            SERIOUS gate applies
+             WARNING to a pull request the agent-authored pull request policy covers, so
+             `finding_count` counts findings at this severity. Null before a decision, and for a
+             decision recorded without one.
     """
 
     blocking_severity: str
@@ -75,6 +80,7 @@ class PullRequestMergeGate:
     merged_pull_request_number: int | None | Unset = UNSET
     reason_code: None | str | Unset = UNSET
     review_id: None | Unset | UUID = UNSET
+    severity_applied: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -176,6 +182,12 @@ class PullRequestMergeGate:
         else:
             review_id = self.review_id
 
+        severity_applied: None | str | Unset
+        if isinstance(self.severity_applied, Unset):
+            severity_applied = UNSET
+        else:
+            severity_applied = self.severity_applied
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -214,6 +226,8 @@ class PullRequestMergeGate:
             field_dict["reason_code"] = reason_code
         if review_id is not UNSET:
             field_dict["review_id"] = review_id
+        if severity_applied is not UNSET:
+            field_dict["severity_applied"] = severity_applied
 
         return field_dict
 
@@ -385,6 +399,15 @@ class PullRequestMergeGate:
 
         review_id = _parse_review_id(d.pop("review_id", UNSET))
 
+        def _parse_severity_applied(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        severity_applied = _parse_severity_applied(d.pop("severity_applied", UNSET))
+
         pull_request_merge_gate = cls(
             blocking_severity=blocking_severity,
             head_sha=head_sha,
@@ -405,6 +428,7 @@ class PullRequestMergeGate:
             merged_pull_request_number=merged_pull_request_number,
             reason_code=reason_code,
             review_id=review_id,
+            severity_applied=severity_applied,
         )
 
         pull_request_merge_gate.additional_properties = d

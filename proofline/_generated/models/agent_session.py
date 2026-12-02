@@ -27,7 +27,8 @@ class AgentSession:
         connection_id (UUID): The vendor connection the session was started with.
         created_at (datetime.datetime): When the session was requested.
         done (bool): Whether Proofline stopped following the session.
-        finding_id (UUID): The finding the session works on.
+        finding_id (UUID): Opaque target for this finding’s session history and preview. A published
+             Kian finding uses its prepared target ID here.
         id (UUID): The session's ID.
         requested_by_user_id (UUID): The person who started the session.
         review_id (UUID): The review that recorded the finding.

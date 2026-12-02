@@ -38,6 +38,9 @@ class ReviewInvestigationFinding:
              delivery target's services violate, the environment investigation, or
              a workload that loses an access because the change narrows the grants
              of an identity it shares. Every listed finding carries it.
+        session_anchor (None | str | Unset): Address used to prepare a protected session from a member's PR review.
+        session_target_id (None | Unset | UUID): An already prepared target, including when the reader can only inspect
+            history.
     """
 
     area: str
@@ -53,6 +56,8 @@ class ReviewInvestigationFinding:
         | None
         | Unset
     ) = UNSET
+    session_anchor: None | str | Unset = UNSET
+    session_target_id: None | Unset | UUID = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -91,6 +96,20 @@ class ReviewInvestigationFinding:
         else:
             source = self.source
 
+        session_anchor: None | str | Unset
+        if isinstance(self.session_anchor, Unset):
+            session_anchor = UNSET
+        else:
+            session_anchor = self.session_anchor
+
+        session_target_id: None | str | Unset
+        if isinstance(self.session_target_id, Unset):
+            session_target_id = UNSET
+        elif isinstance(self.session_target_id, UUID):
+            session_target_id = str(self.session_target_id)
+        else:
+            session_target_id = self.session_target_id
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -106,6 +125,10 @@ class ReviewInvestigationFinding:
             field_dict["requirement"] = requirement
         if source is not UNSET:
             field_dict["source"] = source
+        if session_anchor is not UNSET:
+            field_dict["session_anchor"] = session_anchor
+        if session_target_id is not UNSET:
+            field_dict["session_target_id"] = session_target_id
 
         return field_dict
 
@@ -208,6 +231,32 @@ class ReviewInvestigationFinding:
 
         source = _parse_source(d.pop("source", UNSET))
 
+        def _parse_session_anchor(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        session_anchor = _parse_session_anchor(d.pop("session_anchor", UNSET))
+
+        def _parse_session_target_id(data: object) -> None | Unset | UUID:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                session_target_id_type_0 = UUID(data)
+
+                return session_target_id_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | Unset | UUID, data)
+
+        session_target_id = _parse_session_target_id(d.pop("session_target_id", UNSET))
+
         review_investigation_finding = cls(
             area=area,
             assessment_id=assessment_id,
@@ -216,6 +265,8 @@ class ReviewInvestigationFinding:
             title=title,
             requirement=requirement,
             source=source,
+            session_anchor=session_anchor,
+            session_target_id=session_target_id,
         )
 
         review_investigation_finding.additional_properties = d
