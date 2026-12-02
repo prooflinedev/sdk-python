@@ -1442,6 +1442,61 @@ async def test_polling_backoff_and_timeout_keep_review_url_and_last_record(
 
 
 @MODES
+async def test_wait_reads_again_before_the_deadline_instead_of_sleeping_it_out(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    started = clock.now
+
+    def respond(request: Request, index: int) -> Reply:
+        # The review finishes 260 seconds in: after the read at 255, inside the budget.
+        return Reply(body=review("COMPLETED" if clock.now - started >= 260 else "RUNNING"))
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW)
+        assert result.status == "COMPLETED"
+        assert result.review.id == REVIEW
+        assert clock.delays == [5, 10, 20, 40, 60, 60, 60, 40]
+        assert clock.now - started == 295
+        assert len(server.requests) == 9
+
+
+@pytest.mark.parametrize(
+    ("interval", "budget", "delay"),
+    [
+        (5, 300, 5),  # far from the deadline: the backoff interval
+        (60, 45, 40),  # the next read would land past the deadline: read 5 s before it
+        (60, 60.5, 55.5),  # the next read would land inside the last 5 s
+        (5, 10, 5),  # the moved read coincides with the regular one
+        (5, 9, 5),  # moving it would poll sooner than 5 s: keep the interval
+        (60, 5, 5),  # within the last read's lead: sleep out the budget as before
+    ],
+)
+def test_poll_delay_moves_only_a_read_the_deadline_would_skip(
+    interval: float, budget: float, delay: float
+) -> None:
+    assert client_module._poll_delay(interval, budget) == delay
+
+
+@MODES
+async def test_wait_still_lasts_its_timeout_after_the_last_read(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    started = clock.now
+    with Server(lambda request, index: Reply(body=review("RUNNING"))) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=120)
+        assert result.status == "TIMED_OUT"
+        assert result.review.id == REVIEW
+        # Reads at 0, 5, 15, 35, 75 and 115; the last five seconds stay a wait, not a poll.
+        assert clock.delays == [5, 10, 20, 40, 40, 5]
+        assert clock.now - started == 120
+        assert len(server.requests) == 6
+
+
+@MODES
 @pytest.mark.parametrize("status", ["COMPLETED", "RUNNING"])
 async def test_zero_wait_reads_once(
     mode: str, status: str, monkeypatch: pytest.MonkeyPatch

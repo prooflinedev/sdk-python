@@ -163,6 +163,20 @@ def _head_commit(value: str | None) -> None:
         raise ValueError("The head commit must be a full 40 or 64 character hexadecimal SHA.")
 
 
+_FIRST_POLL_INTERVAL = 5.0
+_LAST_READ_LEAD = 5.0
+
+
+def _poll_delay(interval: float, budget: float) -> float:
+    # A read scheduled at the deadline never runs, so the wait would sleep out its
+    # last interval unobserved. Read once more shortly before the deadline instead,
+    # unless that read would come sooner than the first poll interval allows.
+    if interval + _LAST_READ_LEAD < budget:
+        return interval
+    last_read = budget - _LAST_READ_LEAD
+    return last_read if last_read >= _FIRST_POLL_INTERVAL else min(interval, budget)
+
+
 def _next_cursor(page: ReviewPage, seen: set[str]) -> str | None:
     if not isinstance(page.truncated, bool):
         raise _transport.invalid_response()
@@ -550,7 +564,8 @@ class ProoflineClient(Operations):
         """Wait for recorded review completion or return TIMED_OUT.
 
         A name lookup still running at the deadline returns TIMED_OUT; it never
-        reports completion.
+        reports completion. A read that the deadline would skip moves to five
+        seconds before it, so the final interval is not slept out unobserved.
 
         head_commit_sha holds the outcome to that commit. A review pinned to
         another head ends the wait on that read and is never COMPLETED.
@@ -561,7 +576,7 @@ class ProoflineClient(Operations):
         _head_commit(head_commit_sha)
         url = _review_url(self._base_url, organization_id, review_id)
         last: CustomerReviewDetail | None = None
-        interval = 5.0
+        interval = _FIRST_POLL_INTERVAL
         with _transport.review_wait_budget(timeout):
             while timeout == 0 or (_transport.remaining() or 0) > 0:
                 try:
@@ -578,7 +593,7 @@ class ProoflineClient(Operations):
                 budget = _transport.remaining()
                 if timeout == 0 or not budget:
                     break
-                sleep(min(interval, budget))
+                sleep(_poll_delay(interval, budget))
                 interval = min(60, interval * 2)
             timed_out = outcome(
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
@@ -949,7 +964,7 @@ class AsyncProoflineClient(AsyncOperations):
         _head_commit(head_commit_sha)
         url = _review_url(self._base_url, organization_id, review_id)
         last: CustomerReviewDetail | None = None
-        interval = 5.0
+        interval = _FIRST_POLL_INTERVAL
         with _transport.review_wait_budget(timeout):
             while timeout == 0 or (_transport.remaining() or 0) > 0:
                 try:
@@ -966,7 +981,7 @@ class AsyncProoflineClient(AsyncOperations):
                 budget = _transport.remaining()
                 if timeout == 0 or not budget:
                     break
-                await async_sleep(min(interval, budget))
+                await async_sleep(_poll_delay(interval, budget))
                 interval = min(60, interval * 2)
             timed_out = outcome(
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha

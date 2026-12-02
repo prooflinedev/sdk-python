@@ -95,6 +95,13 @@ if outcome.status != "COMPLETED":
     print(outcome.status, outcome.reason)
 ```
 
+Reads back off from 5 to 60 seconds apart. When the next read would fall in the
+last 5 seconds of the wait or after its deadline, the wait reads 5 seconds before
+the deadline instead, unless that is under 5 seconds after the previous read. A
+review that finishes during the final interval is therefore not reported as
+`TIMED_OUT`. A review that has still not finished after that read ends the wait at
+its deadline, as before.
+
 Set `timeout=0` for one read using the client's request timeout. A completed
 review that finishes decoding at the wait deadline still produces an outcome
 for the requested review. If a server retry delay would reach the wait deadline,
