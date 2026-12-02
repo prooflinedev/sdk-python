@@ -11,6 +11,7 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.commit_deploy_rollback import CommitDeployRollback
+    from ..models.commit_rollback_deploy import CommitRollbackDeploy
     from ..models.deploy_coverage_checkpoint import DeployCoverageCheckpoint
 
 
@@ -82,6 +83,13 @@ class CommitDeploy:
              Older responses omit it, which reads as false. Default: False.
         aws_provider (None | str | Unset): The provider of an AWS deploy (`AWS_CODEPIPELINE` or `AWS_AMPLIFY`).
         aws_run_id (None | str | Unset): The `CodePipeline` execution ID or Amplify job ID.
+        rolled_back_by (CommitRollbackDeploy | None | Unset): Present on a regressed deploy that a later deploy rolled
+            back: the
+             first later deploy of the same task, within 30 days, that is a
+             rollback naming this deploy, as the deploy's console page reads it.
+             Absent on a deploy that is not regressed, one a later forward deploy
+             replaced, and when the rollback is unrecorded. It changes neither
+             `state` nor any count, and says nothing about recovery.
     """
 
     checkpoints: list[DeployCoverageCheckpoint]
@@ -147,10 +155,12 @@ class CommitDeploy:
     verification_ended: bool | Unset = False
     aws_provider: None | str | Unset = UNSET
     aws_run_id: None | str | Unset = UNSET
+    rolled_back_by: CommitRollbackDeploy | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.commit_deploy_rollback import CommitDeployRollback  # noqa: PLC0415
+        from ..models.commit_rollback_deploy import CommitRollbackDeploy  # noqa: PLC0415
 
         checkpoints = []
         for checkpoints_item_data in self.checkpoints:
@@ -278,6 +288,14 @@ class CommitDeploy:
         else:
             aws_run_id = self.aws_run_id
 
+        rolled_back_by: dict[str, Any] | None | Unset
+        if isinstance(self.rolled_back_by, Unset):
+            rolled_back_by = UNSET
+        elif isinstance(self.rolled_back_by, CommitRollbackDeploy):
+            rolled_back_by = self.rolled_back_by.to_dict()
+        else:
+            rolled_back_by = self.rolled_back_by
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -313,12 +331,15 @@ class CommitDeploy:
             field_dict["aws_provider"] = aws_provider
         if aws_run_id is not UNSET:
             field_dict["aws_run_id"] = aws_run_id
+        if rolled_back_by is not UNSET:
+            field_dict["rolled_back_by"] = rolled_back_by
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.commit_deploy_rollback import CommitDeployRollback  # noqa: PLC0415
+        from ..models.commit_rollback_deploy import CommitRollbackDeploy  # noqa: PLC0415
         from ..models.deploy_coverage_checkpoint import DeployCoverageCheckpoint  # noqa: PLC0415
 
         d = dict(src_dict)
@@ -1145,6 +1166,23 @@ class CommitDeploy:
 
         aws_run_id = _parse_aws_run_id(d.pop("aws_run_id", UNSET))
 
+        def _parse_rolled_back_by(data: object) -> CommitRollbackDeploy | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                rolled_back_by_type_0 = CommitRollbackDeploy.from_dict(data)
+
+                return rolled_back_by_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(CommitRollbackDeploy | None | Unset, data)
+
+        rolled_back_by = _parse_rolled_back_by(d.pop("rolled_back_by", UNSET))
+
         commit_deploy = cls(
             checkpoints=checkpoints,
             environment_id=environment_id,
@@ -1163,6 +1201,7 @@ class CommitDeploy:
             verification_ended=verification_ended,
             aws_provider=aws_provider,
             aws_run_id=aws_run_id,
+            rolled_back_by=rolled_back_by,
         )
 
         commit_deploy.additional_properties = d

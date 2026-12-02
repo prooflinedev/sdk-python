@@ -107,6 +107,7 @@ def generate(destination: Path) -> None:
         "verification_ended",
         "aws_provider",
         "aws_run_id",
+        "rolled_back_by",
     )
     deploy["properties"] = {
         **{k: v for k, v in deploy["properties"].items() if k not in later},
