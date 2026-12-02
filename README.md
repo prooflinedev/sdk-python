@@ -20,7 +20,7 @@ with ProoflineClient(os.environ["PROOFLINE_TOKEN"]) as client:
 
 When no token is passed, the clients read `PROOFLINE_TOKEN` from the environment, keep the token in memory, and redact it from diagnostic output.
 
-With `AsyncProoflineClient`, use `await` for a single result, such as `await client.list_reviews(organization_id)` for one page. Use `async for` with `iter_reviews` to read individual reviews across pages, or with `iter_export_pages` to read export pages. The async client supports asyncio and Trio. For a Trio application, install Trio alongside the SDK.
+With `AsyncProoflineClient`, use `await` for a single result, such as `await client.list_reviews(organization_id)` for one page. Use `async for` with `iter_reviews` to read individual reviews across pages, with `iter_pull_request_reviews` to read one pull request's review runs across pages, or with `iter_export_pages` to read export pages. The async client supports asyncio and Trio. For a Trio application, install Trio alongside the SDK.
 
 ```python
 import asyncio
@@ -101,6 +101,25 @@ for the requested review. If a server retry delay would reach the wait deadline,
 the wait returns `TIMED_OUT` immediately.
 
 `head_commit_sha` is a full SHA of 40 or 64 hexadecimal characters; any other value raises `ValueError` before a request. A review pinned to another head ends the wait on the read that names it. Its outcome is `INCOMPLETE` whatever the review's own status, its last gap has the reason code `HEAD_COMMIT_MISMATCH`, and `reason` says that the review is pinned to another head commit. A settled review that names no head has `HEAD_COMMIT_UNAVAILABLE` instead and is not `COMPLETED` either. `outcome.review.head_commit_sha` is the commit the review is pinned to. A patch review's head is a derived revision ID, so no commit matches it. In a GitHub Actions `pull_request` job, `GITHUB_SHA` is the merge commit; pass the pull request's head.
+
+## Listing a pull request's reviews
+
+`list_pull_request_reviews` reads one page of a pull request's review runs. `iter_pull_request_reviews` follows continuation cursors lazily, as `iter_reviews` does, keeping the organization, repository, pull request, and filters on every request.
+
+```python
+import os
+from uuid import UUID
+
+with ProoflineClient() as client:
+    for review in client.iter_pull_request_reviews(
+        UUID(os.environ["PROOFLINE_ORGANIZATION_ID"]),
+        "owner/name",
+        42,
+    ):
+        print(review.id, review.status)
+```
+
+Use `async for` with `AsyncProoflineClient`. Pass `filters=` to narrow the runs and `page_size`, `max_pages`, and `max_items` to bound the traversal. An empty or repeated continuation cursor raises `ProoflineError` with type `urn:proofline:sdk:invalid-pagination`, and exhausting the page or item bound while a cursor remains raises `urn:proofline:sdk:pagination-limit`, so a partial traversal never looks complete.
 
 ## Review exports
 
