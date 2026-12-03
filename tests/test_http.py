@@ -1800,6 +1800,43 @@ async def test_deadline_expiring_with_a_received_problem_chunk_keeps_retry_polic
         assert clock.delays == []
 
 
+async def test_sync_wait_for_review_handles_socket_timeout_just_before_deadline(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with monkeypatch.context() as patch:
+        clock = Clock(patch)
+
+        def timeout_just_before_deadline(
+            transport: _sync_http.Transport, request: httpx2.Request
+        ) -> httpx2.Response:
+            deadline = _transport.DEADLINE.get()
+            assert deadline is not None
+
+            clock.now = deadline - 0.0001
+            assert 0 < deadline - clock.now < 0.001
+
+            raise httpx2.ReadTimeout("Simulated early socket timeout.")
+
+        patch.setattr(
+            _sync_http.Transport,
+            "handle_request",
+            timeout_just_before_deadline,
+        )
+
+        async with session("sync", "http://127.0.0.1") as client:
+            result = await call(
+                client,
+                "wait_for_review",
+                ORG,
+                REVIEW,
+                timeout=0.3,
+            )
+
+            assert result.status == "TIMED_OUT"
+            assert result.review is None
+            assert result.review_url == (f"http://127.0.0.1/orgs/by-id/{ORG}/reviews/{REVIEW}")
+
+
 @MODES
 @pytest.mark.parametrize("status", [200, 403])
 async def test_body_stream_deadline_does_not_turn_authority_into_timeout(
