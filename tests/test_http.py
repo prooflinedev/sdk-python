@@ -2105,6 +2105,32 @@ def test_token_environment_and_https_origin_rejection(monkeypatch: pytest.Monkey
 
 
 @MODES
+@pytest.mark.parametrize(
+    ("argument", "value"),
+    [
+        ("page_size", True),
+        ("page_size", 1.5),
+        ("page_size", "10"),
+        ("max_pages", True),
+        ("max_pages", 1.5),
+        ("max_pages", "10"),
+        ("max_items", True),
+        ("max_items", 1.5),
+        ("max_items", "10"),
+    ],
+)
+async def test_iter_reviews_rejects_non_integer_pagination_limits(
+    mode: str, argument: str, value: Any
+) -> None:
+    with Server(lambda request, index: Reply(body=page())) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ValueError):
+                await collect(client, **{argument: value})
+
+        assert len(server.requests) == 0
+
+
+@MODES
 @pytest.mark.parametrize("size", [131_072, 131_073, 150_000, 8 * 1024 * 1024 + 1])
 async def test_csv_export_preserves_large_cells(mode: str, size: int) -> None:
     claim = 'é, "quoted"\r\n' + "x" * size
