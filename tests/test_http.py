@@ -1893,15 +1893,13 @@ async def test_pull_request_review_iterator_follows_cursors_and_preserves_filter
 
     with Server(respond) as server:
         async with session(mode, server.url) as client:
-            items = await collect_pull_request(
-                client,
-                page_size=2,
-                filters={
-                    "repository": REPOSITORY,
-                    "status": "COMPLETED",
-                    "search": "text & space",
-                },
-            )
+            filters: dict[str, Any] = {
+                "repository": REPOSITORY,
+                "status": "COMPLETED",
+                "search": "text & space",
+            }
+            items = await collect_pull_request(client, page_size=2, filters=filters)
+            assert set(filters) == {"repository", "status", "search"}
             assert [item.id for item in items] == [REVIEW, REVIEW]
         assert len(server.requests) == 2
 

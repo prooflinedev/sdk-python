@@ -153,6 +153,19 @@ def _page_limits(page_size: int, max_pages: int, max_items: int) -> None:
         )
 
 
+def _iter_start(
+    page_size: int, max_pages: int, max_items: int, filters: ReviewFilters | None
+) -> tuple[ReviewFilters, set[str]]:
+    """Validate the bounds; return a private copy of the filters and the cursors already seen."""
+    _page_limits(page_size, max_pages, max_items)
+    params: ReviewFilters = {}
+    if filters:
+        params.update(filters)
+    params["limit"] = page_size
+    cursor = params.get("cursor")
+    return params, {cursor} if cursor else set()
+
+
 def _head_commit(value: str | None) -> None:
     # Only a full SHA names one exact commit; a branch or an abbreviation does not.
     if value is not None and (
@@ -516,15 +529,7 @@ class ProoflineClient(Operations):
         max_items: int = 10_000,
         filters: ReviewFilters | None = None,
     ) -> Iterator[ReviewSummary]:
-        _page_limits(page_size, max_pages, max_items)
-        params: ReviewFilters = {}
-        if filters:
-            params.update(filters)
-        params["limit"] = page_size
-        seen: set[str] = set()
-        cursor = params.get("cursor")
-        if cursor:
-            seen.add(cursor)
+        params, seen = _iter_start(page_size, max_pages, max_items, filters)
         count = 0
         for _ in range(max_pages):
             page = self.list_reviews(organization_id, **params)
@@ -554,15 +559,7 @@ class ProoflineClient(Operations):
 
         Takes the same bounds and refusals as ``iter_reviews``.
         """
-        _page_limits(page_size, max_pages, max_items)
-        params: ReviewFilters = {}
-        if filters:
-            params.update(filters)
-        params["limit"] = page_size
-        seen: set[str] = set()
-        cursor = params.get("cursor")
-        if cursor:
-            seen.add(cursor)
+        params, seen = _iter_start(page_size, max_pages, max_items, filters)
         count = 0
         for _ in range(max_pages):
             page = self.list_pull_request_reviews(
@@ -953,15 +950,7 @@ class AsyncProoflineClient(AsyncOperations):
         max_items: int = 10_000,
         filters: ReviewFilters | None = None,
     ) -> AsyncIterator[ReviewSummary]:
-        _page_limits(page_size, max_pages, max_items)
-        params: ReviewFilters = {}
-        if filters:
-            params.update(filters)
-        params["limit"] = page_size
-        seen: set[str] = set()
-        cursor = params.get("cursor")
-        if cursor:
-            seen.add(cursor)
+        params, seen = _iter_start(page_size, max_pages, max_items, filters)
         count = 0
         for _ in range(max_pages):
             page = await self.list_reviews(organization_id, **params)
@@ -991,15 +980,7 @@ class AsyncProoflineClient(AsyncOperations):
 
         Takes the same bounds and refusals as ``iter_reviews``.
         """
-        _page_limits(page_size, max_pages, max_items)
-        params: ReviewFilters = {}
-        if filters:
-            params.update(filters)
-        params["limit"] = page_size
-        seen: set[str] = set()
-        cursor = params.get("cursor")
-        if cursor:
-            seen.add(cursor)
+        params, seen = _iter_start(page_size, max_pages, max_items, filters)
         count = 0
         for _ in range(max_pages):
             page = await self.list_pull_request_reviews(
