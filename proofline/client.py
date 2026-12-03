@@ -73,6 +73,7 @@ from ._generated.types import UNSET, Response, Unset
 from ._mcp import AsyncMcpClient, McpClient
 from ._transport import ProoflineError
 from .exports import ExportDataset, ExportFormat, ExportPage, decode_export
+from .finding_outcomes import FindingOutcomeGroup, finding_outcome_group
 from .fixes import AsyncFixesClient, FixesClient
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
 from .outcomes import ReviewOutcome, outcome
@@ -335,6 +336,29 @@ class ProoflineClient(Operations):
             if cursor is None:
                 return
         raise _pagination_limit("Export")
+
+    def iter_finding_outcomes(
+        self,
+        organization_id: UUID,
+        *,
+        from_time: str,
+        to_time: str,
+        cursor: str | None = None,
+        group_by: str = "repository",
+        max_pages: int = 100,
+    ) -> Iterator[FindingOutcomeGroup]:
+        """Stream finding_outcomes groups, checking each row's documented counts."""
+        for page in self.iter_export_pages(
+            organization_id,
+            "finding_outcomes",
+            from_time=from_time,
+            to_time=to_time,
+            cursor=cursor,
+            group_by=group_by,
+            max_pages=max_pages,
+        ):
+            # Check the whole page first, so a bad row never yields part of a page.
+            yield from [finding_outcome_group(row) for row in page.rows]
 
     def list_reviews(self, organization_id: UUID, **filters: Unpack[ReviewFilters]) -> ReviewPage:
         return self._call(list_reviews.sync_detailed, ReviewPage, organization_id, **filters)
@@ -707,6 +731,30 @@ class AsyncProoflineClient(AsyncOperations):
             if cursor is None:
                 return
         raise _pagination_limit("Export")
+
+    async def iter_finding_outcomes(
+        self,
+        organization_id: UUID,
+        *,
+        from_time: str,
+        to_time: str,
+        cursor: str | None = None,
+        group_by: str = "repository",
+        max_pages: int = 100,
+    ) -> AsyncIterator[FindingOutcomeGroup]:
+        """Stream finding_outcomes groups, checking each row's documented counts."""
+        async for page in self.iter_export_pages(
+            organization_id,
+            "finding_outcomes",
+            from_time=from_time,
+            to_time=to_time,
+            cursor=cursor,
+            group_by=group_by,
+            max_pages=max_pages,
+        ):
+            # Check the whole page first, so a bad row never yields part of a page.
+            for group in [finding_outcome_group(row) for row in page.rows]:
+                yield group
 
     async def list_reviews(
         self, organization_id: UUID, **filters: Unpack[ReviewFilters]

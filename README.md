@@ -139,6 +139,23 @@ with ProoflineClient() as client:
 
 Use `async for` with `AsyncProoflineClient`. Each yielded page retains its raw text, decoded rows, and metadata; CSV pages retain their individual headers. Pass `cursor=` to resume an export. Iteration stops only when the server omits the next cursor, including when an intermediate page has no rows. Empty or repeated continuation cursors raise `ProoflineError` with type `urn:proofline:sdk:invalid-pagination`, and the page that carries such a cursor is never yielded. The default bound is 100 pages; set `max_pages` to an integer from 1 to 1000. Exhausting that bound while a cursor remains raises `urn:proofline:sdk:pagination-limit`, so a partial export cannot silently appear complete. Stop iteration early when only a prefix is needed.
 
+### Finding outcomes
+
+`iter_finding_outcomes` reads the `finding_outcomes` export as NDJSON and yields one `FindingOutcomeGroup` per row. `group_by` defaults to `"repository"`. Each rate divides by the denominator the docs name for it:
+
+```python
+with ProoflineClient() as client:
+    for group in client.iter_finding_outcomes(
+        UUID(os.environ["PROOFLINE_ORGANIZATION_ID"]),
+        from_time="2026-10-01T00:00:00Z",
+        to_time="2026-10-25T00:00:00Z",
+    ):
+        print(group.name, group.human_rate("DISMISSED"), group.post_merge_rate("ADDRESSED"))
+        # example/payments 1 of 6 (17%) 2 of 3 (67%)
+```
+
+`human_rate` accepts `FIXED`, `CONFIRMED`, `ACCEPTED_RISK` or `DISMISSED` and divides by `external_validation_denominator`. `code_changed_rate()` divides by `published`. `post_merge_rate` divides by `post_merge.judged`. An `OutcomeRate` with a zero denominator has `value` `None` and prints as `0 of 0, no rate`, never 0% or 100%. A row that breaks a documented count raises `ProoflineError` with type `urn:proofline:sdk:invalid-response`, and the page holding it yields no groups. For example, `published` must equal the sum of the six outcomes. The `outcomes` and `post_merge` counts are read-only.
+
 ## Coverage uploads
 
 To upload coverage reports from CI, use a repository-restricted token with `coverage:write` and current repository write access. Name the full commit SHA that the tests ran on. Send 1 to 50 LCOV, Cobertura XML, JaCoCo XML, or Go cover reports in a JSON body of at most 30 MiB.
