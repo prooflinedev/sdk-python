@@ -148,6 +148,41 @@ def base_url(value: str) -> str:
     return value.rstrip("/")
 
 
+def proxy(value: str | None, origin: str) -> httpx2.Proxy | None:
+    """Accept one explicit HTTP(S) forward proxy for an HTTPS origin.
+
+    The clients never read proxy environment variables. Through the proxy each
+    request travels in a CONNECT tunnel, so the token stays inside the TLS
+    session with the origin and the proxy sees only the origin's host and port.
+    """
+    if value is None:
+        return None
+    try:
+        if not isinstance(value, str):
+            raise ValueError
+        parts = urlsplit(value)
+        if (
+            parts.scheme not in ("http", "https")
+            or not parts.hostname
+            or parts.path not in ("", "/")
+            or parts.query
+            or parts.fragment
+            or any(ord(character) <= 32 for character in value)
+        ):
+            raise ValueError
+        parts.port
+        configured = httpx2.Proxy(value)
+    except (ValueError, httpx2.InvalidURL):
+        # The value can carry proxy credentials, so the message never repeats it.
+        raise ValueError(
+            "Use an http:// or https:// proxy URL with a host, an optional port and no path."
+        ) from None
+    if urlsplit(origin).scheme != "https":
+        # A plain HTTP request would be forwarded with its token readable by the proxy.
+        raise ValueError("A proxy is used only with an HTTPS base URL.")
+    return configured
+
+
 def invalid_response() -> ProoflineError:
     return ProoflineError(
         0, "urn:proofline:sdk:invalid-response", "Proofline returned an invalid API response."
@@ -157,6 +192,15 @@ def invalid_response() -> ProoflineError:
 def network_error(error: httpx2.HTTPError) -> ProoflineError:
     if isinstance(error, httpx2.TimeoutException):
         return timeout_error()
+    if isinstance(error, httpx2.ProxyError):
+        # Only the proxy's status is kept: 407 asks for credentials, 403 is its policy.
+        status = re.match(r"\d{3}(?= |$)", str(error))
+        answer = f" with HTTP {status[0]}" if status else ""
+        return ProoflineError(
+            0,
+            "urn:proofline:sdk:transport-unavailable",
+            f"The proxy refused the tunnel to the Proofline API{answer}.",
+        )
     return ProoflineError(
         0, "urn:proofline:sdk:transport-unavailable", "Could not reach the Proofline API."
     )
@@ -454,10 +498,10 @@ class AsyncDeadlineStream(httpx2.AsyncByteStream):
 
 
 class RetryTransport(httpx2.BaseTransport):
-    def __init__(self, token: SecretStr, timeout: float) -> None:
+    def __init__(self, token: SecretStr, timeout: float, proxy: httpx2.Proxy | None = None) -> None:
         self._token = token
         self._timeout = timeout
-        self._inner = SyncHTTPTransport()
+        self._inner = SyncHTTPTransport(proxy)
 
     def handle_request(self, request: httpx2.Request) -> httpx2.Response:
         for attempt in range(4):
@@ -507,10 +551,10 @@ class RetryTransport(httpx2.BaseTransport):
 
 
 class AsyncRetryTransport(httpx2.AsyncBaseTransport):
-    def __init__(self, token: SecretStr, timeout: float) -> None:
+    def __init__(self, token: SecretStr, timeout: float, proxy: httpx2.Proxy | None = None) -> None:
         self._token = token
         self._timeout = timeout
-        self._inner = httpx2.AsyncHTTPTransport()
+        self._inner = httpx2.AsyncHTTPTransport(proxy=proxy)
 
     async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
         for attempt in range(4):

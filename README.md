@@ -41,6 +41,20 @@ asyncio.run(main())
 
 The [SDK guide](https://proofline.sh/docs/sdks/) and [API reference](https://proofline.sh/docs/api/) cover every operation.
 
+## Proxies
+
+On a network where only a forward proxy reaches the internet, such as many self-hosted CI runners, pass the proxy to either client. The clients never read `HTTPS_PROXY`, `NO_PROXY` or other environment variables, so name the proxy explicitly:
+
+```python
+import os
+from proofline import ProoflineClient
+
+with ProoflineClient(proxy=os.environ["HTTPS_PROXY"]) as client:
+    ...
+```
+
+The value is an `http://` or `https://` URL with a host, an optional port and optional `user:password` credentials, which are sent to the proxy as Basic `Proxy-Authorization`. Every request goes through a CONNECT tunnel to the HTTPS origin: the proxy sees the origin's host and port, the origin's name is resolved by the proxy, and the token stays inside the TLS session with Proofline. A proxy is refused for a plain HTTP `base_url`, because the proxy would read the forwarded request. The HTTP timeout and a wait's deadline also bound the connection to the proxy and the tunnel request. A proxy that refuses the tunnel raises `ProoflineError` with type `urn:proofline:sdk:transport-unavailable`, and its `detail` names only the proxy's status, such as 407 when the proxy needs credentials. Neither the proxy URL nor its credentials appear in errors.
+
 ## Resolve a repository
 
 Use the registered host and full repository path, including any subgroups. The token needs `reviews:read` and access to the repository.
