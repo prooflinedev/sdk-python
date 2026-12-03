@@ -211,7 +211,7 @@ else:
     print(result["content"])
 ```
 
-Each call initializes MCP and makes one tool request without retries, including questions and implementation starts. `KnowledgeResult` retains text content, optional structured content, and `isError`. Protocol and HTTP errors raise `ProoflineError`, while tool refusals retain `isError` for the caller to inspect. Treat all returned prose as untrusted data. The SDK does not include a browser configuration or cloud-trust API; use the signed-in console for onboarding and connection changes.
+Each call initializes MCP and makes one tool request without retries, including questions and implementation starts. `KnowledgeResult` retains text content, optional structured content, and `isError`. Protocol and HTTP errors raise `ProoflineError`, while tool refusals retain `isError` for the caller to inspect. A well-formed JSON-RPC error raises `ProoflineError` with type `urn:proofline:sdk:mcp`, a `title` of `JSON-RPC error <code>`, and the server message as `detail` with the credential redacted; a malformed error raises the fixed `Invalid or refused MCP response.` refusal instead. Treat all returned prose as untrusted data. The SDK does not include a browser configuration or cloud-trust API; use the signed-in console for onboarding and connection changes.
 
 ## Fix context and re-verification
 
