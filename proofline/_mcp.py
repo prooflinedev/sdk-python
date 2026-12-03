@@ -6,8 +6,9 @@ import json
 from typing import Any, NotRequired, TypedDict, cast
 
 import httpx2
+from pydantic import SecretStr
 
-from ._transport import ProoflineError
+from ._transport import BearerAuth, ProoflineError, redacted
 
 PROTOCOL = "2025-11-25"
 
@@ -27,6 +28,38 @@ def _refused() -> ProoflineError:
     return ProoflineError(0, "urn:proofline:sdk:mcp", "Invalid or refused MCP response.")
 
 
+def _jsonrpc_error(value: dict[str, Any], token: SecretStr | None) -> ProoflineError:
+    """Keep a well-formed JSON-RPC error's code and redacted message.
+
+    Anything malformed stays the fixed refusal: the error must be an object
+    with an integer code (a bool is not one) and a string message, and the
+    response cannot carry both an error and a result.
+    """
+    error = value.get("error")
+    if (
+        "result" in value
+        or not isinstance(error, dict)
+        or not isinstance(error.get("code"), int)
+        or isinstance(error.get("code"), bool)
+        or not isinstance(error.get("message"), str)
+    ):
+        return _refused()
+    message: str = error["message"]
+    if token is not None:
+        message = cast(str, redacted(message, token.get_secret_value()))
+    return ProoflineError(
+        0,
+        "urn:proofline:sdk:mcp",
+        message,
+        title=f"JSON-RPC error {error['code']}",
+    )
+
+
+def _token(http: httpx2.Client | httpx2.AsyncClient) -> SecretStr | None:
+    auth = http.auth
+    return auth.token if isinstance(auth, BearerAuth) else None
+
+
 def _body(method: str, params: dict[str, Any] | None, identity: int | None) -> bytes:
     value: dict[str, Any] = {"jsonrpc": "2.0", "method": method}
     if identity is not None:
@@ -39,7 +72,9 @@ def _body(method: str, params: dict[str, Any] | None, identity: int | None) -> b
     return data
 
 
-def _decode(response: httpx2.Response, identity: int | None) -> dict[str, Any]:
+def _decode(
+    response: httpx2.Response, identity: int | None, token: SecretStr | None = None
+) -> dict[str, Any]:
     if (
         response.status_code != (202 if identity is None else 200)
         or "mcp-session-id" in response.headers
@@ -59,9 +94,11 @@ def _decode(response: httpx2.Response, identity: int | None) -> dict[str, Any]:
         not isinstance(value, dict)
         or value.get("jsonrpc") != "2.0"
         or value.get("id") != identity
-        or "error" in value
-        or not isinstance(value.get("result"), dict)
     ):
+        raise _refused()
+    if "error" in value:
+        raise _jsonrpc_error(value, token)
+    if not isinstance(value.get("result"), dict):
         raise _refused()
     return cast(dict[str, Any], value["result"])
 
@@ -132,7 +169,7 @@ class McpTools:
                 raise ProoflineError(
                     0, "urn:proofline:sdk:transport", "MCP transport failed."
                 ) from None
-            result = _decode(response, identity)
+            result = _decode(response, identity, _token(self._http))
             if identity == 1 and result.get("protocolVersion") != PROTOCOL:
                 raise _refused()
         return _result(result)
@@ -181,7 +218,7 @@ class AsyncMcpTools:
                 raise ProoflineError(
                     0, "urn:proofline:sdk:transport", "MCP transport failed."
                 ) from None
-            result = _decode(response, identity)
+            result = _decode(response, identity, _token(self._http))
             if identity == 1 and result.get("protocolVersion") != PROTOCOL:
                 raise _refused()
         return _result(result)
