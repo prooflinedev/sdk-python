@@ -102,6 +102,25 @@ the wait returns `TIMED_OUT` immediately.
 
 `head_commit_sha` is a full SHA of 40 or 64 hexadecimal characters; any other value raises `ValueError` before a request. A review pinned to another head ends the wait on the read that names it. Its outcome is `INCOMPLETE` whatever the review's own status, its last gap has the reason code `HEAD_COMMIT_MISMATCH`, and `reason` says that the review is pinned to another head commit. A settled review that names no head has `HEAD_COMMIT_UNAVAILABLE` instead and is not `COMPLETED` either. `outcome.review.head_commit_sha` is the commit the review is pinned to. A patch review's head is a derived revision ID, so no commit matches it. In a GitHub Actions `pull_request` job, `GITHUB_SHA` is the merge commit; pass the pull request's head.
 
+## Merge gate decisions
+
+A review completing is not the same as the merge gate deciding. The gate is a separate state machine (`REQUESTED` and `EVALUATING` before a verdict; `ALLOWED`, `BLOCKED`, `BYPASSED` or `SUPERSEDED` after), so a completed review can still be evaluating. `wait_for_merge_gate` waits for a terminal verdict and returns a `MergeGateDecision` that a CI job can act on directly.
+
+```python
+requested = client.request_review(organization_id, repository_id, 12)
+decision = client.wait_for_merge_gate(
+    organization_id,
+    requested.review_id,
+    head_commit_sha=head_commit_sha,
+)
+if not decision.allowed:
+    raise SystemExit(f"Merge blocked: {decision.status} ({decision.blocking_finding_count} findings)")
+```
+
+`allowed` is `True` only when the gate's own decision is `ALLOWED`, so it fails closed: `BYPASSED` (a human override), `SUPERSEDED`, an undecided gate at the deadline (`TIMED_OUT`), and a head with no captured gate (`UNAVAILABLE`) all leave `allowed` false. The decision also carries `blocking_severity`, `blocking_finding_count`, `policy_version`, `reason_code`, and the raw `gate`.
+
+`head_commit_sha` holds the verdict to that commit exactly as `wait_for_review` does: a gate pinned to another head is `UNAVAILABLE`, never `ALLOWED`. In a GitHub Actions `pull_request` job, pass the pull request's head, not `GITHUB_SHA`. Set `timeout=0` for a single read. Use `await` with `AsyncProoflineClient`.
+
 ## Review exports
 
 `export_reviews` reads one CSV or NDJSON page over the bounded transport. Export tokens require `analytics:read`.

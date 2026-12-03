@@ -74,6 +74,7 @@ from ._mcp import AsyncMcpClient, McpClient
 from ._transport import ProoflineError
 from .exports import ExportDataset, ExportFormat, ExportPage, decode_export
 from .fixes import AsyncFixesClient, FixesClient
+from .gates import MergeGateDecision, merge_gate_decision
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
 from .outcomes import ReviewOutcome, outcome
 
@@ -585,6 +586,50 @@ class ProoflineClient(Operations):
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
 
+    def wait_for_merge_gate(
+        self,
+        organization_id: UUID,
+        review_id: UUID,
+        *,
+        timeout: float = 300,
+        head_commit_sha: str | None = None,
+    ) -> MergeGateDecision:
+        """Wait for the merge gate to reach a terminal verdict or return TIMED_OUT.
+
+        The gate decides after the review settles, so a completed review whose
+        gate is still EVALUATING keeps the wait open.
+
+        head_commit_sha holds the verdict to that commit. A gate for another
+        head is never ALLOWED.
+        """
+
+        if not math.isfinite(timeout) or timeout < 0:
+            raise ValueError("The gate timeout must be a finite nonnegative number of seconds.")
+        _head_commit(head_commit_sha)
+        url = _review_url(self._base_url, organization_id, review_id)
+        last: CustomerReviewDetail | None = None
+        interval = 5.0
+        with _transport.review_wait_budget(timeout):
+            while timeout == 0 or (_transport.remaining() or 0) > 0:
+                try:
+                    last = self.get_review(organization_id, review_id)
+                except _transport.RetryDeadlineExceeded:
+                    break
+                except ProoflineError as error:
+                    if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
+                        break
+                    raise
+                result = merge_gate_decision(last, url, head_commit_sha=head_commit_sha)
+                if result is not None:
+                    return result
+                budget = _transport.remaining()
+                if timeout == 0 or not budget:
+                    break
+                sleep(min(interval, budget))
+                interval = min(60, interval * 2)
+            timed_out = merge_gate_decision(last, url, "TIMED_OUT", head_commit_sha=head_commit_sha)
+            return timed_out or MergeGateDecision("TIMED_OUT", url, False)
+
 
 class AsyncProoflineClient(AsyncOperations):
     def __init__(
@@ -972,3 +1017,38 @@ class AsyncProoflineClient(AsyncOperations):
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
+
+    async def wait_for_merge_gate(
+        self,
+        organization_id: UUID,
+        review_id: UUID,
+        *,
+        timeout: float = 300,
+        head_commit_sha: str | None = None,
+    ) -> MergeGateDecision:
+        if not math.isfinite(timeout) or timeout < 0:
+            raise ValueError("The gate timeout must be a finite nonnegative number of seconds.")
+        _head_commit(head_commit_sha)
+        url = _review_url(self._base_url, organization_id, review_id)
+        last: CustomerReviewDetail | None = None
+        interval = 5.0
+        with _transport.review_wait_budget(timeout):
+            while timeout == 0 or (_transport.remaining() or 0) > 0:
+                try:
+                    last = await self.get_review(organization_id, review_id)
+                except _transport.RetryDeadlineExceeded:
+                    break
+                except ProoflineError as error:
+                    if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
+                        break
+                    raise
+                result = merge_gate_decision(last, url, head_commit_sha=head_commit_sha)
+                if result is not None:
+                    return result
+                budget = _transport.remaining()
+                if timeout == 0 or not budget:
+                    break
+                await async_sleep(min(interval, budget))
+                interval = min(60, interval * 2)
+            timed_out = merge_gate_decision(last, url, "TIMED_OUT", head_commit_sha=head_commit_sha)
+            return timed_out or MergeGateDecision("TIMED_OUT", url, False)

@@ -1863,6 +1863,89 @@ async def test_cursor_pagination_preserves_filters_and_refuses_cycles_or_bounds(
             assert raised.value.type == "urn:proofline:sdk:pagination-limit"
 
 
+def merge_gate(status: str, *, head: str = HEAD, severity: str = "SERIOUS", **extra: Any) -> dict:
+    return {
+        "blocking_severity": severity,
+        "head_sha": head,
+        "id": str(ASSESSMENT),
+        "policy_version": "2026-10-01",
+        "pull_request_number": 42,
+        "status": status,
+        **extra,
+    }
+
+
+def review_with_gate(gate: dict | None, status: str = "COMPLETED", head: str = HEAD) -> dict:
+    body = review_at(head, status)
+    if gate is not None:
+        body["merge_gate"] = gate
+    return body
+
+
+@MODES
+async def test_wait_for_merge_gate_returns_the_servers_terminal_verdict(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    responses = [
+        review_with_gate(merge_gate("REQUESTED"), "RUNNING"),
+        review_with_gate(merge_gate("EVALUATING")),
+        review_with_gate(merge_gate("ALLOWED", finding_count=0, decision="ALLOW")),
+    ]
+    with Server(lambda request, index: Reply(body=responses[index])) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_merge_gate", ORG, REVIEW, timeout=100)
+        assert (result.status, result.allowed) == ("ALLOWED", True)
+        assert result.head_sha == HEAD
+        assert result.blocking_finding_count == 0
+        assert result.policy_version == "2026-10-01"
+        assert clock.delays == [5, 10]
+        assert len(server.requests) == 3
+
+    blocked = merge_gate("BLOCKED", finding_count=3, decision="BLOCK", reason_code="FINDINGS_OPEN")
+    with Server(lambda request, index: Reply(body=review_with_gate(blocked))) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_merge_gate", ORG, REVIEW)
+        assert (result.status, result.allowed) == ("BLOCKED", False)
+        assert (result.blocking_severity, result.blocking_finding_count) == ("SERIOUS", 3)
+        assert result.reason_code == "FINDINGS_OPEN"
+
+    for status in ("BYPASSED", "SUPERSEDED"):
+        body = review_with_gate(merge_gate(status))
+        with Server(lambda request, index, body=body: Reply(body=body)) as server:
+            async with session(mode, server.url) as client:
+                result = await call(client, "wait_for_merge_gate", ORG, REVIEW)
+            assert (result.status, result.allowed) == (status, False)
+
+
+@MODES
+async def test_wait_for_merge_gate_bounds_absent_pending_and_mismatched_heads(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    Clock(monkeypatch)
+    with Server(lambda request, index: Reply(body=review_with_gate(None))) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_merge_gate", ORG, REVIEW)
+        assert (result.status, result.allowed) == ("UNAVAILABLE", False)
+        assert result.reason == "This head has no captured merge gate."
+        assert len(server.requests) == 1
+
+    with Server(lambda request, index: Reply(body=review_with_gate(merge_gate("ALLOWED")))) as s:
+        async with session(mode, s.url) as client:
+            result = await call(
+                client, "wait_for_merge_gate", ORG, REVIEW, head_commit_sha=OTHER_HEAD
+            )
+        assert (result.status, result.allowed) == ("UNAVAILABLE", False)
+        assert result.reason == "The review is pinned to another head commit."
+
+    with Server(lambda request, index: Reply(body=review_with_gate(merge_gate("EVALUATING")))) as s:
+        async with session(mode, s.url) as client:
+            result = await call(client, "wait_for_merge_gate", ORG, REVIEW, timeout=0)
+        assert (result.status, result.allowed) == ("TIMED_OUT", False)
+        assert result.reason == "The merge gate was not decided before the deadline."
+        assert result.head_sha == HEAD
+
+
 def test_token_environment_and_https_origin_rejection(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PROOFLINE_TOKEN", TOKEN)
     with ProoflineClient() as client:
