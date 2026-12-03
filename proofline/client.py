@@ -564,8 +564,11 @@ class ProoflineClient(Operations):
         """Wait for recorded review completion or return TIMED_OUT.
 
         A name lookup still running at the deadline returns TIMED_OUT; it never
-        reports completion. A read that the deadline would skip moves to five
-        seconds before it, so the final interval is not slept out unobserved.
+        reports completion. Reads back off from 5 to 60 seconds apart. When the
+        next read would fall in the last five seconds or after the deadline, it
+        moves to five seconds before the deadline, so the final interval is not
+        slept out unobserved. If that would put it under five seconds after the
+        previous read, the read keeps its place and may not run at all.
 
         head_commit_sha holds the outcome to that commit. A review pinned to
         another head ends the wait on that read and is never COMPLETED.
