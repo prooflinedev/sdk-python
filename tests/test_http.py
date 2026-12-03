@@ -16,6 +16,7 @@ import tomllib
 import traceback
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -1863,6 +1864,9 @@ async def test_cursor_pagination_preserves_filters_and_refuses_cycles_or_bounds(
             assert raised.value.type == "urn:proofline:sdk:pagination-limit"
 
 
+SECOND_REVIEW = "00000000-0000-4000-8000-000000000099"
+
+
 async def collect_pull_request(client: Client, **kwargs: Any) -> list[Any]:
     iterator = client.iter_pull_request_reviews(ORG, "repo/name", 42, **kwargs)
     if hasattr(iterator, "__aiter__"):
@@ -1887,9 +1891,9 @@ async def test_pull_request_review_iterator_follows_cursors_and_preserves_filter
             assert "cursor" not in query
         else:
             assert query["cursor"] == ["opaque+/cursor"]
-        return Reply(
-            body=page(cursor="opaque+/cursor" if index == 0 else None, truncated=index == 0)
-        )
+        body = page(cursor="opaque+/cursor" if index == 0 else None, truncated=index == 0)
+        body["items"][0]["id"] = SECOND_REVIEW if index else str(REVIEW)
+        return Reply(body=body)
 
     with Server(respond) as server:
         async with session(mode, server.url) as client:
@@ -1898,15 +1902,16 @@ async def test_pull_request_review_iterator_follows_cursors_and_preserves_filter
                 "status": "COMPLETED",
                 "search": "text & space",
             }
+            original = deepcopy(filters)
             items = await collect_pull_request(client, page_size=2, filters=filters)
-            assert set(filters) == {"repository", "status", "search"}
-            assert [item.id for item in items] == [REVIEW, REVIEW]
+            assert filters == original
+            assert [str(item.id) for item in items] == [str(REVIEW), SECOND_REVIEW]
         assert len(server.requests) == 2
 
 
 @MODES
 async def test_pull_request_review_iterator_refuses_cycles_and_bounds(mode: str) -> None:
-    for cursor in ["repeated", None]:
+    for cursor, requests in [("repeated", 2), (None, 1)]:
         with Server(
             lambda request, index: Reply(body=page(cursor=cursor, truncated=True))
         ) as server:
@@ -1914,7 +1919,7 @@ async def test_pull_request_review_iterator_refuses_cycles_and_bounds(mode: str)
                 with pytest.raises(ProoflineError) as raised:
                     await collect_pull_request(client)
                 assert raised.value.type == "urn:proofline:sdk:invalid-pagination"
-            assert len(server.requests) <= 2
+            assert len(server.requests) == requests
     with Server(
         lambda request, index: Reply(body=page(cursor=str(index), truncated=True))
     ) as server:
@@ -1933,6 +1938,19 @@ async def test_pull_request_review_iterator_refuses_cycles_and_bounds(mode: str)
     async with session(mode, "https://unused.example") as client:
         with pytest.raises(ValueError):
             await collect_pull_request(client, page_size=0)
+
+
+@MODES
+@pytest.mark.parametrize("name", ["page_size", "max_pages", "max_items"])
+@pytest.mark.parametrize("bound", [True, 1.5, 2.0, "2"])
+async def test_review_iterators_require_integer_bounds(mode: str, name: str, bound: Any) -> None:
+    with Server(lambda request, index: Reply(body=page())) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ValueError, match="Pagination requires"):
+                await collect(client, **{name: bound})
+            with pytest.raises(ValueError, match="Pagination requires"):
+                await collect_pull_request(client, **{name: bound})
+        assert not server.requests
 
 
 def test_token_environment_and_https_origin_rejection(monkeypatch: pytest.MonkeyPatch) -> None:
