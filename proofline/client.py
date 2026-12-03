@@ -568,10 +568,6 @@ class ProoflineClient(Operations):
                     last = self.get_review(organization_id, review_id)
                 except _transport.RetryDeadlineExceeded:
                     break
-                except ProoflineError as error:
-                    if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
-                        break
-                    raise
                 result = outcome(last, url, review_id=review_id, head_commit_sha=head_commit_sha)
                 if result is not None:
                     return result
@@ -956,10 +952,6 @@ class AsyncProoflineClient(AsyncOperations):
                     last = await self.get_review(organization_id, review_id)
                 except _transport.RetryDeadlineExceeded:
                     break
-                except ProoflineError as error:
-                    if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
-                        break
-                    raise
                 result = outcome(last, url, review_id=review_id, head_commit_sha=head_commit_sha)
                 if result is not None:
                     return result

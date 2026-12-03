@@ -51,6 +51,7 @@ HTTP_DATES = tuple(
         rf"{WEEKDAY} {MONTH} [ \d]\d \d{{2}}:\d{{2}}:\d{{2}} \d{{4}}",
     )
 )
+
 # Each variant has a literal `reason`; the other fields depend on it.
 RunNowRefusal: TypeAlias = (
     RunNowRefusalViewType0
@@ -64,6 +65,7 @@ RunNowRefusal: TypeAlias = (
     | RunNowRefusalViewType8
     | RunNowRefusalViewType9
 )
+
 DEADLINE: ContextVar[float | None] = ContextVar("proofline_request_deadline", default=None)
 RETRY_READS: ContextVar[bool] = ContextVar("proofline_retry_reads", default=True)
 
@@ -150,7 +152,9 @@ def base_url(value: str) -> str:
 
 def invalid_response() -> ProoflineError:
     return ProoflineError(
-        0, "urn:proofline:sdk:invalid-response", "Proofline returned an invalid API response."
+        0,
+        "urn:proofline:sdk:invalid-response",
+        "Proofline returned an invalid API response.",
     )
 
 
@@ -158,7 +162,9 @@ def network_error(error: httpx2.HTTPError) -> ProoflineError:
     if isinstance(error, httpx2.TimeoutException):
         return timeout_error()
     return ProoflineError(
-        0, "urn:proofline:sdk:transport-unavailable", "Could not reach the Proofline API."
+        0,
+        "urn:proofline:sdk:transport-unavailable",
+        "Could not reach the Proofline API.",
     )
 
 
@@ -175,7 +181,11 @@ def operation_errors() -> Iterator[None]:
 
 
 def timeout_error() -> ProoflineError:
-    return ProoflineError(0, "urn:proofline:sdk:timeout", "The request deadline expired.")
+    return ProoflineError(
+        0,
+        "urn:proofline:sdk:timeout",
+        "The request deadline expired.",
+    )
 
 
 class RetryDeadlineExceeded(ProoflineError):
@@ -200,23 +210,46 @@ def remaining() -> float | None:
     return None if deadline is None else max(0.0, deadline - monotonic())
 
 
-def limit_timeout(request: httpx2.Request) -> None:
+def raise_if_review_deadline_expired() -> None:
+    budget = remaining()
+
+    if budget is not None and budget <= 0:
+        raise RetryDeadlineExceeded(
+            0,
+            "urn:proofline:sdk:timeout",
+            "The review wait deadline expired.",
+        )
+
+
+def limit_timeout(
+    request: httpx2.Request,
+    fields: tuple[str, ...] = ("connect", "read", "write", "pool"),
+) -> None:
     budget = remaining()
     if budget is None:
         return
     if budget <= 0:
-        raise timeout_error()
+        raise RetryDeadlineExceeded(
+            0,
+            "urn:proofline:sdk:timeout",
+            "The review wait deadline expired.",
+        )
+
     configured = request.extensions.get("timeout", {})
-    request.extensions["timeout"] = {
-        field: budget if configured.get(field) is None else min(budget, configured[field])
-        for field in ("connect", "read", "write", "pool")
-    }
+    timeouts = dict(configured)
+
+    for field in fields:
+        value = configured.get(field)
+        timeouts[field] = budget if value is None else min(budget, value)
+
+    request.extensions["timeout"] = timeouts
 
 
 def retry_delay(value: str | None, attempt: int) -> float | None:
     """An invalid or longer Retry-After returns the problem without an early retry."""
     if value is None:
         return float(2**attempt)
+
     value = value.strip()
     if value.isascii() and value.isdigit():
         try:
@@ -230,6 +263,7 @@ def retry_delay(value: str | None, attempt: int) -> float | None:
             date = parsedate_to_datetime(value)
             if date.tzinfo is None:
                 date = date.replace(tzinfo=UTC)
+
             now = datetime.now(UTC)
             obsolete = HTTP_DATES[1].fullmatch(value)
             if obsolete:
@@ -239,14 +273,25 @@ def retry_delay(value: str | None, attempt: int) -> float | None:
                     date.year == now.year + 50 and date.timetuple()[1:6] > now.timetuple()[1:6]
                 ):
                     date = date.replace(year=year - 100)
+
             if (
                 value[:3].lower()
-                != ("mon", "tue", "wed", "thu", "fri", "sat", "sun")[date.weekday()]
+                != (
+                    "mon",
+                    "tue",
+                    "wed",
+                    "thu",
+                    "fri",
+                    "sat",
+                    "sun",
+                )[date.weekday()]
             ):
                 return None
+
             delay = max(0.0, (date - now).total_seconds())
         except (ValueError, TypeError, OverflowError):
             return None
+
     return delay if math.isfinite(delay) and delay <= 60 else None
 
 
@@ -299,15 +344,18 @@ def problem(response: httpx2.Response, token: SecretStr) -> ProoflineError:
         body = response.json()
     except (ValueError, UnicodeError):
         body = None
+
     if not isinstance(body, dict):
         return ProoflineError(
             response.status_code,
             "about:blank",
             "Proofline returned an HTTP error without a problem document.",
         )
+
     body = cast(dict[str, Any], redacted(body, token.get_secret_value()))
     kind = body["type"] if isinstance(body.get("type"), str) else "about:blank"
     title = body["title"] if isinstance(body.get("title"), str) else None
+
     if isinstance(body.get("detail"), str):
         detail = body["detail"]
     elif title is not None:
@@ -315,20 +363,29 @@ def problem(response: httpx2.Response, token: SecretStr) -> ProoflineError:
         detail = f"Proofline returned the problem {title!r} without a detail."
     else:
         detail = "Proofline returned an HTTP error without a problem document."
+
     # The contract types a refusal only as a review request's 400. The 402 a
     # credit refusal answers is undocumented, so it stays a plain problem.
     if response.status_code != 400 or "refusal" not in body:
-        return ProoflineError(response.status_code, kind, detail, title=title)
+        return ProoflineError(
+            response.status_code,
+            kind,
+            detail,
+            title=title,
+        )
+
     try:
         view = body["refusal"]
         shape = isinstance(view, dict) and REFUSAL_SHAPES.get(str(view.get("reason")))
         if not shape or not shape(view):
             raise TypeError("refusal fields")
+
         refused = RunNowRefused.from_dict(body)
         if title is None or not isinstance(body.get("detail"), str):
             raise TypeError("problem fields")
         if not isinstance(refused.repository_name, str):
             raise TypeError("repository_name")
+
         # The generated optional parser keeps the raw value when a nested
         # environment does not parse, for example an id that is not a UUID.
         nested = getattr(refused.refusal, "environment", None)
@@ -336,8 +393,12 @@ def problem(response: httpx2.Response, token: SecretStr) -> ProoflineError:
             raise TypeError("environment")
     except (KeyError, TypeError, ValueError, AttributeError):
         return ProoflineError(
-            response.status_code, "urn:proofline:sdk:invalid-response", detail, title=title
+            response.status_code,
+            "urn:proofline:sdk:invalid-response",
+            detail,
+            title=title,
         )
+
     return ProoflineError(
         response.status_code,
         kind,
@@ -352,7 +413,9 @@ def require_retry_budget(delay: float) -> None:
     budget = remaining()
     if budget is not None and delay >= budget:
         raise RetryDeadlineExceeded(
-            0, "urn:proofline:sdk:timeout", "The review wait expires before the next retry."
+            0,
+            "urn:proofline:sdk:timeout",
+            "The review wait expires before the next retry.",
         )
 
 
@@ -365,7 +428,11 @@ def redirect_error(status: int) -> ProoflineError:
 
 
 def unreadable_problem(status: int) -> ProoflineError:
-    return ProoflineError(status, "about:blank", "Proofline returned an unreadable HTTP problem.")
+    return ProoflineError(
+        status,
+        "about:blank",
+        "Proofline returned an unreadable HTTP problem.",
+    )
 
 
 def encoded_response(response: httpx2.Response) -> bool:
@@ -383,14 +450,43 @@ def encoding_error(status: int) -> ProoflineError:
 def check_stream(size: int, status: int, deadline: float) -> None:
     if size > MAX_RESPONSE_BYTES:
         raise ProoflineError(
-            status, "urn:proofline:sdk:invalid-response", "The response exceeds 8 MiB."
+            status,
+            "urn:proofline:sdk:invalid-response",
+            "The response exceeds 8 MiB.",
         )
+
     budget = remaining()
-    if monotonic() >= deadline or (budget is not None and budget <= 0):
-        # Retryable statuses time out as an expired read does; other problems keep their status.
+    if budget is not None and budget <= 0:
+        if 200 <= status < 300 or status in (429, 503):
+            raise RetryDeadlineExceeded(
+                0,
+                "urn:proofline:sdk:timeout",
+                "The review wait deadline expired.",
+            )
+        raise unreadable_problem(status)
+
+    if monotonic() >= deadline:
         if 200 <= status < 300 or status in (429, 503):
             raise timeout_error()
         raise unreadable_problem(status)
+
+
+def _raise_stream_timeout(status: int, deadline: float) -> None:
+    budget = remaining()
+
+    if budget is not None and budget <= 0:
+        if 200 <= status < 300 or status in (429, 503):
+            raise RetryDeadlineExceeded(
+                0,
+                "urn:proofline:sdk:timeout",
+                "The review wait deadline expired.",
+            )
+        raise unreadable_problem(status)
+
+    if not (200 <= status < 300 or status in (429, 503)):
+        raise unreadable_problem(status)
+
+    raise httpx2.ReadTimeout("The request deadline expired.")
 
 
 def io_deadline(deadline: float) -> float:
@@ -406,29 +502,41 @@ def io_budget(deadline: float) -> float:
 
 
 class DeadlineStream(httpx2.SyncByteStream):
-    def __init__(self, inner: httpx2.SyncByteStream, status: int, deadline: float) -> None:
+    def __init__(
+        self,
+        inner: httpx2.SyncByteStream,
+        status: int,
+        deadline: float,
+    ) -> None:
         self._inner = inner
         self._status = status
         self._deadline = deadline
 
     def __iter__(self) -> Iterator[bytes]:
         size = 0
-        deadline = IO_DEADLINE.set(io_deadline(self._deadline))
+        marker = IO_DEADLINE.set(io_deadline(self._deadline))
         try:
             for chunk in self._inner:
                 size += len(chunk)
                 check_stream(size, self._status, self._deadline)
                 yield chunk
             check_stream(size, self._status, self._deadline)
+        except httpx2.ReadTimeout:
+            _raise_stream_timeout(self._status, self._deadline)
         finally:
-            IO_DEADLINE.reset(deadline)
+            IO_DEADLINE.reset(marker)
 
     def close(self) -> None:
         self._inner.close()
 
 
 class AsyncDeadlineStream(httpx2.AsyncByteStream):
-    def __init__(self, inner: httpx2.AsyncByteStream, status: int, deadline: float) -> None:
+    def __init__(
+        self,
+        inner: httpx2.AsyncByteStream,
+        status: int,
+        deadline: float,
+    ) -> None:
         self._inner = inner
         self._status = status
         self._deadline = deadline
@@ -436,17 +544,20 @@ class AsyncDeadlineStream(httpx2.AsyncByteStream):
     async def __aiter__(self) -> AsyncIterator[bytes]:
         size = 0
         iterator = self._inner.__aiter__()
+
         while True:
             try:
                 with anyio.fail_after(io_budget(self._deadline)):
                     chunk = await anext(iterator)
             except StopAsyncIteration:
                 break
-            except TimeoutError:
-                raise httpx2.ReadTimeout("The request deadline expired.") from None
+            except (TimeoutError, httpx2.ReadTimeout):
+                _raise_stream_timeout(self._status, self._deadline)
+
             size += len(chunk)
             check_stream(size, self._status, self._deadline)
             yield chunk
+
         check_stream(size, self._status, self._deadline)
 
     async def aclose(self) -> None:
@@ -461,25 +572,39 @@ class RetryTransport(httpx2.BaseTransport):
 
     def handle_request(self, request: httpx2.Request) -> httpx2.Response:
         for attempt in range(4):
-            limit_timeout(request)
+            limit_timeout(request, fields=("pool",))
             deadline = monotonic() + self._timeout
             marker = IO_DEADLINE.set(io_deadline(deadline))
+
             try:
                 response = self._inner.handle_request(request)
+            except httpx2.TimeoutException:
+                raise_if_review_deadline_expired()
+                raise
             finally:
                 IO_DEADLINE.reset(marker)
+
             if 300 <= response.status_code < 400:
                 response.close()
                 raise redirect_error(response.status_code) from None
+
             if encoded_response(response):
                 response.close()
                 raise encoding_error(response.status_code) from None
+
             if not isinstance(response.stream, httpx2.SyncByteStream):
                 response.close()
                 raise unreadable_problem(response.status_code)
-            response.stream = DeadlineStream(response.stream, response.status_code, deadline)
+
+            response.stream = DeadlineStream(
+                response.stream,
+                response.status_code,
+                deadline,
+            )
+
             if 200 <= response.status_code < 300:
                 return response
+
             try:
                 response.read()
                 error = problem(response, self._token)
@@ -489,7 +614,12 @@ class RetryTransport(httpx2.BaseTransport):
                 error = unreadable_problem(response.status_code)
             finally:
                 response.close()
-            delay = retry_delay(response.headers.get("Retry-After"), attempt)
+
+            delay = retry_delay(
+                response.headers.get("Retry-After"),
+                attempt,
+            )
+
             if (
                 request.method != "GET"
                 or not RETRY_READS.get()
@@ -498,8 +628,10 @@ class RetryTransport(httpx2.BaseTransport):
                 or delay is None
             ):
                 raise error from None
+
             require_retry_budget(delay)
             sleep(delay)
+
         raise timeout_error()
 
     def close(self) -> None:
@@ -512,27 +644,45 @@ class AsyncRetryTransport(httpx2.AsyncBaseTransport):
         self._timeout = timeout
         self._inner = httpx2.AsyncHTTPTransport()
 
-    async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
+    async def handle_async_request(
+        self,
+        request: httpx2.Request,
+    ) -> httpx2.Response:
         for attempt in range(4):
             limit_timeout(request)
             deadline = monotonic() + self._timeout
+
             try:
                 with anyio.fail_after(io_budget(deadline)):
                     response = await self._inner.handle_async_request(request)
             except TimeoutError:
+                raise_if_review_deadline_expired()
                 raise httpx2.ReadTimeout("The request deadline expired.") from None
+            except httpx2.TimeoutException:
+                raise_if_review_deadline_expired()
+                raise
+
             if 300 <= response.status_code < 400:
                 await response.aclose()
                 raise redirect_error(response.status_code) from None
+
             if encoded_response(response):
                 await response.aclose()
                 raise encoding_error(response.status_code) from None
+
             if not isinstance(response.stream, httpx2.AsyncByteStream):
                 await response.aclose()
                 raise unreadable_problem(response.status_code)
-            response.stream = AsyncDeadlineStream(response.stream, response.status_code, deadline)
+
+            response.stream = AsyncDeadlineStream(
+                response.stream,
+                response.status_code,
+                deadline,
+            )
+
             if 200 <= response.status_code < 300:
                 return response
+
             try:
                 await response.aread()
                 error = problem(response, self._token)
@@ -542,7 +692,12 @@ class AsyncRetryTransport(httpx2.AsyncBaseTransport):
                 error = unreadable_problem(response.status_code)
             finally:
                 await response.aclose()
-            delay = retry_delay(response.headers.get("Retry-After"), attempt)
+
+            delay = retry_delay(
+                response.headers.get("Retry-After"),
+                attempt,
+            )
+
             if (
                 request.method != "GET"
                 or not RETRY_READS.get()
@@ -551,8 +706,10 @@ class AsyncRetryTransport(httpx2.AsyncBaseTransport):
                 or delay is None
             ):
                 raise error from None
+
             require_retry_budget(delay)
             await async_sleep(delay)
+
         raise timeout_error()
 
     async def aclose(self) -> None:

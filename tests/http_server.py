@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import threading
-import time
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
@@ -37,6 +36,7 @@ class Server(AbstractContextManager["Server"]):
     def __init__(self, respond: Callable[[Request, int], Reply]) -> None:
         self.requests: list[Request] = []
         self._lock = threading.Lock()
+        self._stop_event = threading.Event()
         owner = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -66,33 +66,40 @@ class Server(AbstractContextManager["Server"]):
                 payload = (
                     reply.body if isinstance(reply.body, bytes) else json.dumps(reply.body).encode()
                 )
-                time.sleep(reply.header_pause)
-                self.send_response(reply.status)
-                if "Content-Type" not in reply.headers:
-                    self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(payload)))
-                for key, value in reply.headers.items():
-                    self.send_header(key, value)
-                self.end_headers()
                 try:
-                    time.sleep(reply.first_pause)
+                    if owner._stop_event.wait(reply.header_pause):
+                        return
+
+                    self.send_response(reply.status)
+                    if "Content-Type" not in reply.headers:
+                        self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(payload)))
+                    for key, value in reply.headers.items():
+                        self.send_header(key, value)
+                    self.end_headers()
+
+                    if owner._stop_event.wait(reply.first_pause):
+                        return
+
                     if reply.chunk_size:
                         for start in range(0, len(payload), reply.chunk_size):
                             self.wfile.write(payload[start : start + reply.chunk_size])
                             self.wfile.flush()
-                            time.sleep(reply.pause)
+                            if owner._stop_event.wait(reply.pause):
+                                return
                     else:
                         split = len(payload) if reply.split is None else reply.split
                         self.wfile.write(payload[:split])
                         self.wfile.flush()
-                        time.sleep(reply.pause)
+                        if owner._stop_event.wait(reply.pause):
+                            return
                         self.wfile.write(payload[split:])
                         self.wfile.flush()
-                except (BrokenPipeError, ConnectionResetError):
+                except ConnectionError:
                     pass
 
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self._server.daemon_threads = True
+        self._server.daemon_threads = False
         self._thread = threading.Thread(
             target=self._server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True
         )
@@ -103,6 +110,7 @@ class Server(AbstractContextManager["Server"]):
         return self
 
     def __exit__(self, *args: object) -> None:
+        self._stop_event.set()
         self._server.shutdown()
         self._server.server_close()
         self._thread.join(timeout=2)
