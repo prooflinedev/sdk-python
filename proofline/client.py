@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Iterator, Mapping
 from string import hexdigits
 from time import sleep
 from types import TracebackType
@@ -11,6 +11,7 @@ from typing import Any, Self, TypedDict, TypeVar, Unpack, cast
 from urllib.parse import quote
 from uuid import UUID
 
+import anyio
 import httpx2
 from anyio import sleep as async_sleep
 from pydantic import SecretStr
@@ -585,6 +586,49 @@ class ProoflineClient(Operations):
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
 
+    def wait_for_reviews(
+        self,
+        organization_id: UUID,
+        review_ids: Iterable[UUID],
+        *,
+        timeout: float = 300,
+        head_commit_shas: Mapping[UUID, str] | None = None,
+    ) -> dict[UUID, ReviewOutcome]:
+        """Wait for several reviews under one shared deadline.
+
+        Every review keeps its own polling, retry and commit-pin policy; the
+        batch holds all of them to one deadline. A review that starts after
+        that deadline has passed returns TIMED_OUT without a request, and an
+        error on one review records a FAILED outcome for that review while
+        the others keep going. The sync client waits in the order given; the
+        async client waits concurrently. A review named twice is waited on
+        once.
+        """
+
+        if not math.isfinite(timeout) or timeout < 0:
+            raise ValueError("The review timeout must be a finite nonnegative number of seconds.")
+        shas = head_commit_shas or {}
+        for sha in shas.values():
+            _head_commit(sha)
+        results: dict[UUID, ReviewOutcome] = {}
+        deadline = _transport.monotonic() + timeout
+        for review_id in dict.fromkeys(review_ids):
+            url = _review_url(self._base_url, organization_id, review_id)
+            budget = timeout if timeout == 0 else max(0.0, deadline - _transport.monotonic())
+            if timeout == 0 or budget > 0:
+                try:
+                    results[review_id] = self.wait_for_review(
+                        organization_id,
+                        review_id,
+                        timeout=budget,
+                        head_commit_sha=shas.get(review_id),
+                    )
+                except ProoflineError as error:
+                    results[review_id] = ReviewOutcome("FAILED", url, reason=str(error))
+            else:
+                results[review_id] = ReviewOutcome("TIMED_OUT", url)
+        return results
+
 
 class AsyncProoflineClient(AsyncOperations):
     def __init__(
@@ -972,3 +1016,47 @@ class AsyncProoflineClient(AsyncOperations):
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
+
+    async def wait_for_reviews(
+        self,
+        organization_id: UUID,
+        review_ids: Iterable[UUID],
+        *,
+        timeout: float = 300,
+        head_commit_shas: Mapping[UUID, str] | None = None,
+    ) -> dict[UUID, ReviewOutcome]:
+        """Wait for several reviews under one shared deadline, concurrently.
+
+        The same contract as the sync `wait_for_reviews`; the waits run at
+        the same time, so one slow review cannot delay the others past the
+        deadline they all share.
+        """
+
+        if not math.isfinite(timeout) or timeout < 0:
+            raise ValueError("The review timeout must be a finite nonnegative number of seconds.")
+        shas = head_commit_shas or {}
+        for sha in shas.values():
+            _head_commit(sha)
+        results: dict[UUID, ReviewOutcome] = {}
+        deadline = _transport.monotonic() + timeout
+
+        async def wait_one(review_id: UUID) -> None:
+            url = _review_url(self._base_url, organization_id, review_id)
+            budget = timeout if timeout == 0 else max(0.0, deadline - _transport.monotonic())
+            if timeout == 0 or budget > 0:
+                try:
+                    results[review_id] = await self.wait_for_review(
+                        organization_id,
+                        review_id,
+                        timeout=budget,
+                        head_commit_sha=shas.get(review_id),
+                    )
+                except ProoflineError as error:
+                    results[review_id] = ReviewOutcome("FAILED", url, reason=str(error))
+            else:
+                results[review_id] = ReviewOutcome("TIMED_OUT", url)
+
+        async with anyio.create_task_group() as tasks:
+            for review_id in dict.fromkeys(review_ids):
+                tasks.start_soon(wait_one, review_id)
+        return results
