@@ -14,7 +14,6 @@ from asyncio import sleep as async_sleep
 from asyncio import wait as async_wait
 from collections import deque
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
-from contextlib import ExitStack
 from string import hexdigits
 from time import monotonic, sleep
 from types import TracebackType
@@ -250,13 +249,14 @@ def _verify_deferred_signals(deadline: _SignalDeadline, end: float) -> None:
         pending = tuple(deadline.pending)
         deadline.pending.clear()
     for _sampled, predicate in pending:
-        # An unverified backing wake is only a hint. If the predicate is true
-        # now, timestamp the check now rather than backdating the earlier wake.
-        checked = monotonic()
+        # An unverified backing wake is only a hint. Timestamp the check after
+        # the predicate returns, so a predicate that blocks across the deadline
+        # cannot make a late cancellation look early.
         try:
             verified = bool(predicate())
         except Exception:
             verified = False
+        checked = monotonic()
         with _notify_lock:
             if verified and checked < end:
                 deadline.record(checked)
@@ -515,9 +515,10 @@ class _ConditionSignalTracker:
         self.saved_notify: Any = attributes.get("notify")
         self.original_notify_all = _weak_bound_method(condition.notify_all)
         self.original_notify = _weak_bound_method(condition.notify)
-        # (event whose raw flag proves the signal, whether it is a backing event,
-        # the event supplied by the caller)
-        self.subscribers: dict[_SignalDeadline, tuple[Any, bool, Any]] = {}
+        # deadline -> entries of (event whose raw flag proves the signal, whether
+        # it is a backing event, the event supplied by the caller). One deadline
+        # can watch several backing events that share the same condition.
+        self.subscribers: dict[_SignalDeadline, list[tuple[Any, bool, Any]]] = {}
         self._subscription_lock = threading.Lock()
         # Condition.notify_all() delegates to notify(); publish only once for
         # the outer dispatch so a subscriber added while an override delegates
@@ -639,7 +640,11 @@ class _ConditionSignalTracker:
         # a subscriber registered during this dispatch cannot receive its time.
         with self._subscription_lock:
             now = monotonic()
-            subscribers = tuple(self.subscribers.items())
+            subscribers = tuple(
+                (deadline, entry)
+                for deadline, entries in self.subscribers.items()
+                for entry in entries
+            )
         staged: list[tuple[_SignalDeadline, float, _Verification]] = []
         for deadline, (watched, backing, caller) in subscribers:
             if not bool(getattr(watched, "_flag", False)):
@@ -703,26 +708,26 @@ _notify_trackers = _WeakTrackerRegistry()
 def _discover_thread_conditions(
     event: threading.Event,
 ) -> tuple[tuple[threading.Condition, Any, bool], ...]:
-    """Snapshot the conditions reachable from an event's own attributes."""
+    """Snapshot the conditions reachable from an event's own attributes.
+
+    Backing events are retained even when they share the supplied event's
+    condition: the condition only needs one hook, but each exposed event's raw
+    flag can independently prove a notification.
+    """
     with _sync_set_lock:
         attributes = tuple(_instance_attributes(event).values())
         own_condition = getattr(event, "_cond", None)
     watched: list[tuple[threading.Condition, Any, bool]] = []
-    seen: set[int] = set()
+    seen_events: set[int] = {id(event)}
     if isinstance(own_condition, threading.Condition):
         watched.append((own_condition, event, False))
-        seen.add(id(own_condition))
     for value in attributes:
-        backing_condition = (
-            getattr(value, "_cond", None) if isinstance(value, threading.Event) else None
-        )
-        if (
-            value is event
-            or not isinstance(backing_condition, threading.Condition)
-            or id(backing_condition) in seen
-        ):
+        if not isinstance(value, threading.Event) or id(value) in seen_events:
             continue
-        seen.add(id(backing_condition))
+        backing_condition = getattr(value, "_cond", None)
+        if not isinstance(backing_condition, threading.Condition):
+            continue
+        seen_events.add(id(value))
         watched.append((backing_condition, value, True))
     return tuple(watched)
 
@@ -730,8 +735,11 @@ def _discover_thread_conditions(
 def _track_thread_signal(event: threading.Event, deadline: _SignalDeadline) -> _SignalDeadline:
     """Watch the event's condition and any backing event conditions it exposes."""
     watched = _discover_thread_conditions(event)
-    deadline.conditions = tuple(item[0] for item in watched)
-    added: list[_ConditionSignalTracker] = []
+    conditions: dict[int, threading.Condition] = {}
+    for tracked, _watched_event, _backing in watched:
+        conditions.setdefault(id(tracked), tracked)
+    deadline.conditions = tuple(conditions.values())
+    added: list[tuple[_ConditionSignalTracker, tuple[Any, bool, Any]]] = []
     with _notify_lock:
         try:
             for tracked, watched_event, backing in watched:
@@ -741,13 +749,18 @@ def _track_thread_signal(event: threading.Event, deadline: _SignalDeadline) -> _
                     _notify_trackers[tracked] = tracker
                 elif not tracker._hooks_installed():
                     tracker._rehook()
+                entry = (watched_event, backing, event)
                 with tracker._subscription_lock:
-                    tracker.subscribers[deadline] = (watched_event, backing, event)
-                added.append(tracker)
+                    tracker.subscribers.setdefault(deadline, []).append(entry)
+                added.append((tracker, entry))
         except BaseException:
-            for tracker in added:
+            for tracker, entry in added:
                 with tracker._subscription_lock:
-                    tracker.subscribers.pop(deadline, None)
+                    entries = tracker.subscribers.get(deadline)
+                    if entries is not None:
+                        entries[:] = [item for item in entries if item is not entry]
+                        if not entries:
+                            tracker.subscribers.pop(deadline, None)
             raise
     return deadline
 
@@ -762,10 +775,11 @@ def _untrack_thread_signal(event: threading.Event, deadline: _SignalDeadline) ->
             with tracker._subscription_lock:
                 tracker.subscribers.pop(deadline, None)
                 empty = not tracker.subscribers
-            if empty and tracker._hooks_installed():
+            if empty:
                 # The tracker stays registered for reuse, but an idle wrapper
                 # must not keep acquiring SDK locks on later caller `set()`s.
-                # `_restore_method` leaves caller replacements untouched.
+                # `_restore_method` restores each still-owned hook independently
+                # and leaves caller replacements untouched.
                 try:
                     tracker.restore()
                 except Exception:
@@ -778,17 +792,6 @@ def _track_sync_cancel(event: threading.Event, deadline: _SignalDeadline) -> Non
     _track_thread_signal(event, deadline)
 
 
-def _ordered_condition_locks(
-    conditions: tuple[threading.Condition, ...],
-) -> tuple[Any, ...]:
-    """Dedupe shared locks and return one stable acquisition order."""
-    locks: dict[int, Any] = {}
-    for condition in conditions:
-        lock = getattr(condition, "_lock", condition)
-        locks.setdefault(id(lock), lock)
-    return tuple(sorted(locks.values(), key=id))
-
-
 def _initial_sync_signal(
     event: threading.Event, deadline: _SignalDeadline, entry_flag: bool, entry_time: float
 ) -> bool:
@@ -796,17 +799,14 @@ def _initial_sync_signal(
 
     The caller samples the entry flag before validation; this helper only
     records signals first observed after observer setup, and bounds them by the
-    deadline derived from that original sample. Every distinct lock is acquired
-    once in identity order, and an overridden predicate is read after release.
+    deadline derived from that original sample. Observers are registered without
+    holding any caller-owned condition lock, so a setter that holds its own lock
+    while forwarding to a backing event cannot deadlock setup.
     """
-    conditions = tuple(item[0] for item in _discover_thread_conditions(event))
     standard_predicate = _event_has_standard_predicate(event)
-    with ExitStack() as stack:
-        for lock in _ordered_condition_locks(conditions):
-            stack.enter_context(lock)
-        _track_sync_cancel(event, deadline)
-        sampled = monotonic()
-        flagged = bool(getattr(event, "_flag", False))
+    _track_sync_cancel(event, deadline)
+    sampled = monotonic()
+    flagged = bool(getattr(event, "_flag", False))
     if entry_flag:
         with _notify_lock:
             deadline.record_entry(entry_time)
@@ -979,7 +979,22 @@ class _AsyncSignalWatch:
         self.event = event
         self.deadlines: set[_SignalDeadline] = set()
         self.counts: dict[_SignalDeadline, int] = {}
-        self.dispatch_done = False
+        # One predicate verification per set() dispatch. The first future a
+        # dispatch visits starts the generation; seeing a future again means a
+        # back-to-back pulse began, so the predicate must be re-evaluated.
+        self.verification: bool | None = None
+        self.dispatch_seen: set[int] = set()
+
+    def begin_dispatch(self, future: AsyncFuture[Any]) -> None:
+        key = id(future)
+        if key in self.dispatch_seen:
+            self.dispatch_seen.clear()
+            self.verification = None
+        self.dispatch_seen.add(key)
+
+    def reset_dispatch(self) -> None:
+        self.dispatch_seen.clear()
+        self.verification = None
 
     def add(self, deadline: _SignalDeadline) -> None:
         self.counts[deadline] = self.counts.get(deadline, 0) + 1
@@ -996,12 +1011,12 @@ class _AsyncSignalWatch:
         return False
 
     def note(self, now: float) -> None:
-        # The caller has already checked the O(1) dispatch latch. Publishing is
-        # bounded by the number of deadlines, never by the waiter deque.
+        # The caller has already checked this dispatch's verification cache.
+        # Publishing is bounded by the number of deadlines, never by the waiter
+        # deque or by another pending future in the same dispatch.
         with _async_future_lock:
             deadlines = tuple(self.deadlines)
         _publish_signals(tuple((deadline, now) for deadline in deadlines))
-        self.dispatch_done = True
 
     def defer(self, now: float) -> None:
         """Wake watchers without treating an overridden predicate as evidence."""
@@ -1028,19 +1043,21 @@ class _AsyncFutureWatch:
 
         def set_result(result: Any) -> None:
             # asyncio.Event.set() completes watched futures without yielding.
-            # The first hook verifies the supplied predicate inline and
-            # publishes once for all deadlines. A rejected native pulse leaves
-            # the future pending so a later verified pulse can still complete it.
+            # The first future in a dispatch verifies the supplied predicate and
+            # publishes once for all deadlines; later futures reuse that result.
+            # A rejected native pulse leaves the future pending so a later
+            # verified pulse can still complete it.
             if not _async_flag_is_set(event):
                 return
-            verified = True
-            if not self.signal.dispatch_done:
+            self.signal.begin_dispatch(self.future)
+            if self.signal.verification is None:
                 if _event_is_set(event):
                     self.signal.note(monotonic())
+                    self.signal.verification = True
                 else:
                     self.signal.defer(monotonic())
-                    verified = False
-            if verified:
+                    self.signal.verification = False
+            if self.signal.verification:
                 self.original(result)
 
         self.installed = set_result
@@ -1091,7 +1108,7 @@ def _watch_async_future(
             raise
         # Registration happens outside a set() dispatch, so it starts a new
         # publication generation. No overridable predicate is consulted here.
-        signal.dispatch_done = False
+        signal.reset_dispatch()
         if owns_signal:
             _async_signal_watches[id(event)] = signal
 
@@ -1195,8 +1212,14 @@ def _arm_native_waiter_cleanup(
     *,
     recheck: bool,
 ) -> None:
-    """Watch each pending native waiter, including ones added after teardown."""
+    """Watch each pending native waiter, including ones added after teardown.
+
+    Pending futures wake cleanup through their completion callbacks. Only
+    already-completed futures that still occupy the waiter deque need an
+    immediate retry, so an unset event never causes per-turn rescheduling.
+    """
     binding.cleanup_armed = True
+    completed = False
     for pending in waiters:
         key = id(pending)
         if key in binding.watched:
@@ -1211,7 +1234,10 @@ def _arm_native_waiter_cleanup(
             pending.add_done_callback(done)
         except Exception:
             binding.watched.discard(key)
-    if recheck:
+            continue
+        if pending.done():
+            completed = True
+    if recheck and completed:
         _schedule_binding_recheck(event, binding)
 
 
@@ -1831,22 +1857,28 @@ class ProoflineClient(Operations):
 
         # A cancellable wait's budget and entry state are both sampled before
         # validation, so a slow conversion cannot extend the deadline or turn a
-        # flag raised during validation into an entry cancellation.
+        # flag raised during validation into an entry cancellation. Observers are
+        # installed before that conversion and arithmetic so a set()/clear()
+        # during either one is still latched.
         start = monotonic() if cancel_event is not None else None
-        entry_flag = _thread_event_is_set(cancel_event) if cancel_event is not None else False
-        if not math.isfinite(timeout) or timeout < 0:
-            raise ValueError("The review timeout must be a finite nonnegative number of seconds.")
         if cancel_event is not None and not isinstance(cancel_event, threading.Event):
             raise TypeError("cancel_event must be a threading.Event.")
+        entry_flag = _thread_event_is_set(cancel_event) if cancel_event is not None else False
         read_signal = _SignalDeadline(float("inf"))
         initially_set = False
         deadline_set = False
         try:
             if cancel_event is not None:
                 assert start is not None
+                initially_set = _initial_sync_signal(cancel_event, read_signal, entry_flag, start)
+            if not math.isfinite(timeout) or timeout < 0:
+                raise ValueError(
+                    "The review timeout must be a finite nonnegative number of seconds."
+                )
+            if cancel_event is not None:
+                assert start is not None
                 deadline_at = start + timeout
                 read_signal.cap(deadline_at)
-                initially_set = _initial_sync_signal(cancel_event, read_signal, entry_flag, start)
                 _head_commit(head_commit_sha)
                 url = _review_url(self._base_url, organization_id, review_id)
             else:
@@ -2289,13 +2321,13 @@ class AsyncProoflineClient(AsyncOperations):
         """
         # A cancellable wait's budget and entry state are both sampled before
         # validation, so a slow conversion cannot extend the deadline or turn a
-        # flag raised during validation into an entry cancellation.
+        # flag raised during validation into an entry cancellation. Observers are
+        # installed before that conversion and arithmetic so a set()/clear()
+        # during either one is still latched.
         start = monotonic() if cancel_event is not None else None
-        entry_flag = _event_is_set(cancel_event) if cancel_event is not None else False
-        if not math.isfinite(timeout) or timeout < 0:
-            raise ValueError("The review timeout must be a finite nonnegative number of seconds.")
         if cancel_event is not None and not isinstance(cancel_event, AsyncEvent):
             raise TypeError("cancel_event must be an asyncio.Event.")
+        entry_flag = _event_is_set(cancel_event) if cancel_event is not None else False
         read_signal = _SignalDeadline(float("inf"))
         read_waiter = _AsyncSignalWaiter()
         initially_set = False
@@ -2303,9 +2335,15 @@ class AsyncProoflineClient(AsyncOperations):
         try:
             if cancel_event is not None:
                 assert start is not None
+                read_waiter = _watch_async_waiter(cancel_event, read_signal)
+            if not math.isfinite(timeout) or timeout < 0:
+                raise ValueError(
+                    "The review timeout must be a finite nonnegative number of seconds."
+                )
+            if cancel_event is not None:
+                assert start is not None
                 deadline_at = start + timeout
                 read_signal.cap(deadline_at)
-                read_waiter = _watch_async_waiter(cancel_event, read_signal)
                 initially_set = _initial_async_signal(cancel_event, read_signal, entry_flag, start)
                 _head_commit(head_commit_sha)
                 url = _review_url(self._base_url, organization_id, review_id)
