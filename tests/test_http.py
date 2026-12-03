@@ -2694,6 +2694,87 @@ def test_mcp_public_types_accept_legacy_and_targeted_calls(tmp_path: Path) -> No
 
 
 @MODES
+async def test_mcp_jsonrpc_error_keeps_code_and_redacted_message(mode: str) -> None:
+    def respond(request: Request, index: int) -> Reply:
+        body = json.loads(request.body)
+        if body["method"] == "initialize":
+            return Reply(
+                body={"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-11-25"}}
+            )
+        if body["method"] == "notifications/initialized":
+            return Reply(status=202, body=b"")
+        return Reply(
+            body={
+                "jsonrpc": "2.0",
+                "id": 2,
+                "error": {
+                    "code": -32602,
+                    "message": f"Invalid arguments: credential {TOKEN} was refused",
+                },
+            }
+        )
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as caught:
+                outcome = client.mcp.list_organizations()
+                if inspect.isawaitable(outcome):
+                    await outcome
+            error = caught.value
+            assert error.type == "urn:proofline:sdk:mcp"
+            assert error.title == "JSON-RPC error -32602"
+            assert error.detail == "Invalid arguments: credential [redacted] was refused"
+            assert TOKEN not in error.detail
+
+
+@MODES
+async def test_mcp_jsonrpc_error_malformed_still_refused(mode: str) -> None:
+    payloads = [
+        # The error must be an object.
+        {"jsonrpc": "2.0", "id": 2, "error": "refused"},
+        # The code must be an integer; a bool is not one.
+        {"jsonrpc": "2.0", "id": 2, "error": {"code": True, "message": "refused"}},
+        {"jsonrpc": "2.0", "id": 2, "error": {"code": "-32602", "message": "refused"}},
+        # The message must be a string.
+        {"jsonrpc": "2.0", "id": 2, "error": {"code": -32602, "message": 5}},
+        # A response cannot carry both an error and a result.
+        {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "error": {"code": -32602, "message": "refused"},
+            "result": {},
+        },
+    ]
+    seen = 0
+
+    def respond(request: Request, index: int) -> Reply:
+        nonlocal seen
+        body = json.loads(request.body)
+        if body["method"] == "initialize":
+            return Reply(
+                body={"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-11-25"}}
+            )
+        if body["method"] == "notifications/initialized":
+            return Reply(status=202, body=b"")
+        payload = payloads[seen]
+        seen += 1
+        return Reply(body=payload)
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            for _ in payloads:
+                with pytest.raises(ProoflineError) as caught:
+                    outcome = client.mcp.list_organizations()
+                    if inspect.isawaitable(outcome):
+                        await outcome
+                error = caught.value
+                assert error.type == "urn:proofline:sdk:mcp"
+                assert error.detail == "Invalid or refused MCP response."
+                assert error.title is None
+    assert seen == len(payloads)
+
+
+@MODES
 async def test_export_ndjson_preserves_unicode_line_separators(mode: str) -> None:
     kwargs = {
         "from_time": "2026-10-01T00:00:00Z",
