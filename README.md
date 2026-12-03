@@ -80,6 +80,12 @@ except ProoflineError as error:
         print(error.detail)
 ```
 
+For an HTTP 429 or 503, `error.retry_after_seconds` exposes the server's
+`Retry-After` delay as a nonnegative number of seconds. A past HTTP date gives
+`0.0`. A missing or invalid header gives `None`, as do other statuses. A caller
+that schedules reads can use a valid delay even when it exceeds the SDK's
+60-second automatic retry limit. The hint does not authorize replaying a write.
+
 ## Holding a wait to a commit
 
 `request_review` names a pull request, and its response names no commit: the review belongs to the head the pull request has when the request arrives. To accept a result only for the commit you hold, pass that commit to `wait_for_review`.

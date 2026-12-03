@@ -86,6 +86,8 @@ class ProoflineError(Exception):
     title names the server's problem class. A refused review request also
     carries the typed refusal, whose reason names the setting to change, and
     the repository_name it refers to.
+
+    retry_after_seconds is the server's parsed delay on a 429 or 503 response.
     """
 
     def __init__(
@@ -97,6 +99,7 @@ class ProoflineError(Exception):
         title: str | None = None,
         refusal: RunNowRefusal | None = None,
         repository_name: str | None = None,
+        retry_after_seconds: float | None = None,
     ) -> None:
         self.status = status
         self.type = type
@@ -104,6 +107,7 @@ class ProoflineError(Exception):
         self.title = title
         self.refusal = refusal
         self.repository_name = repository_name
+        self.retry_after_seconds = retry_after_seconds
         super().__init__(f"Proofline request failed (HTTP {status}).")
 
     def __repr__(self) -> str:
@@ -213,10 +217,9 @@ def limit_timeout(request: httpx2.Request) -> None:
     }
 
 
-def retry_delay(value: str | None, attempt: int) -> float | None:
-    """An invalid or longer Retry-After returns the problem without an early retry."""
+def parse_retry_after(value: str | None) -> float | None:
     if value is None:
-        return float(2**attempt)
+        return None
     value = value.strip()
     if value.isascii() and value.isdigit():
         try:
@@ -247,7 +250,15 @@ def retry_delay(value: str | None, attempt: int) -> float | None:
             delay = max(0.0, (date - now).total_seconds())
         except (ValueError, TypeError, OverflowError):
             return None
-    return delay if math.isfinite(delay) and delay <= 60 else None
+    return delay if math.isfinite(delay) else None
+
+
+def retry_delay(response: httpx2.Response, error: ProoflineError, attempt: int) -> float | None:
+    """An invalid or longer Retry-After returns the problem without an early retry."""
+    if "Retry-After" not in response.headers:
+        return float(2**attempt)
+    delay = error.retry_after_seconds
+    return delay if delay is not None and delay <= 60 else None
 
 
 def redacted(value: object, raw: str) -> object:
@@ -295,6 +306,11 @@ REFUSAL_SHAPES: dict[str, Callable[[dict[str, Any]], bool]] = {
 
 
 def problem(response: httpx2.Response, token: SecretStr) -> ProoflineError:
+    retry_after_seconds = (
+        parse_retry_after(response.headers.get("Retry-After"))
+        if response.status_code in (429, 503)
+        else None
+    )
     try:
         body = response.json()
     except (ValueError, UnicodeError):
@@ -304,6 +320,7 @@ def problem(response: httpx2.Response, token: SecretStr) -> ProoflineError:
             response.status_code,
             "about:blank",
             "Proofline returned an HTTP error without a problem document.",
+            retry_after_seconds=retry_after_seconds,
         )
     body = cast(dict[str, Any], redacted(body, token.get_secret_value()))
     kind = body["type"] if isinstance(body.get("type"), str) else "about:blank"
@@ -318,7 +335,9 @@ def problem(response: httpx2.Response, token: SecretStr) -> ProoflineError:
     # The contract types a refusal only as a review request's 400. The 402 a
     # credit refusal answers is undocumented, so it stays a plain problem.
     if response.status_code != 400 or "refusal" not in body:
-        return ProoflineError(response.status_code, kind, detail, title=title)
+        return ProoflineError(
+            response.status_code, kind, detail, title=title, retry_after_seconds=retry_after_seconds
+        )
     try:
         view = body["refusal"]
         shape = isinstance(view, dict) and REFUSAL_SHAPES.get(str(view.get("reason")))
@@ -489,7 +508,7 @@ class RetryTransport(httpx2.BaseTransport):
                 error = unreadable_problem(response.status_code)
             finally:
                 response.close()
-            delay = retry_delay(response.headers.get("Retry-After"), attempt)
+            delay = retry_delay(response, error, attempt)
             if (
                 request.method != "GET"
                 or not RETRY_READS.get()
@@ -542,7 +561,7 @@ class AsyncRetryTransport(httpx2.AsyncBaseTransport):
                 error = unreadable_problem(response.status_code)
             finally:
                 await response.aclose()
-            delay = retry_delay(response.headers.get("Retry-After"), attempt)
+            delay = retry_delay(response, error, attempt)
             if (
                 request.method != "GET"
                 or not RETRY_READS.get()
