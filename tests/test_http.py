@@ -14,7 +14,7 @@ import threading
 import time
 import tomllib
 import traceback
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -2732,3 +2732,82 @@ async def test_export_ndjson_preserves_unicode_line_separators(mode: str) -> Non
                 assert len(exported.rows) == 1
                 assert exported.rows[0]["claim"] == row["claim"]
                 assert exported.next_cursor == "next-page"
+
+
+@MODES
+async def test_request_reverification_rejects_invalid_inputs(mode: str) -> None:
+
+    def respond(request: Request, index: int) -> Reply:
+        return Reply(status=500)
+
+    valid_sha = "a" * 40
+    invalid_cases: list[tuple[Any, Any, Any]] = [
+        (["f-1"], "a" * 7, None),
+        (["f-1"], "g" * 40, None),
+        ([], valid_sha, None),
+        (["f-1", "f-1"], valid_sha, None),
+        (["f-1"], valid_sha, ""),
+        (["f-1"], valid_sha, "x" * 2001),
+        ("f-1", valid_sha, "valid note"),
+        (b"f-1", valid_sha, "valid note"),
+        ([f"f-{i}" for i in range(21)], valid_sha, "valid note"),
+        (["f-1", "   "], valid_sha, "valid note"),
+    ]
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            for finding_ids, commit_sha, note in invalid_cases:
+                with pytest.raises(ValueError):
+                    answer = client.fixes.request_reverification(
+                        str(REVIEW), finding_ids, commit_sha, note=note
+                    )
+                    if inspect.isawaitable(answer):
+                        await answer
+        assert server.requests == []
+
+
+@MODES
+async def test_request_reverification_accepts_valid_inputs(mode: str) -> None:
+    expected = {"content": [{"type": "text", "text": "accepted"}]}
+    seen_arguments: list[dict[str, Any]] = []
+
+    def respond(request: Request, index: int) -> Reply:
+        body = json.loads(request.body)
+        assert request.headers["Authorization"] == f"Bearer {TOKEN}"
+        if body["method"] == "initialize":
+            return Reply(
+                body={"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-11-25"}}
+            )
+        if body["method"] == "notifications/initialized":
+            return Reply(status=202, body=b"")
+        seen_arguments.append(body["params"]["arguments"])
+        return Reply(body={"jsonrpc": "2.0", "id": 2, "result": expected})
+
+    valid_cases: list[tuple[Sequence[str], str, str | None]] = [
+        (["f-1"], "a" * 40, None),
+        (("f-1", "f-2"), "c" * 40, None),
+        ([f"f-{i}" for i in range(20)], "0123456789abcdefABCDEF" * 2 + "0" * 20, "x"),
+        (["f-1"], "b" * 64, "x" * 2000),
+    ]
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            for finding_ids, commit_sha, note in valid_cases:
+                answer = client.fixes.request_reverification(
+                    str(REVIEW), finding_ids, commit_sha, note=note
+                )
+                result = await answer if inspect.isawaitable(answer) else answer
+                assert result == expected
+
+        assert len(server.requests) == len(valid_cases) * 3
+        expected_arguments: list[dict[str, Any]] = []
+        for finding_ids, commit_sha, note in valid_cases:
+            args: dict[str, Any] = {
+                "review_id": str(REVIEW),
+                "finding_ids": list(finding_ids),
+                "commit_sha": commit_sha,
+            }
+            if note is not None:
+                args["note"] = note
+            expected_arguments.append(args)
+        assert seen_arguments == expected_arguments
