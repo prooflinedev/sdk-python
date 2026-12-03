@@ -14,7 +14,7 @@ import threading
 import time
 import tomllib
 import traceback
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
@@ -1928,13 +1928,31 @@ async def test_pull_request_review_iterator_refuses_cycles_and_bounds(mode: str)
                 await collect_pull_request(client, max_pages=2)
             assert raised.value.type == "urn:proofline:sdk:pagination-limit"
         assert len(server.requests) == 2
-    two_items = page()
-    two_items["items"].append(dict(two_items["items"][0]))
-    with Server(lambda request, index: Reply(body=two_items)) as server:
+    with Server(
+        lambda request, index: Reply(body=page(cursor="initial", truncated=True))
+    ) as server:
         async with session(mode, server.url) as client:
             with pytest.raises(ProoflineError) as raised:
-                await collect_pull_request(client, max_items=1, filters={"cursor": "initial"})
+                await collect_pull_request(client, filters={"cursor": "initial"})
+            assert raised.value.type == "urn:proofline:sdk:invalid-pagination"
+        assert len(server.requests) == 1
+
+    def one_item_pages(last: int) -> Callable[[Request, int], Reply]:
+        return lambda request, index: Reply(
+            body=page(cursor=None if index == last else f"c{index}", truncated=index != last)
+        )
+
+    # Two items fit under max_items=2; the cap only trips on the third.
+    with Server(one_item_pages(1)) as server:
+        async with session(mode, server.url) as client:
+            assert len(await collect_pull_request(client, max_items=2)) == 2
+        assert len(server.requests) == 2
+    with Server(one_item_pages(2)) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await collect_pull_request(client, max_items=2)
             assert raised.value.type == "urn:proofline:sdk:pagination-limit"
+        assert len(server.requests) == 3
     async with session(mode, "https://unused.example") as client:
         with pytest.raises(ValueError):
             await collect_pull_request(client, page_size=0)
