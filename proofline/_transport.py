@@ -200,12 +200,35 @@ def remaining() -> float | None:
     return None if deadline is None else max(0.0, deadline - monotonic())
 
 
+def raise_if_review_deadline_expired(request_deadline: float) -> None:
+    review_deadline = DEADLINE.get()
+
+    if review_deadline is not None and review_deadline <= request_deadline:
+        raise RetryDeadlineExceeded(
+            0,
+            "urn:proofline:sdk:timeout",
+            "The review wait deadline expired.",
+        )
+
+    budget = remaining()
+    if budget is not None and budget <= 0:
+        raise RetryDeadlineExceeded(
+            0,
+            "urn:proofline:sdk:timeout",
+            "The review wait deadline expired.",
+        )
+
+
 def limit_timeout(request: httpx2.Request) -> None:
     budget = remaining()
     if budget is None:
         return
     if budget <= 0:
-        raise timeout_error()
+        raise RetryDeadlineExceeded(
+            0,
+            "urn:proofline:sdk:timeout",
+            "The review wait deadline expired.",
+        )
     configured = request.extensions.get("timeout", {})
     request.extensions["timeout"] = {
         field: budget if configured.get(field) is None else min(budget, configured[field])
@@ -383,14 +406,54 @@ def encoding_error(status: int) -> ProoflineError:
 def check_stream(size: int, status: int, deadline: float) -> None:
     if size > MAX_RESPONSE_BYTES:
         raise ProoflineError(
-            status, "urn:proofline:sdk:invalid-response", "The response exceeds 8 MiB."
+            status,
+            "urn:proofline:sdk:invalid-response",
+            "The response exceeds 8 MiB.",
         )
+
     budget = remaining()
-    if monotonic() >= deadline or (budget is not None and budget <= 0):
-        # Retryable statuses time out as an expired read does; other problems keep their status.
+    if budget is not None and budget <= 0:
+        if 200 <= status < 300 or status in (429, 503):
+            raise RetryDeadlineExceeded(
+                0,
+                "urn:proofline:sdk:timeout",
+                "The review wait deadline expired.",
+            )
+        raise unreadable_problem(status)
+
+    if monotonic() >= deadline:
         if 200 <= status < 300 or status in (429, 503):
             raise timeout_error()
         raise unreadable_problem(status)
+
+
+def _raise_stream_timeout(status: int, deadline: float) -> None:
+    review_deadline = DEADLINE.get()
+
+    if review_deadline is not None and review_deadline <= deadline:
+        if 200 <= status < 300 or status in (429, 503):
+            raise RetryDeadlineExceeded(
+                0,
+                "urn:proofline:sdk:timeout",
+                "The review wait deadline expired.",
+            )
+        raise unreadable_problem(status)
+
+    budget = remaining()
+
+    if budget is not None and budget <= 0:
+        if 200 <= status < 300 or status in (429, 503):
+            raise RetryDeadlineExceeded(
+                0,
+                "urn:proofline:sdk:timeout",
+                "The review wait deadline expired.",
+            )
+        raise unreadable_problem(status)
+
+    if not (200 <= status < 300 or status in (429, 503)):
+        raise unreadable_problem(status)
+
+    raise httpx2.ReadTimeout("The request deadline expired.")
 
 
 def io_deadline(deadline: float) -> float:
@@ -413,15 +476,17 @@ class DeadlineStream(httpx2.SyncByteStream):
 
     def __iter__(self) -> Iterator[bytes]:
         size = 0
-        deadline = IO_DEADLINE.set(io_deadline(self._deadline))
+        marker = IO_DEADLINE.set(io_deadline(self._deadline))
         try:
             for chunk in self._inner:
                 size += len(chunk)
                 check_stream(size, self._status, self._deadline)
                 yield chunk
             check_stream(size, self._status, self._deadline)
+        except httpx2.ReadTimeout:
+            _raise_stream_timeout(self._status, self._deadline)
         finally:
-            IO_DEADLINE.reset(deadline)
+            IO_DEADLINE.reset(marker)
 
     def close(self) -> None:
         self._inner.close()
@@ -442,8 +507,8 @@ class AsyncDeadlineStream(httpx2.AsyncByteStream):
                     chunk = await anext(iterator)
             except StopAsyncIteration:
                 break
-            except TimeoutError:
-                raise httpx2.ReadTimeout("The request deadline expired.") from None
+            except (TimeoutError, httpx2.ReadTimeout):
+                _raise_stream_timeout(self._status, self._deadline)
             size += len(chunk)
             check_stream(size, self._status, self._deadline)
             yield chunk
@@ -466,6 +531,9 @@ class RetryTransport(httpx2.BaseTransport):
             marker = IO_DEADLINE.set(io_deadline(deadline))
             try:
                 response = self._inner.handle_request(request)
+            except httpx2.TimeoutException:
+                raise_if_review_deadline_expired(deadline)
+                raise
             finally:
                 IO_DEADLINE.reset(marker)
             if 300 <= response.status_code < 400:
@@ -520,7 +588,11 @@ class AsyncRetryTransport(httpx2.AsyncBaseTransport):
                 with anyio.fail_after(io_budget(deadline)):
                     response = await self._inner.handle_async_request(request)
             except TimeoutError:
+                raise_if_review_deadline_expired(deadline)
                 raise httpx2.ReadTimeout("The request deadline expired.") from None
+            except httpx2.TimeoutException:
+                raise_if_review_deadline_expired(deadline)
+                raise
             if 300 <= response.status_code < 400:
                 await response.aclose()
                 raise redirect_error(response.status_code) from None

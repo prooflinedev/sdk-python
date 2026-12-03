@@ -97,6 +97,7 @@ class Server(AbstractContextManager["Server"]):
                         self.wfile.flush()
                 except ConnectionError:
                     pass
+
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self._server.daemon_threads = False
         self._thread = threading.Thread(
