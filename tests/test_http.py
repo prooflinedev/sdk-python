@@ -2725,11 +2725,19 @@ async def test_mcp_jsonrpc_error_keeps_code_and_redacted_message(mode: str) -> N
             assert error.title == "JSON-RPC error -32602"
             assert error.detail == "Invalid arguments: credential [redacted] was refused"
             assert TOKEN not in error.detail
+            calls = [
+                request
+                for request in server.requests
+                if json.loads(request.body)["method"] == "tools/call"
+            ]
+            assert len(calls) == 1
 
 
 @MODES
 async def test_mcp_jsonrpc_error_malformed_still_refused(mode: str) -> None:
     payloads = [
+        # The response id must be the request's integer id; a bool is not one.
+        {"jsonrpc": "2.0", "id": True, "error": {"code": -32602, "message": "refused"}},
         # The error must be an object.
         {"jsonrpc": "2.0", "id": 2, "error": "refused"},
         # The code must be an integer; a bool is not one.
@@ -2772,6 +2780,12 @@ async def test_mcp_jsonrpc_error_malformed_still_refused(mode: str) -> None:
                 assert error.detail == "Invalid or refused MCP response."
                 assert error.title is None
     assert seen == len(payloads)
+    calls = [
+        request
+        for request in server.requests
+        if json.loads(request.body)["method"] == "tools/call"
+    ]
+    assert len(calls) == len(payloads)
 
 
 @MODES
