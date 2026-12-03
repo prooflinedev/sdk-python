@@ -6,6 +6,9 @@ from typing import Any, Literal, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.repeated_decline import RepeatedDecline
+from ..types import UNSET, Unset
+
 T = TypeVar("T", bound="FindingPlacementView")
 
 
@@ -17,10 +20,13 @@ class FindingPlacementView:
             finding. The placement is what the gate
              decided, not proof that a comment was posted.
         reason (str): Why the finding has this placement, in Proofline's own words.
+        repeated_decline (None | RepeatedDecline | Unset): State of a repeated decline that kept this finding on the
+            Check.
     """
 
     placement: Literal["CHECK_ONLY"] | Literal["INLINE"] | Literal["WITHHELD"]
     reason: str
+    repeated_decline: None | RepeatedDecline | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -28,6 +34,14 @@ class FindingPlacementView:
         placement = self.placement
 
         reason = self.reason
+
+        repeated_decline: None | str | Unset
+        if isinstance(self.repeated_decline, Unset):
+            repeated_decline = UNSET
+        elif isinstance(self.repeated_decline, RepeatedDecline):
+            repeated_decline = self.repeated_decline.value
+        else:
+            repeated_decline = self.repeated_decline
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -37,6 +51,8 @@ class FindingPlacementView:
                 "reason": reason,
             }
         )
+        if repeated_decline is not UNSET:
+            field_dict["repeated_decline"] = repeated_decline
 
         return field_dict
 
@@ -82,9 +98,27 @@ class FindingPlacementView:
 
         reason = d.pop("reason")
 
+        def _parse_repeated_decline(data: object) -> None | RepeatedDecline | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                repeated_decline_type_0 = RepeatedDecline(data)
+
+                return repeated_decline_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | RepeatedDecline | Unset, data)
+
+        repeated_decline = _parse_repeated_decline(d.pop("repeated_decline", UNSET))
+
         finding_placement_view = cls(
             placement=placement,
             reason=reason,
+            repeated_decline=repeated_decline,
         )
 
         finding_placement_view.additional_properties = d

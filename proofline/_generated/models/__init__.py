@@ -124,6 +124,7 @@ from .questions_unavailable_reason import QuestionsUnavailableReason
 from .refresh_view import RefreshView
 from .refused_environment import RefusedEnvironment
 from .related_review import RelatedReview
+from .repeated_decline import RepeatedDecline
 from .repository_address import RepositoryAddress
 from .repository_guidance import RepositoryGuidance
 from .repository_name import RepositoryName
@@ -310,6 +311,7 @@ __all__ = (
     "RefreshView",
     "RefusedEnvironment",
     "RelatedReview",
+    "RepeatedDecline",
     "RepositoryAddress",
     "RepositoryGuidance",
     "RepositoryName",
