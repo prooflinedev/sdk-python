@@ -93,6 +93,8 @@ def _decode(
     if (
         not isinstance(value, dict)
         or value.get("jsonrpc") != "2.0"
+        or not isinstance(value.get("id"), int)
+        or isinstance(value.get("id"), bool)
         or value.get("id") != identity
     ):
         raise _refused()
