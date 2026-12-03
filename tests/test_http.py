@@ -36,6 +36,7 @@ from proofline import (
     CustomerAssessmentDetail,
     CustomerFinding,
     CustomerReviewDetail,
+    ExportPage,
     FileReviewRequest,
     FileReviewResponse,
     PatchReviewRequest,
@@ -2157,6 +2158,147 @@ async def test_export_iterator_never_yields_the_page_with_an_invalid_cursor(
         assert raised.value.type == "urn:proofline:sdk:invalid-pagination"
         assert [page.rows[0]["page"] for page in pages] == list(range(yielded))
         assert len(server.requests) == yielded + 1
+
+
+def export_reply(format: str, rows: list[dict[str, Any]], cursor: str | None = None) -> Reply:
+    if format == "csv":
+        body = "dataset_version,claim\r\n" + "".join(
+            f"{row['dataset_version']},{row['claim']}\r\n" for row in rows
+        )
+    else:
+        body = "".join(json.dumps(row) + "\n" for row in rows)
+    headers = {
+        "Content-Type": "text/csv" if format == "csv" else "application/x-ndjson",
+        "X-Proofline-Export-Version": "1",
+        "X-Proofline-Export-Settled-Until": "2026-11-16T00:00:00Z",
+    }
+    if cursor is not None:
+        headers["X-Proofline-Export-Next-Cursor"] = cursor
+    return Reply(body=body.encode(), headers=headers)
+
+
+@MODES
+@pytest.mark.parametrize("format", ["csv", "ndjson"])
+async def test_export_range_reads_each_window_through_its_cursors(mode: str, format: str) -> None:
+    from_time = "2026-01-01T05:30:00+05:30"
+    to_time = "2026-03-20T00:00:00Z"
+    windows = [
+        (from_time, "2026-02-01T00:00:00Z"),
+        ("2026-02-01T00:00:00Z", "2026-03-04T00:00:00Z"),
+        ("2026-03-04T00:00:00Z", to_time),
+    ]
+    # The first window continues once; the second has no rows; the third has one page.
+    script = [
+        (0, None, [{"dataset_version": 1, "claim": "a"}], "w0/+next"),
+        (0, "w0/+next", [{"dataset_version": 1, "claim": "b"}], None),
+        (1, None, [], None),
+        (2, None, [{"dataset_version": 1, "claim": "c"}], None),
+    ]
+
+    def respond(request: Request, index: int) -> Reply:
+        assert request.path.startswith(f"/api/v1/organizations/{ORG}/exports/findings?")
+        assert request.headers["Authorization"] == f"Bearer {TOKEN}"
+        window, cursor, rows, next_cursor = script[index]
+        expected = {
+            "from": [windows[window][0]],
+            "to": [windows[window][1]],
+            "format": [format],
+        }
+        if cursor is not None:
+            expected["cursor"] = [cursor]
+        assert parse_qs(urlsplit(request.path).query) == expected
+        return export_reply(format, rows, next_cursor)
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            iterator = client.iter_export_range(
+                ORG, "findings", from_time=from_time, to_time=to_time, format=format
+            )
+            assert not server.requests
+            if hasattr(iterator, "__aiter__"):
+                pages = [page async for page in iterator]
+            else:
+                pages = list(iterator)
+        assert len(server.requests) == len(script)
+    assert [(page.window.from_time, page.window.to_time) for page in pages] == [
+        windows[0],
+        windows[0],
+        windows[1],
+        windows[2],
+    ]
+    assert [[row["claim"] for row in page.rows] for page in pages] == [["a"], ["b"], [], ["c"]]
+    assert [page.next_cursor for page in pages] == ["w0/+next", None, None, None]
+    assert all(isinstance(page, ExportPage) and page.format == format for page in pages)
+    assert all(page.version == 1 for page in pages)
+    assert all(page.settled_until == "2026-11-16T00:00:00Z" for page in pages)
+
+
+@MODES
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"dataset": "finding_outcomes"}, "finding_outcomes groups rows per window"),
+        ({"from_time": "2026-01-01"}, "from_time must be an RFC 3339"),
+        ({"to_time": "2026-04-01T00:00:00"}, "to_time must be an RFC 3339"),
+        ({"to_time": "2026-01-01T00:00:00Z"}, "later than from_time"),
+        ({"max_windows": 2}, "needs 3 windows"),
+        ({"max_windows": True}, "max_windows 1..1000"),
+        ({"max_pages": 0}, "max_pages"),
+    ],
+)
+async def test_export_range_validates_before_requests(
+    mode: str, kwargs: dict[str, Any], message: str
+) -> None:
+    arguments: dict[str, Any] = {
+        "dataset": "reviews",
+        "from_time": "2026-01-01T00:00:00Z",
+        "to_time": "2026-04-01T00:00:00Z",
+        **kwargs,
+    }
+    dataset = arguments.pop("dataset")
+    with Server(lambda request, index: Reply(body={})) as server:
+        async with session(mode, server.url) as client:
+            iterator = client.iter_export_range(ORG, dataset, **arguments)
+            with pytest.raises(ValueError, match=message):
+                await next_export(iterator)
+        assert not server.requests
+
+
+@MODES
+@pytest.mark.parametrize("failure", ["refused", "bound"])
+async def test_export_range_stops_at_the_first_failed_window(mode: str, failure: str) -> None:
+    def respond(request: Request, index: int) -> Reply:
+        if index == 0:
+            return export_reply("ndjson", [{"dataset_version": 1, "claim": "kept"}])
+        if failure == "refused":
+            return Reply(status=404, body={"detail": "not found"})
+        return export_reply("ndjson", [{"dataset_version": 1}], f"cursor-{index}")
+
+    pages: list[Any] = []
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            iterator = client.iter_export_range(
+                ORG,
+                "reviews",
+                from_time="2026-01-01T00:00:00Z",
+                to_time="2026-04-01T00:00:00Z",
+                max_pages=2,
+            )
+            with pytest.raises(ProoflineError) as raised:
+                while True:
+                    pages.append(await next_export(iterator))
+        if failure == "refused":
+            assert raised.value.status == 404
+            assert len(server.requests) == 2
+        else:
+            assert raised.value.type == "urn:proofline:sdk:pagination-limit"
+            assert len(server.requests) == 3
+        # The window after the failed one is never requested.
+        assert [parse_qs(urlsplit(request.path).query)["from"] for request in server.requests][
+            1:
+        ] == [["2026-02-01T00:00:00Z"]] * (len(server.requests) - 1)
+    assert pages[0].rows == [{"dataset_version": 1, "claim": "kept"}]
+    assert pages[0].window.to_time == "2026-02-01T00:00:00Z"
 
 
 @MODES

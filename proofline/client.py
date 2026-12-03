@@ -72,7 +72,15 @@ from ._generated.models.stop_response import StopResponse
 from ._generated.types import UNSET, Response, Unset
 from ._mcp import AsyncMcpClient, McpClient
 from ._transport import ProoflineError
-from .exports import ExportDataset, ExportFormat, ExportPage, decode_export
+from .exports import (
+    ExportDataset,
+    ExportFormat,
+    ExportPage,
+    ExportRangePage,
+    decode_export,
+    export_windows,
+    range_page,
+)
 from .fixes import AsyncFixesClient, FixesClient
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
 from .outcomes import ReviewOutcome, outcome
@@ -335,6 +343,34 @@ class ProoflineClient(Operations):
             if cursor is None:
                 return
         raise _pagination_limit("Export")
+
+    def iter_export_range(
+        self,
+        organization_id: UUID,
+        dataset: ExportDataset,
+        *,
+        from_time: str,
+        to_time: str,
+        format: ExportFormat = "ndjson",
+        max_pages: int = 100,
+        max_windows: int = 100,
+    ) -> Iterator[ExportRangePage]:
+        """Stream every export page of [from_time, to_time), a range of any length.
+
+        The range is read as consecutive windows of at most 31 days, each through
+        iter_export_pages with max_pages as its bound. Every window yields at least one page.
+        """
+        _export_page_limit(max_pages)
+        for window in export_windows(dataset, from_time, to_time, max_windows):
+            for page in self.iter_export_pages(
+                organization_id,
+                dataset,
+                from_time=window.from_time,
+                to_time=window.to_time,
+                format=format,
+                max_pages=max_pages,
+            ):
+                yield range_page(page, window)
 
     def list_reviews(self, organization_id: UUID, **filters: Unpack[ReviewFilters]) -> ReviewPage:
         return self._call(list_reviews.sync_detailed, ReviewPage, organization_id, **filters)
@@ -707,6 +743,34 @@ class AsyncProoflineClient(AsyncOperations):
             if cursor is None:
                 return
         raise _pagination_limit("Export")
+
+    async def iter_export_range(
+        self,
+        organization_id: UUID,
+        dataset: ExportDataset,
+        *,
+        from_time: str,
+        to_time: str,
+        format: ExportFormat = "ndjson",
+        max_pages: int = 100,
+        max_windows: int = 100,
+    ) -> AsyncIterator[ExportRangePage]:
+        """Stream every export page of [from_time, to_time), a range of any length.
+
+        The range is read as consecutive windows of at most 31 days, each through
+        iter_export_pages with max_pages as its bound. Every window yields at least one page.
+        """
+        _export_page_limit(max_pages)
+        for window in export_windows(dataset, from_time, to_time, max_windows):
+            async for page in self.iter_export_pages(
+                organization_id,
+                dataset,
+                from_time=window.from_time,
+                to_time=window.to_time,
+                format=format,
+                max_pages=max_pages,
+            ):
+                yield range_page(page, window)
 
     async def list_reviews(
         self, organization_id: UUID, **filters: Unpack[ReviewFilters]
