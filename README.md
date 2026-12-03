@@ -237,6 +237,35 @@ if result.get("isError"):
 
 Calls under `client.fixes` never retry. Results retain untrusted-text wrappers, availability, assessment gaps, and `isError`. `PENDING` and `NOT_VERIFIED` do not establish a fix, and a tool request never records a human disposition.
 
+## Reviewer guidance for coding agents
+
+A repository's reviewer guidance is the set of rules Proofline checks its pull requests against. Coding agents such as Codex, Claude Code and Cursor read `AGENTS.md` or `CLAUDE.md` before they write code but never see that guidance, so they break rules the reviewer then flags. `proofline.guidance` copies the guidance into those files, so an agent writes code to the same rules before a pull request exists. It helps teams that let agents open pull requests, and reviewers who would otherwise flag the same rule on every agent's change.
+
+The token needs `guidance:read`. The command fetches the guidance once and syncs each file:
+
+```sh
+export PROOFLINE_ORGANIZATION_ID=... PROOFLINE_REPOSITORY_ID=...
+python -m proofline.guidance AGENTS.md CLAUDE.md
+```
+
+Each file gets one managed block between `<!-- proofline:review-guidance:start -->` and `<!-- proofline:review-guidance:end -->`, appended after a blank line the first time and replaced in place afterwards. Everything outside the block is left as it is, the file keeps its line endings, and a `CLAUDE.md` symlinked to `AGENTS.md` stays a symlink. When no guidance is set, the block is removed and a missing file is not created. A lone, repeated or out-of-order marker, or guidance that contains a marker, is refused before any file changes.
+
+In CI, `--check` writes nothing, prints a unified diff and exits 1 when a file is stale:
+
+```sh
+python -m proofline.guidance --check AGENTS.md CLAUDE.md
+```
+
+From Python, `apply_review_guidance(text, guidance)` returns the updated text and `write_review_guidance(path, guidance, check=False)` syncs one file and returns whether it changed. Both accept the `RepositoryGuidance` that `get_review_guidance` returns, or a string.
+
+```python
+from proofline.guidance import write_review_guidance
+
+with ProoflineClient() as client:
+    guidance = client.get_review_guidance(organization_id, repository_id)
+write_review_guidance("AGENTS.md", guidance)
+```
+
 ## Development
 
 The repository bundles its public API contract in `openapi.public.json`. New public operations generate typed methods on both `ProoflineClient` and `AsyncProoflineClient` along with the code in `proofline/_generated/`.
