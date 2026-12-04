@@ -293,6 +293,9 @@ class CustomerReviewDetail:
              the comment on GitHub while its source is still available. It lists
              recorded inputs and does not say that a comment informed a finding.
              Absent when the code assessment recorded none.
+        environment_coverage (Literal['CHECKED'] | Literal['NOT_CHECKED'] | Literal['UNKNOWN'] | None | Unset): Review-
+            wide environment coverage, from the review's recorded selection
+             and qualified customer-visible Kian assessments. Older servers may omit it.
     """
 
     actions: ReviewActions
@@ -388,6 +391,9 @@ class CustomerReviewDetail:
     model_budget_bounds: list[ModelBudgetBound] | Unset = UNSET
     review_posture: None | ReviewPosture | Unset = UNSET
     comment_guidance: list[RecordedCommentGuidance] | Unset = UNSET
+    environment_coverage: (
+        Literal["CHECKED"] | Literal["NOT_CHECKED"] | Literal["UNKNOWN"] | None | Unset
+    ) = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -919,6 +925,14 @@ class CustomerReviewDetail:
                 comment_guidance_item = comment_guidance_item_data.to_dict()
                 comment_guidance.append(comment_guidance_item)
 
+        environment_coverage: (
+            Literal["CHECKED"] | Literal["NOT_CHECKED"] | Literal["UNKNOWN"] | None | Unset
+        )
+        if isinstance(self.environment_coverage, Unset):
+            environment_coverage = UNSET
+        else:
+            environment_coverage = self.environment_coverage
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -1074,6 +1088,8 @@ class CustomerReviewDetail:
             field_dict["review_posture"] = review_posture
         if comment_guidance is not UNSET:
             field_dict["comment_guidance"] = comment_guidance
+        if environment_coverage is not UNSET:
+            field_dict["environment_coverage"] = environment_coverage
 
         return field_dict
 
@@ -2090,6 +2106,53 @@ class CustomerReviewDetail:
 
                 comment_guidance.append(comment_guidance_item)
 
+        def _parse_environment_coverage(
+            data: object,
+        ) -> Literal["CHECKED"] | Literal["NOT_CHECKED"] | Literal["UNKNOWN"] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not (type(data) is str and data == "CHECKED"):
+                    raise TypeError()
+                componentsschemas_environment_coverage_type_0 = cast(Literal["CHECKED"], data)
+                if componentsschemas_environment_coverage_type_0 != "CHECKED":
+                    raise ValueError(
+                        f"/components/schemas/EnvironmentCoverage_type_0 must match const 'CHECKED', got '{componentsschemas_environment_coverage_type_0}'"
+                    )
+                return componentsschemas_environment_coverage_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            try:
+                if not (type(data) is str and data == "NOT_CHECKED"):
+                    raise TypeError()
+                componentsschemas_environment_coverage_type_1 = cast(Literal["NOT_CHECKED"], data)
+                if componentsschemas_environment_coverage_type_1 != "NOT_CHECKED":
+                    raise ValueError(
+                        f"/components/schemas/EnvironmentCoverage_type_1 must match const 'NOT_CHECKED', got '{componentsschemas_environment_coverage_type_1}'"
+                    )
+                return componentsschemas_environment_coverage_type_1
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            try:
+                if not (type(data) is str and data == "UNKNOWN"):
+                    raise TypeError()
+                componentsschemas_environment_coverage_type_2 = cast(Literal["UNKNOWN"], data)
+                if componentsschemas_environment_coverage_type_2 != "UNKNOWN":
+                    raise ValueError(
+                        f"/components/schemas/EnvironmentCoverage_type_2 must match const 'UNKNOWN', got '{componentsschemas_environment_coverage_type_2}'"
+                    )
+                return componentsschemas_environment_coverage_type_2
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(
+                Literal["CHECKED"] | Literal["NOT_CHECKED"] | Literal["UNKNOWN"] | None | Unset,
+                data,
+            )
+
+        environment_coverage = _parse_environment_coverage(d.pop("environment_coverage", UNSET))
+
         customer_review_detail = cls(
             actions=actions,
             assessment_count=assessment_count,
@@ -2173,6 +2236,7 @@ class CustomerReviewDetail:
             model_budget_bounds=model_budget_bounds,
             review_posture=review_posture,
             comment_guidance=comment_guidance,
+            environment_coverage=environment_coverage,
         )
 
         customer_review_detail.additional_properties = d

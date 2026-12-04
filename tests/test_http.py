@@ -734,6 +734,84 @@ def test_every_documented_refusal_reason_has_a_field_check() -> None:
 
 
 @MODES
+async def test_v2_configuration_problems_expose_only_typed_redacted_extensions(mode: str) -> None:
+    # The v2 conventions define these problems before the live OpenAPI does.
+    cases = [
+        (
+            409,
+            "key_owned_by_file",
+            {
+                "key": "review.mode",
+                "owner": {"path": f".proofline-{TOKEN}.yaml", "commit_sha": "a" * 40, "line": 12},
+            },
+            {"owner": {"path": ".proofline.yaml", "commit_sha": "a" * 40, "line": "12"}},
+        ),
+        (
+            409,
+            "key_locked",
+            {"key": "review.mode", "owner": {"layer": "organization", "resource_id": str(ORG)}},
+            {"owner": {"layer": "organization"}},
+        ),
+        (
+            422,
+            "invalid_configuration",
+            {"errors": [{"key": "review.mode", "reason": f"{PRIVATE} {TOKEN}"}]},
+            {"errors": [{"key": "review.mode", "reason": False}]},
+        ),
+        (
+            409,
+            "approval_required",
+            {
+                "approval_id": str(REVIEW),
+                "approval_url": f"https://proofline.example/approvals/{REVIEW}#{TOKEN}",
+                "approval_categories": ["automation_policy", "data_delivery"],
+            },
+            {"approval_categories": ["automation_policy", 7]},
+        ),
+    ]
+    with Server(
+        lambda request, index: Reply(status, body, {"Content-Type": "application/problem+json"})
+    ) as server:
+        async with session(mode, server.url) as client:
+
+            async def assert_problem(kind: str, expected: dict[str, Any] | None) -> None:
+                with pytest.raises(ProoflineError) as raised:
+                    await call(client, "get_finding", ORG, FINDING)
+                error = raised.value
+                assert (error.status, error.type, error.title) == (
+                    status,
+                    kind,
+                    "configuration refused",
+                )
+                assert error.detail == f"{PRIVATE} [redacted]"
+                configuration = error.configuration_problem
+                assert (configuration.model_dump() if configuration else None) == expected
+                assert (error.refusal, error.repository_name) == (None, None)
+                diagnostic = repr(error) + str(error) + "".join(traceback.format_exception(error))
+                assert PRIVATE not in diagnostic and TOKEN not in diagnostic
+
+            for status, name, extensions, malformed in cases:
+                kind = f"urn:proofline:api:v2:{name}"
+                body = {
+                    "type": kind,
+                    "title": "configuration refused",
+                    "detail": f"{PRIVATE} {TOKEN}",
+                    "extra": PRIVATE,
+                    **extensions,
+                }
+                expected = json.loads(
+                    json.dumps({"type": kind, **extensions}).replace(TOKEN, "[redacted]")
+                )
+                await assert_problem(kind, expected)
+                body = {**body, **malformed}
+                await assert_problem("urn:proofline:sdk:invalid-response", None)
+            kind = "urn:proofline:api:v2:future_problem"
+            body = {**body, **cases[-1][2], "type": kind}
+            await assert_problem(kind, None)
+        assert len(server.requests) == 2 * len(cases) + 1
+
+
+@MODES
 async def test_problem_without_detail_keeps_status_and_title(mode: str) -> None:
     with Server(
         lambda request, index: Reply(

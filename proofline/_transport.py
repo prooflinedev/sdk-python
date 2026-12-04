@@ -12,13 +12,13 @@ from contextvars import ContextVar
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from time import monotonic, sleep
-from typing import Any, TypeAlias, cast
+from typing import Any, Literal, TypeAlias, cast
 from urllib.parse import urlsplit
 
 import anyio
 import httpx2
 from anyio import sleep as async_sleep
-from pydantic import SecretStr
+from pydantic import BaseModel, SecretStr, ValidationError
 
 from ._generated.models import (
     RefusedEnvironment,
@@ -38,7 +38,7 @@ from ._generated.types import Unset
 from ._sync_http import IO_DEADLINE
 from ._sync_http import Transport as SyncHTTPTransport
 
-VERSION = "11.0.0"
+VERSION = "11.1.0"
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 WEEKDAY = r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)"
 FULL_WEEKDAY = r"(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"
@@ -64,6 +64,58 @@ RunNowRefusal: TypeAlias = (
     | RunNowRefusalViewType8
     | RunNowRefusalViewType9
 )
+
+
+class FileOwner(BaseModel):
+    path: str
+    commit_sha: str
+    line: int
+
+
+class LockOwner(BaseModel):
+    layer: str
+    resource_id: str
+
+
+class ConfigurationViolation(BaseModel):
+    key: str
+    reason: str
+
+
+class KeyOwnedByFileProblem(BaseModel):
+    type: Literal["urn:proofline:api:v2:key_owned_by_file"]
+    key: str
+    owner: FileOwner
+
+
+class KeyLockedProblem(BaseModel):
+    type: Literal["urn:proofline:api:v2:key_locked"]
+    key: str
+    owner: LockOwner
+
+
+class InvalidConfigurationProblem(BaseModel):
+    type: Literal["urn:proofline:api:v2:invalid_configuration"]
+    errors: list[ConfigurationViolation]
+
+
+class ApprovalRequiredProblem(BaseModel):
+    type: Literal["urn:proofline:api:v2:approval_required"]
+    approval_id: str
+    approval_url: str
+    approval_categories: list[str]
+
+
+ConfigurationProblem: TypeAlias = (
+    KeyOwnedByFileProblem | KeyLockedProblem | InvalidConfigurationProblem | ApprovalRequiredProblem
+)
+CONFIGURATION_PROBLEMS: dict[str, type[ConfigurationProblem]] = {
+    "urn:proofline:api:v2:key_owned_by_file": KeyOwnedByFileProblem,
+    "urn:proofline:api:v2:key_locked": KeyLockedProblem,
+    "urn:proofline:api:v2:invalid_configuration": InvalidConfigurationProblem,
+    "urn:proofline:api:v2:approval_required": ApprovalRequiredProblem,
+}
+
 DEADLINE: ContextVar[float | None] = ContextVar("proofline_request_deadline", default=None)
 RETRY_READS: ContextVar[bool] = ContextVar("proofline_retry_reads", default=True)
 
@@ -86,6 +138,7 @@ class ProoflineError(Exception):
     title names the server's problem class. A refused review request also
     carries the typed refusal, whose reason names the setting to change, and
     the repository_name it refers to.
+    A refused API v2 configuration request can carry a configuration_problem.
     """
 
     def __init__(
@@ -97,6 +150,7 @@ class ProoflineError(Exception):
         title: str | None = None,
         refusal: RunNowRefusal | None = None,
         repository_name: str | None = None,
+        configuration_problem: ConfigurationProblem | None = None,
     ) -> None:
         self.status = status
         self.type = type
@@ -104,6 +158,7 @@ class ProoflineError(Exception):
         self.title = title
         self.refusal = refusal
         self.repository_name = repository_name
+        self.configuration_problem = configuration_problem
         super().__init__(f"Proofline request failed (HTTP {status}).")
 
     def __repr__(self) -> str:
@@ -315,6 +370,17 @@ def problem(response: httpx2.Response, token: SecretStr) -> ProoflineError:
         detail = f"Proofline returned the problem {title!r} without a detail."
     else:
         detail = "Proofline returned an HTTP error without a problem document."
+    schema = CONFIGURATION_PROBLEMS.get(kind)
+    if schema is not None:
+        try:
+            configuration = schema.model_validate(body, strict=True)
+        except ValidationError:
+            return ProoflineError(
+                response.status_code, "urn:proofline:sdk:invalid-response", detail, title=title
+            )
+        return ProoflineError(
+            response.status_code, kind, detail, title=title, configuration_problem=configuration
+        )
     # The contract types a refusal only as a review request's 400. The 402 a
     # credit refusal answers is undocumented, so it stays a plain problem.
     if response.status_code != 400 or "refusal" not in body:
