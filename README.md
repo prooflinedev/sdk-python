@@ -139,6 +139,33 @@ with ProoflineClient() as client:
 
 Use `async for` with `AsyncProoflineClient`. Each yielded page retains its raw text, decoded rows, and metadata; CSV pages retain their individual headers. Pass `cursor=` to resume an export. Iteration stops only when the server omits the next cursor, including when an intermediate page has no rows. Empty or repeated continuation cursors raise `ProoflineError` with type `urn:proofline:sdk:invalid-pagination`, and the page that carries such a cursor is never yielded. The default bound is 100 pages; set `max_pages` to an integer from 1 to 1000. Exhausting that bound while a cursor remains raises `urn:proofline:sdk:pagination-limit`, so a partial export cannot silently appear complete. Stop iteration early when only a prefix is needed.
 
+## GitLab Code Quality
+
+`review_codequality` turns a completed code review into the JSON list GitLab's Code Quality report reads. `SERIOUS` is `critical` and `WARNING` is `minor`. A `RESOLVED` finding is left out. A file line is included only for a `repository_file` reference that was a verified read of the review's head commit. A review that is not `COMPLETED` raises `ProoflineError`, so an unfinished review is not uploaded as a clean report.
+
+```python
+import json
+from pathlib import Path
+
+from proofline import ProoflineClient, review_codequality
+
+with ProoflineClient() as client:
+    outcome = client.wait_for_review(organization_id, review_id)
+    Path("gl-code-quality-report.json").write_text(
+        json.dumps(review_codequality(outcome)),
+        encoding="utf-8",
+    )
+```
+
+```yaml
+proofline:
+  script: python review.py
+  artifacts:
+    when: always
+    reports:
+      codequality: gl-code-quality-report.json
+```
+
 ## Coverage uploads
 
 To upload coverage reports from CI, use a repository-restricted token with `coverage:write` and current repository write access. Name the full commit SHA that the tests ran on. Send 1 to 50 LCOV, Cobertura XML, JaCoCo XML, or Go cover reports in a JSON body of at most 30 MiB.
