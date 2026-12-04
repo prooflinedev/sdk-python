@@ -21,6 +21,8 @@ from .code_assessment_status_type_0 import CodeAssessmentStatusType0
 from .code_ceiling_stop import CodeCeilingStop
 from .comment_address_evaluation_view import CommentAddressEvaluationView
 from .comment_address_outcome import CommentAddressOutcome
+from .comment_guidance_kind import CommentGuidanceKind
+from .comment_guidance_source import CommentGuidanceSource
 from .comment_reaction import CommentReaction
 from .comment_reaction_view import CommentReactionView
 from .commit_deploy import CommitDeploy
@@ -72,6 +74,7 @@ from .finding_fix_prompt_type_1 import FindingFixPromptType1
 from .finding_outcomes_count import FindingOutcomesCount
 from .finding_outcomes_drilldown import FindingOutcomesDrilldown
 from .finding_outcomes_export_row import FindingOutcomesExportRow
+from .finding_outcomes_fixed_evidence import FindingOutcomesFixedEvidence
 from .finding_outcomes_group_by import FindingOutcomesGroupBy
 from .finding_outcomes_outcome import FindingOutcomesOutcome
 from .finding_outcomes_outcome_count import FindingOutcomesOutcomeCount
@@ -121,6 +124,7 @@ from .provider_wait import ProviderWait
 from .provider_wait_reason import ProviderWaitReason
 from .pull_request_merge_gate import PullRequestMergeGate
 from .questions_unavailable_reason import QuestionsUnavailableReason
+from .recorded_comment_guidance import RecordedCommentGuidance
 from .refresh_view import RefreshView
 from .refused_environment import RefusedEnvironment
 from .related_review import RelatedReview
@@ -139,6 +143,7 @@ from .review_investigation_citation import ReviewInvestigationCitation
 from .review_investigation_finding import ReviewInvestigationFinding
 from .review_open_items import ReviewOpenItems
 from .review_page import ReviewPage
+from .review_posture import ReviewPosture
 from .review_requirement_target import ReviewRequirementTarget
 from .review_routing_view_type_0 import ReviewRoutingViewType0
 from .review_routing_view_type_1 import ReviewRoutingViewType1
@@ -208,6 +213,8 @@ __all__ = (
     "CodeCeilingStop",
     "CommentAddressEvaluationView",
     "CommentAddressOutcome",
+    "CommentGuidanceKind",
+    "CommentGuidanceSource",
     "CommentReaction",
     "CommentReactionView",
     "CommitDeploy",
@@ -259,6 +266,7 @@ __all__ = (
     "FindingOutcomesCount",
     "FindingOutcomesDrilldown",
     "FindingOutcomesExportRow",
+    "FindingOutcomesFixedEvidence",
     "FindingOutcomesGroupBy",
     "FindingOutcomesOutcome",
     "FindingOutcomesOutcomeCount",
@@ -308,6 +316,7 @@ __all__ = (
     "ProviderWaitReason",
     "PullRequestMergeGate",
     "QuestionsUnavailableReason",
+    "RecordedCommentGuidance",
     "RefreshView",
     "RefusedEnvironment",
     "RelatedReview",
@@ -326,6 +335,7 @@ __all__ = (
     "ReviewInvestigationFinding",
     "ReviewOpenItems",
     "ReviewPage",
+    "ReviewPosture",
     "ReviewRequirementTarget",
     "ReviewRoutingViewType0",
     "ReviewRoutingViewType1",

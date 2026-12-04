@@ -50,14 +50,15 @@ class ReviewSummary:
              Null for every other review.
         completed_at (datetime.datetime | None | Unset): When the review reached a terminal status. Absent while it is
             still pending or running.
-        counted_incomplete_causes (list[IncompleteCauseType0 | Literal['GITHUB_REFUSED'] | Literal['OUT_OF_CREDITS'] |
-            Literal['SPEND_LIMIT_REACHED'] | Literal['UNKNOWN'] | str] | Unset): `incomplete_causes` as the Inbox and the
-            reviews `cause:` search
+        counted_incomplete_causes (list[IncompleteCauseType0 | Literal['CHANGED_LINES_UNREAD'] |
+            Literal['GITHUB_REFUSED'] | Literal['OUT_OF_CREDITS'] | Literal['SPEND_LIMIT_REACHED'] | Literal['UNKNOWN'] |
+            str] | Unset): `incomplete_causes` as the Inbox and the reviews `cause:` search
              count them: `OUT_OF_CREDITS` or `SPEND_LIMIT_REACHED` in place of the
              `NOT_CONFIGURED` an assessment records when credits or a monthly spend
-             limit refused it, and `GITHUB_REFUSED` in place of the
-             `EVIDENCE_UNAVAILABLE` a code assessment records when GitHub refused
-             its source read. Present exactly when
+             limit refused it, and `GITHUB_REFUSED` or `CHANGED_LINES_UNREAD` in
+             place of the `EVIDENCE_UNAVAILABLE` a code assessment records when
+             GitHub refused its source read or it left changed lines unread.
+             Present exactly when
              `incomplete_causes` is.
         current_head_commit_sha (None | str | Unset): The pull request's head commit as the latest provider projection
             reports it, which can differ from `head_commit_sha`. Set only on a single-review read, and absent for a
@@ -142,6 +143,7 @@ class ReviewSummary:
     counted_incomplete_causes: (
         list[
             IncompleteCauseType0
+            | Literal["CHANGED_LINES_UNREAD"]
             | Literal["GITHUB_REFUSED"]
             | Literal["OUT_OF_CREDITS"]
             | Literal["SPEND_LIMIT_REACHED"]
@@ -218,7 +220,8 @@ class ReviewSummary:
 
         counted_incomplete_causes: (
             list[
-                Literal["GITHUB_REFUSED"]
+                Literal["CHANGED_LINES_UNREAD"]
+                | Literal["GITHUB_REFUSED"]
                 | Literal["OUT_OF_CREDITS"]
                 | Literal["SPEND_LIMIT_REACHED"]
                 | Literal["UNKNOWN"]
@@ -230,7 +233,8 @@ class ReviewSummary:
             counted_incomplete_causes = []
             for counted_incomplete_causes_item_data in self.counted_incomplete_causes:
                 counted_incomplete_causes_item: (
-                    Literal["GITHUB_REFUSED"]
+                    Literal["CHANGED_LINES_UNREAD"]
+                    | Literal["GITHUB_REFUSED"]
                     | Literal["OUT_OF_CREDITS"]
                     | Literal["SPEND_LIMIT_REACHED"]
                     | Literal["UNKNOWN"]
@@ -541,6 +545,7 @@ class ReviewSummary:
         counted_incomplete_causes: (
             list[
                 IncompleteCauseType0
+                | Literal["CHANGED_LINES_UNREAD"]
                 | Literal["GITHUB_REFUSED"]
                 | Literal["OUT_OF_CREDITS"]
                 | Literal["SPEND_LIMIT_REACHED"]
@@ -557,6 +562,7 @@ class ReviewSummary:
                     data: object,
                 ) -> (
                     IncompleteCauseType0
+                    | Literal["CHANGED_LINES_UNREAD"]
                     | Literal["GITHUB_REFUSED"]
                     | Literal["OUT_OF_CREDITS"]
                     | Literal["SPEND_LIMIT_REACHED"]
@@ -621,8 +627,22 @@ class ReviewSummary:
                         return componentsschemas_installation_refusal_cause_type_0
                     except (TypeError, ValueError, AttributeError, KeyError):
                         pass
+                    try:
+                        if not (type(data) is str and data == "CHANGED_LINES_UNREAD"):
+                            raise TypeError()
+                        componentsschemas_unread_cause_type_0 = cast(
+                            Literal["CHANGED_LINES_UNREAD"], data
+                        )
+                        if componentsschemas_unread_cause_type_0 != "CHANGED_LINES_UNREAD":
+                            raise ValueError(
+                                f"/components/schemas/UnreadCause_type_0 must match const 'CHANGED_LINES_UNREAD', got '{componentsschemas_unread_cause_type_0}'"
+                            )
+                        return componentsschemas_unread_cause_type_0
+                    except (TypeError, ValueError, AttributeError, KeyError):
+                        pass
                     return cast(
                         IncompleteCauseType0
+                        | Literal["CHANGED_LINES_UNREAD"]
                         | Literal["GITHUB_REFUSED"]
                         | Literal["OUT_OF_CREDITS"]
                         | Literal["SPEND_LIMIT_REACHED"]

@@ -14,7 +14,7 @@ T = TypeVar("T", bound="CoverageUploadRequest")
 
 @_attrs_define
 class CoverageUploadRequest:
-    """The coverage reports a CI run produced for one commit.
+    """Coverage reports from a CI run for one commit in a GitHub repository.
 
     Attributes:
         reports (list[UploadedReport]): One to 50 reports, each LCOV, Cobertura XML, `JaCoCo` XML or a Go

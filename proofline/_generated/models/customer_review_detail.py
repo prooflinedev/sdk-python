@@ -12,6 +12,7 @@ from ..models.incomplete_cause_type_0 import IncompleteCauseType0
 from ..models.model_budget_bound import ModelBudgetBound
 from ..models.patch_trigger_source import PatchTriggerSource
 from ..models.questions_unavailable_reason import QuestionsUnavailableReason
+from ..models.review_posture import ReviewPosture
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
@@ -27,6 +28,7 @@ if TYPE_CHECKING:
     from ..models.open_items_view import OpenItemsView
     from ..models.provider_wait import ProviderWait
     from ..models.pull_request_merge_gate import PullRequestMergeGate
+    from ..models.recorded_comment_guidance import RecordedCommentGuidance
     from ..models.refresh_view import RefreshView
     from ..models.related_review import RelatedReview
     from ..models.review_actions import ReviewActions
@@ -119,14 +121,15 @@ class CustomerReviewDetail:
         cost_microcredits (int | None | Unset): The credits this run was charged so far, in microcredits, whoever
              paid: the plan, the free review month or the organization's credits.
              Null for a caller who is not a member of the organization.
-        counted_incomplete_causes (list[IncompleteCauseType0 | Literal['GITHUB_REFUSED'] | Literal['OUT_OF_CREDITS'] |
-            Literal['SPEND_LIMIT_REACHED'] | Literal['UNKNOWN'] | str] | Unset): `incomplete_causes` as the Inbox and the
-            reviews `cause:` search
+        counted_incomplete_causes (list[IncompleteCauseType0 | Literal['CHANGED_LINES_UNREAD'] |
+            Literal['GITHUB_REFUSED'] | Literal['OUT_OF_CREDITS'] | Literal['SPEND_LIMIT_REACHED'] | Literal['UNKNOWN'] |
+            str] | Unset): `incomplete_causes` as the Inbox and the reviews `cause:` search
              count them: `OUT_OF_CREDITS` or `SPEND_LIMIT_REACHED` in place of the
              `NOT_CONFIGURED` an assessment records when credits or a monthly spend
-             limit refused it, and `GITHUB_REFUSED` in place of the
-             `EVIDENCE_UNAVAILABLE` a code assessment records when GitHub refused
-             its source read. Present exactly when
+             limit refused it, and `GITHUB_REFUSED` or `CHANGED_LINES_UNREAD` in
+             place of the `EVIDENCE_UNAVAILABLE` a code assessment records when
+             GitHub refused its source read or it left changed lines unread.
+             Present exactly when
              `incomplete_causes` is.
         current_head_commit_sha (None | str | Unset): The pull request's head commit as the latest provider projection
             reports it, which can differ from `head_commit_sha`. Set only on a single-review read, and absent for a
@@ -160,7 +163,9 @@ class CustomerReviewDetail:
             investigation this review
              published, by assessment in recorded order, including those the
              pull-request Check left off its list. Absent when there are none.
-        is_deep_review (bool | Unset): Present and true when this run is a Deep Review.
+        is_deep_review (bool | Unset): Present and true when this run is a Deep Review: it ran at the
+             `DEEP` posture, or a person's `deep` command, the review policy or a
+             change class such as a migration held it at Deep.
         linked_issues (LinkedIssueCapture | None | Unset): What this review's linked-issue receipt recorded, read from
             the
              receipt and never from current settings, so a later allowlist change
@@ -277,6 +282,17 @@ class CustomerReviewDetail:
              recorded, in name order: who controls the model limit that stopped
              it. Absent when it counts no such cause or none recorded a bound; no
              bound is inferred from status prose.
+        review_posture (None | ReviewPosture | Unset): The depth the run's code assessment recorded on its allocation:
+             `QUICK`, `STANDARD` (the Normal depth) or `DEEP`, the deepest where
+             the run allocated more than once. An Ultra Deep run reports `DEEP`.
+             Absent when the run recorded no allocation, such as a run that has
+             not allocated yet or one without a code assessment.
+        comment_guidance (list[RecordedCommentGuidance] | Unset): The same-repository review comments the code
+            assessment's orientation
+             recorded as candidate guidance, in recorded order, each with a link to
+             the comment on GitHub while its source is still available. It lists
+             recorded inputs and does not say that a comment informed a finding.
+             Absent when the code assessment recorded none.
     """
 
     actions: ReviewActions
@@ -310,6 +326,7 @@ class CustomerReviewDetail:
     counted_incomplete_causes: (
         list[
             IncompleteCauseType0
+            | Literal["CHANGED_LINES_UNREAD"]
             | Literal["GITHUB_REFUSED"]
             | Literal["OUT_OF_CREDITS"]
             | Literal["SPEND_LIMIT_REACHED"]
@@ -369,6 +386,8 @@ class CustomerReviewDetail:
     change_url: None | str | Unset = UNSET
     source_provider: None | str | Unset = UNSET
     model_budget_bounds: list[ModelBudgetBound] | Unset = UNSET
+    review_posture: None | ReviewPosture | Unset = UNSET
+    comment_guidance: list[RecordedCommentGuidance] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -517,7 +536,8 @@ class CustomerReviewDetail:
 
         counted_incomplete_causes: (
             list[
-                Literal["GITHUB_REFUSED"]
+                Literal["CHANGED_LINES_UNREAD"]
+                | Literal["GITHUB_REFUSED"]
                 | Literal["OUT_OF_CREDITS"]
                 | Literal["SPEND_LIMIT_REACHED"]
                 | Literal["UNKNOWN"]
@@ -529,7 +549,8 @@ class CustomerReviewDetail:
             counted_incomplete_causes = []
             for counted_incomplete_causes_item_data in self.counted_incomplete_causes:
                 counted_incomplete_causes_item: (
-                    Literal["GITHUB_REFUSED"]
+                    Literal["CHANGED_LINES_UNREAD"]
+                    | Literal["GITHUB_REFUSED"]
                     | Literal["OUT_OF_CREDITS"]
                     | Literal["SPEND_LIMIT_REACHED"]
                     | Literal["UNKNOWN"]
@@ -883,6 +904,21 @@ class CustomerReviewDetail:
                 model_budget_bounds_item = model_budget_bounds_item_data.value
                 model_budget_bounds.append(model_budget_bounds_item)
 
+        review_posture: None | str | Unset
+        if isinstance(self.review_posture, Unset):
+            review_posture = UNSET
+        elif isinstance(self.review_posture, ReviewPosture):
+            review_posture = self.review_posture.value
+        else:
+            review_posture = self.review_posture
+
+        comment_guidance: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.comment_guidance, Unset):
+            comment_guidance = []
+            for comment_guidance_item_data in self.comment_guidance:
+                comment_guidance_item = comment_guidance_item_data.to_dict()
+                comment_guidance.append(comment_guidance_item)
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -1034,6 +1070,10 @@ class CustomerReviewDetail:
             field_dict["source_provider"] = source_provider
         if model_budget_bounds is not UNSET:
             field_dict["model_budget_bounds"] = model_budget_bounds
+        if review_posture is not UNSET:
+            field_dict["review_posture"] = review_posture
+        if comment_guidance is not UNSET:
+            field_dict["comment_guidance"] = comment_guidance
 
         return field_dict
 
@@ -1051,6 +1091,7 @@ class CustomerReviewDetail:
         from ..models.open_items_view import OpenItemsView  # noqa: PLC0415
         from ..models.provider_wait import ProviderWait  # noqa: PLC0415
         from ..models.pull_request_merge_gate import PullRequestMergeGate  # noqa: PLC0415
+        from ..models.recorded_comment_guidance import RecordedCommentGuidance  # noqa: PLC0415
         from ..models.refresh_view import RefreshView  # noqa: PLC0415
         from ..models.related_review import RelatedReview  # noqa: PLC0415
         from ..models.review_actions import ReviewActions  # noqa: PLC0415
@@ -1272,6 +1313,7 @@ class CustomerReviewDetail:
         counted_incomplete_causes: (
             list[
                 IncompleteCauseType0
+                | Literal["CHANGED_LINES_UNREAD"]
                 | Literal["GITHUB_REFUSED"]
                 | Literal["OUT_OF_CREDITS"]
                 | Literal["SPEND_LIMIT_REACHED"]
@@ -1288,6 +1330,7 @@ class CustomerReviewDetail:
                     data: object,
                 ) -> (
                     IncompleteCauseType0
+                    | Literal["CHANGED_LINES_UNREAD"]
                     | Literal["GITHUB_REFUSED"]
                     | Literal["OUT_OF_CREDITS"]
                     | Literal["SPEND_LIMIT_REACHED"]
@@ -1352,8 +1395,22 @@ class CustomerReviewDetail:
                         return componentsschemas_installation_refusal_cause_type_0
                     except (TypeError, ValueError, AttributeError, KeyError):
                         pass
+                    try:
+                        if not (type(data) is str and data == "CHANGED_LINES_UNREAD"):
+                            raise TypeError()
+                        componentsschemas_unread_cause_type_0 = cast(
+                            Literal["CHANGED_LINES_UNREAD"], data
+                        )
+                        if componentsschemas_unread_cause_type_0 != "CHANGED_LINES_UNREAD":
+                            raise ValueError(
+                                f"/components/schemas/UnreadCause_type_0 must match const 'CHANGED_LINES_UNREAD', got '{componentsschemas_unread_cause_type_0}'"
+                            )
+                        return componentsschemas_unread_cause_type_0
+                    except (TypeError, ValueError, AttributeError, KeyError):
+                        pass
                     return cast(
                         IncompleteCauseType0
+                        | Literal["CHANGED_LINES_UNREAD"]
                         | Literal["GITHUB_REFUSED"]
                         | Literal["OUT_OF_CREDITS"]
                         | Literal["SPEND_LIMIT_REACHED"]
@@ -2005,6 +2062,34 @@ class CustomerReviewDetail:
 
                 model_budget_bounds.append(model_budget_bounds_item)
 
+        def _parse_review_posture(data: object) -> None | ReviewPosture | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                review_posture_type_0 = ReviewPosture(data)
+
+                return review_posture_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | ReviewPosture | Unset, data)
+
+        review_posture = _parse_review_posture(d.pop("review_posture", UNSET))
+
+        _comment_guidance = d.pop("comment_guidance", UNSET)
+        comment_guidance: list[RecordedCommentGuidance] | Unset = UNSET
+        if _comment_guidance is not UNSET:
+            comment_guidance = []
+            for comment_guidance_item_data in _comment_guidance:
+                comment_guidance_item = RecordedCommentGuidance.from_dict(
+                    comment_guidance_item_data
+                )
+
+                comment_guidance.append(comment_guidance_item)
+
         customer_review_detail = cls(
             actions=actions,
             assessment_count=assessment_count,
@@ -2086,6 +2171,8 @@ class CustomerReviewDetail:
             change_url=change_url,
             source_provider=source_provider,
             model_budget_bounds=model_budget_bounds,
+            review_posture=review_posture,
+            comment_guidance=comment_guidance,
         )
 
         customer_review_detail.additional_properties = d
