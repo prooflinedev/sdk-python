@@ -2694,6 +2694,247 @@ def test_mcp_public_types_accept_legacy_and_targeted_calls(tmp_path: Path) -> No
 
 
 @MODES
+async def test_mcp_jsonrpc_error_keeps_code_and_redacted_message(mode: str) -> None:
+    def respond(request: Request, index: int) -> Reply:
+        body = json.loads(request.body)
+        if body["method"] == "initialize":
+            return Reply(
+                body={"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-11-25"}}
+            )
+        if body["method"] == "notifications/initialized":
+            return Reply(status=202, body=b"")
+        return Reply(
+            body={
+                "jsonrpc": "2.0",
+                "id": 2,
+                "error": {
+                    "code": -32602,
+                    "message": f"Invalid arguments: credential {TOKEN} was refused",
+                },
+            }
+        )
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as caught:
+                outcome = client.mcp.list_organizations()
+                if inspect.isawaitable(outcome):
+                    await outcome
+            error = caught.value
+            assert error.type == "urn:proofline:sdk:mcp"
+            assert error.title == "JSON-RPC error -32602"
+            assert error.detail == "Invalid arguments: credential [redacted] was refused"
+            assert TOKEN not in error.detail
+            calls = [
+                request
+                for request in server.requests
+                if json.loads(request.body)["method"] == "tools/call"
+            ]
+            assert len(calls) == 1
+
+
+@MODES
+async def test_mcp_jsonrpc_error_malformed_still_refused(mode: str) -> None:
+    payloads = [
+        # The response id must be the request's integer id; a bool is not one.
+        {"jsonrpc": "2.0", "id": True, "error": {"code": -32602, "message": "refused"}},
+        # A float aliases the request's integer id (2.0 == 2) without the guard.
+        {"jsonrpc": "2.0", "id": 2.0, "error": {"code": -32602, "message": "refused"}},
+        # The error must be an object.
+        {"jsonrpc": "2.0", "id": 2, "error": "refused"},
+        # The code must be an integer; a bool is not one.
+        {"jsonrpc": "2.0", "id": 2, "error": {"code": True, "message": "refused"}},
+        {"jsonrpc": "2.0", "id": 2, "error": {"code": "-32602", "message": "refused"}},
+        # The message must be a string.
+        {"jsonrpc": "2.0", "id": 2, "error": {"code": -32602, "message": 5}},
+        # A response cannot carry both an error and a result.
+        {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "error": {"code": -32602, "message": "refused"},
+            "result": {},
+        },
+    ]
+    seen = 0
+
+    def respond(request: Request, index: int) -> Reply:
+        nonlocal seen
+        body = json.loads(request.body)
+        if body["method"] == "initialize":
+            return Reply(
+                body={"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-11-25"}}
+            )
+        if body["method"] == "notifications/initialized":
+            return Reply(status=202, body=b"")
+        payload = payloads[seen]
+        seen += 1
+        return Reply(body=payload)
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            for _ in payloads:
+                with pytest.raises(ProoflineError) as caught:
+                    outcome = client.mcp.list_organizations()
+                    if inspect.isawaitable(outcome):
+                        await outcome
+                error = caught.value
+                assert error.type == "urn:proofline:sdk:mcp"
+                assert error.detail == "Invalid or refused MCP response."
+                assert error.title is None
+    assert seen == len(payloads)
+    calls = [
+        request
+        for request in server.requests
+        if json.loads(request.body)["method"] == "tools/call"
+    ]
+    assert len(calls) == len(payloads)
+
+
+@MODES
+async def test_mcp_jsonrpc_non_integer_id_rejected_before_tool_call(mode: str) -> None:
+    # True aliases init id 1 (True == 1) and 1.0 equals it (1.0 == 1) without
+    # the integer guard, so either response would be accepted and a tool call
+    # would follow. The guard must refuse both before any tool call happens.
+    for bad_id in (True, 1.0):
+
+        def respond(request: Request, index: int) -> Reply:
+            body = json.loads(request.body)
+            if body["method"] == "initialize":
+                return Reply(
+                    body={
+                        "jsonrpc": "2.0",
+                        "id": bad_id,
+                        "result": {"protocolVersion": "2025-11-25"},
+                    }
+                )
+            if body["method"] == "notifications/initialized":
+                return Reply(status=202, body=b"")
+            return Reply(
+                body={"jsonrpc": "2.0", "id": 2, "result": {"organizations": []}}
+            )
+
+        with Server(respond) as server:
+            async with session(mode, server.url) as client:
+                with pytest.raises(ProoflineError) as caught:
+                    outcome = client.mcp.list_organizations()
+                    if inspect.isawaitable(outcome):
+                        await outcome
+                error = caught.value
+                assert error.type == "urn:proofline:sdk:mcp"
+                assert error.detail == "Invalid or refused MCP response."
+        calls = [
+            request
+            for request in server.requests
+            if json.loads(request.body)["method"] == "tools/call"
+        ]
+        assert calls == []
+
+
+class _InjectBearerAuth(httpx2.Auth):
+    # Adds the credential per request, as custom auth flows do; neither the
+    # client's auth attribute nor its default headers carry it.
+    def auth_flow(self, request: httpx2.Request) -> Any:
+        request.headers["Authorization"] = f"Bearer {TOKEN}"
+        yield request
+
+
+@MODES
+async def test_mcp_jsonrpc_error_redacts_custom_auth_header(mode: str) -> None:
+    # A bearer token injected by a custom auth flow must be redacted from a
+    # well-formed JSON-RPC error message too: it is on the outgoing request.
+    def respond(request: Request, index: int) -> Reply:
+        body = json.loads(request.body)
+        if body["method"] == "initialize":
+            return Reply(
+                body={"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-11-25"}}
+            )
+        if body["method"] == "notifications/initialized":
+            return Reply(status=202, body=b"")
+        return Reply(
+            body={
+                "jsonrpc": "2.0",
+                "id": 2,
+                "error": {
+                    "code": -32602,
+                    "message": f"Invalid arguments: credential {TOKEN} was refused",
+                },
+            }
+        )
+
+    with Server(respond) as server:
+        if mode == "sync":
+            http: Any = httpx2.Client(base_url=server.url, auth=_InjectBearerAuth())
+            mcp: Any = client_module.McpClient(http)
+        else:
+            http = httpx2.AsyncClient(base_url=server.url, auth=_InjectBearerAuth())
+            mcp = client_module.AsyncMcpClient(http)
+        try:
+            with pytest.raises(ProoflineError) as caught:
+                outcome = mcp.list_organizations()
+                if inspect.isawaitable(outcome):
+                    await outcome
+            error = caught.value
+            assert error.type == "urn:proofline:sdk:mcp"
+            assert error.title == "JSON-RPC error -32602"
+            assert TOKEN not in (error.detail or "")
+        finally:
+            if mode == "sync":
+                http.close()
+            else:
+                await http.aclose()
+
+
+@MODES
+async def test_mcp_jsonrpc_error_redacts_raw_authorization_header(mode: str) -> None:
+    # A token carried in a raw Authorization header (no BearerAuth) must be
+    # redacted from a well-formed JSON-RPC error message too.
+    def respond(request: Request, index: int) -> Reply:
+        body = json.loads(request.body)
+        if body["method"] == "initialize":
+            return Reply(
+                body={"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-11-25"}}
+            )
+        if body["method"] == "notifications/initialized":
+            return Reply(status=202, body=b"")
+        return Reply(
+            body={
+                "jsonrpc": "2.0",
+                "id": 2,
+                "error": {
+                    "code": -32602,
+                    "message": f"Invalid arguments: credential {TOKEN} was refused",
+                },
+            }
+        )
+
+    with Server(respond) as server:
+        if mode == "sync":
+            http: Any = httpx2.Client(
+                base_url=server.url, headers={"Authorization": f"Bearer {TOKEN}"}
+            )
+            mcp: Any = client_module.McpClient(http)
+        else:
+            http = httpx2.AsyncClient(
+                base_url=server.url, headers={"Authorization": f"Bearer {TOKEN}"}
+            )
+            mcp = client_module.AsyncMcpClient(http)
+        try:
+            with pytest.raises(ProoflineError) as caught:
+                outcome = mcp.list_organizations()
+                if inspect.isawaitable(outcome):
+                    await outcome
+            error = caught.value
+            assert error.type == "urn:proofline:sdk:mcp"
+            assert error.title == "JSON-RPC error -32602"
+            assert TOKEN not in (error.detail or "")
+        finally:
+            if mode == "sync":
+                http.close()
+            else:
+                await http.aclose()
+
+
+@MODES
 async def test_export_ndjson_preserves_unicode_line_separators(mode: str) -> None:
     kwargs = {
         "from_time": "2026-10-01T00:00:00Z",
