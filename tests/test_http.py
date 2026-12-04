@@ -364,6 +364,25 @@ async def test_all_public_operations_use_generated_models_and_scoped_paths(mode:
 
 
 @MODES
+async def test_pull_request_lookups_send_the_repository_name_unencoded(mode: str) -> None:
+    name = "web"
+    prefix = f"/api/v1/organizations/{ORG}/reviews/pr/{name}/42"
+    paths = [(prefix, page()), (f"{prefix}/runs/3", review())]
+
+    def respond(request: Request, index: int) -> Reply:
+        assert request.method == "GET"
+        return Reply(body=paths[index][1])
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            reviews = await call(client, "list_pull_request_reviews", ORG, name, 42)
+            run = await call(client, "get_pull_request_review", ORG, name, 42, 3)
+        assert isinstance(reviews, ReviewPage)
+        assert isinstance(run, CustomerReviewDetail)
+        assert [request.path for request in server.requests] == [path for path, _ in paths]
+
+
+@MODES
 @pytest.mark.parametrize(
     ("operation", "route", "sent", "request_model", "response_model", "extra"),
     [
