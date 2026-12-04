@@ -26,6 +26,7 @@ def _get_kwargs(
     repository: None | Unset | UUID = UNSET,
     search: None | str | Unset = UNSET,
     status: None | str | Unset = UNSET,
+    weekly_runs: bool | None | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -118,6 +119,13 @@ def _get_kwargs(
         json_status = status
     params["status"] = json_status
 
+    json_weekly_runs: bool | None | Unset
+    if isinstance(weekly_runs, Unset):
+        json_weekly_runs = UNSET
+    else:
+        json_weekly_runs = weekly_runs
+    params["weekly_runs"] = json_weekly_runs
+
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
     _kwargs: dict[str, Any] = {
@@ -171,6 +179,7 @@ def sync_detailed(
     repository: None | Unset | UUID = UNSET,
     search: None | str | Unset = UNSET,
     status: None | str | Unset = UNSET,
+    weekly_runs: bool | None | Unset = UNSET,
 ) -> Response[Problem | ReviewPage]:
     """List reviews
 
@@ -203,6 +212,8 @@ def sync_detailed(
         status (None | str | Unset): One review status: `PENDING`, `RUNNING`, `COMPLETED`,
             `INCOMPLETE`,
              `FAILED`, `SUPERSEDED`, `STOPPED` or `EXCLUDED`.
+        weekly_runs (bool | None | Unset): Use the weekly summary’s run and environment-assessment
+            counting rules.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -226,6 +237,7 @@ def sync_detailed(
         repository=repository,
         search=search,
         status=status,
+        weekly_runs=weekly_runs,
     )
 
     response = client.get_httpx_client().request(
@@ -251,6 +263,7 @@ def sync(
     repository: None | Unset | UUID = UNSET,
     search: None | str | Unset = UNSET,
     status: None | str | Unset = UNSET,
+    weekly_runs: bool | None | Unset = UNSET,
 ) -> Problem | ReviewPage | None:
     """List reviews
 
@@ -283,6 +296,8 @@ def sync(
         status (None | str | Unset): One review status: `PENDING`, `RUNNING`, `COMPLETED`,
             `INCOMPLETE`,
              `FAILED`, `SUPERSEDED`, `STOPPED` or `EXCLUDED`.
+        weekly_runs (bool | None | Unset): Use the weekly summary’s run and environment-assessment
+            counting rules.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -307,6 +322,7 @@ def sync(
         repository=repository,
         search=search,
         status=status,
+        weekly_runs=weekly_runs,
     ).parsed
 
 
@@ -326,6 +342,7 @@ async def asyncio_detailed(
     repository: None | Unset | UUID = UNSET,
     search: None | str | Unset = UNSET,
     status: None | str | Unset = UNSET,
+    weekly_runs: bool | None | Unset = UNSET,
 ) -> Response[Problem | ReviewPage]:
     """List reviews
 
@@ -358,6 +375,8 @@ async def asyncio_detailed(
         status (None | str | Unset): One review status: `PENDING`, `RUNNING`, `COMPLETED`,
             `INCOMPLETE`,
              `FAILED`, `SUPERSEDED`, `STOPPED` or `EXCLUDED`.
+        weekly_runs (bool | None | Unset): Use the weekly summary’s run and environment-assessment
+            counting rules.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -381,6 +400,7 @@ async def asyncio_detailed(
         repository=repository,
         search=search,
         status=status,
+        weekly_runs=weekly_runs,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -404,6 +424,7 @@ async def asyncio(
     repository: None | Unset | UUID = UNSET,
     search: None | str | Unset = UNSET,
     status: None | str | Unset = UNSET,
+    weekly_runs: bool | None | Unset = UNSET,
 ) -> Problem | ReviewPage | None:
     """List reviews
 
@@ -436,6 +457,8 @@ async def asyncio(
         status (None | str | Unset): One review status: `PENDING`, `RUNNING`, `COMPLETED`,
             `INCOMPLETE`,
              `FAILED`, `SUPERSEDED`, `STOPPED` or `EXCLUDED`.
+        weekly_runs (bool | None | Unset): Use the weekly summary’s run and environment-assessment
+            counting rules.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -461,5 +484,6 @@ async def asyncio(
             repository=repository,
             search=search,
             status=status,
+            weekly_runs=weekly_runs,
         )
     ).parsed

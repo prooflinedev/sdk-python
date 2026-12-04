@@ -86,45 +86,10 @@ def generate(destination: Path) -> None:
     if importlib.metadata.version("ruff") != RUFF_VERSION:
         raise SystemExit(f"Generation requires ruff=={RUFF_VERSION}.")
     document = json.loads(DOCUMENT.read_text())
-    # The 7.2 SDK accepts (checkpoint, due_at, result) positionally. The
-    # generator emits optional constructor arguments in schema property order.
-    checkpoint = document["components"]["schemas"]["DeployCoverageCheckpoint"]
-    properties = checkpoint["properties"]
-    checkpoint["properties"] = {"result": properties["result"], **properties}
-    # The 7.3 SDK accepts (scope, source, revision) positionally; incident
-    # came later, so it follows them.
-    revision = document["components"]["schemas"]["FindingRuleRevisionView"]
-    revision["properties"] = {
-        **{k: v for k, v in revision["properties"].items() if k != "incident"},
-        "incident": revision["properties"]["incident"],
-    }
-    # CommitDeploy's optional arguments up to workflow_run_id are positional
-    # in the 7.4 SDK. Append newer optional arguments in release order.
-    deploy = document["components"]["schemas"]["CommitDeploy"]
-    later = (
-        "rolled_back",
-        "github_deployment_ids",
-        "verification_ended",
-        "aws_provider",
-        "aws_run_id",
-        "rolled_back_by",
-    )
-    deploy["properties"] = {
-        **{k: v for k, v in deploy["properties"].items() if k not in later},
-        **{k: deploy["properties"][k] for k in later},
-    }
-    # Existing review constructors accept every earlier field positionally.
-    # Append the recorded source fields and the model budget bounds after
-    # those arguments on both models.
-    for name in ("ReviewSummary", "CustomerReviewDetail"):
-        properties = document["components"]["schemas"][name]["properties"]
-        for field in ("change_url", "source_provider", "model_budget_bounds"):
-            properties[field] = properties.pop(field)
-    # Preserve the positional arguments of existing finding constructors.
-    fields = document["components"]["schemas"]["ReviewInvestigationFinding"]["properties"]
-    for field in ("session_anchor", "session_target_id"):
-        if field in fields:
-            fields[field] = fields.pop(field)
+    # The pinned generator emits a model's optional constructor arguments in
+    # schema property order, and callers pass earlier ones positionally. Keep
+    # each committed model's order and append fields it lacks (#56383).
+    keep_committed_order(document["components"]["schemas"], committed_fields(OUTPUT / "models"))
     # The server adds gaps, states and results within a minor version. A
     # pinned SDK returns one it does not list as its string, which callers
     # read as not established, instead of failing the whole deploy read.
@@ -142,6 +107,41 @@ def generate(destination: Path) -> None:
         json_document = Path(temporary) / "openapi.json"
         json_document.write_text(json.dumps(json_operations(document)))
         generate_json(destination, json_document)
+
+
+def committed_fields(models: Path) -> dict[str, list[str]]:
+    """Each committed model's attribute names, in constructor order."""
+    fields: dict[str, list[str]] = {}
+    for path in sorted(models.glob("*.py")):
+        for node in ast.parse(path.read_bytes()).body:
+            if isinstance(node, ast.ClassDef):
+                fields[node.name] = [
+                    item.target.id
+                    for item in node.body
+                    if isinstance(item, ast.AnnAssign)
+                    and isinstance(item.target, ast.Name)
+                    and item.target.id != "additional_properties"
+                ]
+    return fields
+
+
+def keep_committed_order(schemas: dict, committed: dict[str, list[str]]) -> None:
+    """Order each schema's properties as its committed model, new ones last."""
+    from openapi_python_client.strings import ClassName, PythonIdentifier
+
+    prefix = "field_"
+    for name, schema in schemas.items():
+        properties = schema.get("properties")
+        order = committed.get(str(ClassName(name, prefix)))
+        if not properties or order is None:
+            continue
+        rank = {field: index for index, field in enumerate(order)}
+        schema["properties"] = dict(
+            sorted(
+                properties.items(),
+                key=lambda item: rank.get(str(PythonIdentifier(item[0], prefix)), len(rank)),
+            )
+        )
 
 
 def check_version() -> None:

@@ -116,6 +116,7 @@ class ReviewFilters(TypedDict, total=False):
     repository: UUID | None
     search: str | None
     status: str | None
+    weekly_runs: bool | None
 
 
 def _decoded(
