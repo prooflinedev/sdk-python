@@ -32,7 +32,7 @@ from ._generated.models import (
     UploadedReport,
 )
 from ._transport import VERSION as __version__
-from ._transport import ConfigurationProblem, ProoflineError, RunNowRefusal
+from ._transport import ConfigurationProblem, ProoflineError, RevisionResponse, RunNowRefusal
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
 from .exports import ExportDataset, ExportFormat, ExportPage
 from .knowledge import KnowledgeResult
@@ -69,6 +69,7 @@ __all__ = [
     "ReviewFilters",
     "ReviewOutcome",
     "ReviewPage",
+    "RevisionResponse",
     "RunNowMode",
     "RunNowRefusal",
     "RunNowRequest",

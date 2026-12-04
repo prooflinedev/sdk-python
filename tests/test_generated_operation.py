@@ -10,7 +10,7 @@ from pathlib import Path
 
 from proofline import models
 
-from .http_server import Reply, Server
+from .http_server import Reply, Request, Server
 
 SDK = Path(__file__).resolve().parents[1]
 
@@ -63,7 +63,7 @@ def test_checkpoint_keeps_its_positional_result() -> None:
     assert review.counted_incomplete_causes == ["LATER_CAUSE", "GITHUB_REFUSED"]
 
 
-def test_new_public_operation(tmp_path: Path) -> None:
+def test_generated_revision_round_trip(tmp_path: Path) -> None:
     for name in ("proofline", "scripts", "templates"):
         shutil.copytree(SDK / name, tmp_path / name, ignore=shutil.ignore_patterns("__pycache__"))
     for name in ("generator.json", "pyproject.toml"):
@@ -74,7 +74,37 @@ def test_new_public_operation(tmp_path: Path) -> None:
         "required": ["answer"],
         "properties": {"answer": {"type": "string"}},
     }
-    spec["paths"]["/api/example/{item}"] = {
+    response = {
+        "description": "Example",
+        "content": {
+            "application/json": {
+                "schema": {"$ref": "#/components/schemas/ExampleResult"},
+            },
+        },
+    }
+
+    def write(operation_id: str, precondition: str) -> dict:
+        return {
+            "operationId": operation_id,
+            "tags": ["samples"],
+            "parameters": [
+                {
+                    "name": name,
+                    "in": "header",
+                    "required": True,
+                    "schema": (
+                        {"type": "string", "format": "uuid"}
+                        if name == "Idempotency-Key"
+                        else {"type": "string"}
+                    ),
+                }
+                for name in (precondition, "Idempotency-Key")
+            ],
+            "requestBody": {"required": True, "content": response["content"]},
+            "responses": {"200": response},
+        }
+
+    spec["paths"]["/api/v2/example/{item}"] = {
         "parameters": [
             {"name": "item", "in": "path", "required": True, "schema": {"type": "integer"}}
         ],
@@ -82,53 +112,112 @@ def test_new_public_operation(tmp_path: Path) -> None:
             "operationId": "read_example",
             "tags": ["samples"],
             "responses": {
-                "200": {
-                    "description": "Example",
-                    "content": {
-                        "application/json": {
-                            "schema": {"$ref": "#/components/schemas/ExampleResult"}
-                        }
-                    },
-                }
+                "200": {**response, "headers": {"eTaG": {"schema": {"type": "string"}}}},
             },
         },
+        "put": write("replace_example", "If-Match"),
+        "post": write("create_example", "If-None-Match"),
     }
     (tmp_path / "openapi.public.json").write_text(json.dumps(spec))
     subprocess.run([sys.executable, "scripts/generate.py"], cwd=tmp_path, check=True)
     # Import both clients from the newly generated package in a fresh interpreter.
     probe = """
-import asyncio, sys
-from proofline import ProoflineClient, AsyncProoflineClient, ProoflineError
+import asyncio
+import inspect
+import sys
+from uuid import UUID
+import pytest
+from proofline import ProoflineClient, AsyncProoflineClient, ProoflineError, models
+
+async def result(call):
+    return await call if inspect.isawaitable(call) else call
+
+async def round_trip(client):
+    key = UUID(sys.argv[2])
+    read = await result(client.read_example(7))
+    assert read.body.answer == "seven"
+    assert read.etag == '"rev-7"'
+    assert (await result(client.read_example(9))).etag is None
+    with pytest.raises(ProoflineError) as forbidden:
+        await result(client.read_example(8))
+    assert forbidden.value.status == 403
+    updated = await result(client.replace_example(
+        7, body=read.body, if_match=read.etag, idempotency_key=key,
+    ))
+    assert updated.answer == "seven"
+    body = models.ExampleResult(answer="eight")
+    created = await result(client.create_example(
+        8, body=body, if_none_match="*", idempotency_key=key,
+    ))
+    assert created.answer == "eight"
+    with pytest.raises(ProoflineError) as unavailable:
+        await result(client.replace_example(
+            9, body=read.body, if_match=read.etag, idempotency_key=key,
+        ))
+    assert unavailable.value.status == 503
+    assert unavailable.value.detail == "Unavailable for [redacted]"
+    with pytest.raises(ProoflineError) as redirected:
+        await result(client.create_example(10, body=body, if_none_match="*", idempotency_key=key))
+    assert redirected.value.status == 307
 
 async def run():
     with ProoflineClient("sample-token", base_url=sys.argv[1]) as client:
-        assert client.read_example(7).answer == "seven"
+        await round_trip(client)
     async with AsyncProoflineClient("sample-token", base_url=sys.argv[1]) as client:
-        assert (await client.read_example(7)).answer == "seven"
-        try:
-            await client.read_example(8)
-        except ProoflineError as error:
-            assert error.status == 403
-        else:
-            raise AssertionError("the generated client accepted a forbidden response")
+        await round_trip(client)
+
 asyncio.run(run())
 """
-    with Server(
-        lambda r, _: (
-            Reply(body={"answer": "seven"})
-            if r.path.endswith("/7")
-            else Reply(status=403, body={"type": "forbidden", "detail": "Unavailable"})
-        )
-    ) as peer:
-        subprocess.run(
-            [sys.executable, "-c", probe, peer.url],
-            cwd=tmp_path,
-            env={**os.environ, "PYTHONPATH": str(tmp_path)},
-            check=True,
-        )
-        assert [r.path for r in peer.requests] == [
-            "/api/example/7",
-            "/api/example/7",
-            "/api/example/8",
+    key = "a0000000-0000-4000-8000-000000000001"
+    with Server(lambda *_: Reply(body={})) as target:
+
+        def respond(request: Request, _: int) -> Reply:
+            item = request.path.rsplit("/", 1)[-1]
+            if request.method == "GET":
+                if item == "8":
+                    return Reply(status=403, body={"type": "forbidden", "detail": "Unavailable"})
+                headers = {"ETag": '"rev-7"'} if item == "7" else {}
+                return Reply(body={"answer": "seven"}, headers=headers)
+            if item == "9":
+                return Reply(
+                    status=503,
+                    body={"detail": "Unavailable for sample-token"},
+                    headers={"Retry-After": "0"},
+                )
+            if item == "10":
+                return Reply(status=307, headers={"Location": f"{target.url}/elsewhere"})
+            return Reply(body={"answer": "seven" if request.method == "PUT" else "eight"})
+
+        with Server(respond) as peer:
+            subprocess.run(
+                [sys.executable, "-c", probe, peer.url, key],
+                cwd=tmp_path,
+                env={**os.environ, "PYTHONPATH": str(tmp_path)},
+                check=True,
+            )
+        assert not target.requests
+    writes = []
+    for request in peer.requests:
+        headers = {name.lower(): value for name, value in request.headers.items()}
+        assert headers.get("authorization") == "Bearer sample-token"
+        if request.method != "GET":
+            writes.append(
+                (
+                    request.method,
+                    request.path,
+                    json.loads(request.body),
+                    headers.get("if-match"),
+                    headers.get("if-none-match"),
+                    headers.get("idempotency-key"),
+                )
+            )
+    assert (
+        writes
+        == [
+            ("PUT", "/api/v2/example/7", {"answer": "seven"}, '"rev-7"', None, key),
+            ("POST", "/api/v2/example/8", {"answer": "eight"}, None, "*", key),
+            ("PUT", "/api/v2/example/9", {"answer": "seven"}, '"rev-7"', None, key),
+            ("POST", "/api/v2/example/10", {"answer": "eight"}, None, "*", key),
         ]
-        assert all(r.headers.get("Authorization") == "Bearer sample-token" for r in peer.requests)
+        * 2
+    )

@@ -9,10 +9,11 @@ import re
 from collections.abc import AsyncIterator, Callable, Generator, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from time import monotonic, sleep
-from typing import Any, Literal, TypeAlias, cast
+from typing import Any, Generic, Literal, TypeAlias, TypeVar, cast
 from urllib.parse import urlsplit
 
 import anyio
@@ -38,7 +39,7 @@ from ._generated.types import Unset
 from ._sync_http import IO_DEADLINE
 from ._sync_http import Transport as SyncHTTPTransport
 
-VERSION = "11.1.0"
+VERSION = "11.2.0"
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 WEEKDAY = r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)"
 FULL_WEEKDAY = r"(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"
@@ -118,6 +119,15 @@ CONFIGURATION_PROBLEMS: dict[str, type[ConfigurationProblem]] = {
 
 DEADLINE: ContextVar[float | None] = ContextVar("proofline_request_deadline", default=None)
 RETRY_READS: ContextVar[bool] = ContextVar("proofline_retry_reads", default=True)
+T = TypeVar("T")
+
+
+@dataclass(frozen=True)
+class RevisionResponse(Generic[T]):
+    """A decoded response body and its quoted ETag, if present."""
+
+    body: T
+    etag: str | None
 
 
 class BearerAuth(httpx2.Auth):

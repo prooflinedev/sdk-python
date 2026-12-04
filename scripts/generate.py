@@ -156,8 +156,11 @@ def check_version() -> None:
 
 
 def generate_json(destination: Path, document: Path) -> None:
+    from jinja2 import ChoiceLoader, DictLoader
     from openapi_python_client import Config, GeneratorData, GeneratorError, MetaType, Project
     from openapi_python_client.config import ConfigFile
+    from openapi_python_client.schema.untrusted_string import UntrustedString
+    from openapi_python_client.strings import PythonIdentifier
 
     config = Config.from_sources(
         config_file=ConfigFile.load_from_path(ROOT / "generator.json"),
@@ -167,10 +170,28 @@ def generate_json(destination: Path, document: Path) -> None:
         overwrite=False,
         output_path=destination,
     )
-    data = GeneratorData.from_dict(json.loads(document.read_bytes()), config=config)
+    spec = json.loads(document.read_bytes())
+    data = GeneratorData.from_dict(spec, config=config)
     if isinstance(data, GeneratorError):
         raise SystemExit(data)
     project = Project(openapi=data, config=config, custom_template_path=ROOT / "templates")
+    # The pinned generator types UUID parameters, but does not serialize UUID
+    # headers to the text that httpx2 requires. Keep its other UUID macros.
+    template = "property_templates/uuid_property.py.jinja"
+    loader = project.env.loader
+    assert loader is not None
+    source, _, _ = loader.get_source(project.env, template)
+    project.env.loader = ChoiceLoader(
+        [
+            DictLoader(
+                {
+                    template: source
+                    + "\n{% macro transform_header(source) %}str({{ source }}){% endmacro %}\n",
+                }
+            ),
+            loader,
+        ]
+    )
     if errors := project.build():
         raise SystemExit(errors)
 
@@ -190,13 +211,25 @@ def generate_json(destination: Path, document: Path) -> None:
         for tag, group in sorted(data.endpoint_collections_by_tag.items())
         for endpoint in sorted(group.endpoints, key=lambda operation: operation.name)
     ]
+    etag_operations = {
+        PythonIdentifier(UntrustedString(operation["operationId"]), prefix=config.field_prefix)
+        for item in spec["paths"].values()
+        for method, operation in item.items()
+        if method in HTTP_METHODS and "operationId" in operation
+        if any(
+            (status == "2XX" or (len(status) == 3 and status.isdigit() and status.startswith("2")))
+            and any(name.lower() == "etag" for name in response.get("headers", {}))
+            for status, response in operation["responses"].items()
+        )
+    }
     facade = project.env.get_template("operations.py.jinja").render(
         endpoints=endpoints,
         sync=custom["ProoflineClient"],
         asynchronous=custom["AsyncProoflineClient"],
+        etag_operations=etag_operations,
     )
     (destination / "api/operations.py").write_text(facade)
-    body = json.loads(document.read_text())["paths"][
+    body = spec["paths"][
         "/api/v1/organizations/{org_id}/repositories/{repo_id}/pull-requests/{number}/review"
     ]["post"].get("requestBody")
     if body is not None:

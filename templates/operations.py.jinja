@@ -29,9 +29,10 @@ class {{ prefix }}Operations:
 {% endif %}
 {% endfor %}
 {% set result = success.types | unique | join(" | ") %}
+{% set etag = endpoint.name in etag_operations %}
     {{ "async " if prefix else "" }}def {{ endpoint.name }}(self,
         {{ arguments(endpoint, include_client=False) | indent(8) }}
-    ) -> {{ result }}:
+    ) -> {{ "_transport.RevisionResponse[" ~ result ~ "]" if etag else result }}:
         with _transport.operation_errors():
             response = {{ "await " if prefix else "" }}operation_{{ endpoint.name }}.{{ function }}(
                 client=self._api,
@@ -39,7 +40,11 @@ class {{ prefix }}Operations:
             )
             if not ({{ success.statuses | join(" or ") }}):
                 raise _transport.invalid_response()
+{% if etag %}
+            return _transport.RevisionResponse(cast({{ result }}, response.parsed), response.headers.get("ETag"))
+{% else %}
             return cast({{ result }}, response.parsed)
+{% endif %}
 
 {% endfor %}
 {% endfor %}

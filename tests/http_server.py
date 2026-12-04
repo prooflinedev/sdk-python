@@ -51,6 +51,9 @@ class Server(AbstractContextManager["Server"]):
             def do_POST(self) -> None:
                 self.dispatch()
 
+            def do_PUT(self) -> None:
+                self.dispatch()
+
             def dispatch(self) -> None:
                 request = Request(
                     self.command,
