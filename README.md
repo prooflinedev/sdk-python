@@ -139,6 +139,23 @@ with ProoflineClient() as client:
 
 Use `async for` with `AsyncProoflineClient`. Each yielded page retains its raw text, decoded rows, and metadata; CSV pages retain their individual headers. Pass `cursor=` to resume an export. Iteration stops only when the server omits the next cursor, including when an intermediate page has no rows. Empty or repeated continuation cursors raise `ProoflineError` with type `urn:proofline:sdk:invalid-pagination`, and the page that carries such a cursor is never yielded. The default bound is 100 pages; set `max_pages` to an integer from 1 to 1000. Exhausting that bound while a cursor remains raises `urn:proofline:sdk:pagination-limit`, so a partial export cannot silently appear complete. Stop iteration early when only a prefix is needed.
 
+`iter_export_rows` yields the rows of those pages directly, for a caller that needs every row in the window rather than the pages that carry them:
+
+```python
+with ProoflineClient() as client:
+    rows = list(
+        client.iter_export_rows(
+            UUID(os.environ["PROOFLINE_ORGANIZATION_ID"]),
+            "reviews",
+            from_time="2026-10-01T00:00:00Z",
+            to_time="2026-10-25T00:00:00Z",
+        )
+    )
+print(len(rows))
+```
+
+It follows the same cursors, filters and `max_pages` bound as `iter_export_pages`, and rows keep their page's decoding: CSV cells stay strings and NDJSON values keep their JSON types. `max_rows` bounds the rows it yields; the default is 100,000, and it accepts an integer from 1 to 1,000,000. A window with more rows than the bound raises `urn:proofline:sdk:pagination-limit` after yielding `max_rows` rows, so a partial window cannot silently appear complete. Use `async for` with `AsyncProoflineClient`. Rows carry no cursor, so use `iter_export_pages` to resume an interrupted export.
+
 ## Coverage uploads
 
 To upload coverage reports from CI, use a repository-restricted token with `coverage:write` and current repository write access. Name the full commit SHA that the tests ran on. Send 1 to 50 LCOV, Cobertura XML, JaCoCo XML, or Go cover reports in a JSON body of at most 30 MiB.
