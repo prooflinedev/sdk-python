@@ -33,6 +33,7 @@ from ._generated.models import (
     StoredSecret,
     UploadedReport,
 )
+from ._mcp import McpToolDefinition, McpToolPage
 from ._transport import VERSION as __version__
 from ._transport import ConfigurationProblem, ProoflineError, RevisionResponse, RunNowRefusal
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
@@ -60,6 +61,8 @@ __all__ = [
     "FileReviewRequest",
     "FileReviewResponse",
     "KnowledgeResult",
+    "McpToolDefinition",
+    "McpToolPage",
     "PatchReviewRequest",
     "PatchReviewResponse",
     "PatchTriggerSource",
