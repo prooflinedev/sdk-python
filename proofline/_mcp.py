@@ -39,6 +39,21 @@ def _body(method: str, params: dict[str, Any] | None, identity: int | None) -> b
     return data
 
 
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    # Never choose between conflicting protocol IDs, results or refusal flags.
+    value: dict[str, Any] = {}
+    for key, item in pairs:
+        if key in value:
+            raise ValueError("Duplicate JSON member.")
+        value[key] = item
+    return value
+
+
+def _invalid_constant(value: str) -> Any:
+    # Python's decoder otherwise accepts NaN and infinities, which are not JSON.
+    raise ValueError("Invalid JSON constant.")
+
+
 def _decode(response: httpx2.Response, identity: int | None) -> dict[str, Any]:
     if (
         response.status_code != (202 if identity is None else 200)
@@ -52,8 +67,8 @@ def _decode(response: httpx2.Response, identity: int | None) -> dict[str, Any]:
     if response.headers.get("content-type", "").split(";")[0].strip() != "application/json":
         raise _refused()
     try:
-        value = response.json()
-    except ValueError:
+        value = response.json(object_pairs_hook=_unique_object, parse_constant=_invalid_constant)
+    except (ValueError, RecursionError):
         raise _refused() from None
     if (
         not isinstance(value, dict)
