@@ -63,11 +63,8 @@ def decode_export(
                 raise ValueError
             rows = [dict(zip(columns, row, strict=True)) for row in records]
         else:
-            rows = [
-                json.loads(line, object_pairs_hook=_unique_object)
-                for line in text.split("\n")
-                if line.strip()
-            ]
+            decoder = json.JSONDecoder(object_pairs_hook=_unique_object)
+            rows = [decoder.decode(line) for line in text.split("\n") if line.strip()]
         if any(
             not isinstance(row, dict) or str(row.get("dataset_version")) != version for row in rows
         ):
