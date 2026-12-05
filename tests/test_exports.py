@@ -103,3 +103,36 @@ def test_concurrent_decoding_preserves_global_csv_limit() -> None:
     with ThreadPoolExecutor(max_workers=4) as pool:
         assert set(pool.map(decode, range(12))) == {str(before)}
     assert csv.field_size_limit() == before
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        '{"dataset_version":2,"dataset_version":1}',
+        '{"dataset_version":1,"claim":"first","claim":"second"}',
+        r'{"dataset_version":1,"items":[{"claim":null,"cl\u0061im":false}]}',
+    ],
+    ids=["masked-version", "overwritten-field", "escaped-nested-key"],
+)
+def test_ndjson_rejects_duplicate_keys(line: str) -> None:
+    reply = response(line)
+    reply.headers["Content-Type"] = "application/x-ndjson"
+    with pytest.raises(ProoflineError) as caught:
+        decode_export(reply, "ndjson", "reviews")
+    assert caught.value.type == "urn:proofline:sdk:invalid-response"
+    assert caught.value.status == 200
+
+
+def test_ndjson_allows_reused_keys_in_distinct_objects() -> None:
+    text = (
+        '{"dataset_version":1,"items":[{"id":1},{"id":2,"ID":3}]}\r\n'
+        '{"dataset_version":1,"items":[]}\n'
+    )
+    reply = response(text)
+    reply.headers["Content-Type"] = "application/x-ndjson"
+    page = decode_export(reply, "ndjson", "reviews")
+    assert page.text == text
+    assert page.rows == [
+        {"dataset_version": 1, "items": [{"id": 1}, {"id": 2, "ID": 3}]},
+        {"dataset_version": 1, "items": []},
+    ]

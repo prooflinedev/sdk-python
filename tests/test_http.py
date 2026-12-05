@@ -2058,6 +2058,40 @@ async def next_export(iterator: Any) -> Any:
 
 
 @MODES
+async def test_export_iterator_rejects_ambiguous_ndjson_page(mode: str) -> None:
+    def respond(request: Request, index: int) -> Reply:
+        body = b'{"dataset_version":1,"claim":"ok"}\n'
+        if index:
+            body += b'{"dataset_version":1,"claim":"first","claim":"second"}\n'
+        return Reply(
+            body=body,
+            headers={
+                "Content-Type": "application/x-ndjson",
+                "X-Proofline-Export-Version": "1",
+                "X-Proofline-Export-Settled-Until": "2026-10-25T00:00:00Z",
+                "X-Proofline-Export-Next-Cursor": f"next-{index}",
+            },
+        )
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            pages = client.iter_export_pages(
+                ORG,
+                "reviews",
+                from_time="2026-10-01T00:00:00Z",
+                to_time="2026-10-25T00:00:00Z",
+                format="ndjson",
+            )
+            first = await next_export(pages)
+            assert first.rows == [{"dataset_version": 1, "claim": "ok"}]
+            with pytest.raises(ProoflineError) as raised:
+                await next_export(pages)
+            assert raised.value.type == "urn:proofline:sdk:invalid-response"
+            assert raised.value.status == 200
+        assert len(server.requests) == 2
+
+
+@MODES
 @pytest.mark.parametrize("format", ["csv", "ndjson"])
 async def test_export_iterator_preserves_filters_and_streams_empty_pages(
     mode: str, format: str
