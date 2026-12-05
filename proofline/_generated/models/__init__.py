@@ -31,6 +31,7 @@ from .commit_deploy_verifications import CommitDeployVerifications
 from .commit_review_request import CommitReviewRequest
 from .commit_review_response import CommitReviewResponse
 from .commit_rollback_deploy import CommitRollbackDeploy
+from .configuration_approval import ConfigurationApproval
 from .coverage_refused import CoverageRefused
 from .coverage_upload_request import CoverageUploadRequest
 from .coverage_upload_response import CoverageUploadResponse
@@ -50,6 +51,8 @@ from .deploy_checkpoint import DeployCheckpoint
 from .deploy_coverage_checkpoint import DeployCoverageCheckpoint
 from .domain_view import DomainView
 from .earlier_open_finding import EarlierOpenFinding
+from .enterprise_organization import EnterpriseOrganization
+from .enterprise_organization_page import EnterpriseOrganizationPage
 from .environment_check import EnvironmentCheck
 from .export_evidence_kind import ExportEvidenceKind
 from .export_evidence_ref import ExportEvidenceRef
@@ -110,6 +113,7 @@ from .open_items_thread_unknown import OpenItemsThreadUnknown
 from .open_items_threads_type_0 import OpenItemsThreadsType0
 from .open_items_threads_type_1 import OpenItemsThreadsType1
 from .open_items_view import OpenItemsView
+from .organization_source import OrganizationSource
 from .outcome import Outcome
 from .pass_projection import PassProjection
 from .patch_review_request import PatchReviewRequest
@@ -223,6 +227,7 @@ __all__ = (
     "CommitReviewRequest",
     "CommitReviewResponse",
     "CommitRollbackDeploy",
+    "ConfigurationApproval",
     "CoverageRefused",
     "CoverageUploadRequest",
     "CoverageUploadResponse",
@@ -242,6 +247,8 @@ __all__ = (
     "DeployCoverageCheckpoint",
     "DomainView",
     "EarlierOpenFinding",
+    "EnterpriseOrganization",
+    "EnterpriseOrganizationPage",
     "EnvironmentCheck",
     "ExportEvidenceKind",
     "ExportEvidenceRef",
@@ -302,6 +309,7 @@ __all__ = (
     "OpenItemsThreadsType1",
     "OpenItemsThreadUnknown",
     "OpenItemsView",
+    "OrganizationSource",
     "Outcome",
     "PassProjection",
     "PatchReviewRequest",

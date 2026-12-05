@@ -6,12 +6,16 @@ from uuid import UUID
 from ... import _transport
 from ..client import AuthenticatedClient
 from ..models.commit_deploy_verifications import CommitDeployVerifications
+from ..models.configuration_approval import ConfigurationApproval
+from ..models.enterprise_organization_page import EnterpriseOrganizationPage
 from ..models.repository_address import RepositoryAddress
 from ..models.scan_request_body import ScanRequestBody
 from ..models.scan_response import ScanResponse
 from ..models.source_provider import SourceProvider
 from ..types import UNSET, Unset
 from .default import get_commit_deploy_verifications as operation_get_commit_deploy_verifications
+from .default import get_configuration_approval as operation_get_configuration_approval
+from .default import list_enterprise_organizations as operation_list_enterprise_organizations
 from .default import request_scan as operation_request_scan
 from .default import resolve_source_repository as operation_resolve_source_repository
 
@@ -35,6 +39,39 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(CommitDeployVerifications, response.parsed)
+
+    def get_configuration_approval(
+        self,
+        org_id: UUID,
+        approval_id: UUID,
+    ) -> ConfigurationApproval:
+        with _transport.operation_errors():
+            response = operation_get_configuration_approval.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                approval_id=approval_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ConfigurationApproval, response.parsed)
+
+    def list_enterprise_organizations(
+        self,
+        enterprise_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> EnterpriseOrganizationPage:
+        with _transport.operation_errors():
+            response = operation_list_enterprise_organizations.sync_detailed(
+                client=self._api,
+                enterprise_id=enterprise_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(EnterpriseOrganizationPage, response.parsed)
 
     def request_scan(
         self,
@@ -98,6 +135,39 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(CommitDeployVerifications, response.parsed)
+
+    async def get_configuration_approval(
+        self,
+        org_id: UUID,
+        approval_id: UUID,
+    ) -> ConfigurationApproval:
+        with _transport.operation_errors():
+            response = await operation_get_configuration_approval.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                approval_id=approval_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ConfigurationApproval, response.parsed)
+
+    async def list_enterprise_organizations(
+        self,
+        enterprise_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> EnterpriseOrganizationPage:
+        with _transport.operation_errors():
+            response = await operation_list_enterprise_organizations.asyncio_detailed(
+                client=self._api,
+                enterprise_id=enterprise_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(EnterpriseOrganizationPage, response.parsed)
 
     async def request_scan(
         self,
