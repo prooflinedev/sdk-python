@@ -8,6 +8,8 @@ from ..client import AuthenticatedClient
 from ..models.commit_deploy_verifications import CommitDeployVerifications
 from ..models.configuration_approval import ConfigurationApproval
 from ..models.enterprise_configuration import EnterpriseConfiguration
+from ..models.enterprise_configuration_plan import EnterpriseConfigurationPlan
+from ..models.enterprise_configuration_plan_request import EnterpriseConfigurationPlanRequest
 from ..models.enterprise_organization_page import EnterpriseOrganizationPage
 from ..models.repository_address import RepositoryAddress
 from ..models.scan_request_body import ScanRequestBody
@@ -19,6 +21,7 @@ from ..types import UNSET, Unset
 from .default import get_commit_deploy_verifications as operation_get_commit_deploy_verifications
 from .default import get_configuration_approval as operation_get_configuration_approval
 from .default import list_enterprise_organizations as operation_list_enterprise_organizations
+from .default import plan_enterprise_configuration as operation_plan_enterprise_configuration
 from .default import put_organization_secret as operation_put_organization_secret
 from .default import read_enterprise_config as operation_read_enterprise_config
 from .default import request_scan as operation_request_scan
@@ -77,6 +80,22 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(EnterpriseOrganizationPage, response.parsed)
+
+    def plan_enterprise_configuration(
+        self,
+        enterprise_id: UUID,
+        *,
+        body: EnterpriseConfigurationPlanRequest,
+    ) -> EnterpriseConfigurationPlan:
+        with _transport.operation_errors():
+            response = operation_plan_enterprise_configuration.sync_detailed(
+                client=self._api,
+                enterprise_id=enterprise_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(EnterpriseConfigurationPlan, response.parsed)
 
     def put_organization_secret(
         self,
@@ -209,6 +228,22 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(EnterpriseOrganizationPage, response.parsed)
+
+    async def plan_enterprise_configuration(
+        self,
+        enterprise_id: UUID,
+        *,
+        body: EnterpriseConfigurationPlanRequest,
+    ) -> EnterpriseConfigurationPlan:
+        with _transport.operation_errors():
+            response = await operation_plan_enterprise_configuration.asyncio_detailed(
+                client=self._api,
+                enterprise_id=enterprise_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(EnterpriseConfigurationPlan, response.parsed)
 
     async def put_organization_secret(
         self,

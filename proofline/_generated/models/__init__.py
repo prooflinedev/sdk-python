@@ -55,6 +55,11 @@ from .enterprise_configuration import EnterpriseConfiguration
 from .enterprise_configuration_effective import EnterpriseConfigurationEffective
 from .enterprise_configuration_explain_type_0 import EnterpriseConfigurationExplainType0
 from .enterprise_configuration_overrides import EnterpriseConfigurationOverrides
+from .enterprise_configuration_plan import EnterpriseConfigurationPlan
+from .enterprise_configuration_plan_diff_item import EnterpriseConfigurationPlanDiffItem
+from .enterprise_configuration_plan_request import EnterpriseConfigurationPlanRequest
+from .enterprise_configuration_plan_request_input import EnterpriseConfigurationPlanRequestInput
+from .enterprise_configuration_plan_validation_item import EnterpriseConfigurationPlanValidationItem
 from .enterprise_organization import EnterpriseOrganization
 from .enterprise_organization_page import EnterpriseOrganizationPage
 from .environment_check import EnvironmentCheck
@@ -124,6 +129,7 @@ from .patch_review_request import PatchReviewRequest
 from .patch_review_response import PatchReviewResponse
 from .patch_trigger_source import PatchTriggerSource
 from .patch_verification import PatchVerification
+from .plan_method import PlanMethod
 from .plan_projection import PlanProjection
 from .problem import Problem
 from .prose import Prose
@@ -257,6 +263,11 @@ __all__ = (
     "EnterpriseConfigurationEffective",
     "EnterpriseConfigurationExplainType0",
     "EnterpriseConfigurationOverrides",
+    "EnterpriseConfigurationPlan",
+    "EnterpriseConfigurationPlanDiffItem",
+    "EnterpriseConfigurationPlanRequest",
+    "EnterpriseConfigurationPlanRequestInput",
+    "EnterpriseConfigurationPlanValidationItem",
     "EnterpriseOrganization",
     "EnterpriseOrganizationPage",
     "EnvironmentCheck",
@@ -326,6 +337,7 @@ __all__ = (
     "PatchReviewResponse",
     "PatchTriggerSource",
     "PatchVerification",
+    "PlanMethod",
     "PlanProjection",
     "Problem",
     "Prose",
