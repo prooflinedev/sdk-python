@@ -102,6 +102,18 @@ the wait returns `TIMED_OUT` immediately.
 
 `head_commit_sha` is a full SHA of 40 or 64 hexadecimal characters; any other value raises `ValueError` before a request. A review pinned to another head ends the wait on the read that names it. Its outcome is `INCOMPLETE` whatever the review's own status, its last gap has the reason code `HEAD_COMMIT_MISMATCH`, and `reason` says that the review is pinned to another head commit. A settled review that names no head has `HEAD_COMMIT_UNAVAILABLE` instead and is not `COMPLETED` either. `outcome.review.head_commit_sha` is the commit the review is pinned to. A patch review's head is a derived revision ID, so no commit matches it. In a GitHub Actions `pull_request` job, `GITHUB_SHA` is the merge commit; pass the pull request's head.
 
+## Waiting for several reviews
+
+`wait_for_reviews` waits for many reviews under one shared deadline: a release train, a nightly re-review sweep, or any batch that must not run past a cutoff.
+
+```python
+outcomes = client.wait_for_reviews(organization_id, review_ids, timeout=600)
+for review_id, outcome in outcomes.items():
+    print(review_id, outcome.status, outcome.reason)
+```
+
+Each review keeps its own polling, retry and commit-pin policy; the batch shares one deadline. A review that starts after the deadline has passed returns `TIMED_OUT` without a request, and an error on one review records a `FAILED` outcome carrying the error's detail while the others keep going. `timeout=0` reads each review once. `head_commit_shas` maps a review ID to the commit to pin, as `head_commit_sha` does for one review, and a review named twice is waited on once. The async client waits concurrently; the sync client waits in the order given.
+
 ## Review exports
 
 `export_reviews` reads one CSV or NDJSON page over the bounded transport. Export tokens require `analytics:read`.
