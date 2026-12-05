@@ -41,6 +41,12 @@ def main() -> None:
     if set(ReviewFilters.__annotations__) != filters:
         raise SystemExit("ReviewFilters differs from the list_reviews query parameters.")
 
+    # Revision helpers call existing GET operations and also return their ETag.
+    expected = declared | {
+        "export_reviews",
+        "get_config_with_revision",
+        "get_repo_config_with_revision",
+    }
     for client in (ProoflineClient, AsyncProoflineClient):
         helpers = {"close", "aclose", "iter_export_pages", "iter_reviews", "wait_for_review"}
         exposed = {
@@ -48,7 +54,7 @@ def main() -> None:
             for name in dir(client)
             if not name.startswith("_") and name not in helpers and callable(getattr(client, name))
         }
-        if exposed != declared | {"export_reviews"}:
+        if exposed != expected:
             raise SystemExit(f"{client.__name__} operations differ from the public contract.")
     prohibited = {"safe", "passed", "clean"}
     for path in (ROOT / "proofline").rglob("*.py"):

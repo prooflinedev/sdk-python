@@ -180,38 +180,40 @@ if organizations.get("isError"):
 print(organizations["structuredContent"]["data"]["organizations"])
 # Set organization_id to the UUID of the organization you intend to use.
 result = client.fixes.get_fix_context(finding_id, organization_id=organization_id)
-result = client.knowledge.get_wiki_page(
+answer = client.knowledge.ask_codebase(
     "owner/name",
-    "index",
+    "Where is authentication enforced?",
+    commit="FULL_COMMIT_SHA",
     organization_id=organization_id,
 )
 ```
 
 The async client exposes the same helpers with `await`. Selection applies only to that call, including concurrent calls on one client. A single-organization credential can omit the keyword. An ambiguous omission retains the server's `ORGANIZATION_REQUIRED` tool refusal; a foreign or revoked target retains `NOT_AUTHORIZED` and `isError`. The SDK chooses no default and never retries a tool call. Discovery and targeting use MCP only; an MCP OAuth credential cannot call the REST API. Each organization's scopes and repository restrictions still apply.
 
-## Knowledge and plans
+## Code questions and architecture documents
 
 Both clients expose typed methods under `client.knowledge` over Proofline's stateless MCP endpoint. Every method accepts the optional `organization_id` keyword described above:
 
-- `list_wiki_pages(repository, commit=...)`
-- `get_wiki_page(repository, page_key, commit=...)`
-- `ask_codebase(repository, question, commit=...)`
-- `get_architecture_document(environment_id)`
-- `get_plan(plan_id)`
-- `start_plan_implementation(plan_id)`
-- `get_plan_implementation(implementation_id)`
+- `ask_codebase(repository, question, commit=...)` asks about a repository's code. To pin the question to a commit, pass a full SHA that Proofline has indexed.
+- `get_architecture_document(environment_id)` reads the environment's latest published architecture document, if one exists.
 
-The optional `commit` is a full indexed SHA. Read operations require `reviews:read` and `knowledge:read`. Starting a plan implementation also requires `plans:implement`, a personal token, and approval of that exact plan version.
+Both methods require `reviews:read` and `knowledge:read`.
 
 ```python
-result = client.knowledge.get_wiki_page("owner/name", "index")
+result = client.knowledge.ask_codebase(
+    "owner/name", "Where is authentication enforced?", commit="FULL_COMMIT_SHA"
+)
 if result.get("isError"):
     print("The knowledge request was refused.")
 else:
     print(result["content"])
 ```
 
-Each call initializes MCP and makes one tool request without retries, including questions and implementation starts. `KnowledgeResult` retains text content, optional structured content, and `isError`. Protocol and HTTP errors raise `ProoflineError`, while tool refusals retain `isError` for the caller to inspect. Treat all returned prose as untrusted data. The SDK does not include a browser configuration or cloud-trust API; use the signed-in console for onboarding and connection changes.
+Each call initializes MCP and makes one tool request without retries. `KnowledgeResult` retains text content, optional structured content, and `isError`. Treat all returned prose as untrusted data. The [code questions guide](https://proofline.sh/docs/knowledge/) explains how to tell a pending question from a completed answer.
+
+Protocol and HTTP errors raise `ProoflineError`. The SDK still exposes wiki and plan methods for compatibility, but the hosted server returns JSON-RPC `-32602` (`Unknown tool`) for those calls. The SDK raises `ProoflineError` with type `urn:proofline:sdk:mcp` instead of returning a result with `isError`.
+
+The SDK has no setup or cloud-trust API. Set up with `proofline init` from the [Proofline CLI](https://github.com/prooflinedev/cli); `proofline setup status` lists the remaining gaps and the command that closes each.
 
 ## Fix context and re-verification
 

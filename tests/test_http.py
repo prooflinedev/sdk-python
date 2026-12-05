@@ -46,6 +46,7 @@ from proofline import (
     RepositoryNames,
     RerunResponse,
     ReviewPage,
+    RevisionResponse,
     RunNowMode,
     RunNowRequest,
     RunNowResponse,
@@ -731,6 +732,47 @@ async def test_credit_refusal_keeps_the_server_problem(mode: str, view: dict[str
 def test_every_documented_refusal_reason_has_a_field_check() -> None:
     reasons = {variant["properties"]["reason"]["const"] for variant in REFUSAL_VARIANTS}
     assert set(REFUSAL_SHAPES) == reasons
+
+
+@MODES
+async def test_configuration_reads_keep_legacy_bodies_and_expose_revisions(mode: str) -> None:
+    canonical = {"revision": "body-revision", "overrides": {}, "effective": {}}
+    explained = {**canonical, "explain": {}}
+    etag = '"transport-revision"'
+
+    def respond(request: Request, _index: int) -> Reply:
+        if parse_qs(urlsplit(request.path).query).get("explain") == ["true"]:
+            return Reply(body=explained)
+        return Reply(body=canonical, headers={"ETag": etag})
+
+    operations = (
+        ("get_config", "get_config_with_revision", (ORG,), f"/v2/orgs/{ORG}/config"),
+        (
+            "get_repo_config",
+            "get_repo_config_with_revision",
+            (ORG, REPOSITORY),
+            f"/v2/orgs/{ORG}/repos/{REPOSITORY}/config",
+        ),
+    )
+    with Server(respond) as peer:
+        async with session(mode, peer.url) as client:
+            for legacy, companion, args, path in operations:
+                for explain in (False, True):
+                    body = explained if explain else canonical
+                    expected_request = [("GET", f"{path}?explain={str(explain).lower()}")]
+                    count = len(peer.requests)
+                    result = await call(client, legacy, *args, explain=explain)
+                    assert isinstance(result, models.Configuration)
+                    assert result.to_dict() == body
+                    assert [(r.method, r.path) for r in peer.requests[count:]] == expected_request
+                    revision = await call(client, companion, *args, explain=explain)
+                    assert isinstance(revision, RevisionResponse)
+                    assert isinstance(revision.body, models.Configuration)
+                    assert revision.body.to_dict() == body
+                    assert revision.etag == (None if explain else etag)
+                    assert [
+                        (r.method, r.path) for r in peer.requests[count + 1 :]
+                    ] == expected_request
 
 
 @MODES

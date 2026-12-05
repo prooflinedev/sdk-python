@@ -35,6 +35,8 @@ class EnvironmentCheck:
                 lacked required inventory evidence, so the environment was not
                 checked. Absent otherwise, including when the assessment recorded no
                 cause.
+           unqualified_completion (bool | Unset): True when a historical assessment completed without Kian authority.
+                Its completion cannot establish coverage. Absent otherwise.
     """
 
     environment_display_name: str
@@ -58,6 +60,7 @@ class EnvironmentCheck:
     ) = UNSET
     reason_unrecorded: bool | Unset = UNSET
     unfinished_inventory_incomplete: bool | Unset = UNSET
+    unqualified_completion: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -93,6 +96,8 @@ class EnvironmentCheck:
 
         unfinished_inventory_incomplete = self.unfinished_inventory_incomplete
 
+        unqualified_completion = self.unqualified_completion
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -108,6 +113,8 @@ class EnvironmentCheck:
             field_dict["reason_unrecorded"] = reason_unrecorded
         if unfinished_inventory_incomplete is not UNSET:
             field_dict["unfinished_inventory_incomplete"] = unfinished_inventory_incomplete
+        if unqualified_completion is not UNSET:
+            field_dict["unqualified_completion"] = unqualified_completion
 
         return field_dict
 
@@ -297,6 +304,8 @@ class EnvironmentCheck:
 
         unfinished_inventory_incomplete = d.pop("unfinished_inventory_incomplete", UNSET)
 
+        unqualified_completion = d.pop("unqualified_completion", UNSET)
+
         environment_check = cls(
             environment_display_name=environment_display_name,
             environment_external_key=environment_external_key,
@@ -304,6 +313,7 @@ class EnvironmentCheck:
             reason=reason,
             reason_unrecorded=reason_unrecorded,
             unfinished_inventory_incomplete=unfinished_inventory_incomplete,
+            unqualified_completion=unqualified_completion,
         )
 
         environment_check.additional_properties = d

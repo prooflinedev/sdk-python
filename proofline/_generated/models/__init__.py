@@ -115,6 +115,13 @@ from .finding_validations_export_row import FindingValidationsExportRow
 from .findings_export_row import FindingsExportRow
 from .gate_status import GateStatus
 from .incomplete_cause_type_0 import IncompleteCauseType0
+from .inherited_rule_page import InheritedRulePage
+from .learning_evidence import LearningEvidence
+from .learning_item import LearningItem
+from .learning_page import LearningPage
+from .learning_scope_type_0 import LearningScopeType0
+from .learning_scope_type_1 import LearningScopeType1
+from .learning_status import LearningStatus
 from .linked_issue_capture import LinkedIssueCapture
 from .local_reverification import LocalReverification
 from .local_reverification_outcome import LocalReverificationOutcome
@@ -135,6 +142,7 @@ from .open_items_view import OpenItemsView
 from .organization_rule import OrganizationRule
 from .organization_rule_entry import OrganizationRuleEntry
 from .organization_rule_page import OrganizationRulePage
+from .organization_setup_status import OrganizationSetupStatus
 from .organization_source import OrganizationSource
 from .outcome import Outcome
 from .pass_projection import PassProjection
@@ -197,6 +205,10 @@ from .run_progress import RunProgress
 from .scan_request_body import ScanRequestBody
 from .scan_response import ScanResponse
 from .secret_value import SecretValue
+from .setup_gap import SetupGap
+from .setup_gap_code import SetupGapCode
+from .setup_gap_scope_type_0 import SetupGapScopeType0
+from .setup_gap_scope_type_1 import SetupGapScopeType1
 from .source_provider import SourceProvider
 from .spend_account_kind import SpendAccountKind
 from .spend_export_row import SpendExportRow
@@ -336,6 +348,13 @@ __all__ = (
     "FindingValidationsExportRow",
     "GateStatus",
     "IncompleteCauseType0",
+    "InheritedRulePage",
+    "LearningEvidence",
+    "LearningItem",
+    "LearningPage",
+    "LearningScopeType0",
+    "LearningScopeType1",
+    "LearningStatus",
     "LinkedIssueCapture",
     "LocalReverification",
     "LocalReverificationOutcome",
@@ -356,6 +375,7 @@ __all__ = (
     "OrganizationRule",
     "OrganizationRuleEntry",
     "OrganizationRulePage",
+    "OrganizationSetupStatus",
     "OrganizationSource",
     "Outcome",
     "PassProjection",
@@ -418,6 +438,10 @@ __all__ = (
     "ScanRequestBody",
     "ScanResponse",
     "SecretValue",
+    "SetupGap",
+    "SetupGapCode",
+    "SetupGapScopeType0",
+    "SetupGapScopeType1",
     "SourceProvider",
     "SpendAccountKind",
     "SpendExportRow",

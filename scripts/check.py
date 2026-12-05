@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
 from _uv import executable
@@ -19,22 +20,37 @@ def python_at(directory: Path) -> Path:
     return directory / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
 
-def command(*args: str, cwd: Path = ROOT) -> None:
+def resolve_uv_cache_dir(inherited: str | None) -> Path:
+    if inherited:
+        candidate = Path(inherited)
+        try:
+            candidate.mkdir(parents=True, exist_ok=True)
+            if os.access(candidate, os.W_OK):
+                return candidate
+        except OSError:
+            pass
+    return ROOT / ".tools/cache"
+
+
+def command(*args: str, cwd: Path = ROOT, no_bytecode: bool = False) -> None:
     env = dict(os.environ)
     for name in ("PYTHONPATH", "PYTHONHOME", "PROOFLINE_TOKEN"):
         env.pop(name, None)
+    inherited_cache = env.get("UV_CACHE_DIR")
     for name in tuple(env):
         if name.startswith("UV_"):
             env.pop(name)
     env["PYTHONNOUSERSITE"] = "1"
-    env["UV_CACHE_DIR"] = str(ROOT / ".tools/cache")
+    if no_bytecode:
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env["UV_CACHE_DIR"] = str(resolve_uv_cache_dir(inherited_cache))
     env["UV_PYTHON_INSTALL_DIR"] = str(ROOT / ".tools/python")
     env["UV_NO_PROGRESS"] = "1"
     subprocess.run(list(args), check=True, cwd=cwd, env=env)
 
 
-def run(python: Path, *args: str, cwd: Path = ROOT) -> None:
-    command(str(python), *args, cwd=cwd)
+def run(python: Path, *args: str, cwd: Path = ROOT, no_bytecode: bool = False) -> None:
+    command(str(python), *args, cwd=cwd, no_bytecode=no_bytecode)
 
 
 def dependencies(uv: Path, python: Path) -> None:
@@ -52,6 +68,60 @@ def dependencies(uv: Path, python: Path) -> None:
         "-r",
         str(LOCK),
     )
+
+
+def smoke_artifact(uv: Path, runtime: str, workspace: Path, index: int, artifact: Path) -> None:
+    installed = workspace / f"installed-{index}"
+    command(str(uv), "--no-config", "venv", "--python", runtime, str(installed))
+    installed_python = python_at(installed)
+    dependencies(uv, installed_python)
+    command(
+        str(uv),
+        "--no-config",
+        "pip",
+        "install",
+        "--python",
+        str(installed_python),
+        "--no-deps",
+        "--no-build-isolation",
+        str(artifact),
+        cwd=workspace,
+    )
+    run(
+        installed_python,
+        "-I",
+        str(ROOT / "scripts/install_smoke.py"),
+        cwd=workspace,
+        no_bytecode=True,
+    )
+
+
+def build_and_smoke(uv: Path, runtime: str, python: Path, workspace: Path, dist: Path) -> None:
+    run(python, "-m", "build", "--no-isolation", "--outdir", str(dist), no_bytecode=True)
+    artifacts = sorted(dist.iterdir())
+    if len(artifacts) != 2 or {path.suffix for path in artifacts} != {".whl", ".gz"}:
+        raise SystemExit("The build must produce one wheel and one source distribution.")
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures: list[tuple[str, Future[None]]] = [
+            (
+                artifact.name,
+                pool.submit(smoke_artifact, uv, runtime, workspace, index, artifact),
+            )
+            for index, artifact in enumerate(artifacts)
+        ]
+        failures = collect_failures(futures)
+    if failures:
+        raise SystemExit("; ".join(failures))
+
+
+def collect_failures(futures: list[tuple[str, Future[None]]]) -> list[str]:
+    failures: list[str] = []
+    for label, future in futures:
+        try:
+            future.result()
+        except (Exception, SystemExit) as error:
+            failures.append(f"{label}: {error}")
+    return failures
 
 
 def main() -> None:
@@ -92,35 +162,71 @@ def main() -> None:
         command(str(uv), "--no-config", "venv", "--python", runtime, str(tools))
         python = python_at(tools)
         dependencies(uv, python)
-        run(python, "scripts/generate.py", "--check")
-        run(python, "scripts/contracts.py")
-        run(python, "-m", "ruff", "check", ".")
-        run(python, "-m", "ruff", "format", "--check", ".")
-        run(python, "-m", "mypy", "proofline", "scripts")
-        run(python, "-m", "pytest", "-q")
         dist = artifacts_path if artifacts_path is not None else workspace / "dist"
-        run(python, "-m", "build", "--no-isolation", "--outdir", str(dist))
-        artifacts = sorted(dist.iterdir())
-        if len(artifacts) != 2 or {path.suffix for path in artifacts} != {".whl", ".gz"}:
-            raise SystemExit("The build must produce one wheel and one source distribution.")
-        for index, artifact in enumerate(artifacts):
-            installed = workspace / f"installed-{index}"
-            command(str(uv), "--no-config", "venv", "--python", runtime, str(installed))
-            installed_python = python_at(installed)
-            dependencies(uv, installed_python)
-            command(
-                str(uv),
-                "--no-config",
-                "pip",
-                "install",
-                "--python",
-                str(installed_python),
-                "--no-deps",
-                "--no-build-isolation",
-                str(artifact),
-                cwd=workspace,
-            )
-            run(installed_python, "-I", str(ROOT / "scripts/install_smoke.py"), cwd=workspace)
+        mypy_cache = workspace / "mypy-cache"
+        pytest_cache = workspace / "pytest-cache"
+        with ThreadPoolExecutor(max_workers=7) as pool:
+            futures: list[tuple[str, Future[None]]] = [
+                (
+                    "generate",
+                    pool.submit(run, python, "scripts/generate.py", "--check", no_bytecode=True),
+                ),
+                ("contracts", pool.submit(run, python, "scripts/contracts.py", no_bytecode=True)),
+                (
+                    "ruff check",
+                    pool.submit(
+                        run, python, "-m", "ruff", "check", "--no-cache", ".", no_bytecode=True
+                    ),
+                ),
+                (
+                    "ruff format",
+                    pool.submit(
+                        run,
+                        python,
+                        "-m",
+                        "ruff",
+                        "format",
+                        "--no-cache",
+                        "--check",
+                        ".",
+                        no_bytecode=True,
+                    ),
+                ),
+                (
+                    "mypy",
+                    pool.submit(
+                        run,
+                        python,
+                        "-m",
+                        "mypy",
+                        "--cache-dir",
+                        str(mypy_cache),
+                        "proofline",
+                        "scripts",
+                        no_bytecode=True,
+                    ),
+                ),
+                (
+                    "pytest",
+                    pool.submit(
+                        run,
+                        python,
+                        "-m",
+                        "pytest",
+                        "-q",
+                        "-o",
+                        f"cache_dir={pytest_cache}",
+                        no_bytecode=True,
+                    ),
+                ),
+                (
+                    "build and install smoke",
+                    pool.submit(build_and_smoke, uv, runtime, python, workspace, dist),
+                ),
+            ]
+            failures = collect_failures(futures)
+        if failures:
+            raise SystemExit("; ".join(failures))
     print("Python SDK generation, HTTP contracts, wheel and source installs passed.")
 
 

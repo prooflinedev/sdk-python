@@ -17,8 +17,11 @@ from ..models.enterprise_configuration_plan_request import EnterpriseConfigurati
 from ..models.enterprise_organization_page import EnterpriseOrganizationPage
 from ..models.enterprise_rule import EnterpriseRule
 from ..models.enterprise_rule_page import EnterpriseRulePage
+from ..models.inherited_rule_page import InheritedRulePage
+from ..models.learning_page import LearningPage
 from ..models.organization_rule import OrganizationRule
 from ..models.organization_rule_page import OrganizationRulePage
+from ..models.organization_setup_status import OrganizationSetupStatus
 from ..models.repository_address import RepositoryAddress
 from ..models.scan_request_body import ScanRequestBody
 from ..models.scan_response import ScanResponse
@@ -32,6 +35,8 @@ from .default import get_configuration_approval as operation_get_configuration_a
 from .default import get_repo_config as operation_get_repo_config
 from .default import list_enterprise_organizations as operation_list_enterprise_organizations
 from .default import list_enterprise_rules as operation_list_enterprise_rules
+from .default import list_inherited_enterprise_rules as operation_list_inherited_enterprise_rules
+from .default import list_learnings as operation_list_learnings
 from .default import list_organization_rules as operation_list_organization_rules
 from .default import plan_enterprise_configuration as operation_plan_enterprise_configuration
 from .default import plan_organization_configuration as operation_plan_organization_configuration
@@ -41,8 +46,10 @@ from .default import read_enterprise_approval as operation_read_enterprise_appro
 from .default import read_enterprise_config as operation_read_enterprise_config
 from .default import read_enterprise_rule as operation_read_enterprise_rule
 from .default import read_organization_rule as operation_read_organization_rule
+from .default import read_organization_status as operation_read_organization_status
 from .default import request_scan as operation_request_scan
 from .default import resolve_source_repository as operation_resolve_source_repository
+from .default import set_organization_secret as operation_set_organization_secret
 
 
 class Operations:
@@ -81,6 +88,24 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(Configuration, response.parsed)
 
+    def get_config_with_revision(
+        self,
+        org_id: UUID,
+        *,
+        explain: bool | Unset = False,
+    ) -> _transport.RevisionResponse[Configuration]:
+        with _transport.operation_errors():
+            response = operation_get_config.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                explain=explain,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(Configuration, response.parsed), response.headers.get("ETag")
+            )
+
     def get_configuration_approval(
         self,
         org_id: UUID,
@@ -113,6 +138,26 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(Configuration, response.parsed)
+
+    def get_repo_config_with_revision(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        *,
+        explain: bool | Unset = False,
+    ) -> _transport.RevisionResponse[Configuration]:
+        with _transport.operation_errors():
+            response = operation_get_repo_config.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                explain=explain,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(Configuration, response.parsed), response.headers.get("ETag")
+            )
 
     def list_enterprise_organizations(
         self,
@@ -149,6 +194,44 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(EnterpriseRulePage, response.parsed)
+
+    def list_inherited_enterprise_rules(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> InheritedRulePage:
+        with _transport.operation_errors():
+            response = operation_list_inherited_enterprise_rules.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(InheritedRulePage, response.parsed)
+
+    def list_learnings(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+        repository_id: None | Unset | UUID = UNSET,
+    ) -> LearningPage:
+        with _transport.operation_errors():
+            response = operation_list_learnings.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+                repository_id=repository_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(LearningPage, response.parsed)
 
     def list_organization_rules(
         self,
@@ -303,6 +386,19 @@ class Operations:
                 cast(OrganizationRule, response.parsed), response.headers.get("ETag")
             )
 
+    def read_organization_status(
+        self,
+        org_id: UUID,
+    ) -> OrganizationSetupStatus:
+        with _transport.operation_errors():
+            response = operation_read_organization_status.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(OrganizationSetupStatus, response.parsed)
+
     def request_scan(
         self,
         org_id: UUID,
@@ -345,6 +441,24 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(RepositoryAddress, response.parsed)
 
+    def set_organization_secret(
+        self,
+        org_id: UUID,
+        name: str,
+        *,
+        body: SecretValue,
+    ) -> StoredSecret:
+        with _transport.operation_errors():
+            response = operation_set_organization_secret.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                name=name,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(StoredSecret, response.parsed)
+
 
 class AsyncOperations:
     _api: AuthenticatedClient
@@ -382,6 +496,24 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(Configuration, response.parsed)
 
+    async def get_config_with_revision(
+        self,
+        org_id: UUID,
+        *,
+        explain: bool | Unset = False,
+    ) -> _transport.RevisionResponse[Configuration]:
+        with _transport.operation_errors():
+            response = await operation_get_config.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                explain=explain,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(Configuration, response.parsed), response.headers.get("ETag")
+            )
+
     async def get_configuration_approval(
         self,
         org_id: UUID,
@@ -414,6 +546,26 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(Configuration, response.parsed)
+
+    async def get_repo_config_with_revision(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        *,
+        explain: bool | Unset = False,
+    ) -> _transport.RevisionResponse[Configuration]:
+        with _transport.operation_errors():
+            response = await operation_get_repo_config.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                explain=explain,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(Configuration, response.parsed), response.headers.get("ETag")
+            )
 
     async def list_enterprise_organizations(
         self,
@@ -450,6 +602,44 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(EnterpriseRulePage, response.parsed)
+
+    async def list_inherited_enterprise_rules(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> InheritedRulePage:
+        with _transport.operation_errors():
+            response = await operation_list_inherited_enterprise_rules.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(InheritedRulePage, response.parsed)
+
+    async def list_learnings(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+        repository_id: None | Unset | UUID = UNSET,
+    ) -> LearningPage:
+        with _transport.operation_errors():
+            response = await operation_list_learnings.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+                repository_id=repository_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(LearningPage, response.parsed)
 
     async def list_organization_rules(
         self,
@@ -604,6 +794,19 @@ class AsyncOperations:
                 cast(OrganizationRule, response.parsed), response.headers.get("ETag")
             )
 
+    async def read_organization_status(
+        self,
+        org_id: UUID,
+    ) -> OrganizationSetupStatus:
+        with _transport.operation_errors():
+            response = await operation_read_organization_status.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(OrganizationSetupStatus, response.parsed)
+
     async def request_scan(
         self,
         org_id: UUID,
@@ -645,3 +848,21 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RepositoryAddress, response.parsed)
+
+    async def set_organization_secret(
+        self,
+        org_id: UUID,
+        name: str,
+        *,
+        body: SecretValue,
+    ) -> StoredSecret:
+        with _transport.operation_errors():
+            response = await operation_set_organization_secret.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                name=name,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(StoredSecret, response.parsed)
