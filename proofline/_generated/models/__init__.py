@@ -31,7 +31,14 @@ from .commit_deploy_verifications import CommitDeployVerifications
 from .commit_review_request import CommitReviewRequest
 from .commit_review_response import CommitReviewResponse
 from .commit_rollback_deploy import CommitRollbackDeploy
+from .configuration import Configuration
 from .configuration_approval import ConfigurationApproval
+from .configuration_plan import ConfigurationPlan
+from .configuration_plan_diff_item import ConfigurationPlanDiffItem
+from .configuration_plan_method import ConfigurationPlanMethod
+from .configuration_plan_request import ConfigurationPlanRequest
+from .configuration_plan_request_input import ConfigurationPlanRequestInput
+from .configuration_plan_validation_item import ConfigurationPlanValidationItem
 from .coverage_refused import CoverageRefused
 from .coverage_upload_request import CoverageUploadRequest
 from .coverage_upload_response import CoverageUploadResponse
@@ -52,6 +59,7 @@ from .deploy_coverage_checkpoint import DeployCoverageCheckpoint
 from .domain_view import DomainView
 from .earlier_open_finding import EarlierOpenFinding
 from .enterprise_configuration import EnterpriseConfiguration
+from .enterprise_configuration_approval import EnterpriseConfigurationApproval
 from .enterprise_configuration_effective import EnterpriseConfigurationEffective
 from .enterprise_configuration_explain_type_0 import EnterpriseConfigurationExplainType0
 from .enterprise_configuration_overrides import EnterpriseConfigurationOverrides
@@ -62,6 +70,8 @@ from .enterprise_configuration_plan_request_input import EnterpriseConfiguration
 from .enterprise_configuration_plan_validation_item import EnterpriseConfigurationPlanValidationItem
 from .enterprise_organization import EnterpriseOrganization
 from .enterprise_organization_page import EnterpriseOrganizationPage
+from .enterprise_rule import EnterpriseRule
+from .enterprise_rule_page import EnterpriseRulePage
 from .environment_check import EnvironmentCheck
 from .export_evidence_kind import ExportEvidenceKind
 from .export_evidence_ref import ExportEvidenceRef
@@ -122,6 +132,9 @@ from .open_items_thread_unknown import OpenItemsThreadUnknown
 from .open_items_threads_type_0 import OpenItemsThreadsType0
 from .open_items_threads_type_1 import OpenItemsThreadsType1
 from .open_items_view import OpenItemsView
+from .organization_rule import OrganizationRule
+from .organization_rule_entry import OrganizationRuleEntry
+from .organization_rule_page import OrganizationRulePage
 from .organization_source import OrganizationSource
 from .outcome import Outcome
 from .pass_projection import PassProjection
@@ -239,7 +252,14 @@ __all__ = (
     "CommitReviewRequest",
     "CommitReviewResponse",
     "CommitRollbackDeploy",
+    "Configuration",
     "ConfigurationApproval",
+    "ConfigurationPlan",
+    "ConfigurationPlanDiffItem",
+    "ConfigurationPlanMethod",
+    "ConfigurationPlanRequest",
+    "ConfigurationPlanRequestInput",
+    "ConfigurationPlanValidationItem",
     "CoverageRefused",
     "CoverageUploadRequest",
     "CoverageUploadResponse",
@@ -260,6 +280,7 @@ __all__ = (
     "DomainView",
     "EarlierOpenFinding",
     "EnterpriseConfiguration",
+    "EnterpriseConfigurationApproval",
     "EnterpriseConfigurationEffective",
     "EnterpriseConfigurationExplainType0",
     "EnterpriseConfigurationOverrides",
@@ -270,6 +291,8 @@ __all__ = (
     "EnterpriseConfigurationPlanValidationItem",
     "EnterpriseOrganization",
     "EnterpriseOrganizationPage",
+    "EnterpriseRule",
+    "EnterpriseRulePage",
     "EnvironmentCheck",
     "ExportEvidenceKind",
     "ExportEvidenceRef",
@@ -330,6 +353,9 @@ __all__ = (
     "OpenItemsThreadsType1",
     "OpenItemsThreadUnknown",
     "OpenItemsView",
+    "OrganizationRule",
+    "OrganizationRuleEntry",
+    "OrganizationRulePage",
     "OrganizationSource",
     "Outcome",
     "PassProjection",

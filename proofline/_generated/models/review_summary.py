@@ -15,6 +15,7 @@ from ..types import UNSET, Unset
 if TYPE_CHECKING:
     from ..models.actor_view import ActorView
     from ..models.refresh_view import RefreshView
+    from ..models.review_diff_stats import ReviewDiffStats
 
 
 T = TypeVar("T", bound="ReviewSummary")
@@ -126,6 +127,7 @@ class ReviewSummary:
              recorded, in name order: who controls the model limit that stopped
              it. Absent when it counts no such cause or none recorded a bound; no
              bound is inferred from status prose.
+        line_counts (None | ReviewDiffStats | Unset): Line totals from the listed review's complete pinned comparison.
     """
 
     assessment_count: int
@@ -178,11 +180,13 @@ class ReviewSummary:
     change_url: None | str | Unset = UNSET
     source_provider: None | str | Unset = UNSET
     model_budget_bounds: list[ModelBudgetBound] | Unset = UNSET
+    line_counts: None | ReviewDiffStats | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.actor_view import ActorView  # noqa: PLC0415
         from ..models.refresh_view import RefreshView  # noqa: PLC0415
+        from ..models.review_diff_stats import ReviewDiffStats  # noqa: PLC0415
 
         assessment_count = self.assessment_count
 
@@ -412,6 +416,14 @@ class ReviewSummary:
                 model_budget_bounds_item = model_budget_bounds_item_data.value
                 model_budget_bounds.append(model_budget_bounds_item)
 
+        line_counts: dict[str, Any] | None | Unset
+        if isinstance(self.line_counts, Unset):
+            line_counts = UNSET
+        elif isinstance(self.line_counts, ReviewDiffStats):
+            line_counts = self.line_counts.to_dict()
+        else:
+            line_counts = self.line_counts
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -486,6 +498,8 @@ class ReviewSummary:
             field_dict["source_provider"] = source_provider
         if model_budget_bounds is not UNSET:
             field_dict["model_budget_bounds"] = model_budget_bounds
+        if line_counts is not UNSET:
+            field_dict["line_counts"] = line_counts
 
         return field_dict
 
@@ -493,6 +507,7 @@ class ReviewSummary:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.actor_view import ActorView  # noqa: PLC0415
         from ..models.refresh_view import RefreshView  # noqa: PLC0415
+        from ..models.review_diff_stats import ReviewDiffStats  # noqa: PLC0415
 
         d = dict(src_dict)
         assessment_count = d.pop("assessment_count")
@@ -947,6 +962,23 @@ class ReviewSummary:
 
                 model_budget_bounds.append(model_budget_bounds_item)
 
+        def _parse_line_counts(data: object) -> None | ReviewDiffStats | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                line_counts_type_0 = ReviewDiffStats.from_dict(data)
+
+                return line_counts_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | ReviewDiffStats | Unset, data)
+
+        line_counts = _parse_line_counts(d.pop("line_counts", UNSET))
+
         review_summary = cls(
             assessment_count=assessment_count,
             created_at=created_at,
@@ -987,6 +1019,7 @@ class ReviewSummary:
             change_url=change_url,
             source_provider=source_provider,
             model_budget_bounds=model_budget_bounds,
+            line_counts=line_counts,
         )
 
         review_summary.additional_properties = d

@@ -296,6 +296,7 @@ class CustomerReviewDetail:
         environment_coverage (Literal['CHECKED'] | Literal['NOT_CHECKED'] | Literal['UNKNOWN'] | None | Unset): Review-
             wide environment coverage, from the review's recorded selection
              and qualified customer-visible Kian assessments. Older servers may omit it.
+        line_counts (None | ReviewDiffStats | Unset): Line totals from the listed review's complete pinned comparison.
     """
 
     actions: ReviewActions
@@ -394,6 +395,7 @@ class CustomerReviewDetail:
     environment_coverage: (
         Literal["CHECKED"] | Literal["NOT_CHECKED"] | Literal["UNKNOWN"] | None | Unset
     ) = UNSET
+    line_counts: None | ReviewDiffStats | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -933,6 +935,14 @@ class CustomerReviewDetail:
         else:
             environment_coverage = self.environment_coverage
 
+        line_counts: dict[str, Any] | None | Unset
+        if isinstance(self.line_counts, Unset):
+            line_counts = UNSET
+        elif isinstance(self.line_counts, ReviewDiffStats):
+            line_counts = self.line_counts.to_dict()
+        else:
+            line_counts = self.line_counts
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -1090,6 +1100,8 @@ class CustomerReviewDetail:
             field_dict["comment_guidance"] = comment_guidance
         if environment_coverage is not UNSET:
             field_dict["environment_coverage"] = environment_coverage
+        if line_counts is not UNSET:
+            field_dict["line_counts"] = line_counts
 
         return field_dict
 
@@ -2153,6 +2165,23 @@ class CustomerReviewDetail:
 
         environment_coverage = _parse_environment_coverage(d.pop("environment_coverage", UNSET))
 
+        def _parse_line_counts(data: object) -> None | ReviewDiffStats | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                line_counts_type_0 = ReviewDiffStats.from_dict(data)
+
+                return line_counts_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | ReviewDiffStats | Unset, data)
+
+        line_counts = _parse_line_counts(d.pop("line_counts", UNSET))
+
         customer_review_detail = cls(
             actions=actions,
             assessment_count=assessment_count,
@@ -2237,6 +2266,7 @@ class CustomerReviewDetail:
             review_posture=review_posture,
             comment_guidance=comment_guidance,
             environment_coverage=environment_coverage,
+            line_counts=line_counts,
         )
 
         customer_review_detail.additional_properties = d
