@@ -139,11 +139,16 @@ from .open_items_thread_unknown import OpenItemsThreadUnknown
 from .open_items_threads_type_0 import OpenItemsThreadsType0
 from .open_items_threads_type_1 import OpenItemsThreadsType1
 from .open_items_view import OpenItemsView
+from .organization_connection_group import OrganizationConnectionGroup
+from .organization_connection_row import OrganizationConnectionRow
+from .organization_connection_state import OrganizationConnectionState
+from .organization_connections import OrganizationConnections
 from .organization_rule import OrganizationRule
 from .organization_rule_entry import OrganizationRuleEntry
 from .organization_rule_page import OrganizationRulePage
 from .organization_setup_status import OrganizationSetupStatus
 from .organization_source import OrganizationSource
+from .organization_sso_status import OrganizationSsoStatus
 from .outcome import Outcome
 from .pass_projection import PassProjection
 from .patch_review_request import PatchReviewRequest
@@ -165,9 +170,13 @@ from .refused_environment import RefusedEnvironment
 from .related_review import RelatedReview
 from .repeated_decline import RepeatedDecline
 from .repository_address import RepositoryAddress
+from .repository_configuration_overrides import RepositoryConfigurationOverrides
 from .repository_guidance import RepositoryGuidance
 from .repository_name import RepositoryName
 from .repository_names import RepositoryNames
+from .repository_override_group import RepositoryOverrideGroup
+from .repository_override_item import RepositoryOverrideItem
+from .repository_override_source import RepositoryOverrideSource
 from .rerun_response import RerunResponse
 from .review_actions import ReviewActions
 from .review_cost_funding import ReviewCostFunding
@@ -372,11 +381,16 @@ __all__ = (
     "OpenItemsThreadsType1",
     "OpenItemsThreadUnknown",
     "OpenItemsView",
+    "OrganizationConnectionGroup",
+    "OrganizationConnectionRow",
+    "OrganizationConnections",
+    "OrganizationConnectionState",
     "OrganizationRule",
     "OrganizationRuleEntry",
     "OrganizationRulePage",
     "OrganizationSetupStatus",
     "OrganizationSource",
+    "OrganizationSsoStatus",
     "Outcome",
     "PassProjection",
     "PatchReviewRequest",
@@ -398,9 +412,13 @@ __all__ = (
     "RelatedReview",
     "RepeatedDecline",
     "RepositoryAddress",
+    "RepositoryConfigurationOverrides",
     "RepositoryGuidance",
     "RepositoryName",
     "RepositoryNames",
+    "RepositoryOverrideGroup",
+    "RepositoryOverrideItem",
+    "RepositoryOverrideSource",
     "RerunResponse",
     "ReviewActions",
     "ReviewCostFunding",

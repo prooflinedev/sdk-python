@@ -22,6 +22,8 @@ class Configuration:
              write; a read without `explain` also returns it as the `ETag`.
         explain (Any | Unset): With `explain=true`: each setting's effective value and its source. A
              source names a layer, revision and author, or a file, commit and line.
+             Recorded document provenance includes `author_display_name` (falling
+             back to the author's login) and the RFC 3339 `written_at` timestamp.
     """
 
     effective: Any

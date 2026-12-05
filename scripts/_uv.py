@@ -1,4 +1,4 @@
-"""Use uv 0.13.7, verifying the official release archive before execution."""
+"""Use uv 0.13.8, verifying the official release archive before execution."""
 
 from __future__ import annotations
 
@@ -11,13 +11,13 @@ import tarfile
 from pathlib import Path
 from urllib.request import urlopen
 
-VERSION = "0.13.7"
-# https://github.com/astral-sh/uv/releases/tag/0.13.7
+VERSION = "0.13.8"
+# https://github.com/astral-sh/uv/releases/tag/0.13.8
 CHECKSUMS = {
-    "aarch64-apple-darwin": "81b811b57e4624df7ed3aac148e0359100d9962f3d9dce00aec533dc2e086731",
-    "x86_64-apple-darwin": "20c47e4c1f630b8abaff8c291fa9b9aa300fef92c4fbff95adf198b55287cda7",
-    "aarch64-unknown-linux-gnu": "71279f8d3c67241e807b9d8db872d1bf541579fb9f08b7d1eb1682196d1e57dc",
-    "x86_64-unknown-linux-gnu": "c5221ff41b7892bfc223543883600125f6a47fe845093e0f5bdff4f359196d83",
+    "aarch64-apple-darwin": "6b71028a6b904f2ae3340ef52e595512de807d06c0a20eaef2f692581b246558",
+    "x86_64-apple-darwin": "a04c2ffeac28b2003a2c13caf538ab425fcd7def3e4a41571f4a8fb370a66af3",
+    "aarch64-unknown-linux-gnu": "74f2f5c6024d397481db228db8fc25eed420db192243f88438c118e7e013e585",
+    "x86_64-unknown-linux-gnu": "5acfd9177cfecf0bf87578f059728215ccc884388988f55f7a65041b57387d91",
 }
 
 
@@ -41,7 +41,7 @@ def executable(tools: Path) -> Path:
     system = {"Darwin": "apple-darwin", "Linux": "unknown-linux-gnu"}.get(platform.system())
     target = f"{architecture}-{system}"
     if target not in CHECKSUMS:
-        raise SystemExit("Install uv 0.13.7 to run the gate on this bootstrap platform.")
+        raise SystemExit(f"Install uv {VERSION} to run the gate on this bootstrap platform.")
     tools.mkdir(parents=True, exist_ok=True)
     archive = tools / f"uv-{VERSION}-{target}.tar.gz"
     if not archive.exists():

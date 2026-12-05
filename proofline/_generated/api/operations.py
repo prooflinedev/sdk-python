@@ -19,10 +19,13 @@ from ..models.enterprise_rule import EnterpriseRule
 from ..models.enterprise_rule_page import EnterpriseRulePage
 from ..models.inherited_rule_page import InheritedRulePage
 from ..models.learning_page import LearningPage
+from ..models.organization_connections import OrganizationConnections
 from ..models.organization_rule import OrganizationRule
 from ..models.organization_rule_page import OrganizationRulePage
 from ..models.organization_setup_status import OrganizationSetupStatus
+from ..models.organization_sso_status import OrganizationSsoStatus
 from ..models.repository_address import RepositoryAddress
+from ..models.repository_configuration_overrides import RepositoryConfigurationOverrides
 from ..models.scan_request_body import ScanRequestBody
 from ..models.scan_response import ScanResponse
 from ..models.secret_value import SecretValue
@@ -32,12 +35,17 @@ from ..types import UNSET, Unset
 from .default import get_commit_deploy_verifications as operation_get_commit_deploy_verifications
 from .default import get_config as operation_get_config
 from .default import get_configuration_approval as operation_get_configuration_approval
+from .default import get_organization_sso_status as operation_get_organization_sso_status
 from .default import get_repo_config as operation_get_repo_config
 from .default import list_enterprise_organizations as operation_list_enterprise_organizations
 from .default import list_enterprise_rules as operation_list_enterprise_rules
 from .default import list_inherited_enterprise_rules as operation_list_inherited_enterprise_rules
 from .default import list_learnings as operation_list_learnings
+from .default import list_organization_connections as operation_list_organization_connections
 from .default import list_organization_rules as operation_list_organization_rules
+from .default import (
+    list_repository_configuration_overrides as operation_list_repository_configuration_overrides,
+)
 from .default import plan_enterprise_configuration as operation_plan_enterprise_configuration
 from .default import plan_organization_configuration as operation_plan_organization_configuration
 from .default import plan_repository_configuration as operation_plan_repository_configuration
@@ -120,6 +128,19 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ConfigurationApproval, response.parsed)
+
+    def get_organization_sso_status(
+        self,
+        org_id: UUID,
+    ) -> OrganizationSsoStatus:
+        with _transport.operation_errors():
+            response = operation_get_organization_sso_status.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(OrganizationSsoStatus, response.parsed)
 
     def get_repo_config(
         self,
@@ -233,6 +254,19 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(LearningPage, response.parsed)
 
+    def list_organization_connections(
+        self,
+        org_id: UUID,
+    ) -> OrganizationConnections:
+        with _transport.operation_errors():
+            response = operation_list_organization_connections.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(OrganizationConnections, response.parsed)
+
     def list_organization_rules(
         self,
         org_id: UUID,
@@ -250,6 +284,26 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationRulePage, response.parsed)
+
+    def list_repository_configuration_overrides(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        key: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> RepositoryConfigurationOverrides:
+        with _transport.operation_errors():
+            response = operation_list_repository_configuration_overrides.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                key=key,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RepositoryConfigurationOverrides, response.parsed)
 
     def plan_enterprise_configuration(
         self,
@@ -529,6 +583,19 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(ConfigurationApproval, response.parsed)
 
+    async def get_organization_sso_status(
+        self,
+        org_id: UUID,
+    ) -> OrganizationSsoStatus:
+        with _transport.operation_errors():
+            response = await operation_get_organization_sso_status.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(OrganizationSsoStatus, response.parsed)
+
     async def get_repo_config(
         self,
         org_id: UUID,
@@ -641,6 +708,19 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(LearningPage, response.parsed)
 
+    async def list_organization_connections(
+        self,
+        org_id: UUID,
+    ) -> OrganizationConnections:
+        with _transport.operation_errors():
+            response = await operation_list_organization_connections.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(OrganizationConnections, response.parsed)
+
     async def list_organization_rules(
         self,
         org_id: UUID,
@@ -658,6 +738,26 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationRulePage, response.parsed)
+
+    async def list_repository_configuration_overrides(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        key: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> RepositoryConfigurationOverrides:
+        with _transport.operation_errors():
+            response = await operation_list_repository_configuration_overrides.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                key=key,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RepositoryConfigurationOverrides, response.parsed)
 
     async def plan_enterprise_configuration(
         self,
