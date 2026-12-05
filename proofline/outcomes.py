@@ -3,15 +3,27 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Literal, cast
 from uuid import UUID
 
+from ._generated.models.agent_session import AgentSession
 from ._generated.models.customer_code_assessment import CustomerCodeAssessment
 from ._generated.models.customer_review_detail import CustomerReviewDetail
 from ._generated.types import Unset
 from ._transport import ProoflineError
 
 OutcomeStatus = Literal["COMPLETED", "INCOMPLETE", "FAILED", "STOPPED", "TIMED_OUT"]
+AgentSessionStatus = Literal[
+    "FINISHED",
+    "FAILED",
+    "REFUSED",
+    "HEAD_MOVED",
+    "UNKNOWN",
+    "TIMED_OUT",
+]
+_TERMINAL_AGENT_SESSION_STATUSES = frozenset(
+    ("FINISHED", "FAILED", "REFUSED", "HEAD_MOVED", "UNKNOWN")
+)
 COMPLETE_CHECKS = frozenset(("READY", "BLOCKED", "NOT_APPLICABLE"))
 COMPLETE_LIFECYCLES = frozenset(("GATING", "SHADOW", "QUARANTINED", "RETIRED"))
 _KNOWN_ASSESSMENTS = frozenset(
@@ -50,6 +62,16 @@ class ReviewOutcome:
     review: CustomerReviewDetail | None = field(default=None, repr=False)
     gaps: tuple[AssessmentGap, ...] = field(default=(), repr=False)
     reason: str | None = None
+
+
+@dataclass(frozen=True)
+class AgentSessionOutcome:
+    status: AgentSessionStatus
+    session: AgentSession | None = field(default=None, repr=False)
+    cause: str | None = None
+    pull_request_url: str | None = None
+    vendor_url: str | None = None
+    observed_head_sha: str | None = None
 
 
 def text(value: object) -> str | None:
@@ -243,3 +265,46 @@ def outcome(
         return ReviewOutcome(status, review_url, review, tuple(gaps))
     gaps.append(AssessmentGap(None, "UNKNOWN", (head_gap,)))
     return ReviewOutcome(status, review_url, review, tuple(gaps), _HEAD_REASONS[head_gap])
+
+
+def _validate_agent_session(session: AgentSession, session_id: UUID | None) -> None:
+    if (
+        not isinstance(session.id, UUID)
+        or (session_id is not None and session.id != session_id)
+        or type(session.done) is not bool
+        or not isinstance(session.status, str)
+    ):
+        raise ProoflineError(
+            0,
+            "urn:proofline:sdk:invalid-response",
+            "The agent session has invalid identity or status metadata.",
+        )
+
+
+def agent_session_outcome(
+    session: AgentSession | None,
+    forced: AgentSessionStatus | None = None,
+    *,
+    session_id: UUID | None = None,
+) -> AgentSessionOutcome | None:
+    if session is None:
+        return AgentSessionOutcome(forced or "TIMED_OUT")
+    _validate_agent_session(session, session_id)
+    cause = text(session.cause)
+    pull_request_url = text(session.pull_request_url)
+    vendor_url = text(session.vendor_url)
+    observed_head_sha = text(session.observed_head_sha)
+    if forced is not None:
+        return AgentSessionOutcome(
+            forced, session, cause, pull_request_url, vendor_url, observed_head_sha
+        )
+    if not session.done:
+        return None
+    status: AgentSessionStatus = (
+        cast(AgentSessionStatus, session.status)
+        if session.status in _TERMINAL_AGENT_SESSION_STATUSES
+        else "UNKNOWN"
+    )
+    return AgentSessionOutcome(
+        status, session, cause, pull_request_url, vendor_url, observed_head_sha
+    )
