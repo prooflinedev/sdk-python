@@ -34,6 +34,11 @@ class EnterpriseOrganization:
                 for an invitation.
            source (None | OrganizationSource | Unset): The organization's source provider and host. Absent for an
                invitation.
+           accepted_settings_revision (int | None | Unset): The enterprise settings revision whose locks the owner accepted
+               with
+                the link; 0 when the enterprise had saved none. Absent for an
+                invitation and for a link accepted before Proofline recorded lock
+                consent.
     """
 
     invited_at: datetime.datetime
@@ -44,6 +49,7 @@ class EnterpriseOrganization:
     display_name: None | str | Unset = UNSET
     namespace: None | str | Unset = UNSET
     source: None | OrganizationSource | Unset = UNSET
+    accepted_settings_revision: int | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -86,6 +92,12 @@ class EnterpriseOrganization:
         else:
             source = self.source
 
+        accepted_settings_revision: int | None | Unset
+        if isinstance(self.accepted_settings_revision, Unset):
+            accepted_settings_revision = UNSET
+        else:
+            accepted_settings_revision = self.accepted_settings_revision
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -104,6 +116,8 @@ class EnterpriseOrganization:
             field_dict["namespace"] = namespace
         if source is not UNSET:
             field_dict["source"] = source
+        if accepted_settings_revision is not UNSET:
+            field_dict["accepted_settings_revision"] = accepted_settings_revision
 
         return field_dict
 
@@ -195,6 +209,17 @@ class EnterpriseOrganization:
 
         source = _parse_source(d.pop("source", UNSET))
 
+        def _parse_accepted_settings_revision(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        accepted_settings_revision = _parse_accepted_settings_revision(
+            d.pop("accepted_settings_revision", UNSET)
+        )
+
         enterprise_organization = cls(
             invited_at=invited_at,
             link_id=link_id,
@@ -204,6 +229,7 @@ class EnterpriseOrganization:
             display_name=display_name,
             namespace=namespace,
             source=source,
+            accepted_settings_revision=accepted_settings_revision,
         )
 
         enterprise_organization.additional_properties = d

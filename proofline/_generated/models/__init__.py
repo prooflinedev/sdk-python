@@ -51,6 +51,10 @@ from .deploy_checkpoint import DeployCheckpoint
 from .deploy_coverage_checkpoint import DeployCoverageCheckpoint
 from .domain_view import DomainView
 from .earlier_open_finding import EarlierOpenFinding
+from .enterprise_configuration import EnterpriseConfiguration
+from .enterprise_configuration_effective import EnterpriseConfigurationEffective
+from .enterprise_configuration_explain_type_0 import EnterpriseConfigurationExplainType0
+from .enterprise_configuration_overrides import EnterpriseConfigurationOverrides
 from .enterprise_organization import EnterpriseOrganization
 from .enterprise_organization_page import EnterpriseOrganizationPage
 from .environment_check import EnvironmentCheck
@@ -173,6 +177,7 @@ from .run_now_response import RunNowResponse
 from .run_progress import RunProgress
 from .scan_request_body import ScanRequestBody
 from .scan_response import ScanResponse
+from .secret_value import SecretValue
 from .source_provider import SourceProvider
 from .spend_account_kind import SpendAccountKind
 from .spend_export_row import SpendExportRow
@@ -181,6 +186,7 @@ from .stop_response import StopResponse
 from .stored_check_outcome import StoredCheckOutcome
 from .stored_check_result import StoredCheckResult
 from .stored_check_result_source import StoredCheckResultSource
+from .stored_secret import StoredSecret
 from .subject_authorization import SubjectAuthorization
 from .subject_view import SubjectView
 from .submitted_review import SubmittedReview
@@ -247,6 +253,10 @@ __all__ = (
     "DeployCoverageCheckpoint",
     "DomainView",
     "EarlierOpenFinding",
+    "EnterpriseConfiguration",
+    "EnterpriseConfigurationEffective",
+    "EnterpriseConfigurationExplainType0",
+    "EnterpriseConfigurationOverrides",
     "EnterpriseOrganization",
     "EnterpriseOrganizationPage",
     "EnvironmentCheck",
@@ -369,6 +379,7 @@ __all__ = (
     "RunProgress",
     "ScanRequestBody",
     "ScanResponse",
+    "SecretValue",
     "SourceProvider",
     "SpendAccountKind",
     "SpendExportRow",
@@ -377,6 +388,7 @@ __all__ = (
     "StoredCheckOutcome",
     "StoredCheckResult",
     "StoredCheckResultSource",
+    "StoredSecret",
     "SubjectAuthorization",
     "SubjectView",
     "SubmittedReview",

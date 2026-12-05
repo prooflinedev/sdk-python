@@ -27,8 +27,10 @@ from ._generated.models import (
     RunNowResponse,
     ScanRequestBody,
     ScanResponse,
+    SecretValue,
     StartSession,
     StopResponse,
+    StoredSecret,
     UploadedReport,
 )
 from ._transport import VERSION as __version__
@@ -77,8 +79,10 @@ __all__ = [
     "ScanRequestBody",
     "ScanResponse",
     "SecretStr",
+    "SecretValue",
     "StartSession",
     "StopResponse",
+    "StoredSecret",
     "UploadedReport",
     "__version__",
     "models",
