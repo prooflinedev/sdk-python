@@ -233,7 +233,8 @@ The fake serves `request_review`, `get_review`, `list_reviews`, `iter_reviews`, 
 * `add_review(states=[...])` returns each state on the next read of the review, and repeats the last one. `wait_for_review` polls every 5 seconds and doubles the interval, so each extra state adds a real wait unless the test controls the clock.
 * `request_review` hands out reviews added for that pull request in run order, then starts new completed runs.
 * `fail_next(status, method=..., path=..., retry_after=...)` answers the next matching request with an RFC 9457 problem. `path` matches the end of the request path. A `GET` that receives 429 or 503 goes through the client's retry.
-* `route(method, path, handler)` serves any other endpoint from a function that takes a `FakeRequest` and returns a `FakeResponse`.
+* `list_reviews` applies the `status`, `repository`, `kind` and `findings` filters. Any other filter gets a 400 that names it, so a test never passes on a filter the fake ignored. Serve those with `route()`.
+* `route(method, path, handler)` serves any other `GET` or `POST` endpoint from a function that takes a `FakeRequest` and returns a `FakeResponse`.
 * `fake.requests` lists every request the fake received, with its method, path, query, headers and body.
 
 Review and finding payloads go through the generated models before they are served, so a scenario the SDK cannot decode fails in `add_review` or `fake_finding` instead of later in the test.

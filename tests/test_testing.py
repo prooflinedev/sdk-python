@@ -168,18 +168,33 @@ async def test_request_review_claims_registered_reviews_then_starts_new_runs(mod
 @MODES
 async def test_iter_reviews_follows_fake_cursor_pages(mode: str) -> None:
     with FakeProofline() as fake:
-        ids = {fake.add_review(pull_request=number) for number in range(1, 6)}
+        ids = [fake.add_review(pull_request=number) for number in range(1, 6)]
         async with session(mode, fake) as client:
             items = await collect(client, page_size=2)
 
         listing = [request for request in fake.requests if request.path.endswith("/reviews")]
-        assert {item.id for item in items} == ids
+        assert [item.id for item in items] == ids[::-1]
         assert len(listing) == 3
         assert [request.query.get("cursor") for request in listing] == [
             None,
-            ["fake:2"],
-            ["fake:4"],
+            [f"fake:{ids[3]}"],
+            [f"fake:{ids[1]}"],
         ]
+
+
+@MODES
+async def test_a_review_added_between_pages_does_not_repeat_items(mode: str) -> None:
+    with FakeProofline() as fake:
+        older = [fake.add_review(pull_request=number) for number in range(1, 4)]
+        async with session(mode, fake) as client:
+            first = await call(client, "list_reviews", ORG, limit=2)
+            newest = fake.add_review(pull_request=9)
+            second = await call(client, "list_reviews", ORG, limit=2, cursor=first.next_cursor)
+            fresh = await call(client, "list_reviews", ORG, limit=1)
+
+    assert [item.id for item in first.items] == [older[2], older[1]]
+    assert [item.id for item in second.items] == [older[0]]
+    assert [item.id for item in fresh.items] == [newest]
 
 
 @MODES
@@ -356,6 +371,7 @@ def test_request_log_keeps_bodies_and_json() -> None:
         ({"pull_request": True}, "positive integer"),
         ({"head_commit_sha": "abc"}, "full 40 or 64"),
         ({"findings": [{"id": "not-a-finding"}]}, "public contract"),
+        ({"review_id": "00000000-0000-4000-8000-000000000001"}, "uuid.UUID"),
     ],
 )
 def test_add_review_rejects_scenarios_the_contract_cannot_carry(
@@ -375,6 +391,8 @@ def test_add_review_rejects_a_duplicate_id_and_bad_setup() -> None:
             fake.fail_next(302)
         with pytest.raises(ValueError, match="positive integer"):
             fake.fail_next(500, times=0)
+        with pytest.raises(ValueError, match="GET and POST"):
+            fake.route("DELETE", "/reviews", lambda request: FakeResponse())
     with pytest.raises(ValueError, match="owner/name"):
         FakeProofline(repository="acme")
     with pytest.raises(ValueError, match="without whitespace"):
@@ -396,7 +414,7 @@ async def test_bad_paging_and_unknown_pull_request_repositories_are_refused(mode
         fake.add_review(pull_request=5)
         async with session(mode, fake) as client:
             with pytest.raises(ProoflineError) as limit:
-                await call(client, "list_reviews", ORG, limit=500)
+                await call(client, "list_reviews", ORG, limit=0)
             with pytest.raises(ProoflineError) as cursor:
                 await call(client, "list_reviews", ORG, cursor="not-a-fake-cursor")
             with pytest.raises(ProoflineError) as repository:
@@ -421,3 +439,85 @@ def test_unnamed_status_and_closing_twice() -> None:
 
     assert error.value.status == 499
     assert error.value.title == "Error"
+
+
+@MODES
+async def test_stop_and_rerun_follow_the_state_the_client_last_saw(mode: str) -> None:
+    with FakeProofline() as fake:
+        running = fake.add_review(states=["PENDING", "RUNNING", "COMPLETED"])
+        unfinished = fake.add_review(states=["RUNNING", "FAILED"])
+        async with session(mode, fake) as client:
+            await call(client, "get_review", ORG, running)
+            seen = await call(client, "get_review", ORG, running)
+            stopped = await call(client, "stop_review", ORG, running)
+            outcome = await call(client, "wait_for_review", ORG, running)
+            await call(client, "get_review", ORG, unfinished)
+            with pytest.raises(ProoflineError) as rerun:
+                await call(client, "rerun_review", ORG, unfinished)
+
+    assert seen.status == "RUNNING"
+    assert stopped.status == "STOPPED"
+    assert outcome.status == "STOPPED"
+    assert rerun.value.status == 409
+
+
+@MODES
+async def test_list_filters_by_repository_kind_and_findings(mode: str) -> None:
+    other = UUID("00000000-0000-4000-8000-0000000000bb")
+    with FakeProofline() as fake:
+        with_findings = fake.add_review(findings=[fake_finding()])
+        without = fake.add_review()
+        async with session(mode, fake) as client:
+            own = await call(client, "list_reviews", ORG, repository=fake.repository_id)
+            foreign = await call(client, "list_reviews", ORG, repository=other)
+            pull_requests = await call(client, "list_reviews", ORG, kind="PULL_REQUEST")
+            deployments = await call(client, "list_reviews", ORG, kind="DEPLOYMENT")
+            present = await call(client, "list_reviews", ORG, findings="present")
+            none = await call(client, "list_reviews", ORG, findings="none")
+            with pytest.raises(ProoflineError) as bad:
+                await call(client, "list_reviews", ORG, findings="some")
+
+    assert len(own.items) == 2
+    assert foreign.items == []
+    assert len(pull_requests.items) == 2
+    assert deployments.items == []
+    assert [item.id for item in present.items] == [with_findings]
+    assert [item.id for item in none.items] == [without]
+    assert bad.value.status == 400
+
+
+@MODES
+@pytest.mark.parametrize(
+    "name", ["attention", "audits", "author", "environment", "query", "search"]
+)
+async def test_filters_the_fake_cannot_model_are_refused(mode: str, name: str) -> None:
+    value: Any = UUID("00000000-0000-4000-8000-0000000000cc") if name == "environment" else "x"
+    with FakeProofline() as fake:
+        fake.add_review()
+        async with session(mode, fake) as client:
+            with pytest.raises(ProoflineError) as error:
+                await call(client, "list_reviews", ORG, **{name: value})
+
+    assert error.value.status == 400
+    assert name in error.value.detail
+    assert "route()" in error.value.detail
+
+
+@MODES
+async def test_page_size_is_not_capped_by_the_fake(mode: str) -> None:
+    with FakeProofline() as fake:
+        for number in range(1, 4):
+            fake.add_review(pull_request=number)
+        async with session(mode, fake) as client:
+            page = await call(client, "list_reviews", ORG, limit=500)
+
+    assert len(page.items) == 3
+    assert page.next_cursor is None
+
+
+def test_a_closed_fake_cannot_start_again() -> None:
+    fake = FakeProofline()
+    with fake:
+        pass
+    with pytest.raises(RuntimeError, match="create a new one"):
+        fake.start()

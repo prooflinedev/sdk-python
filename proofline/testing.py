@@ -36,6 +36,9 @@ DEFAULT_ORGANIZATION_ID = UUID("00000000-0000-4000-8000-00000000f001")
 DEFAULT_REPOSITORY_ID = UUID("00000000-0000-4000-8000-00000000f002")
 REVIEW_STATES = frozenset(("PENDING", "RUNNING", "COMPLETED", "INCOMPLETE", "FAILED", "STOPPED"))
 _ACTIVE_STATES = frozenset(("PENDING", "RUNNING"))
+_UNSUPPORTED_FILTERS = frozenset(
+    ("attention", "audits", "author", "environment", "query", "search")
+)
 _ENVIRONMENT = "Fake environment"
 _STOPPED_BY = {"github_user_id": 1, "login": "fake-proofline"}
 _API = ("api", "v1", "organizations")
@@ -188,6 +191,7 @@ class FakeProofline:
         )
         self.url = f"http://127.0.0.1:{self._server.server_port}"
         self._started = False
+        self._closed = False
 
     def __enter__(self) -> Self:
         self.start()
@@ -202,6 +206,8 @@ class FakeProofline:
         self.close()
 
     def start(self) -> None:
+        if self._closed:
+            raise RuntimeError("A closed FakeProofline cannot start again; create a new one.")
         if not self._started:
             self._started = True
             self._thread.start()
@@ -211,6 +217,7 @@ class FakeProofline:
             self._started = False
             self._server.shutdown()
             self._thread.join(timeout=5)
+        self._closed = True
         self._server.server_close()
 
     @property
@@ -239,6 +246,8 @@ class FakeProofline:
             or any(character not in hexdigits for character in head_commit_sha)
         ):
             raise ValueError("The head commit must be a full 40 or 64 character hexadecimal SHA.")
+        if review_id is not None and not isinstance(review_id, UUID):
+            raise ValueError("review_id must be a uuid.UUID.")
         checked = tuple(_checked_finding(finding) for finding in findings)
         with self._lock:
             identifier = review_id or uuid4()
@@ -284,6 +293,8 @@ class FakeProofline:
             self._failures.append(_Failure(response, method, path, times))
 
     def route(self, method: str, path: str, handler: Handler) -> None:
+        if method.upper() not in ("GET", "POST"):
+            raise ValueError("The SDK only sends GET and POST, so route one of those.")
         with self._lock:
             self._routes.append((method.upper(), path, handler))
 
@@ -346,25 +357,46 @@ class FakeProofline:
         return CustomerReviewDetail.from_dict(payload).to_dict()
 
     def _page(self, reviews: list[_Review], request: FakeRequest) -> FakeResponse:
-        status = request.query.get("status", [None])[0]
-        if status is not None:
-            reviews = [review for review in reviews if review.listed() == status]
+        unsupported = sorted(name for name in request.query if name in _UNSUPPORTED_FILTERS)
+        if unsupported:
+            return _problem(
+                400,
+                detail=f"The fake server does not support the {', '.join(unsupported)} filter; "
+                "serve it with route().",
+            )
+        query = {name: values[0] for name, values in request.query.items()}
+        if "status" in query:
+            reviews = [review for review in reviews if review.listed() == query["status"]]
+        if "repository" in query and query["repository"] != str(self.repository_id):
+            reviews = []
+        if "kind" in query and query["kind"] != "PULL_REQUEST":
+            reviews = []
+        if "findings" in query:
+            if query["findings"] not in ("present", "none"):
+                return _problem(400, detail="The findings filter must be present or none.")
+            present = query["findings"] == "present"
+            reviews = [review for review in reviews if bool(review.findings) == present]
         try:
-            limit = int(request.query.get("limit", ["50"])[0])
-            cursor = request.query.get("cursor", [None])[0]
-            start = int(cursor.removeprefix("fake:")) if cursor else 0
+            limit = int(query.get("limit", "50"))
         except ValueError:
-            return _problem(400, detail="The fake server could not read limit or cursor.")
-        if not 1 <= limit <= 100 or start < 0 or (cursor and not cursor.startswith("fake:")):
-            return _problem(400, detail="The fake server got an out of range limit or cursor.")
+            return _problem(400, detail="The fake server could not read the limit.")
+        if limit < 1:
+            return _problem(400, detail="The limit must be at least 1.")
         ordered = reviews[::-1]
+        start = 0
+        if "cursor" in query:
+            cursor = query["cursor"]
+            after = [index for index, review in enumerate(ordered) if f"fake:{review.id}" == cursor]
+            if not after:
+                return _problem(400, detail="The fake server does not know this cursor.")
+            start = after[0] + 1
         chunk = ordered[start : start + limit]
         truncated = start + limit < len(ordered)
         payload = {
             "items": [self._summary(review, review.listed()) for review in chunk],
             "filters": {"repositories": [], "environments": [], "authors": []},
             "truncated": truncated,
-            "next_cursor": f"fake:{start + limit}" if truncated else None,
+            "next_cursor": f"fake:{chunk[-1].id}" if truncated else None,
         }
         return FakeResponse(200, ReviewPage.from_dict(payload).to_dict())
 
@@ -464,7 +496,7 @@ class FakeProofline:
         return FakeResponse(200, RunNowResponse.from_dict(payload).to_dict())
 
     def _stop(self, review: _Review) -> FakeResponse:
-        if review.current() not in _ACTIVE_STATES:
+        if review.listed() not in _ACTIVE_STATES:
             return _problem(
                 409, detail="The fake server can only stop a pending or running review."
             )
@@ -478,7 +510,7 @@ class FakeProofline:
         return FakeResponse(200, StopResponse.from_dict(payload).to_dict())
 
     def _rerun(self, review: _Review) -> FakeResponse:
-        if review.current() in _ACTIVE_STATES:
+        if review.listed() in _ACTIVE_STATES:
             return _problem(409, detail="The fake server cannot rerun an unfinished review.")
         identifier = uuid4()
         rerun = _Review(
