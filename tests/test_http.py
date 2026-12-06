@@ -2036,6 +2036,34 @@ def test_token_environment_and_https_origin_rejection(monkeypatch: pytest.Monkey
 
 
 @MODES
+@pytest.mark.parametrize("source", ["argument", "environment"])
+@pytest.mark.parametrize(
+    "token",
+    [
+        "\ufeff" + TOKEN,  # byte order mark from a token file; str.strip() keeps it
+        TOKEN + "\u200b",  # zero-width space from copy and paste
+        TOKEN + "\u00e9",
+        TOKEN + "\x7f",
+        TOKEN + "\x01",
+    ],
+    ids=["bom", "zero-width-space", "latin-1", "delete", "control"],
+)
+async def test_unsendable_token_is_rejected_without_exposing_it(
+    mode: str, source: str, token: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # An HTTP header cannot carry these, and the error raised while encoding one holds the token.
+    argument = token if source == "argument" else None
+    if source == "environment":
+        monkeypatch.setenv("PROOFLINE_TOKEN", token)
+    client_type = ProoflineClient if mode == "sync" else AsyncProoflineClient
+    with pytest.raises(ValueError) as raised:
+        client_type(argument)
+    assert type(raised.value) is ValueError
+    assert raised.value.__context__ is None
+    assert TOKEN not in repr(raised.value)
+
+
+@MODES
 @pytest.mark.parametrize("size", [131_072, 131_073, 150_000, 8 * 1024 * 1024 + 1])
 async def test_csv_export_preserves_large_cells(mode: str, size: int) -> None:
     claim = 'é, "quoted"\r\n' + "x" * size
