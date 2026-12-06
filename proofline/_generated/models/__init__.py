@@ -8,8 +8,15 @@ from .agent_session_prompt_type_0 import AgentSessionPromptType0
 from .agent_session_prompt_type_1 import AgentSessionPromptType1
 from .agent_session_target import AgentSessionTarget
 from .agent_vendor import AgentVendor
+from .approval_required_problem import ApprovalRequiredProblem
+from .approved_verification_type_0 import ApprovedVerificationType0
+from .approved_verification_type_1 import ApprovedVerificationType1
+from .approved_verification_type_2 import ApprovedVerificationType2
 from .assessment_projection import AssessmentProjection
 from .author_choice import AuthorChoice
+from .azure_verify_report import AzureVerifyReport
+from .azure_verify_state import AzureVerifyState
+from .capability_report import CapabilityReport
 from .change_diagram_kind_view import ChangeDiagramKindView
 from .change_diagram_outcome_type_0 import ChangeDiagramOutcomeType0
 from .change_diagram_view import ChangeDiagramView
@@ -119,6 +126,7 @@ from .inherited_rule_page import InheritedRulePage
 from .learning_evidence import LearningEvidence
 from .learning_item import LearningItem
 from .learning_page import LearningPage
+from .learning_review_md_move import LearningReviewMdMove
 from .learning_scope_type_0 import LearningScopeType0
 from .learning_scope_type_1 import LearningScopeType1
 from .learning_status import LearningStatus
@@ -128,8 +136,14 @@ from .local_reverification_outcome import LocalReverificationOutcome
 from .local_stored_check import LocalStoredCheck
 from .matched_local_finding import MatchedLocalFinding
 from .model_budget_bound import ModelBudgetBound
+from .model_key_status import ModelKeyStatus
 from .model_warning import ModelWarning
 from .not_assessed_view import NotAssessedView
+from .notification_default import NotificationDefault
+from .notification_default_patch import NotificationDefaultPatch
+from .notification_defaults import NotificationDefaults
+from .notification_kind_type_0 import NotificationKindType0
+from .notification_subject_kind_type_0 import NotificationSubjectKindType0
 from .open_finding_counts import OpenFindingCounts
 from .open_item_environment import OpenItemEnvironment
 from .open_items_gap_reason import OpenItemsGapReason
@@ -161,8 +175,13 @@ from .patch_trigger_source import PatchTriggerSource
 from .patch_verification import PatchVerification
 from .personal_notifications import PersonalNotifications
 from .personal_notifications_update import PersonalNotificationsUpdate
+from .personal_subscription import PersonalSubscription
+from .personal_subscription_page import PersonalSubscriptionPage
+from .personal_subscription_problem import PersonalSubscriptionProblem
+from .personal_subscription_update import PersonalSubscriptionUpdate
 from .plan_method import PlanMethod
 from .plan_projection import PlanProjection
+from .population_report import PopulationReport
 from .problem import Problem
 from .prose import Prose
 from .prose_outcome_type_0 import ProseOutcomeType0
@@ -186,6 +205,7 @@ from .repository_names import RepositoryNames
 from .repository_override_group import RepositoryOverrideGroup
 from .repository_override_item import RepositoryOverrideItem
 from .repository_override_source import RepositoryOverrideSource
+from .request_id_conflict_problem import RequestIdConflictProblem
 from .rerun_response import RerunResponse
 from .review_actions import ReviewActions
 from .review_cost_funding import ReviewCostFunding
@@ -194,6 +214,7 @@ from .review_diff_stats import ReviewDiffStats
 from .review_filters import ReviewFilters
 from .review_investigation_citation import ReviewInvestigationCitation
 from .review_investigation_finding import ReviewInvestigationFinding
+from .review_md_move_status import ReviewMdMoveStatus
 from .review_open_items import ReviewOpenItems
 from .review_page import ReviewPage
 from .review_posture import ReviewPosture
@@ -246,6 +267,9 @@ from .thread_provider_state import ThreadProviderState
 from .thread_reply_evidence import ThreadReplyEvidence
 from .untrusted_text import UntrustedText
 from .uploaded_report import UploadedReport
+from .verification_provider import VerificationProvider
+from .verify_connection_request import VerifyConnectionRequest
+from .verify_report import VerifyReport
 from .walkthrough_file_view import WalkthroughFileView
 from .walkthrough_group_view import WalkthroughGroupView
 from .walkthrough_view import WalkthroughView
@@ -259,8 +283,15 @@ __all__ = (
     "AgentSessionPromptType1",
     "AgentSessionTarget",
     "AgentVendor",
+    "ApprovalRequiredProblem",
+    "ApprovedVerificationType0",
+    "ApprovedVerificationType1",
+    "ApprovedVerificationType2",
     "AssessmentProjection",
     "AuthorChoice",
+    "AzureVerifyReport",
+    "AzureVerifyState",
+    "CapabilityReport",
     "ChangeDiagramKindView",
     "ChangeDiagramOutcomeType0",
     "ChangeDiagramView",
@@ -370,6 +401,7 @@ __all__ = (
     "LearningEvidence",
     "LearningItem",
     "LearningPage",
+    "LearningReviewMdMove",
     "LearningScopeType0",
     "LearningScopeType1",
     "LearningStatus",
@@ -379,8 +411,14 @@ __all__ = (
     "LocalStoredCheck",
     "MatchedLocalFinding",
     "ModelBudgetBound",
+    "ModelKeyStatus",
     "ModelWarning",
     "NotAssessedView",
+    "NotificationDefault",
+    "NotificationDefaultPatch",
+    "NotificationDefaults",
+    "NotificationKindType0",
+    "NotificationSubjectKindType0",
     "OpenFindingCounts",
     "OpenItemEnvironment",
     "OpenItemsGapReason",
@@ -412,8 +450,13 @@ __all__ = (
     "PatchVerification",
     "PersonalNotifications",
     "PersonalNotificationsUpdate",
+    "PersonalSubscription",
+    "PersonalSubscriptionPage",
+    "PersonalSubscriptionProblem",
+    "PersonalSubscriptionUpdate",
     "PlanMethod",
     "PlanProjection",
+    "PopulationReport",
     "Problem",
     "Prose",
     "ProseOutcomeType0",
@@ -437,6 +480,7 @@ __all__ = (
     "RepositoryOverrideGroup",
     "RepositoryOverrideItem",
     "RepositoryOverrideSource",
+    "RequestIdConflictProblem",
     "RerunResponse",
     "ReviewActions",
     "ReviewCostFunding",
@@ -445,6 +489,7 @@ __all__ = (
     "ReviewFilters",
     "ReviewInvestigationCitation",
     "ReviewInvestigationFinding",
+    "ReviewMdMoveStatus",
     "ReviewOpenItems",
     "ReviewPage",
     "ReviewPosture",
@@ -497,6 +542,9 @@ __all__ = (
     "ThreadReplyEvidence",
     "UntrustedText",
     "UploadedReport",
+    "VerificationProvider",
+    "VerifyConnectionRequest",
+    "VerifyReport",
     "WalkthroughFileView",
     "WalkthroughGroupView",
     "WalkthroughView",

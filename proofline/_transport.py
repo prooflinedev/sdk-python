@@ -39,7 +39,7 @@ from ._generated.types import Unset
 from ._sync_http import IO_DEADLINE
 from ._sync_http import Transport as SyncHTTPTransport
 
-VERSION = "11.10.0"
+VERSION = "11.11.0"
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 WEEKDAY = r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)"
 FULL_WEEKDAY = r"(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"
@@ -149,6 +149,8 @@ class ProoflineError(Exception):
     carries the typed refusal, whose reason names the setting to change, and
     the repository_name it refers to.
     A refused API v2 configuration request can carry a configuration_problem.
+    code is the problem's stable code when the server sends one, such as
+    private_beta_required for a feature the organization is not admitted to.
     """
 
     def __init__(
@@ -161,6 +163,7 @@ class ProoflineError(Exception):
         refusal: RunNowRefusal | None = None,
         repository_name: str | None = None,
         configuration_problem: ConfigurationProblem | None = None,
+        code: str | None = None,
     ) -> None:
         self.status = status
         self.type = type
@@ -169,6 +172,7 @@ class ProoflineError(Exception):
         self.refusal = refusal
         self.repository_name = repository_name
         self.configuration_problem = configuration_problem
+        self.code = code
         super().__init__(f"Proofline request failed (HTTP {status}).")
 
     def __repr__(self) -> str:
@@ -373,6 +377,7 @@ def problem(response: httpx2.Response, token: SecretStr) -> ProoflineError:
     body = cast(dict[str, Any], redacted(body, token.get_secret_value()))
     kind = body["type"] if isinstance(body.get("type"), str) else "about:blank"
     title = body["title"] if isinstance(body.get("title"), str) else None
+    code = body["code"] if isinstance(body.get("code"), str) else None
     if isinstance(body.get("detail"), str):
         detail = body["detail"]
     elif title is not None:
@@ -386,15 +391,24 @@ def problem(response: httpx2.Response, token: SecretStr) -> ProoflineError:
             configuration = schema.model_validate(body, strict=True)
         except ValidationError:
             return ProoflineError(
-                response.status_code, "urn:proofline:sdk:invalid-response", detail, title=title
+                response.status_code,
+                "urn:proofline:sdk:invalid-response",
+                detail,
+                title=title,
+                code=code,
             )
         return ProoflineError(
-            response.status_code, kind, detail, title=title, configuration_problem=configuration
+            response.status_code,
+            kind,
+            detail,
+            title=title,
+            code=code,
+            configuration_problem=configuration,
         )
     # The contract types a refusal only as a review request's 400. The 402 a
     # credit refusal answers is undocumented, so it stays a plain problem.
     if response.status_code != 400 or "refusal" not in body:
-        return ProoflineError(response.status_code, kind, detail, title=title)
+        return ProoflineError(response.status_code, kind, detail, title=title, code=code)
     try:
         view = body["refusal"]
         shape = isinstance(view, dict) and REFUSAL_SHAPES.get(str(view.get("reason")))
@@ -412,13 +426,18 @@ def problem(response: httpx2.Response, token: SecretStr) -> ProoflineError:
             raise TypeError("environment")
     except (KeyError, TypeError, ValueError, AttributeError):
         return ProoflineError(
-            response.status_code, "urn:proofline:sdk:invalid-response", detail, title=title
+            response.status_code,
+            "urn:proofline:sdk:invalid-response",
+            detail,
+            title=title,
+            code=code,
         )
     return ProoflineError(
         response.status_code,
         kind,
         detail,
         title=title,
+        code=code,
         refusal=refused.refusal,
         repository_name=refused.repository_name,
     )

@@ -729,6 +729,38 @@ async def test_credit_refusal_keeps_the_server_problem(mode: str, view: dict[str
         assert len(server.requests) == len(REVIEW_REQUESTS)
 
 
+@MODES
+@pytest.mark.parametrize(
+    ("extra", "code"),
+    [
+        ({"code": "private_beta_required"}, "private_beta_required"),
+        ({}, None),
+        ({"code": 403}, None),
+    ],
+    ids=["private-beta", "absent", "not-a-string"],
+)
+async def test_problem_code_is_exposed_only_when_it_is_a_string(
+    mode: str, extra: dict[str, Any], code: str | None
+) -> None:
+    body = {
+        "title": "forbidden",
+        "status": 403,
+        "detail": "Agentic QA is in private beta. Ask for access in Settings.",
+        **extra,
+    }
+    with Server(
+        lambda request, index: Reply(403, body, {"Content-Type": "application/problem+json"})
+    ) as server:
+        async with session(mode, server.url) as client:
+            args, kwargs = review_request("request_commit_review")
+            with pytest.raises(ProoflineError) as raised:
+                await call(client, "request_commit_review", *args, **kwargs)
+            error = raised.value
+            assert (error.status, error.type, error.title) == (403, "about:blank", "forbidden")
+            assert error.code == code
+        assert len(server.requests) == 1
+
+
 def test_every_documented_refusal_reason_has_a_field_check() -> None:
     reasons = {variant["properties"]["reason"]["const"] for variant in REFUSAL_VARIANTS}
     assert set(REFUSAL_SHAPES) == reasons

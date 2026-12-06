@@ -21,11 +21,15 @@ class Problem:
            title (str): A short, stable summary of the problem class, such as `not found` or `conflict`.
            detail (None | str | Unset): A caller-safe explanation of this occurrence, absent when the cause is an internal
                 error that is logged rather than returned.
+           code (str | Unset): The refusal's cause, when the server establishes one a client can act on, such as
+               `private_beta_required` for a feature in private beta the organization is not admitted to. Absent when the cause
+               has no code.
     """
 
     status: int
     title: str
     detail: None | str | Unset = UNSET
+    code: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -39,6 +43,8 @@ class Problem:
         else:
             detail = self.detail
 
+        code = self.code
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -49,6 +55,8 @@ class Problem:
         )
         if detail is not UNSET:
             field_dict["detail"] = detail
+        if code is not UNSET:
+            field_dict["code"] = code
 
         return field_dict
 
@@ -68,10 +76,13 @@ class Problem:
 
         detail = _parse_detail(d.pop("detail", UNSET))
 
+        code = d.pop("code", UNSET)
+
         problem = cls(
             status=status,
             title=title,
             detail=detail,
+            code=code,
         )
 
         problem.additional_properties = d

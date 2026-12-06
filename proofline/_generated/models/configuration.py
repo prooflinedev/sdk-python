@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..types import UNSET, Unset
+
+if TYPE_CHECKING:
+    from ..models.model_key_status import ModelKeyStatus
+
 
 T = TypeVar("T", bound="Configuration")
 
@@ -22,17 +26,24 @@ class Configuration:
              write; a read without `explain` also returns it as the `ETag`.
         explain (Any | Unset): With `explain=true`: each setting's effective value and its source. A
              source names a layer, revision and author, or a file, commit and line.
+             An inherited task model names the immediate fallback task in `inherited_from`.
              Recorded document provenance includes `author_display_name` (falling
              back to the author's login) and the RFC 3339 `written_at` timestamp.
+        model_key_status (ModelKeyStatus | None | Unset): With an explained organization read and model settings access,
+            key presence
+             for the effective proof provider.
     """
 
     effective: Any
     overrides: Any
     revision: str
     explain: Any | Unset = UNSET
+    model_key_status: ModelKeyStatus | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.model_key_status import ModelKeyStatus  # noqa: PLC0415
+
         effective = self.effective
 
         overrides = self.overrides
@@ -40,6 +51,14 @@ class Configuration:
         revision = self.revision
 
         explain = self.explain
+
+        model_key_status: dict[str, Any] | None | Unset
+        if isinstance(self.model_key_status, Unset):
+            model_key_status = UNSET
+        elif isinstance(self.model_key_status, ModelKeyStatus):
+            model_key_status = self.model_key_status.to_dict()
+        else:
+            model_key_status = self.model_key_status
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -52,11 +71,15 @@ class Configuration:
         )
         if explain is not UNSET:
             field_dict["explain"] = explain
+        if model_key_status is not UNSET:
+            field_dict["model_key_status"] = model_key_status
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.model_key_status import ModelKeyStatus  # noqa: PLC0415
+
         d = dict(src_dict)
         effective = d.pop("effective")
 
@@ -66,11 +89,29 @@ class Configuration:
 
         explain = d.pop("explain", UNSET)
 
+        def _parse_model_key_status(data: object) -> ModelKeyStatus | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                model_key_status_type_0 = ModelKeyStatus.from_dict(data)
+
+                return model_key_status_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(ModelKeyStatus | None | Unset, data)
+
+        model_key_status = _parse_model_key_status(d.pop("model_key_status", UNSET))
+
         configuration = cls(
             effective=effective,
             overrides=overrides,
             revision=revision,
             explain=explain,
+            model_key_status=model_key_status,
         )
 
         configuration.additional_properties = d

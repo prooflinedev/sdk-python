@@ -21,9 +21,11 @@ from ._generated.models import (
     EnterpriseConfigurationPlanRequestInput,
     FileReviewRequest,
     FileReviewResponse,
+    NotificationDefaultPatch,
     PatchReviewRequest,
     PatchReviewResponse,
     PatchTriggerSource,
+    PersonalSubscriptionUpdate,
     PlanMethod,
     RepositoryGuidance,
     RepositoryNames,
@@ -39,6 +41,8 @@ from ._generated.models import (
     StopResponse,
     StoredSecret,
     UploadedReport,
+    VerificationProvider,
+    VerifyConnectionRequest,
 )
 from ._transport import VERSION as __version__
 from ._transport import ConfigurationProblem, ProoflineError, RevisionResponse, RunNowRefusal
@@ -73,9 +77,11 @@ __all__ = [
     "FileReviewRequest",
     "FileReviewResponse",
     "KnowledgeResult",
+    "NotificationDefaultPatch",
     "PatchReviewRequest",
     "PatchReviewResponse",
     "PatchTriggerSource",
+    "PersonalSubscriptionUpdate",
     "PlanMethod",
     "ProoflineClient",
     "ProoflineError",
@@ -98,6 +104,8 @@ __all__ = [
     "StopResponse",
     "StoredSecret",
     "UploadedReport",
+    "VerificationProvider",
+    "VerifyConnectionRequest",
     "__version__",
     "models",
 ]

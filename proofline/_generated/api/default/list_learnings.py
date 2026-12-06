@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import quote
 from uuid import UUID
 
@@ -17,6 +17,7 @@ def _get_kwargs(
     cursor: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
     repository_id: None | Unset | UUID = UNSET,
+    status: Literal["proposed"] | None | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -43,6 +44,13 @@ def _get_kwargs(
     else:
         json_repository_id = repository_id
     params["repository_id"] = json_repository_id
+
+    json_status: Literal["proposed"] | None | Unset
+    if isinstance(status, Unset):
+        json_status = UNSET
+    else:
+        json_status = status
+    params["status"] = json_status
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -88,6 +96,7 @@ def sync_detailed(
     cursor: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
     repository_id: None | Unset | UUID = UNSET,
+    status: Literal["proposed"] | None | Unset = UNSET,
 ) -> Response[LearningPage | Problem]:
     """List evidence-backed learnings
 
@@ -98,9 +107,11 @@ def sync_detailed(
     Args:
         org_id (UUID):
         cursor (None | str | Unset): Continue with the previous page's next_cursor and the same
-            repository filter.
+            repository and status filters.
         limit (int | None | Unset): Proposals per page, from 1 to 100. Defaults to 50.
         repository_id (None | Unset | UUID): List only this repository's proposals.
+        status (Literal['proposed'] | None | Unset): List only learnings with this status. Omit it
+            to list every status.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -115,6 +126,7 @@ def sync_detailed(
         cursor=cursor,
         limit=limit,
         repository_id=repository_id,
+        status=status,
     )
 
     response = client.get_httpx_client().request(
@@ -131,6 +143,7 @@ def sync(
     cursor: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
     repository_id: None | Unset | UUID = UNSET,
+    status: Literal["proposed"] | None | Unset = UNSET,
 ) -> LearningPage | Problem | None:
     """List evidence-backed learnings
 
@@ -141,9 +154,11 @@ def sync(
     Args:
         org_id (UUID):
         cursor (None | str | Unset): Continue with the previous page's next_cursor and the same
-            repository filter.
+            repository and status filters.
         limit (int | None | Unset): Proposals per page, from 1 to 100. Defaults to 50.
         repository_id (None | Unset | UUID): List only this repository's proposals.
+        status (Literal['proposed'] | None | Unset): List only learnings with this status. Omit it
+            to list every status.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -159,6 +174,7 @@ def sync(
         cursor=cursor,
         limit=limit,
         repository_id=repository_id,
+        status=status,
     ).parsed
 
 
@@ -169,6 +185,7 @@ async def asyncio_detailed(
     cursor: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
     repository_id: None | Unset | UUID = UNSET,
+    status: Literal["proposed"] | None | Unset = UNSET,
 ) -> Response[LearningPage | Problem]:
     """List evidence-backed learnings
 
@@ -179,9 +196,11 @@ async def asyncio_detailed(
     Args:
         org_id (UUID):
         cursor (None | str | Unset): Continue with the previous page's next_cursor and the same
-            repository filter.
+            repository and status filters.
         limit (int | None | Unset): Proposals per page, from 1 to 100. Defaults to 50.
         repository_id (None | Unset | UUID): List only this repository's proposals.
+        status (Literal['proposed'] | None | Unset): List only learnings with this status. Omit it
+            to list every status.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -196,6 +215,7 @@ async def asyncio_detailed(
         cursor=cursor,
         limit=limit,
         repository_id=repository_id,
+        status=status,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -210,6 +230,7 @@ async def asyncio(
     cursor: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
     repository_id: None | Unset | UUID = UNSET,
+    status: Literal["proposed"] | None | Unset = UNSET,
 ) -> LearningPage | Problem | None:
     """List evidence-backed learnings
 
@@ -220,9 +241,11 @@ async def asyncio(
     Args:
         org_id (UUID):
         cursor (None | str | Unset): Continue with the previous page's next_cursor and the same
-            repository filter.
+            repository and status filters.
         limit (int | None | Unset): Proposals per page, from 1 to 100. Defaults to 50.
         repository_id (None | Unset | UUID): List only this repository's proposals.
+        status (Literal['proposed'] | None | Unset): List only learnings with this status. Omit it
+            to list every status.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -239,5 +262,6 @@ async def asyncio(
             cursor=cursor,
             limit=limit,
             repository_id=repository_id,
+            status=status,
         )
     ).parsed

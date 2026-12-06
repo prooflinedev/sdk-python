@@ -1,10 +1,13 @@
 """Typed methods generated from the public operations without custom adapters."""
 
-from typing import cast
+from typing import Literal, cast
 from uuid import UUID
 
 from ... import _transport
 from ..client import AuthenticatedClient
+from ..models.approved_verification_type_0 import ApprovedVerificationType0
+from ..models.approved_verification_type_1 import ApprovedVerificationType1
+from ..models.approved_verification_type_2 import ApprovedVerificationType2
 from ..models.commit_deploy_verifications import CommitDeployVerifications
 from ..models.configuration import Configuration
 from ..models.configuration_approval import ConfigurationApproval
@@ -19,6 +22,9 @@ from ..models.enterprise_rule import EnterpriseRule
 from ..models.enterprise_rule_page import EnterpriseRulePage
 from ..models.inherited_rule_page import InheritedRulePage
 from ..models.learning_page import LearningPage
+from ..models.learning_review_md_move import LearningReviewMdMove
+from ..models.notification_default_patch import NotificationDefaultPatch
+from ..models.notification_defaults import NotificationDefaults
 from ..models.organization_connections import OrganizationConnections
 from ..models.organization_member_page import OrganizationMemberPage
 from ..models.organization_rule import OrganizationRule
@@ -28,6 +34,9 @@ from ..models.organization_sso_status import OrganizationSsoStatus
 from ..models.organization_summary import OrganizationSummary
 from ..models.personal_notifications import PersonalNotifications
 from ..models.personal_notifications_update import PersonalNotificationsUpdate
+from ..models.personal_subscription import PersonalSubscription
+from ..models.personal_subscription_page import PersonalSubscriptionPage
+from ..models.personal_subscription_update import PersonalSubscriptionUpdate
 from ..models.repository_address import RepositoryAddress
 from ..models.repository_configuration_overrides import RepositoryConfigurationOverrides
 from ..models.repository_list_page import RepositoryListPage
@@ -36,18 +45,23 @@ from ..models.scan_response import ScanResponse
 from ..models.secret_value import SecretValue
 from ..models.source_provider import SourceProvider
 from ..models.stored_secret import StoredSecret
+from ..models.verify_connection_request import VerifyConnectionRequest
 from ..types import UNSET, Unset
 from .default import get_commit_deploy_verifications as operation_get_commit_deploy_verifications
 from .default import get_config as operation_get_config
 from .default import get_configuration_approval as operation_get_configuration_approval
+from .default import get_learning_review_md_move as operation_get_learning_review_md_move
+from .default import get_notification_defaults as operation_get_notification_defaults
 from .default import get_organization as operation_get_organization
 from .default import get_organization_sso_status as operation_get_organization_sso_status
 from .default import get_personal_notifications as operation_get_personal_notifications
 from .default import get_repo_config as operation_get_repo_config
+from .default import get_repo_config_by_name as operation_get_repo_config_by_name
 from .default import list_enterprise_organizations as operation_list_enterprise_organizations
 from .default import list_enterprise_rules as operation_list_enterprise_rules
 from .default import list_inherited_enterprise_rules as operation_list_inherited_enterprise_rules
 from .default import list_learnings as operation_list_learnings
+from .default import list_my_subscriptions as operation_list_my_subscriptions
 from .default import (
     list_organization_configuration_repositories as operation_list_organization_configuration_repositories,
 )
@@ -57,9 +71,11 @@ from .default import list_organization_rules as operation_list_organization_rule
 from .default import (
     list_repository_configuration_overrides as operation_list_repository_configuration_overrides,
 )
+from .default import patch_notification_defaults as operation_patch_notification_defaults
 from .default import plan_enterprise_configuration as operation_plan_enterprise_configuration
 from .default import plan_organization_configuration as operation_plan_organization_configuration
 from .default import plan_repository_configuration as operation_plan_repository_configuration
+from .default import put_my_subscription as operation_put_my_subscription
 from .default import put_organization_secret as operation_put_organization_secret
 from .default import read_enterprise_approval as operation_read_enterprise_approval
 from .default import read_enterprise_config as operation_read_enterprise_config
@@ -70,6 +86,7 @@ from .default import request_scan as operation_request_scan
 from .default import resolve_source_repository as operation_resolve_source_repository
 from .default import set_organization_secret as operation_set_organization_secret
 from .default import update_personal_notifications as operation_update_personal_notifications
+from .default import verify_connection as operation_verify_connection
 
 
 class Operations:
@@ -140,6 +157,38 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ConfigurationApproval, response.parsed)
+
+    def get_learning_review_md_move(
+        self,
+        org_id: UUID,
+        learning_id: UUID,
+        move_id: UUID,
+    ) -> LearningReviewMdMove:
+        with _transport.operation_errors():
+            response = operation_get_learning_review_md_move.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                learning_id=learning_id,
+                move_id=move_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(LearningReviewMdMove, response.parsed)
+
+    def get_notification_defaults(
+        self,
+        org_id: UUID,
+    ) -> _transport.RevisionResponse[NotificationDefaults]:
+        with _transport.operation_errors():
+            response = operation_get_notification_defaults.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(NotificationDefaults, response.parsed), response.headers.get("ETag")
+            )
 
     def get_organization(
         self,
@@ -218,6 +267,26 @@ class Operations:
                 cast(Configuration, response.parsed), response.headers.get("ETag")
             )
 
+    def get_repo_config_by_name(
+        self,
+        org_id: UUID,
+        *,
+        explain: bool | Unset = False,
+        repository: str,
+    ) -> _transport.RevisionResponse[Configuration]:
+        with _transport.operation_errors():
+            response = operation_get_repo_config_by_name.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                explain=explain,
+                repository=repository,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(Configuration, response.parsed), response.headers.get("ETag")
+            )
+
     def list_enterprise_organizations(
         self,
         enterprise_id: UUID,
@@ -279,6 +348,7 @@ class Operations:
         cursor: None | str | Unset = UNSET,
         limit: int | None | Unset = UNSET,
         repository_id: None | Unset | UUID = UNSET,
+        status: Literal["proposed"] | None | Unset = UNSET,
     ) -> LearningPage:
         with _transport.operation_errors():
             response = operation_list_learnings.sync_detailed(
@@ -287,10 +357,29 @@ class Operations:
                 cursor=cursor,
                 limit=limit,
                 repository_id=repository_id,
+                status=status,
             )
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(LearningPage, response.parsed)
+
+    def list_my_subscriptions(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> PersonalSubscriptionPage:
+        with _transport.operation_errors():
+            response = operation_list_my_subscriptions.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(PersonalSubscriptionPage, response.parsed)
 
     def list_organization_configuration_repositories(
         self,
@@ -383,6 +472,28 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(RepositoryConfigurationOverrides, response.parsed)
 
+    def patch_notification_defaults(
+        self,
+        org_id: UUID,
+        *,
+        body: NotificationDefaultPatch,
+        if_match: str,
+        idempotency_key: str,
+    ) -> _transport.RevisionResponse[NotificationDefaults]:
+        with _transport.operation_errors():
+            response = operation_patch_notification_defaults.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+                if_match=if_match,
+                idempotency_key=idempotency_key,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(NotificationDefaults, response.parsed), response.headers.get("ETag")
+            )
+
     def plan_enterprise_configuration(
         self,
         enterprise_id: UUID,
@@ -432,6 +543,30 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ConfigurationPlan, response.parsed)
+
+    def put_my_subscription(
+        self,
+        org_id: UUID,
+        subject: str,
+        *,
+        body: PersonalSubscriptionUpdate,
+        if_match: str | Unset = UNSET,
+        if_none_match: str | Unset = UNSET,
+    ) -> _transport.RevisionResponse[PersonalSubscription]:
+        with _transport.operation_errors():
+            response = operation_put_my_subscription.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                subject=subject,
+                body=body,
+                if_match=if_match,
+                if_none_match=if_none_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(PersonalSubscription, response.parsed), response.headers.get("ETag")
+            )
 
     def put_organization_secret(
         self,
@@ -609,6 +744,27 @@ class Operations:
                 cast(PersonalNotifications, response.parsed), response.headers.get("ETag")
             )
 
+    def verify_connection(
+        self,
+        org_id: UUID,
+        *,
+        body: VerifyConnectionRequest,
+        idempotency_key: UUID,
+    ) -> ApprovedVerificationType0 | ApprovedVerificationType1 | ApprovedVerificationType2:
+        with _transport.operation_errors():
+            response = operation_verify_connection.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+                idempotency_key=idempotency_key,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(
+                ApprovedVerificationType0 | ApprovedVerificationType1 | ApprovedVerificationType2,
+                response.parsed,
+            )
+
 
 class AsyncOperations:
     _api: AuthenticatedClient
@@ -678,6 +834,38 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ConfigurationApproval, response.parsed)
+
+    async def get_learning_review_md_move(
+        self,
+        org_id: UUID,
+        learning_id: UUID,
+        move_id: UUID,
+    ) -> LearningReviewMdMove:
+        with _transport.operation_errors():
+            response = await operation_get_learning_review_md_move.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                learning_id=learning_id,
+                move_id=move_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(LearningReviewMdMove, response.parsed)
+
+    async def get_notification_defaults(
+        self,
+        org_id: UUID,
+    ) -> _transport.RevisionResponse[NotificationDefaults]:
+        with _transport.operation_errors():
+            response = await operation_get_notification_defaults.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(NotificationDefaults, response.parsed), response.headers.get("ETag")
+            )
 
     async def get_organization(
         self,
@@ -756,6 +944,26 @@ class AsyncOperations:
                 cast(Configuration, response.parsed), response.headers.get("ETag")
             )
 
+    async def get_repo_config_by_name(
+        self,
+        org_id: UUID,
+        *,
+        explain: bool | Unset = False,
+        repository: str,
+    ) -> _transport.RevisionResponse[Configuration]:
+        with _transport.operation_errors():
+            response = await operation_get_repo_config_by_name.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                explain=explain,
+                repository=repository,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(Configuration, response.parsed), response.headers.get("ETag")
+            )
+
     async def list_enterprise_organizations(
         self,
         enterprise_id: UUID,
@@ -817,6 +1025,7 @@ class AsyncOperations:
         cursor: None | str | Unset = UNSET,
         limit: int | None | Unset = UNSET,
         repository_id: None | Unset | UUID = UNSET,
+        status: Literal["proposed"] | None | Unset = UNSET,
     ) -> LearningPage:
         with _transport.operation_errors():
             response = await operation_list_learnings.asyncio_detailed(
@@ -825,10 +1034,29 @@ class AsyncOperations:
                 cursor=cursor,
                 limit=limit,
                 repository_id=repository_id,
+                status=status,
             )
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(LearningPage, response.parsed)
+
+    async def list_my_subscriptions(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> PersonalSubscriptionPage:
+        with _transport.operation_errors():
+            response = await operation_list_my_subscriptions.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(PersonalSubscriptionPage, response.parsed)
 
     async def list_organization_configuration_repositories(
         self,
@@ -923,6 +1151,28 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(RepositoryConfigurationOverrides, response.parsed)
 
+    async def patch_notification_defaults(
+        self,
+        org_id: UUID,
+        *,
+        body: NotificationDefaultPatch,
+        if_match: str,
+        idempotency_key: str,
+    ) -> _transport.RevisionResponse[NotificationDefaults]:
+        with _transport.operation_errors():
+            response = await operation_patch_notification_defaults.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+                if_match=if_match,
+                idempotency_key=idempotency_key,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(NotificationDefaults, response.parsed), response.headers.get("ETag")
+            )
+
     async def plan_enterprise_configuration(
         self,
         enterprise_id: UUID,
@@ -972,6 +1222,30 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ConfigurationPlan, response.parsed)
+
+    async def put_my_subscription(
+        self,
+        org_id: UUID,
+        subject: str,
+        *,
+        body: PersonalSubscriptionUpdate,
+        if_match: str | Unset = UNSET,
+        if_none_match: str | Unset = UNSET,
+    ) -> _transport.RevisionResponse[PersonalSubscription]:
+        with _transport.operation_errors():
+            response = await operation_put_my_subscription.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                subject=subject,
+                body=body,
+                if_match=if_match,
+                if_none_match=if_none_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(PersonalSubscription, response.parsed), response.headers.get("ETag")
+            )
 
     async def put_organization_secret(
         self,
@@ -1147,4 +1421,25 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return _transport.RevisionResponse(
                 cast(PersonalNotifications, response.parsed), response.headers.get("ETag")
+            )
+
+    async def verify_connection(
+        self,
+        org_id: UUID,
+        *,
+        body: VerifyConnectionRequest,
+        idempotency_key: UUID,
+    ) -> ApprovedVerificationType0 | ApprovedVerificationType1 | ApprovedVerificationType2:
+        with _transport.operation_errors():
+            response = await operation_verify_connection.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+                idempotency_key=idempotency_key,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(
+                ApprovedVerificationType0 | ApprovedVerificationType1 | ApprovedVerificationType2,
+                response.parsed,
             )
