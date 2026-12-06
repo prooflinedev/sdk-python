@@ -20,12 +20,17 @@ from ..models.enterprise_rule_page import EnterpriseRulePage
 from ..models.inherited_rule_page import InheritedRulePage
 from ..models.learning_page import LearningPage
 from ..models.organization_connections import OrganizationConnections
+from ..models.organization_member_page import OrganizationMemberPage
 from ..models.organization_rule import OrganizationRule
 from ..models.organization_rule_page import OrganizationRulePage
 from ..models.organization_setup_status import OrganizationSetupStatus
 from ..models.organization_sso_status import OrganizationSsoStatus
+from ..models.organization_summary import OrganizationSummary
+from ..models.personal_notifications import PersonalNotifications
+from ..models.personal_notifications_update import PersonalNotificationsUpdate
 from ..models.repository_address import RepositoryAddress
 from ..models.repository_configuration_overrides import RepositoryConfigurationOverrides
+from ..models.repository_list_page import RepositoryListPage
 from ..models.scan_request_body import ScanRequestBody
 from ..models.scan_response import ScanResponse
 from ..models.secret_value import SecretValue
@@ -35,13 +40,19 @@ from ..types import UNSET, Unset
 from .default import get_commit_deploy_verifications as operation_get_commit_deploy_verifications
 from .default import get_config as operation_get_config
 from .default import get_configuration_approval as operation_get_configuration_approval
+from .default import get_organization as operation_get_organization
 from .default import get_organization_sso_status as operation_get_organization_sso_status
+from .default import get_personal_notifications as operation_get_personal_notifications
 from .default import get_repo_config as operation_get_repo_config
 from .default import list_enterprise_organizations as operation_list_enterprise_organizations
 from .default import list_enterprise_rules as operation_list_enterprise_rules
 from .default import list_inherited_enterprise_rules as operation_list_inherited_enterprise_rules
 from .default import list_learnings as operation_list_learnings
+from .default import (
+    list_organization_configuration_repositories as operation_list_organization_configuration_repositories,
+)
 from .default import list_organization_connections as operation_list_organization_connections
+from .default import list_organization_members as operation_list_organization_members
 from .default import list_organization_rules as operation_list_organization_rules
 from .default import (
     list_repository_configuration_overrides as operation_list_repository_configuration_overrides,
@@ -58,6 +69,7 @@ from .default import read_organization_status as operation_read_organization_sta
 from .default import request_scan as operation_request_scan
 from .default import resolve_source_repository as operation_resolve_source_repository
 from .default import set_organization_secret as operation_set_organization_secret
+from .default import update_personal_notifications as operation_update_personal_notifications
 
 
 class Operations:
@@ -129,6 +141,19 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(ConfigurationApproval, response.parsed)
 
+    def get_organization(
+        self,
+        org_id: UUID,
+    ) -> OrganizationSummary:
+        with _transport.operation_errors():
+            response = operation_get_organization.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(OrganizationSummary, response.parsed)
+
     def get_organization_sso_status(
         self,
         org_id: UUID,
@@ -141,6 +166,19 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationSsoStatus, response.parsed)
+
+    def get_personal_notifications(
+        self,
+    ) -> _transport.RevisionResponse[PersonalNotifications]:
+        with _transport.operation_errors():
+            response = operation_get_personal_notifications.sync_detailed(
+                client=self._api,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(PersonalNotifications, response.parsed), response.headers.get("ETag")
+            )
 
     def get_repo_config(
         self,
@@ -254,6 +292,28 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(LearningPage, response.parsed)
 
+    def list_organization_configuration_repositories(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+        reviewed: bool | None | Unset = UNSET,
+        search: None | str | Unset = UNSET,
+    ) -> RepositoryListPage:
+        with _transport.operation_errors():
+            response = operation_list_organization_configuration_repositories.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+                reviewed=reviewed,
+                search=search,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RepositoryListPage, response.parsed)
+
     def list_organization_connections(
         self,
         org_id: UUID,
@@ -266,6 +326,24 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationConnections, response.parsed)
+
+    def list_organization_members(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> OrganizationMemberPage:
+        with _transport.operation_errors():
+            response = operation_list_organization_members.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(OrganizationMemberPage, response.parsed)
 
     def list_organization_rules(
         self,
@@ -513,6 +591,24 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(StoredSecret, response.parsed)
 
+    def update_personal_notifications(
+        self,
+        *,
+        body: PersonalNotificationsUpdate,
+        if_match: str,
+    ) -> _transport.RevisionResponse[PersonalNotifications]:
+        with _transport.operation_errors():
+            response = operation_update_personal_notifications.sync_detailed(
+                client=self._api,
+                body=body,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(PersonalNotifications, response.parsed), response.headers.get("ETag")
+            )
+
 
 class AsyncOperations:
     _api: AuthenticatedClient
@@ -583,6 +679,19 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(ConfigurationApproval, response.parsed)
 
+    async def get_organization(
+        self,
+        org_id: UUID,
+    ) -> OrganizationSummary:
+        with _transport.operation_errors():
+            response = await operation_get_organization.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(OrganizationSummary, response.parsed)
+
     async def get_organization_sso_status(
         self,
         org_id: UUID,
@@ -595,6 +704,19 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationSsoStatus, response.parsed)
+
+    async def get_personal_notifications(
+        self,
+    ) -> _transport.RevisionResponse[PersonalNotifications]:
+        with _transport.operation_errors():
+            response = await operation_get_personal_notifications.asyncio_detailed(
+                client=self._api,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(PersonalNotifications, response.parsed), response.headers.get("ETag")
+            )
 
     async def get_repo_config(
         self,
@@ -708,6 +830,30 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(LearningPage, response.parsed)
 
+    async def list_organization_configuration_repositories(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+        reviewed: bool | None | Unset = UNSET,
+        search: None | str | Unset = UNSET,
+    ) -> RepositoryListPage:
+        with _transport.operation_errors():
+            response = (
+                await operation_list_organization_configuration_repositories.asyncio_detailed(
+                    client=self._api,
+                    org_id=org_id,
+                    cursor=cursor,
+                    limit=limit,
+                    reviewed=reviewed,
+                    search=search,
+                )
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RepositoryListPage, response.parsed)
+
     async def list_organization_connections(
         self,
         org_id: UUID,
@@ -720,6 +866,24 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationConnections, response.parsed)
+
+    async def list_organization_members(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> OrganizationMemberPage:
+        with _transport.operation_errors():
+            response = await operation_list_organization_members.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(OrganizationMemberPage, response.parsed)
 
     async def list_organization_rules(
         self,
@@ -966,3 +1130,21 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(StoredSecret, response.parsed)
+
+    async def update_personal_notifications(
+        self,
+        *,
+        body: PersonalNotificationsUpdate,
+        if_match: str,
+    ) -> _transport.RevisionResponse[PersonalNotifications]:
+        with _transport.operation_errors():
+            response = await operation_update_personal_notifications.asyncio_detailed(
+                client=self._api,
+                body=body,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(PersonalNotifications, response.parsed), response.headers.get("ETag")
+            )

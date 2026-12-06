@@ -2809,8 +2809,12 @@ def test_mcp_public_types_accept_legacy_and_targeted_calls(tmp_path: Path) -> No
             lines.append(f"    result = {wait}client.{targeted}")
     fixture = tmp_path / "mcp_types.py"
     fixture.write_text("\n".join(lines))
-    # Use the same mypy configuration as the SDK qualification gate.
-    subprocess.run([sys.executable, "-m", "mypy", str(fixture)], check=True)
+    # Use the same mypy configuration as the SDK qualification gate, with an
+    # isolated cache so concurrent checks never contend on `.mypy_cache`.
+    subprocess.run(
+        [sys.executable, "-m", "mypy", "--cache-dir", str(tmp_path / "mypy-cache"), str(fixture)],
+        check=True,
+    )
 
 
 @MODES

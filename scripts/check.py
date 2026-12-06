@@ -165,7 +165,12 @@ def main() -> None:
         dist = artifacts_path if artifacts_path is not None else workspace / "dist"
         mypy_cache = workspace / "mypy-cache"
         pytest_cache = workspace / "pytest-cache"
-        with ThreadPoolExecutor(max_workers=7) as pool:
+        mcp_types_test = "test_mcp_public_types_accept_legacy_and_targeted_calls"
+        deadline_filter = (
+            "test_body_stream_deadline_does_not_turn_authority_into_timeout"
+            " or test_streaming_and_resolution_keep_deadline_outcomes_explicit"
+        )
+        with ThreadPoolExecutor(max_workers=10) as pool:
             futures: list[tuple[str, Future[None]]] = [
                 (
                     "generate",
@@ -207,7 +212,7 @@ def main() -> None:
                     ),
                 ),
                 (
-                    "pytest",
+                    "pytest generated",
                     pool.submit(
                         run,
                         python,
@@ -215,7 +220,56 @@ def main() -> None:
                         "pytest",
                         "-q",
                         "-o",
-                        f"cache_dir={pytest_cache}",
+                        f"cache_dir={pytest_cache}-generated",
+                        "tests/test_generated_operation.py",
+                        no_bytecode=True,
+                    ),
+                ),
+                (
+                    "pytest mcp types",
+                    pool.submit(
+                        run,
+                        python,
+                        "-m",
+                        "pytest",
+                        "-q",
+                        "-o",
+                        f"cache_dir={pytest_cache}-mcp-types",
+                        "tests/test_http.py",
+                        "-k",
+                        mcp_types_test,
+                        no_bytecode=True,
+                    ),
+                ),
+                (
+                    "pytest deadlines",
+                    pool.submit(
+                        run,
+                        python,
+                        "-m",
+                        "pytest",
+                        "-q",
+                        "-o",
+                        f"cache_dir={pytest_cache}-deadlines",
+                        "tests/test_http.py",
+                        "-k",
+                        deadline_filter,
+                        no_bytecode=True,
+                    ),
+                ),
+                (
+                    "pytest http and exports",
+                    pool.submit(
+                        run,
+                        python,
+                        "-m",
+                        "pytest",
+                        "-q",
+                        "-o",
+                        f"cache_dir={pytest_cache}-rest",
+                        "--ignore=tests/test_generated_operation.py",
+                        "-k",
+                        f"not ({mcp_types_test} or {deadline_filter})",
                         no_bytecode=True,
                     ),
                 ),

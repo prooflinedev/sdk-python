@@ -143,18 +143,24 @@ from .organization_connection_group import OrganizationConnectionGroup
 from .organization_connection_row import OrganizationConnectionRow
 from .organization_connection_state import OrganizationConnectionState
 from .organization_connections import OrganizationConnections
+from .organization_member import OrganizationMember
+from .organization_member_page import OrganizationMemberPage
 from .organization_rule import OrganizationRule
 from .organization_rule_entry import OrganizationRuleEntry
 from .organization_rule_page import OrganizationRulePage
 from .organization_setup_status import OrganizationSetupStatus
 from .organization_source import OrganizationSource
 from .organization_sso_status import OrganizationSsoStatus
+from .organization_summary import OrganizationSummary
+from .organization_summary_billing import OrganizationSummaryBilling
 from .outcome import Outcome
 from .pass_projection import PassProjection
 from .patch_review_request import PatchReviewRequest
 from .patch_review_response import PatchReviewResponse
 from .patch_trigger_source import PatchTriggerSource
 from .patch_verification import PatchVerification
+from .personal_notifications import PersonalNotifications
+from .personal_notifications_update import PersonalNotificationsUpdate
 from .plan_method import PlanMethod
 from .plan_projection import PlanProjection
 from .problem import Problem
@@ -172,6 +178,9 @@ from .repeated_decline import RepeatedDecline
 from .repository_address import RepositoryAddress
 from .repository_configuration_overrides import RepositoryConfigurationOverrides
 from .repository_guidance import RepositoryGuidance
+from .repository_list_item import RepositoryListItem
+from .repository_list_item_overrides import RepositoryListItemOverrides
+from .repository_list_page import RepositoryListPage
 from .repository_name import RepositoryName
 from .repository_names import RepositoryNames
 from .repository_override_group import RepositoryOverrideGroup
@@ -385,18 +394,24 @@ __all__ = (
     "OrganizationConnectionRow",
     "OrganizationConnections",
     "OrganizationConnectionState",
+    "OrganizationMember",
+    "OrganizationMemberPage",
     "OrganizationRule",
     "OrganizationRuleEntry",
     "OrganizationRulePage",
     "OrganizationSetupStatus",
     "OrganizationSource",
     "OrganizationSsoStatus",
+    "OrganizationSummary",
+    "OrganizationSummaryBilling",
     "Outcome",
     "PassProjection",
     "PatchReviewRequest",
     "PatchReviewResponse",
     "PatchTriggerSource",
     "PatchVerification",
+    "PersonalNotifications",
+    "PersonalNotificationsUpdate",
     "PlanMethod",
     "PlanProjection",
     "Problem",
@@ -414,6 +429,9 @@ __all__ = (
     "RepositoryAddress",
     "RepositoryConfigurationOverrides",
     "RepositoryGuidance",
+    "RepositoryListItem",
+    "RepositoryListItemOverrides",
+    "RepositoryListPage",
     "RepositoryName",
     "RepositoryNames",
     "RepositoryOverrideGroup",
