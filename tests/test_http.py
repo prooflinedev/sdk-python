@@ -52,6 +52,7 @@ from proofline import (
     RunNowResponse,
     StopResponse,
     UploadedReport,
+    ValidateRepositoryConfiguration,
     _sync_http,
     _transport,
     models,
@@ -883,6 +884,69 @@ async def test_v2_configuration_problems_expose_only_typed_redacted_extensions(m
             body = {**body, **cases[-1][2], "type": kind}
             await assert_problem(kind, None)
         assert len(server.requests) == 2 * len(cases) + 1
+
+
+@MODES
+async def test_repository_file_validation_retains_typed_line_numbers_and_notices(mode: str) -> None:
+    kind = "urn:proofline:api:v2:invalid_configuration"
+    violation = {"key": "strictness", "reason": "use a supported value"}
+    notice = {"key": "guidance", "reason": "trim the value [redacted]"}
+    cases = [
+        (
+            {
+                "errors": [{**violation, "line": 7}],
+                "notices": [{**notice, "reason": f"trim the value {TOKEN}", "line": None}],
+            },
+            {"errors": [{**violation, "line": 7}], "notices": [{**notice, "line": None}]},
+        ),
+        ({"errors": [violation]}, {"errors": [violation]}),
+        (
+            {"errors": [{**violation, "line": None}], "notices": None},
+            {"errors": [{**violation, "line": None}]},
+        ),
+        (
+            {
+                "errors": [{**violation, "line": "7"}, {**violation, "line": -1}],
+                "notices": [{**notice, "line": True}, {"key": "guidance", "reason": False}],
+            },
+            {"errors": [violation, violation], "notices": [notice]},
+        ),
+    ]
+    yaml = "version: 2\nstrictness: unknown\n"
+    with Server(
+        lambda request, index: Reply(
+            422,
+            {
+                "type": kind,
+                "title": "invalid configuration",
+                "detail": "edit the file",
+                **cases[index][0],
+            },
+            {"Content-Type": "application/problem+json"},
+        )
+    ) as server:
+        async with session(mode, server.url) as client:
+            for _, expected in cases:
+                before = len(server.requests)
+                with pytest.raises(ProoflineError) as raised:
+                    await call(
+                        client,
+                        "validate_repo_config",
+                        ORG,
+                        REPOSITORY,
+                        body=ValidateRepositoryConfiguration(yaml=yaml),
+                    )
+                error = raised.value
+                assert (error.status, error.type) == (422, kind)
+                configuration = error.configuration_problem
+                assert configuration is not None
+                assert configuration.model_dump() == {"type": kind, **expected}
+                assert TOKEN not in repr(error) + str(error)
+                assert [
+                    (r.method, r.path, json.loads(r.body)) for r in server.requests[before:]
+                ] == [
+                    ("POST", f"/v2/orgs/{ORG}/repos/{REPOSITORY}/config:validate", {"yaml": yaml})
+                ]
 
 
 @MODES

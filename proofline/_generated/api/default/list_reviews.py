@@ -212,8 +212,12 @@ def sync_detailed(
         status (None | str | Unset): One review status: `PENDING`, `RUNNING`, `COMPLETED`,
             `INCOMPLETE`,
              `FAILED`, `SUPERSEDED`, `STOPPED` or `EXCLUDED`.
-        weekly_runs (bool | None | Unset): Use the weekly summary’s run and environment-assessment
-            counting rules.
+        weekly_runs (bool | None | Unset): Count runs and environment assessments as the
+            organization's weekly
+             digest does: list every run rather than each pull request's latest, and
+             read a completed review with an incomplete non-shadow environment
+             assessment as incomplete. The other filters apply as usual; the list
+             reads stored reviews and builds or sends no digest.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -296,8 +300,12 @@ def sync(
         status (None | str | Unset): One review status: `PENDING`, `RUNNING`, `COMPLETED`,
             `INCOMPLETE`,
              `FAILED`, `SUPERSEDED`, `STOPPED` or `EXCLUDED`.
-        weekly_runs (bool | None | Unset): Use the weekly summary’s run and environment-assessment
-            counting rules.
+        weekly_runs (bool | None | Unset): Count runs and environment assessments as the
+            organization's weekly
+             digest does: list every run rather than each pull request's latest, and
+             read a completed review with an incomplete non-shadow environment
+             assessment as incomplete. The other filters apply as usual; the list
+             reads stored reviews and builds or sends no digest.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -375,8 +383,12 @@ async def asyncio_detailed(
         status (None | str | Unset): One review status: `PENDING`, `RUNNING`, `COMPLETED`,
             `INCOMPLETE`,
              `FAILED`, `SUPERSEDED`, `STOPPED` or `EXCLUDED`.
-        weekly_runs (bool | None | Unset): Use the weekly summary’s run and environment-assessment
-            counting rules.
+        weekly_runs (bool | None | Unset): Count runs and environment assessments as the
+            organization's weekly
+             digest does: list every run rather than each pull request's latest, and
+             read a completed review with an incomplete non-shadow environment
+             assessment as incomplete. The other filters apply as usual; the list
+             reads stored reviews and builds or sends no digest.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -457,8 +469,12 @@ async def asyncio(
         status (None | str | Unset): One review status: `PENDING`, `RUNNING`, `COMPLETED`,
             `INCOMPLETE`,
              `FAILED`, `SUPERSEDED`, `STOPPED` or `EXCLUDED`.
-        weekly_runs (bool | None | Unset): Use the weekly summary’s run and environment-assessment
-            counting rules.
+        weekly_runs (bool | None | Unset): Count runs and environment assessments as the
+            organization's weekly
+             digest does: list every run rather than each pull request's latest, and
+             read a completed review with an incomplete non-shadow environment
+             assessment as incomplete. The other filters apply as usual; the list
+             reads stored reviews and builds or sends no digest.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

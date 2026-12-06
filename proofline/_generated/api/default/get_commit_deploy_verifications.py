@@ -71,7 +71,10 @@ def sync_detailed(
     `AWS_CODEPIPELINE`, or an Amplify job ID, always a string, when it is `AWS_AMPLIFY`. `commit_sha`
     must be a full 40-character lowercase commit SHA; a branch, tag or abbreviated SHA gets 400. A
     commit with no recorded deploy returns `recorded: false` and no deploys, which is never a result
-    about a deploy. A repository outside the token's repository restriction or organization returns 404.
+    about a deploy. Deploy verification is in private beta: for an organization that is not admitted,
+    deploys after its gate are not recorded, so the read answers `recorded: false`, while verifications
+    recorded earlier stay readable. A repository outside the token's repository restriction or
+    organization returns 404.
 
     Args:
         org_id (UUID):
@@ -118,7 +121,10 @@ def sync(
     `AWS_CODEPIPELINE`, or an Amplify job ID, always a string, when it is `AWS_AMPLIFY`. `commit_sha`
     must be a full 40-character lowercase commit SHA; a branch, tag or abbreviated SHA gets 400. A
     commit with no recorded deploy returns `recorded: false` and no deploys, which is never a result
-    about a deploy. A repository outside the token's repository restriction or organization returns 404.
+    about a deploy. Deploy verification is in private beta: for an organization that is not admitted,
+    deploys after its gate are not recorded, so the read answers `recorded: false`, while verifications
+    recorded earlier stay readable. A repository outside the token's repository restriction or
+    organization returns 404.
 
     Args:
         org_id (UUID):
@@ -160,7 +166,10 @@ async def asyncio_detailed(
     `AWS_CODEPIPELINE`, or an Amplify job ID, always a string, when it is `AWS_AMPLIFY`. `commit_sha`
     must be a full 40-character lowercase commit SHA; a branch, tag or abbreviated SHA gets 400. A
     commit with no recorded deploy returns `recorded: false` and no deploys, which is never a result
-    about a deploy. A repository outside the token's repository restriction or organization returns 404.
+    about a deploy. Deploy verification is in private beta: for an organization that is not admitted,
+    deploys after its gate are not recorded, so the read answers `recorded: false`, while verifications
+    recorded earlier stay readable. A repository outside the token's repository restriction or
+    organization returns 404.
 
     Args:
         org_id (UUID):
@@ -205,7 +214,10 @@ async def asyncio(
     `AWS_CODEPIPELINE`, or an Amplify job ID, always a string, when it is `AWS_AMPLIFY`. `commit_sha`
     must be a full 40-character lowercase commit SHA; a branch, tag or abbreviated SHA gets 400. A
     commit with no recorded deploy returns `recorded: false` and no deploys, which is never a result
-    about a deploy. A repository outside the token's repository restriction or organization returns 404.
+    about a deploy. Deploy verification is in private beta: for an organization that is not admitted,
+    deploys after its gate are not recorded, so the read answers `recorded: false`, while verifications
+    recorded earlier stay readable. A repository outside the token's repository restriction or
+    organization returns 404.
 
     Args:
         org_id (UUID):

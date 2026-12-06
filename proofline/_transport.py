@@ -19,7 +19,14 @@ from urllib.parse import urlsplit
 import anyio
 import httpx2
 from anyio import sleep as async_sleep
-from pydantic import BaseModel, SecretStr, ValidationError
+from pydantic import (
+    BaseModel,
+    SecretStr,
+    SerializerFunctionWrapHandler,
+    ValidationError,
+    model_serializer,
+    model_validator,
+)
 
 from ._generated.models import (
     RefusedEnvironment,
@@ -39,7 +46,7 @@ from ._generated.types import Unset
 from ._sync_http import IO_DEADLINE
 from ._sync_http import Transport as SyncHTTPTransport
 
-VERSION = "11.12.0"
+VERSION = "11.13.0"
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 WEEKDAY = r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)"
 FULL_WEEKDAY = r"(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"
@@ -81,6 +88,24 @@ class LockOwner(BaseModel):
 class ConfigurationViolation(BaseModel):
     key: str
     reason: str
+    line: int | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _optional_line(cls, value: object) -> object:
+        if not isinstance(value, dict):
+            return value
+        line = value.get("line")
+        if line is None or (type(line) is int and line >= 0):
+            return value
+        return {key: member for key, member in value.items() if key != "line"}
+
+    @model_serializer(mode="wrap")
+    def _serialize(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        result = cast(dict[str, Any], handler(self))
+        if "line" not in self.model_fields_set:
+            result.pop("line", None)
+        return result
 
 
 class KeyOwnedByFileProblem(BaseModel):
@@ -98,6 +123,31 @@ class KeyLockedProblem(BaseModel):
 class InvalidConfigurationProblem(BaseModel):
     type: Literal["urn:proofline:api:v2:invalid_configuration"]
     errors: list[ConfigurationViolation]
+    notices: list[ConfigurationViolation] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _optional_notices(cls, value: object) -> object:
+        if not isinstance(value, dict) or "notices" not in value:
+            return value
+        body = dict(value)
+        notices = body.pop("notices")
+        if isinstance(notices, list):
+            body["notices"] = [
+                notice
+                for notice in notices
+                if isinstance(notice, dict)
+                and isinstance(notice.get("key"), str)
+                and isinstance(notice.get("reason"), str)
+            ]
+        return body
+
+    @model_serializer(mode="wrap")
+    def _serialize(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        result = cast(dict[str, Any], handler(self))
+        if "notices" not in self.model_fields_set:
+            result.pop("notices", None)
+        return result
 
 
 class ApprovalRequiredProblem(BaseModel):

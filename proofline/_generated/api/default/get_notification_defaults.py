@@ -58,9 +58,10 @@ def sync_detailed(
 
      Returns each notification kind whose inbox default an organization can set, with the organization's
     saved default (`enabled`, null when it sets none) and the catalog's default that applies then.
-    Members who made no choice of their own inherit these. Email and the weekly summary are each
-    person's choice and are not listed. The opaque `revision` is also the strong `ETag`. Requires GitHub
-    organization ownership.
+    Members who made no choice of their own inherit these. The response leaves out each person's email
+    selections, an administrator's personal choice of how to receive the organization's weekly digest,
+    and the organization's separate Slack opt-in for that digest. The opaque `revision` is also the
+    strong `ETag`. Requires GitHub organization ownership.
 
     Args:
         org_id (UUID):
@@ -93,9 +94,10 @@ def sync(
 
      Returns each notification kind whose inbox default an organization can set, with the organization's
     saved default (`enabled`, null when it sets none) and the catalog's default that applies then.
-    Members who made no choice of their own inherit these. Email and the weekly summary are each
-    person's choice and are not listed. The opaque `revision` is also the strong `ETag`. Requires GitHub
-    organization ownership.
+    Members who made no choice of their own inherit these. The response leaves out each person's email
+    selections, an administrator's personal choice of how to receive the organization's weekly digest,
+    and the organization's separate Slack opt-in for that digest. The opaque `revision` is also the
+    strong `ETag`. Requires GitHub organization ownership.
 
     Args:
         org_id (UUID):
@@ -123,9 +125,10 @@ async def asyncio_detailed(
 
      Returns each notification kind whose inbox default an organization can set, with the organization's
     saved default (`enabled`, null when it sets none) and the catalog's default that applies then.
-    Members who made no choice of their own inherit these. Email and the weekly summary are each
-    person's choice and are not listed. The opaque `revision` is also the strong `ETag`. Requires GitHub
-    organization ownership.
+    Members who made no choice of their own inherit these. The response leaves out each person's email
+    selections, an administrator's personal choice of how to receive the organization's weekly digest,
+    and the organization's separate Slack opt-in for that digest. The opaque `revision` is also the
+    strong `ETag`. Requires GitHub organization ownership.
 
     Args:
         org_id (UUID):
@@ -156,9 +159,10 @@ async def asyncio(
 
      Returns each notification kind whose inbox default an organization can set, with the organization's
     saved default (`enabled`, null when it sets none) and the catalog's default that applies then.
-    Members who made no choice of their own inherit these. Email and the weekly summary are each
-    person's choice and are not listed. The opaque `revision` is also the strong `ETag`. Requires GitHub
-    organization ownership.
+    Members who made no choice of their own inherit these. The response leaves out each person's email
+    selections, an administrator's personal choice of how to receive the organization's weekly digest,
+    and the organization's separate Slack opt-in for that digest. The opaque `revision` is also the
+    strong `ETag`. Requires GitHub organization ownership.
 
     Args:
         org_id (UUID):

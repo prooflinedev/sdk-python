@@ -21,6 +21,8 @@ from ..models.enterprise_organization_page import EnterpriseOrganizationPage
 from ..models.enterprise_rule import EnterpriseRule
 from ..models.enterprise_rule_page import EnterpriseRulePage
 from ..models.inherited_rule_page import InheritedRulePage
+from ..models.learning_decision_handoff import LearningDecisionHandoff
+from ..models.learning_decision_request import LearningDecisionRequest
 from ..models.learning_page import LearningPage
 from ..models.learning_review_md_move import LearningReviewMdMove
 from ..models.notification_default_patch import NotificationDefaultPatch
@@ -48,6 +50,7 @@ from ..models.repository_list_page import RepositoryListPage
 from ..models.scan_request_body import ScanRequestBody
 from ..models.scan_response import ScanResponse
 from ..models.secret_value import SecretValue
+from ..models.service_account_inventory_page import ServiceAccountInventoryPage
 from ..models.source_provider import SourceProvider
 from ..models.stored_secret import StoredSecret
 from ..models.validate_repository_configuration import ValidateRepositoryConfiguration
@@ -80,6 +83,7 @@ from .default import list_organization_rules as operation_list_organization_rule
 from .default import (
     list_repository_configuration_overrides as operation_list_repository_configuration_overrides,
 )
+from .default import list_service_accounts as operation_list_service_accounts
 from .default import patch_notification_defaults as operation_patch_notification_defaults
 from .default import plan_enterprise_configuration as operation_plan_enterprise_configuration
 from .default import plan_organization_configuration as operation_plan_organization_configuration
@@ -91,6 +95,9 @@ from .default import read_enterprise_config as operation_read_enterprise_config
 from .default import read_enterprise_rule as operation_read_enterprise_rule
 from .default import read_organization_rule as operation_read_organization_rule
 from .default import read_organization_status as operation_read_organization_status
+from .default import (
+    request_learning_decision_handoff as operation_request_learning_decision_handoff,
+)
 from .default import request_scan as operation_request_scan
 from .default import resolve_source_repository as operation_resolve_source_repository
 from .default import set_organization_secret as operation_set_organization_secret
@@ -500,6 +507,24 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(RepositoryConfigurationOverrides, response.parsed)
 
+    def list_service_accounts(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> ServiceAccountInventoryPage:
+        with _transport.operation_errors():
+            response = operation_list_service_accounts.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ServiceAccountInventoryPage, response.parsed)
+
     def patch_notification_defaults(
         self,
         org_id: UUID,
@@ -693,6 +718,24 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationSetupStatus, response.parsed)
+
+    def request_learning_decision_handoff(
+        self,
+        org_id: UUID,
+        learning_id: UUID,
+        *,
+        body: LearningDecisionRequest,
+    ) -> LearningDecisionHandoff:
+        with _transport.operation_errors():
+            response = operation_request_learning_decision_handoff.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                learning_id=learning_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(LearningDecisionHandoff, response.parsed)
 
     def request_scan(
         self,
@@ -1234,6 +1277,24 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(RepositoryConfigurationOverrides, response.parsed)
 
+    async def list_service_accounts(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> ServiceAccountInventoryPage:
+        with _transport.operation_errors():
+            response = await operation_list_service_accounts.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ServiceAccountInventoryPage, response.parsed)
+
     async def patch_notification_defaults(
         self,
         org_id: UUID,
@@ -1427,6 +1488,24 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationSetupStatus, response.parsed)
+
+    async def request_learning_decision_handoff(
+        self,
+        org_id: UUID,
+        learning_id: UUID,
+        *,
+        body: LearningDecisionRequest,
+    ) -> LearningDecisionHandoff:
+        with _transport.operation_errors():
+            response = await operation_request_learning_decision_handoff.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                learning_id=learning_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(LearningDecisionHandoff, response.parsed)
 
     async def request_scan(
         self,

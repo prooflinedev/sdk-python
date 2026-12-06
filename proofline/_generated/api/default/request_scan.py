@@ -76,10 +76,11 @@ def sync_detailed(
     """Scan a repository revision
 
      Scans the whole repository at one commit, resolved once from `ref` or named by `commit_sha`, and
-    records that resolution. Requires live GitHub write access, and `budget_credits` at most the
-    organization's on-demand scan limit; a limit of 0 turns on-demand scans off. Sending the same
-    `request_id` again returns the first resolution. Results remain in Proofline and are never posted to
-    GitHub.
+    records that resolution. Whole-repository scans are in private beta: an organization that is not
+    admitted gets 403 with the problem code `private_beta_required`. Requires live GitHub write access,
+    and `budget_credits` at most the organization's on-demand scan limit; a limit of 0 turns on-demand
+    scans off. Sending the same `request_id` again returns the first resolution. Results remain in
+    Proofline and are never posted to GitHub.
 
     Args:
         org_id (UUID):
@@ -117,10 +118,11 @@ def sync(
     """Scan a repository revision
 
      Scans the whole repository at one commit, resolved once from `ref` or named by `commit_sha`, and
-    records that resolution. Requires live GitHub write access, and `budget_credits` at most the
-    organization's on-demand scan limit; a limit of 0 turns on-demand scans off. Sending the same
-    `request_id` again returns the first resolution. Results remain in Proofline and are never posted to
-    GitHub.
+    records that resolution. Whole-repository scans are in private beta: an organization that is not
+    admitted gets 403 with the problem code `private_beta_required`. Requires live GitHub write access,
+    and `budget_credits` at most the organization's on-demand scan limit; a limit of 0 turns on-demand
+    scans off. Sending the same `request_id` again returns the first resolution. Results remain in
+    Proofline and are never posted to GitHub.
 
     Args:
         org_id (UUID):
@@ -153,10 +155,11 @@ async def asyncio_detailed(
     """Scan a repository revision
 
      Scans the whole repository at one commit, resolved once from `ref` or named by `commit_sha`, and
-    records that resolution. Requires live GitHub write access, and `budget_credits` at most the
-    organization's on-demand scan limit; a limit of 0 turns on-demand scans off. Sending the same
-    `request_id` again returns the first resolution. Results remain in Proofline and are never posted to
-    GitHub.
+    records that resolution. Whole-repository scans are in private beta: an organization that is not
+    admitted gets 403 with the problem code `private_beta_required`. Requires live GitHub write access,
+    and `budget_credits` at most the organization's on-demand scan limit; a limit of 0 turns on-demand
+    scans off. Sending the same `request_id` again returns the first resolution. Results remain in
+    Proofline and are never posted to GitHub.
 
     Args:
         org_id (UUID):
@@ -192,10 +195,11 @@ async def asyncio(
     """Scan a repository revision
 
      Scans the whole repository at one commit, resolved once from `ref` or named by `commit_sha`, and
-    records that resolution. Requires live GitHub write access, and `budget_credits` at most the
-    organization's on-demand scan limit; a limit of 0 turns on-demand scans off. Sending the same
-    `request_id` again returns the first resolution. Results remain in Proofline and are never posted to
-    GitHub.
+    records that resolution. Whole-repository scans are in private beta: an organization that is not
+    admitted gets 403 with the problem code `private_beta_required`. Requires live GitHub write access,
+    and `budget_credits` at most the organization's on-demand scan limit; a limit of 0 turns on-demand
+    scans off. Sending the same `request_id` again returns the first resolution. Results remain in
+    Proofline and are never posted to GitHub.
 
     Args:
         org_id (UUID):

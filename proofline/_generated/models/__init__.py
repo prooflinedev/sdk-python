@@ -122,9 +122,13 @@ from .finding_support import FindingSupport
 from .finding_validations_export_row import FindingValidationsExportRow
 from .findings_export_row import FindingsExportRow
 from .gate_status import GateStatus
+from .handoff_status import HandoffStatus
 from .incomplete_cause_type_0 import IncompleteCauseType0
 from .inherited_rule_page import InheritedRulePage
 from .invalid_file_validation_request import InvalidFileValidationRequest
+from .learning_decision_action import LearningDecisionAction
+from .learning_decision_handoff import LearningDecisionHandoff
+from .learning_decision_request import LearningDecisionRequest
 from .learning_evidence import LearningEvidence
 from .learning_item import LearningItem
 from .learning_page import LearningPage
@@ -259,6 +263,11 @@ from .run_progress import RunProgress
 from .scan_request_body import ScanRequestBody
 from .scan_response import ScanResponse
 from .secret_value import SecretValue
+from .service_account_grant_access import ServiceAccountGrantAccess
+from .service_account_inventory_item import ServiceAccountInventoryItem
+from .service_account_inventory_page import ServiceAccountInventoryPage
+from .service_account_key_metadata import ServiceAccountKeyMetadata
+from .service_account_repository_access import ServiceAccountRepositoryAccess
 from .setup_gap import SetupGap
 from .setup_gap_code import SetupGapCode
 from .setup_gap_scope_type_0 import SetupGapScopeType0
@@ -413,9 +422,13 @@ __all__ = (
     "FindingSupport",
     "FindingValidationsExportRow",
     "GateStatus",
+    "HandoffStatus",
     "IncompleteCauseType0",
     "InheritedRulePage",
     "InvalidFileValidationRequest",
+    "LearningDecisionAction",
+    "LearningDecisionHandoff",
+    "LearningDecisionRequest",
     "LearningEvidence",
     "LearningItem",
     "LearningPage",
@@ -550,6 +563,11 @@ __all__ = (
     "ScanRequestBody",
     "ScanResponse",
     "SecretValue",
+    "ServiceAccountGrantAccess",
+    "ServiceAccountInventoryItem",
+    "ServiceAccountInventoryPage",
+    "ServiceAccountKeyMetadata",
+    "ServiceAccountRepositoryAccess",
     "SetupGap",
     "SetupGapCode",
     "SetupGapScopeType0",

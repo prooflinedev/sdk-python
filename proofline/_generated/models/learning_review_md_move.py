@@ -20,11 +20,15 @@ class LearningReviewMdMove:
         id (UUID):
         status (ReviewMdMoveStatus): The state of one request, exhaustively.
         pull_request_url (None | str | Unset):
+        failure (None | str | Unset): What the writer can fix before approving again, when the move failed
+             for a reason Proofline recorded for them. Absent for other failures,
+             including a pull request closed without merging.
     """
 
     id: UUID
     status: ReviewMdMoveStatus
     pull_request_url: None | str | Unset = UNSET
+    failure: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -38,6 +42,12 @@ class LearningReviewMdMove:
         else:
             pull_request_url = self.pull_request_url
 
+        failure: None | str | Unset
+        if isinstance(self.failure, Unset):
+            failure = UNSET
+        else:
+            failure = self.failure
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -48,6 +58,8 @@ class LearningReviewMdMove:
         )
         if pull_request_url is not UNSET:
             field_dict["pull_request_url"] = pull_request_url
+        if failure is not UNSET:
+            field_dict["failure"] = failure
 
         return field_dict
 
@@ -67,10 +79,20 @@ class LearningReviewMdMove:
 
         pull_request_url = _parse_pull_request_url(d.pop("pull_request_url", UNSET))
 
+        def _parse_failure(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        failure = _parse_failure(d.pop("failure", UNSET))
+
         learning_review_md_move = cls(
             id=id,
             status=status,
             pull_request_url=pull_request_url,
+            failure=failure,
         )
 
         learning_review_md_move.additional_properties = d
