@@ -30,6 +30,14 @@ class ExportPage:
     next_cursor: str | None
 
 
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    # Check before a duplicate can silently replace a field such as dataset_version.
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("Duplicate NDJSON object key.")
+    return obj
+
+
 def decode_export(
     response: httpx2.Response, format: ExportFormat, dataset: ExportDataset
 ) -> ExportPage:
@@ -55,7 +63,8 @@ def decode_export(
                 raise ValueError
             rows = [dict(zip(columns, row, strict=True)) for row in records]
         else:
-            rows = [json.loads(line) for line in text.split("\n") if line.strip()]
+            decoder = json.JSONDecoder(object_pairs_hook=_unique_object)
+            rows = [decoder.decode(line) for line in text.split("\n") if line.strip()]
         if any(
             not isinstance(row, dict) or str(row.get("dataset_version")) != version for row in rows
         ):
