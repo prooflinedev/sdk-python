@@ -215,6 +215,8 @@ Protocol and HTTP errors raise `ProoflineError`. The SDK still exposes wiki and 
 
 The SDK has no setup or cloud-trust API. Set up with `proofline init` from the [Proofline CLI](https://github.com/prooflinedev/cli); `proofline setup status` lists the remaining gaps and the command that closes each.
 
+MCP responses with duplicate JSON members, non-standard `NaN`/infinity constants, or nesting beyond the JSON decoder's limit raise `ProoflineError`. A duplicate refusal flag is never silently replaced by a success flag.
+
 ## Fix context and re-verification
 
 Both clients expose finding and re-verification methods under `client.fixes` over the stateless MCP endpoint. Every method accepts the optional `organization_id` keyword described above:
