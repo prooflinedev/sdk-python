@@ -20,7 +20,9 @@ class NotificationDefaultPatch:
             Literal['EVIDENCE_RECHECK'] | Literal['FIX_OFFERED'] | Literal['FIX_RECHECK_FAILED'] |
             Literal['INTEGRATION_BROKEN'] | Literal['INVESTIGATION_RESULT'] | Literal['LATENT_RISK_FOUND'] |
             Literal['SETUP_TASK_OPENED'] | Literal['SPEND_LIMIT_REACHED'] | Literal['TOPUP_FAILED'] |
-            Literal['TRIAL_ENDING'] | Literal['WEEKLY_SUMMARY'] | NotificationKindType0):
+            Literal['TRIAL_ENDING'] | Literal['WEEKLY_SUMMARY'] | NotificationKindType0): The kind of a notice.
+            `TERRAFORM_REQUEST`, `TERRAFORM_OUTCOME` and
+             `TERRAFORM_RETRY` are kept only for recorded Terraform requests.
         enabled (bool | None | Unset): The organization's default, or null to clear it so the catalog's
              default applies again. Required: a body that leaves it out is refused
              instead of being read as a clear.
