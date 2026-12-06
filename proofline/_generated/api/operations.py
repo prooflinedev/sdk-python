@@ -28,9 +28,7 @@ from ..models.repository_address import RepositoryAddress
 from ..models.repository_configuration_overrides import RepositoryConfigurationOverrides
 from ..models.scan_request_body import ScanRequestBody
 from ..models.scan_response import ScanResponse
-from ..models.secret_value import SecretValue
 from ..models.source_provider import SourceProvider
-from ..models.stored_secret import StoredSecret
 from ..types import UNSET, Unset
 from .default import get_commit_deploy_verifications as operation_get_commit_deploy_verifications
 from .default import get_config as operation_get_config
@@ -49,7 +47,6 @@ from .default import (
 from .default import plan_enterprise_configuration as operation_plan_enterprise_configuration
 from .default import plan_organization_configuration as operation_plan_organization_configuration
 from .default import plan_repository_configuration as operation_plan_repository_configuration
-from .default import put_organization_secret as operation_put_organization_secret
 from .default import read_enterprise_approval as operation_read_enterprise_approval
 from .default import read_enterprise_config as operation_read_enterprise_config
 from .default import read_enterprise_rule as operation_read_enterprise_rule
@@ -57,7 +54,6 @@ from .default import read_organization_rule as operation_read_organization_rule
 from .default import read_organization_status as operation_read_organization_status
 from .default import request_scan as operation_request_scan
 from .default import resolve_source_repository as operation_resolve_source_repository
-from .default import set_organization_secret as operation_set_organization_secret
 
 
 class Operations:
@@ -355,24 +351,6 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(ConfigurationPlan, response.parsed)
 
-    def put_organization_secret(
-        self,
-        org_id: UUID,
-        name: str,
-        *,
-        body: SecretValue,
-    ) -> StoredSecret:
-        with _transport.operation_errors():
-            response = operation_put_organization_secret.sync_detailed(
-                client=self._api,
-                org_id=org_id,
-                name=name,
-                body=body,
-            )
-            if not (response.status_code == 200):
-                raise _transport.invalid_response()
-            return cast(StoredSecret, response.parsed)
-
     def read_enterprise_approval(
         self,
         enterprise: UUID,
@@ -494,24 +472,6 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RepositoryAddress, response.parsed)
-
-    def set_organization_secret(
-        self,
-        org_id: UUID,
-        name: str,
-        *,
-        body: SecretValue,
-    ) -> StoredSecret:
-        with _transport.operation_errors():
-            response = operation_set_organization_secret.sync_detailed(
-                client=self._api,
-                org_id=org_id,
-                name=name,
-                body=body,
-            )
-            if not (response.status_code == 200):
-                raise _transport.invalid_response()
-            return cast(StoredSecret, response.parsed)
 
 
 class AsyncOperations:
@@ -809,24 +769,6 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(ConfigurationPlan, response.parsed)
 
-    async def put_organization_secret(
-        self,
-        org_id: UUID,
-        name: str,
-        *,
-        body: SecretValue,
-    ) -> StoredSecret:
-        with _transport.operation_errors():
-            response = await operation_put_organization_secret.asyncio_detailed(
-                client=self._api,
-                org_id=org_id,
-                name=name,
-                body=body,
-            )
-            if not (response.status_code == 200):
-                raise _transport.invalid_response()
-            return cast(StoredSecret, response.parsed)
-
     async def read_enterprise_approval(
         self,
         enterprise: UUID,
@@ -948,21 +890,3 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RepositoryAddress, response.parsed)
-
-    async def set_organization_secret(
-        self,
-        org_id: UUID,
-        name: str,
-        *,
-        body: SecretValue,
-    ) -> StoredSecret:
-        with _transport.operation_errors():
-            response = await operation_set_organization_secret.asyncio_detailed(
-                client=self._api,
-                org_id=org_id,
-                name=name,
-                body=body,
-            )
-            if not (response.status_code == 200):
-                raise _transport.invalid_response()
-            return cast(StoredSecret, response.parsed)
