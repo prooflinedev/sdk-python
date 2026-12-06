@@ -14,7 +14,7 @@ import threading
 import time
 import tomllib
 import traceback
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -1751,6 +1751,211 @@ def test_async_wait_retries_and_polls_on_anyio_backends(
     with Server(lambda request, index: replies[index]) as server:
         anyio.run(wait, server.url, backend=backend)
         assert len(server.requests) == len(replies)
+
+
+def replies_by_review(sequences: dict[UUID, list[str]]) -> Callable[[Request, int], Reply]:
+    reads: dict[UUID, int] = {}
+
+    def respond(request: Request, index: int) -> Reply:
+        review_id = UUID(request.path.rsplit("/", 1)[1])
+        statuses = sequences[review_id]
+        read = reads.get(review_id, 0)
+        reads[review_id] = read + 1
+        return Reply(body={**review(statuses[min(read, len(statuses) - 1)]), "id": str(review_id)})
+
+    return respond
+
+
+def reads_of(server: Server, review_id: UUID) -> int:
+    return sum(request.path.endswith(f"/reviews/{review_id}") for request in server.requests)
+
+
+@MODES
+async def test_batch_wait_reads_each_named_review_once_in_the_order_given(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    respond = replies_by_review({REVIEW: ["PENDING", "COMPLETED"], FINDING: ["COMPLETED"]})
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            results = await call(
+                client, "wait_for_reviews", ORG, [REVIEW, FINDING, REVIEW], timeout=100
+            )
+        assert list(results) == [REVIEW, FINDING]
+        assert [result.status for result in results.values()] == ["COMPLETED", "COMPLETED"]
+        assert results[FINDING].review.id == FINDING
+        assert results[FINDING].review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{FINDING}"
+        assert (reads_of(server, REVIEW), reads_of(server, FINDING)) == (2, 1)
+        if mode == "sync":
+            assert [request.path.rsplit("/", 1)[1] for request in server.requests] == [
+                str(REVIEW),
+                str(REVIEW),
+                str(FINDING),
+            ]
+    assert clock.delays == [5]
+
+
+async def test_sync_batch_wait_gives_later_reviews_what_is_left(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clock = Clock(monkeypatch)
+    with Server(
+        replies_by_review({REVIEW: ["PENDING", "COMPLETED"], FINDING: ["RUNNING"]})
+    ) as server:
+        async with session("sync", server.url) as client:
+            results = await call(client, "wait_for_reviews", ORG, [REVIEW, FINDING], timeout=12)
+        assert (results[REVIEW].status, results[FINDING].status) == ("COMPLETED", "TIMED_OUT")
+        assert results[FINDING].review.id == FINDING
+        assert (reads_of(server, REVIEW), reads_of(server, FINDING)) == (2, 2)
+    assert clock.delays == [5, 5, 2]
+    assert clock.now == 112
+
+
+@MODES
+async def test_sync_batch_skips_reviews_after_the_deadline_and_async_reads_them(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    with Server(replies_by_review({REVIEW: ["RUNNING"], FINDING: ["COMPLETED"]})) as server:
+        async with session(mode, server.url) as client:
+            results = await call(client, "wait_for_reviews", ORG, [REVIEW, FINDING], timeout=12)
+        assert results[REVIEW].status == "TIMED_OUT"
+        assert results[REVIEW].review.id == REVIEW
+        if mode == "sync":
+            skipped = results[FINDING]
+            assert (skipped.status, skipped.review) == ("TIMED_OUT", None)
+            assert skipped.reason == "No review result is available."
+            assert skipped.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{FINDING}"
+            assert reads_of(server, FINDING) == 0
+        else:
+            assert reads_of(server, FINDING) == 1
+    assert clock.delays == [5, 7]
+
+
+@MODES
+async def test_zero_batch_wait_reads_each_review_once(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    with Server(replies_by_review({REVIEW: ["RUNNING"], FINDING: ["COMPLETED"]})) as server:
+        async with session(mode, server.url) as client:
+            results = await call(client, "wait_for_reviews", ORG, [REVIEW, FINDING], timeout=0)
+        assert (results[REVIEW].status, results[FINDING].status) == ("TIMED_OUT", "COMPLETED")
+        assert results[REVIEW].review.id == REVIEW
+        assert (reads_of(server, REVIEW), reads_of(server, FINDING)) == (1, 1)
+    assert clock.delays == []
+
+
+@MODES
+async def test_batch_wait_records_a_failed_read_and_keeps_going(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    polling = replies_by_review({REVIEW: ["PENDING", "COMPLETED"]})
+
+    def respond(request: Request, index: int) -> Reply:
+        if request.path.endswith(f"/reviews/{FINDING}"):
+            return Reply(404, {"type": "urn:proofline:not-found", "detail": PRIVATE})
+        return polling(request, index)
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            results = await call(client, "wait_for_reviews", ORG, [FINDING, REVIEW])
+        failed = results[FINDING]
+        assert (failed.status, failed.review, failed.gaps) == ("FAILED", None, ())
+        assert failed.reason == "Proofline request failed (HTTP 404)."
+        assert failed.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{FINDING}"
+        assert PRIVATE not in repr(failed) and PRIVATE not in str(failed)
+        assert results[REVIEW].status == "COMPLETED"
+        assert (reads_of(server, FINDING), reads_of(server, REVIEW)) == (1, 2)
+    assert clock.delays == [5]
+
+
+@MODES
+async def test_batch_wait_keeps_each_review_retry_policy_inside_the_deadline(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    completed = replies_by_review({FINDING: ["COMPLETED"]})
+
+    def respond(request: Request, index: int) -> Reply:
+        if request.path.endswith(f"/reviews/{REVIEW}"):
+            return Reply(503, {"detail": "Unavailable."}, {"Retry-After": "30"})
+        return completed(request, index)
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            results = await call(client, "wait_for_reviews", ORG, [REVIEW, FINDING], timeout=20)
+        assert (results[REVIEW].status, results[REVIEW].review) == ("TIMED_OUT", None)
+        assert results[FINDING].status == "COMPLETED"
+        assert (reads_of(server, REVIEW), reads_of(server, FINDING)) == (1, 1)
+    assert clock.delays == []
+
+
+@MODES
+async def test_batch_wait_holds_each_review_to_its_own_head(mode: str) -> None:
+    def respond(request: Request, index: int) -> Reply:
+        review_id = request.path.rsplit("/", 1)[1]
+        return Reply(body={**review_at(HEAD), "id": review_id})
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            results = await call(
+                client,
+                "wait_for_reviews",
+                ORG,
+                [REVIEW, FINDING, ASSESSMENT],
+                head_commit_shas={REVIEW: OTHER_HEAD, FINDING: HEAD},
+            )
+        assert results[REVIEW].status == "INCOMPLETE"
+        assert gap_facts(results[REVIEW]) == [PINNED_ELSEWHERE]
+        assert results[REVIEW].reason == "The review is pinned to another head commit."
+        for review_id in (FINDING, ASSESSMENT):
+            assert (results[review_id].status, results[review_id].gaps) == ("COMPLETED", ())
+
+
+@MODES
+async def test_batch_wait_refuses_bad_arguments_before_any_request(mode: str) -> None:
+    refused: list[tuple[Any, dict[str, Any], str]] = [
+        ([REVIEW, FINDING], {"timeout": -1}, "finite nonnegative"),
+        ([REVIEW, FINDING], {"timeout": float("nan")}, "finite nonnegative"),
+        ([REVIEW, FINDING], {"timeout": float("inf")}, "finite nonnegative"),
+        ([REVIEW, str(FINDING)], {}, "must be a UUID"),
+        (str(REVIEW), {}, "must be a UUID"),
+        ([REVIEW, FINDING], {"head_commit_shas": {FINDING: "z" * 40}}, "full 40 or 64"),
+        ([REVIEW, FINDING], {"head_commit_shas": {ASSESSMENT: HEAD}}, "review in the batch"),
+        ([REVIEW, FINDING], {"head_commit_shas": {str(FINDING): HEAD}}, "review in the batch"),
+    ]
+    with Server(lambda request, index: Reply(body=review())) as server:
+        async with session(mode, server.url) as client:
+            for review_ids, kwargs, message in refused:
+                with pytest.raises(ValueError, match=message):
+                    await call(client, "wait_for_reviews", ORG, review_ids, **kwargs)
+        assert server.requests == []
+
+
+@pytest.mark.parametrize("backend", ["asyncio", "trio"])
+def test_async_batch_wait_runs_on_anyio_backends(
+    backend: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    poll_sleep = client_module.async_sleep
+
+    async def checkpoint(_delay: float) -> None:
+        await poll_sleep(0)
+
+    monkeypatch.setattr(client_module, "async_sleep", checkpoint)
+
+    async def wait(url: str) -> None:
+        async with AsyncProoflineClient(SecretStr(TOKEN), base_url=url) as client:
+            results = await client.wait_for_reviews(ORG, [REVIEW, FINDING])
+        assert list(results) == [REVIEW, FINDING]
+        assert [result.status for result in results.values()] == ["COMPLETED", "COMPLETED"]
+
+    with Server(
+        replies_by_review({REVIEW: ["RUNNING", "COMPLETED"], FINDING: ["COMPLETED"]})
+    ) as server:
+        anyio.run(wait, server.url, backend=backend)
+        assert (reads_of(server, REVIEW), reads_of(server, FINDING)) == (2, 1)
 
 
 @MODES

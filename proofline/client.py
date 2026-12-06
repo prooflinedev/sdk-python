@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Iterator, Mapping
 from string import hexdigits
 from time import sleep
 from types import TracebackType
@@ -11,6 +11,7 @@ from typing import Any, Self, TypedDict, TypeVar, Unpack, cast
 from urllib.parse import quote
 from uuid import UUID
 
+import anyio
 import httpx2
 from anyio import sleep as async_sleep
 from pydantic import SecretStr
@@ -162,6 +163,27 @@ def _head_commit(value: str | None) -> None:
         or any(character not in hexdigits for character in value)
     ):
         raise ValueError("The head commit must be a full 40 or 64 character hexadecimal SHA.")
+
+
+def _review_batch(
+    review_ids: Iterable[UUID], timeout: float, head_commit_shas: Mapping[UUID, str] | None
+) -> tuple[list[UUID], Mapping[UUID, str]]:
+    if not math.isfinite(timeout) or timeout < 0:
+        raise ValueError("The review timeout must be a finite nonnegative number of seconds.")
+    named = list(review_ids)
+    if not all(isinstance(review_id, UUID) for review_id in named):
+        raise ValueError("Each review ID must be a UUID.")
+    ids = list(dict.fromkeys(named))
+    shas = head_commit_shas or {}
+    if not set(shas) <= set(ids):
+        raise ValueError("Each head commit must name a review in the batch.")
+    for sha in shas.values():
+        _head_commit(sha)
+    return ids, shas
+
+
+def _unread(url: str) -> ReviewOutcome:
+    return outcome(None, url, "TIMED_OUT") or ReviewOutcome("TIMED_OUT", url)
 
 
 def _next_cursor(page: ReviewPage, seen: set[str]) -> str | None:
@@ -586,6 +608,42 @@ class ProoflineClient(Operations):
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
 
+    def wait_for_reviews(
+        self,
+        organization_id: UUID,
+        review_ids: Iterable[UUID],
+        *,
+        timeout: float = 300,
+        head_commit_shas: Mapping[UUID, str] | None = None,
+    ) -> dict[UUID, ReviewOutcome]:
+        """Wait for each review in the order given under one shared deadline.
+
+        Each review is held to wait_for_review's polling, retry and commit-pin
+        policy. A review reached after the deadline is TIMED_OUT without a read.
+        A read that raises ProoflineError makes that review FAILED, with no
+        review and a reason that names only the HTTP status.
+        """
+
+        ids, shas = _review_batch(review_ids, timeout, head_commit_shas)
+        deadline = _transport.monotonic() + timeout
+        results: dict[UUID, ReviewOutcome] = {}
+        for review_id in ids:
+            url = _review_url(self._base_url, organization_id, review_id)
+            budget = max(0.0, deadline - _transport.monotonic())
+            if timeout and not budget:
+                results[review_id] = _unread(url)
+                continue
+            try:
+                results[review_id] = self.wait_for_review(
+                    organization_id,
+                    review_id,
+                    timeout=budget,
+                    head_commit_sha=shas.get(review_id),
+                )
+            except ProoflineError as error:
+                results[review_id] = ReviewOutcome("FAILED", url, reason=str(error))
+        return results
+
 
 class AsyncProoflineClient(AsyncOperations):
     def __init__(
@@ -973,3 +1031,36 @@ class AsyncProoflineClient(AsyncOperations):
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
+
+    async def wait_for_reviews(
+        self,
+        organization_id: UUID,
+        review_ids: Iterable[UUID],
+        *,
+        timeout: float = 300,
+        head_commit_shas: Mapping[UUID, str] | None = None,
+    ) -> dict[UUID, ReviewOutcome]:
+        ids, shas = _review_batch(review_ids, timeout, head_commit_shas)
+        deadline = _transport.monotonic() + timeout
+        results: dict[UUID, ReviewOutcome] = {}
+
+        async def wait(review_id: UUID) -> None:
+            url = _review_url(self._base_url, organization_id, review_id)
+            budget = max(0.0, deadline - _transport.monotonic())
+            if timeout and not budget:
+                results[review_id] = _unread(url)
+                return
+            try:
+                results[review_id] = await self.wait_for_review(
+                    organization_id,
+                    review_id,
+                    timeout=budget,
+                    head_commit_sha=shas.get(review_id),
+                )
+            except ProoflineError as error:
+                results[review_id] = ReviewOutcome("FAILED", url, reason=str(error))
+
+        async with anyio.create_task_group() as tasks:
+            for review_id in ids:
+                tasks.start_soon(wait, review_id)
+        return {review_id: results[review_id] for review_id in ids}
