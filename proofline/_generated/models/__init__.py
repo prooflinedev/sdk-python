@@ -14,6 +14,9 @@ from .approved_verification_type_1 import ApprovedVerificationType1
 from .approved_verification_type_2 import ApprovedVerificationType2
 from .assessment_projection import AssessmentProjection
 from .author_choice import AuthorChoice
+from .automatic_fix_finding_class import AutomaticFixFindingClass
+from .automatic_fix_rule import AutomaticFixRule
+from .automatic_fix_rule_page import AutomaticFixRulePage
 from .azure_verify_report import AzureVerifyReport
 from .azure_verify_state import AzureVerifyState
 from .capability_report import CapabilityReport
@@ -24,6 +27,8 @@ from .change_summary import ChangeSummary
 from .check_file import CheckFile
 from .ci_failure_attribution import CiFailureAttribution
 from .ci_failure_line import CiFailureLine
+from .closed_proposal_problem_type_0 import ClosedProposalProblemType0
+from .closed_proposal_problem_type_1 import ClosedProposalProblemType1
 from .code_assessment_status_type_0 import CodeAssessmentStatusType0
 from .code_ceiling_stop import CodeCeilingStop
 from .comment_address_evaluation_view import CommentAddressEvaluationView
@@ -64,6 +69,13 @@ from .deep_review_escalation import DeepReviewEscalation
 from .deep_review_escalation_status import DeepReviewEscalationStatus
 from .deploy_checkpoint import DeployCheckpoint
 from .deploy_coverage_checkpoint import DeployCoverageCheckpoint
+from .disconnect_connection_request_type_0 import DisconnectConnectionRequestType0
+from .disconnect_connection_request_type_1 import DisconnectConnectionRequestType1
+from .disconnect_connection_request_type_2 import DisconnectConnectionRequestType2
+from .disconnect_connection_request_type_3 import DisconnectConnectionRequestType3
+from .disconnect_connection_request_type_4 import DisconnectConnectionRequestType4
+from .disconnect_provider import DisconnectProvider
+from .disconnect_receipt_type_0 import DisconnectReceiptType0
 from .domain_view import DomainView
 from .earlier_open_finding import EarlierOpenFinding
 from .enterprise_configuration import EnterpriseConfiguration
@@ -121,6 +133,7 @@ from .finding_rule_revision_view import FindingRuleRevisionView
 from .finding_support import FindingSupport
 from .finding_validations_export_row import FindingValidationsExportRow
 from .findings_export_row import FindingsExportRow
+from .fix_rule_scope import FixRuleScope
 from .gate_status import GateStatus
 from .handoff_status import HandoffStatus
 from .incomplete_cause_type_0 import IncompleteCauseType0
@@ -204,6 +217,10 @@ from .provider_wait import ProviderWait
 from .provider_wait_reason import ProviderWaitReason
 from .pull_request_merge_gate import PullRequestMergeGate
 from .questions_unavailable_reason import QuestionsUnavailableReason
+from .recheck_list import RecheckList
+from .recheck_record import RecheckRecord
+from .recheck_request import RecheckRequest
+from .recheck_result import RecheckResult
 from .recorded_comment_guidance import RecordedCommentGuidance
 from .refresh_view import RefreshView
 from .refused_environment import RefusedEnvironment
@@ -262,6 +279,8 @@ from .run_now_response import RunNowResponse
 from .run_progress import RunProgress
 from .scan_request_body import ScanRequestBody
 from .scan_response import ScanResponse
+from .scim_token import ScimToken
+from .scim_token_page import ScimTokenPage
 from .secret_value import SecretValue
 from .service_account_grant_access import ServiceAccountGrantAccess
 from .service_account_inventory_item import ServiceAccountInventoryItem
@@ -314,6 +333,9 @@ __all__ = (
     "ApprovedVerificationType2",
     "AssessmentProjection",
     "AuthorChoice",
+    "AutomaticFixFindingClass",
+    "AutomaticFixRule",
+    "AutomaticFixRulePage",
     "AzureVerifyReport",
     "AzureVerifyState",
     "CapabilityReport",
@@ -324,6 +346,8 @@ __all__ = (
     "CheckFile",
     "CiFailureAttribution",
     "CiFailureLine",
+    "ClosedProposalProblemType0",
+    "ClosedProposalProblemType1",
     "CodeAssessmentStatusType0",
     "CodeCeilingStop",
     "CommentAddressEvaluationView",
@@ -364,6 +388,13 @@ __all__ = (
     "DeepReviewEscalationStatus",
     "DeployCheckpoint",
     "DeployCoverageCheckpoint",
+    "DisconnectConnectionRequestType0",
+    "DisconnectConnectionRequestType1",
+    "DisconnectConnectionRequestType2",
+    "DisconnectConnectionRequestType3",
+    "DisconnectConnectionRequestType4",
+    "DisconnectProvider",
+    "DisconnectReceiptType0",
     "DomainView",
     "EarlierOpenFinding",
     "EnterpriseConfiguration",
@@ -421,6 +452,7 @@ __all__ = (
     "FindingsExportRow",
     "FindingSupport",
     "FindingValidationsExportRow",
+    "FixRuleScope",
     "GateStatus",
     "HandoffStatus",
     "IncompleteCauseType0",
@@ -504,6 +536,10 @@ __all__ = (
     "ProviderWaitReason",
     "PullRequestMergeGate",
     "QuestionsUnavailableReason",
+    "RecheckList",
+    "RecheckRecord",
+    "RecheckRequest",
+    "RecheckResult",
     "RecordedCommentGuidance",
     "RefreshView",
     "RefusedEnvironment",
@@ -562,6 +598,8 @@ __all__ = (
     "RunProgress",
     "ScanRequestBody",
     "ScanResponse",
+    "ScimToken",
+    "ScimTokenPage",
     "SecretValue",
     "ServiceAccountGrantAccess",
     "ServiceAccountInventoryItem",

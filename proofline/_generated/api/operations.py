@@ -8,11 +8,18 @@ from ..client import AuthenticatedClient
 from ..models.approved_verification_type_0 import ApprovedVerificationType0
 from ..models.approved_verification_type_1 import ApprovedVerificationType1
 from ..models.approved_verification_type_2 import ApprovedVerificationType2
+from ..models.automatic_fix_rule_page import AutomaticFixRulePage
 from ..models.commit_deploy_verifications import CommitDeployVerifications
 from ..models.configuration import Configuration
 from ..models.configuration_approval import ConfigurationApproval
 from ..models.configuration_plan import ConfigurationPlan
 from ..models.configuration_plan_request import ConfigurationPlanRequest
+from ..models.disconnect_connection_request_type_0 import DisconnectConnectionRequestType0
+from ..models.disconnect_connection_request_type_1 import DisconnectConnectionRequestType1
+from ..models.disconnect_connection_request_type_2 import DisconnectConnectionRequestType2
+from ..models.disconnect_connection_request_type_3 import DisconnectConnectionRequestType3
+from ..models.disconnect_connection_request_type_4 import DisconnectConnectionRequestType4
+from ..models.disconnect_receipt_type_0 import DisconnectReceiptType0
 from ..models.enterprise_configuration import EnterpriseConfiguration
 from ..models.enterprise_configuration_approval import EnterpriseConfigurationApproval
 from ..models.enterprise_configuration_plan import EnterpriseConfigurationPlan
@@ -43,12 +50,16 @@ from ..models.personal_notifications_update import PersonalNotificationsUpdate
 from ..models.personal_subscription import PersonalSubscription
 from ..models.personal_subscription_page import PersonalSubscriptionPage
 from ..models.personal_subscription_update import PersonalSubscriptionUpdate
+from ..models.recheck_list import RecheckList
+from ..models.recheck_request import RecheckRequest
+from ..models.recheck_result import RecheckResult
 from ..models.repository_address import RepositoryAddress
 from ..models.repository_configuration_overrides import RepositoryConfigurationOverrides
 from ..models.repository_file_validation import RepositoryFileValidation
 from ..models.repository_list_page import RepositoryListPage
 from ..models.scan_request_body import ScanRequestBody
 from ..models.scan_response import ScanResponse
+from ..models.scim_token_page import ScimTokenPage
 from ..models.secret_value import SecretValue
 from ..models.service_account_inventory_page import ServiceAccountInventoryPage
 from ..models.source_provider import SourceProvider
@@ -56,6 +67,7 @@ from ..models.stored_secret import StoredSecret
 from ..models.validate_repository_configuration import ValidateRepositoryConfiguration
 from ..models.verify_connection_request import VerifyConnectionRequest
 from ..types import UNSET, Unset
+from .default import disconnect_connection as operation_disconnect_connection
 from .default import get_commit_deploy_verifications as operation_get_commit_deploy_verifications
 from .default import get_config as operation_get_config
 from .default import get_configuration_approval as operation_get_configuration_approval
@@ -69,6 +81,7 @@ from .default import (
 )
 from .default import get_repo_config as operation_get_repo_config
 from .default import get_repo_config_by_name as operation_get_repo_config_by_name
+from .default import list_automatic_fix_rules as operation_list_automatic_fix_rules
 from .default import list_enterprise_organizations as operation_list_enterprise_organizations
 from .default import list_enterprise_rules as operation_list_enterprise_rules
 from .default import list_inherited_enterprise_rules as operation_list_inherited_enterprise_rules
@@ -80,9 +93,11 @@ from .default import (
 from .default import list_organization_connections as operation_list_organization_connections
 from .default import list_organization_members as operation_list_organization_members
 from .default import list_organization_rules as operation_list_organization_rules
+from .default import list_rechecks as operation_list_rechecks
 from .default import (
     list_repository_configuration_overrides as operation_list_repository_configuration_overrides,
 )
+from .default import list_scim_tokens as operation_list_scim_tokens
 from .default import list_service_accounts as operation_list_service_accounts
 from .default import patch_notification_defaults as operation_patch_notification_defaults
 from .default import plan_enterprise_configuration as operation_plan_enterprise_configuration
@@ -98,6 +113,7 @@ from .default import read_organization_status as operation_read_organization_sta
 from .default import (
     request_learning_decision_handoff as operation_request_learning_decision_handoff,
 )
+from .default import request_recheck as operation_request_recheck
 from .default import request_scan as operation_request_scan
 from .default import resolve_source_repository as operation_resolve_source_repository
 from .default import set_organization_secret as operation_set_organization_secret
@@ -111,6 +127,30 @@ from .default import verify_connection as operation_verify_connection
 
 class Operations:
     _api: AuthenticatedClient
+
+    def disconnect_connection(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+        *,
+        body: DisconnectConnectionRequestType0
+        | DisconnectConnectionRequestType1
+        | DisconnectConnectionRequestType2
+        | DisconnectConnectionRequestType3
+        | DisconnectConnectionRequestType4,
+        idempotency_key: UUID,
+    ) -> DisconnectReceiptType0:
+        with _transport.operation_errors():
+            response = operation_disconnect_connection.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+                body=body,
+                idempotency_key=idempotency_key,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DisconnectReceiptType0, response.parsed)
 
     def get_commit_deploy_verifications(
         self,
@@ -322,6 +362,24 @@ class Operations:
                 cast(Configuration, response.parsed), response.headers.get("ETag")
             )
 
+    def list_automatic_fix_rules(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> AutomaticFixRulePage:
+        with _transport.operation_errors():
+            response = operation_list_automatic_fix_rules.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AutomaticFixRulePage, response.parsed)
+
     def list_enterprise_organizations(
         self,
         enterprise_id: UUID,
@@ -487,6 +545,24 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(OrganizationRulePage, response.parsed)
 
+    def list_rechecks(
+        self,
+        org_id: UUID,
+        *,
+        id: UUID,
+        subject: Literal["evidence"] | Literal["finding"] | Literal["fix"],
+    ) -> RecheckList:
+        with _transport.operation_errors():
+            response = operation_list_rechecks.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                id=id,
+                subject=subject,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RecheckList, response.parsed)
+
     def list_repository_configuration_overrides(
         self,
         org_id: UUID,
@@ -506,6 +582,24 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RepositoryConfigurationOverrides, response.parsed)
+
+    def list_scim_tokens(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> ScimTokenPage:
+        with _transport.operation_errors():
+            response = operation_list_scim_tokens.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ScimTokenPage, response.parsed)
 
     def list_service_accounts(
         self,
@@ -737,6 +831,22 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(LearningDecisionHandoff, response.parsed)
 
+    def request_recheck(
+        self,
+        org_id: UUID,
+        *,
+        body: RecheckRequest,
+    ) -> RecheckResult:
+        with _transport.operation_errors():
+            response = operation_request_recheck.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RecheckResult, response.parsed)
+
     def request_scan(
         self,
         org_id: UUID,
@@ -879,6 +989,30 @@ class Operations:
 
 class AsyncOperations:
     _api: AuthenticatedClient
+
+    async def disconnect_connection(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+        *,
+        body: DisconnectConnectionRequestType0
+        | DisconnectConnectionRequestType1
+        | DisconnectConnectionRequestType2
+        | DisconnectConnectionRequestType3
+        | DisconnectConnectionRequestType4,
+        idempotency_key: UUID,
+    ) -> DisconnectReceiptType0:
+        with _transport.operation_errors():
+            response = await operation_disconnect_connection.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+                body=body,
+                idempotency_key=idempotency_key,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DisconnectReceiptType0, response.parsed)
 
     async def get_commit_deploy_verifications(
         self,
@@ -1090,6 +1224,24 @@ class AsyncOperations:
                 cast(Configuration, response.parsed), response.headers.get("ETag")
             )
 
+    async def list_automatic_fix_rules(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> AutomaticFixRulePage:
+        with _transport.operation_errors():
+            response = await operation_list_automatic_fix_rules.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AutomaticFixRulePage, response.parsed)
+
     async def list_enterprise_organizations(
         self,
         enterprise_id: UUID,
@@ -1257,6 +1409,24 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(OrganizationRulePage, response.parsed)
 
+    async def list_rechecks(
+        self,
+        org_id: UUID,
+        *,
+        id: UUID,
+        subject: Literal["evidence"] | Literal["finding"] | Literal["fix"],
+    ) -> RecheckList:
+        with _transport.operation_errors():
+            response = await operation_list_rechecks.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                id=id,
+                subject=subject,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RecheckList, response.parsed)
+
     async def list_repository_configuration_overrides(
         self,
         org_id: UUID,
@@ -1276,6 +1446,24 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RepositoryConfigurationOverrides, response.parsed)
+
+    async def list_scim_tokens(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> ScimTokenPage:
+        with _transport.operation_errors():
+            response = await operation_list_scim_tokens.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ScimTokenPage, response.parsed)
 
     async def list_service_accounts(
         self,
@@ -1506,6 +1694,22 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(LearningDecisionHandoff, response.parsed)
+
+    async def request_recheck(
+        self,
+        org_id: UUID,
+        *,
+        body: RecheckRequest,
+    ) -> RecheckResult:
+        with _transport.operation_errors():
+            response = await operation_request_recheck.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RecheckResult, response.parsed)
 
     async def request_scan(
         self,

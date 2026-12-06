@@ -29,6 +29,9 @@ class Configuration:
              An inherited task model names the immediate fallback task in `inherited_from`.
              Recorded document provenance includes `author_display_name` (falling
              back to the author's login) and the RFC 3339 `written_at` timestamp.
+             `redacted` is present and `true` when the setting is protected and its
+             whole value is masked as `[redacted]`; such an entry has no
+             `member_sources`. Other entries omit `redacted`.
         model_key_status (ModelKeyStatus | None | Unset): With an explained organization read and model settings access,
             key presence
              for the effective proof provider.

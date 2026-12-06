@@ -19,6 +19,7 @@ def _get_kwargs(
     author: None | str | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     environment: None | Unset | UUID = UNSET,
+    exclude_status: None | str | Unset = UNSET,
     findings: None | str | Unset = UNSET,
     kind: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
@@ -67,6 +68,13 @@ def _get_kwargs(
     else:
         json_environment = environment
     params["environment"] = json_environment
+
+    json_exclude_status: None | str | Unset
+    if isinstance(exclude_status, Unset):
+        json_exclude_status = UNSET
+    else:
+        json_exclude_status = exclude_status
+    params["exclude_status"] = json_exclude_status
 
     json_findings: None | str | Unset
     if isinstance(findings, Unset):
@@ -172,6 +180,7 @@ def sync_detailed(
     author: None | str | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     environment: None | Unset | UUID = UNSET,
+    exclude_status: None | str | Unset = UNSET,
     findings: None | str | Unset = UNSET,
     kind: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
@@ -198,6 +207,9 @@ def sync_detailed(
              needs a person's sign-in or token.
         cursor (None | str | Unset):
         environment (None | Unset | UUID):
+        exclude_status (None | str | Unset): One review status to leave out of the page before
+            pagination, such as
+             `EXCLUDED`. Accepts the same values as `status`.
         findings (None | str | Unset): `present` lists reviews with at least one finding; `none`
             lists reviews
              with no finding.
@@ -234,6 +246,7 @@ def sync_detailed(
         author=author,
         cursor=cursor,
         environment=environment,
+        exclude_status=exclude_status,
         findings=findings,
         kind=kind,
         limit=limit,
@@ -260,6 +273,7 @@ def sync(
     author: None | str | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     environment: None | Unset | UUID = UNSET,
+    exclude_status: None | str | Unset = UNSET,
     findings: None | str | Unset = UNSET,
     kind: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
@@ -286,6 +300,9 @@ def sync(
              needs a person's sign-in or token.
         cursor (None | str | Unset):
         environment (None | Unset | UUID):
+        exclude_status (None | str | Unset): One review status to leave out of the page before
+            pagination, such as
+             `EXCLUDED`. Accepts the same values as `status`.
         findings (None | str | Unset): `present` lists reviews with at least one finding; `none`
             lists reviews
              with no finding.
@@ -323,6 +340,7 @@ def sync(
         author=author,
         cursor=cursor,
         environment=environment,
+        exclude_status=exclude_status,
         findings=findings,
         kind=kind,
         limit=limit,
@@ -343,6 +361,7 @@ async def asyncio_detailed(
     author: None | str | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     environment: None | Unset | UUID = UNSET,
+    exclude_status: None | str | Unset = UNSET,
     findings: None | str | Unset = UNSET,
     kind: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
@@ -369,6 +388,9 @@ async def asyncio_detailed(
              needs a person's sign-in or token.
         cursor (None | str | Unset):
         environment (None | Unset | UUID):
+        exclude_status (None | str | Unset): One review status to leave out of the page before
+            pagination, such as
+             `EXCLUDED`. Accepts the same values as `status`.
         findings (None | str | Unset): `present` lists reviews with at least one finding; `none`
             lists reviews
              with no finding.
@@ -405,6 +427,7 @@ async def asyncio_detailed(
         author=author,
         cursor=cursor,
         environment=environment,
+        exclude_status=exclude_status,
         findings=findings,
         kind=kind,
         limit=limit,
@@ -429,6 +452,7 @@ async def asyncio(
     author: None | str | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     environment: None | Unset | UUID = UNSET,
+    exclude_status: None | str | Unset = UNSET,
     findings: None | str | Unset = UNSET,
     kind: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
@@ -455,6 +479,9 @@ async def asyncio(
              needs a person's sign-in or token.
         cursor (None | str | Unset):
         environment (None | Unset | UUID):
+        exclude_status (None | str | Unset): One review status to leave out of the page before
+            pagination, such as
+             `EXCLUDED`. Accepts the same values as `status`.
         findings (None | str | Unset): `present` lists reviews with at least one finding; `none`
             lists reviews
              with no finding.
@@ -493,6 +520,7 @@ async def asyncio(
             author=author,
             cursor=cursor,
             environment=environment,
+            exclude_status=exclude_status,
             findings=findings,
             kind=kind,
             limit=limit,

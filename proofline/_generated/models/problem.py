@@ -14,7 +14,8 @@ T = TypeVar("T", bound="Problem")
 @_attrs_define
 class Problem:
     """RFC 9457 problem-details body. `type` is omitted and therefore
-    `about:blank`: the `title`/`detail` pair carries the meaning.
+    `about:blank`: the `title`/`detail` pair carries the meaning. An API v2
+    route adds its documented `type` to a 401, 403 or 404.
 
        Attributes:
            status (int): The HTTP status code of the response that carries this body.
@@ -24,12 +25,17 @@ class Problem:
            code (str | Unset): The refusal's cause, when the server establishes one a client can act on, such as
                `private_beta_required` for a feature in private beta the organization is not admitted to. Absent when the cause
                has no code.
+           type_ (str | Unset): The problem type a client branches on. Under `/v2` and `/api/v2`, a 401 is
+               `urn:proofline:api:v2:authentication_required`, a 403 is `urn:proofline:api:v2:not_authorized` and a 404 is
+               `urn:proofline:api:v2:not_found`; `code`, when present, names the cause within that type. Absent, and therefore
+               `about:blank`, on other refusals, where `title` and `detail` carry the meaning.
     """
 
     status: int
     title: str
     detail: None | str | Unset = UNSET
     code: str | Unset = UNSET
+    type_: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -45,6 +51,8 @@ class Problem:
 
         code = self.code
 
+        type_ = self.type_
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -57,6 +65,8 @@ class Problem:
             field_dict["detail"] = detail
         if code is not UNSET:
             field_dict["code"] = code
+        if type_ is not UNSET:
+            field_dict["type"] = type_
 
         return field_dict
 
@@ -78,11 +88,14 @@ class Problem:
 
         code = d.pop("code", UNSET)
 
+        type_ = d.pop("type", UNSET)
+
         problem = cls(
             status=status,
             title=title,
             detail=detail,
             code=code,
+            type_=type_,
         )
 
         problem.additional_properties = d

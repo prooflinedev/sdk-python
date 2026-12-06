@@ -109,6 +109,7 @@ class ReviewFilters(TypedDict, total=False):
     author: str | None
     cursor: str | None
     environment: UUID | None
+    exclude_status: str | None
     findings: str | None
     kind: str | None
     limit: int | None

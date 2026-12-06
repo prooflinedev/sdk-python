@@ -25,6 +25,11 @@ class ReviewPage:
         truncated (bool): Whether more reviews match the query beyond this page.
         applied_query (None | str | Unset): The exact structured query applied before pagination.
         next_cursor (None | str | Unset): The cursor that requests the next page. Null when `truncated` is false.
+        excluded_count (int | None | Unset): How many matching reviews `exclude_status` hid before pagination, capped
+             at 1,000. Present on the first page when `exclude_status` is set.
+        excluded_truncated (bool | None | Unset): Whether more than 1,000 matching reviews were hidden by
+            `exclude_status`.
+             Present alongside `excluded_count`.
     """
 
     filters: ReviewFilters
@@ -32,6 +37,8 @@ class ReviewPage:
     truncated: bool
     applied_query: None | str | Unset = UNSET
     next_cursor: None | str | Unset = UNSET
+    excluded_count: int | None | Unset = UNSET
+    excluded_truncated: bool | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -56,6 +63,18 @@ class ReviewPage:
         else:
             next_cursor = self.next_cursor
 
+        excluded_count: int | None | Unset
+        if isinstance(self.excluded_count, Unset):
+            excluded_count = UNSET
+        else:
+            excluded_count = self.excluded_count
+
+        excluded_truncated: bool | None | Unset
+        if isinstance(self.excluded_truncated, Unset):
+            excluded_truncated = UNSET
+        else:
+            excluded_truncated = self.excluded_truncated
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -69,6 +88,10 @@ class ReviewPage:
             field_dict["applied_query"] = applied_query
         if next_cursor is not UNSET:
             field_dict["next_cursor"] = next_cursor
+        if excluded_count is not UNSET:
+            field_dict["excluded_count"] = excluded_count
+        if excluded_truncated is not UNSET:
+            field_dict["excluded_truncated"] = excluded_truncated
 
         return field_dict
 
@@ -107,12 +130,32 @@ class ReviewPage:
 
         next_cursor = _parse_next_cursor(d.pop("next_cursor", UNSET))
 
+        def _parse_excluded_count(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        excluded_count = _parse_excluded_count(d.pop("excluded_count", UNSET))
+
+        def _parse_excluded_truncated(data: object) -> bool | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(bool | None | Unset, data)
+
+        excluded_truncated = _parse_excluded_truncated(d.pop("excluded_truncated", UNSET))
+
         review_page = cls(
             filters=filters,
             items=items,
             truncated=truncated,
             applied_query=applied_query,
             next_cursor=next_cursor,
+            excluded_count=excluded_count,
+            excluded_truncated=excluded_truncated,
         )
 
         review_page.additional_properties = d

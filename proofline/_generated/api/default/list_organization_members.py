@@ -80,9 +80,12 @@ def sync_detailed(
 ) -> Response[OrganizationMemberPage | Problem]:
     """List organization members
 
-     Returns the organization's active members in display name order, each keyed by provider identity,
-    with the stored role and whether the person holds a developer seat. Name, login and avatar are
-    display data. Use next_cursor to continue.
+     Returns the organization's active members in ascending order by lowercased display name, falling
+    back to lowercased login when no display name is set. The unique Proofline user ID breaks ties in
+    ascending order. Each member is keyed by provider identity, with the stored role and whether the
+    person holds a developer seat. Name, login and avatar are display data. Use next_cursor to read
+    current members after the saved position. If an older cursor's boundary member is no longer
+    available, the API returns 400. Restart without a cursor.
 
     Args:
         org_id (UUID):
@@ -119,9 +122,12 @@ def sync(
 ) -> OrganizationMemberPage | Problem | None:
     """List organization members
 
-     Returns the organization's active members in display name order, each keyed by provider identity,
-    with the stored role and whether the person holds a developer seat. Name, login and avatar are
-    display data. Use next_cursor to continue.
+     Returns the organization's active members in ascending order by lowercased display name, falling
+    back to lowercased login when no display name is set. The unique Proofline user ID breaks ties in
+    ascending order. Each member is keyed by provider identity, with the stored role and whether the
+    person holds a developer seat. Name, login and avatar are display data. Use next_cursor to read
+    current members after the saved position. If an older cursor's boundary member is no longer
+    available, the API returns 400. Restart without a cursor.
 
     Args:
         org_id (UUID):
@@ -153,9 +159,12 @@ async def asyncio_detailed(
 ) -> Response[OrganizationMemberPage | Problem]:
     """List organization members
 
-     Returns the organization's active members in display name order, each keyed by provider identity,
-    with the stored role and whether the person holds a developer seat. Name, login and avatar are
-    display data. Use next_cursor to continue.
+     Returns the organization's active members in ascending order by lowercased display name, falling
+    back to lowercased login when no display name is set. The unique Proofline user ID breaks ties in
+    ascending order. Each member is keyed by provider identity, with the stored role and whether the
+    person holds a developer seat. Name, login and avatar are display data. Use next_cursor to read
+    current members after the saved position. If an older cursor's boundary member is no longer
+    available, the API returns 400. Restart without a cursor.
 
     Args:
         org_id (UUID):
@@ -190,9 +199,12 @@ async def asyncio(
 ) -> OrganizationMemberPage | Problem | None:
     """List organization members
 
-     Returns the organization's active members in display name order, each keyed by provider identity,
-    with the stored role and whether the person holds a developer seat. Name, login and avatar are
-    display data. Use next_cursor to continue.
+     Returns the organization's active members in ascending order by lowercased display name, falling
+    back to lowercased login when no display name is set. The unique Proofline user ID breaks ties in
+    ascending order. Each member is keyed by provider identity, with the stored role and whether the
+    person holds a developer seat. Name, login and avatar are display data. Use next_cursor to read
+    current members after the saved position. If an older cursor's boundary member is no longer
+    available, the API returns 400. Restart without a cursor.
 
     Args:
         org_id (UUID):
