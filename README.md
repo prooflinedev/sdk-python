@@ -165,6 +165,18 @@ with ProoflineClient() as client:
     )
 ```
 
+To upload reports straight from disk, pass their paths to `upload_coverage_files`. Relative paths resolve against `root` (the current directory by default), every report must stay inside `root`, and each report is named by its path relative to it. The files are read as UTF-8 and sent exactly as written. The SDK checks the SHA, the file count, and the paths before it sends anything. `AsyncProoflineClient` reads the files in a worker thread.
+
+```python
+with ProoflineClient() as client:
+    report = client.upload_coverage_files(
+        UUID(os.environ["PROOFLINE_ORGANIZATION_ID"]),
+        UUID(os.environ["PROOFLINE_REPOSITORY_ID"]),
+        tested_sha=os.environ["TESTED_SHA"],
+        files=["coverage/lcov.info", "coverage/coverage.xml"],
+    )
+```
+
 The response names the recorded report and its covered and instrumented line counts. An identical upload returns that report with `created=False`. Refused reports raise `ProoflineError`. Uploading a report does not establish a check verdict.
 
 ## MCP organization selection
