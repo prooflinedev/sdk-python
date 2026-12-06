@@ -167,6 +167,31 @@ with ProoflineClient() as client:
 
 The response names the recorded report and its covered and instrumented line counts. An identical upload returns that report with `created=False`. Refused reports raise `ProoflineError`. Uploading a report does not establish a check verdict.
 
+## Organization secrets
+
+`store_organization_secret` stores a write-only value under a name that configuration documents refer to. The token needs `org:configure`. Pass the value as a `SecretStr` so that it stays masked in your own frames too.
+
+```python
+import os
+from uuid import UUID
+from pydantic import SecretStr
+from proofline import ProoflineClient
+
+with ProoflineClient() as client:
+    stored = client.store_organization_secret(
+        UUID(os.environ["PROOFLINE_ORGANIZATION_ID"]),
+        "DEPLOY_KEY",
+        SecretStr(os.environ["DEPLOY_KEY"]),
+    )
+    print(stored.name)
+```
+
+The name must be an ASCII letter followed by up to 63 ASCII letters, digits, `_` or `-`, and the value must be 1 to 32,768 bytes in UTF-8. Anything else raises `ValueError` before a request, and the error never chains the value. The write is sent once and never retried, even after a 429 or 503 with `Retry-After`. A timeout or lost connection leaves its outcome unknown; repeating the same call is safe because a write replaces the earlier value. The result counts only if the server confirms the name the write was sent under; any other success body raises `urn:proofline:sdk:invalid-response`.
+
+Server problem text that repeats the value, as sent, JSON-escaped or as a Python repr, carries `[redacted]` in its place, like the token. The redaction applies only to that call, including concurrent calls on one client. A raised `ProoflineError` keeps no chained exception and no HTTP-layer traceback frame, so no SDK frame gives an error reporter that records local variables the request body. Your own frames are another matter: a plain `str` or a `SecretValue` shows the value there, so pass a `SecretStr`.
+
+`set_organization_secret` and `put_organization_secret` keep their behavior. They take the same arguments, send the same request, leave the name, size and encoding checks to the server, return any 200 result and raise the same `ProoflineError` types as before. They gain only the redaction and the detached errors described above. The local checks and the name confirmation belong to `store_organization_secret` alone.
+
 ## MCP organization selection
 
 With an MCP OAuth credential approved for several organizations, discover its currently authorized targets with `client.mcp.list_organizations()`. It returns a `KnowledgeResult`; inspect `isError` before reading `structuredContent["data"]["organizations"]`. Each entry contains `organization_id`, `github_login`, and `scopes`.
