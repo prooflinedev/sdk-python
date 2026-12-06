@@ -55,6 +55,10 @@ from .configuration_status import ConfigurationStatus
 from .coverage_refused import CoverageRefused
 from .coverage_upload_request import CoverageUploadRequest
 from .coverage_upload_response import CoverageUploadResponse
+from .custom_organization_role import CustomOrganizationRole
+from .custom_organization_role_grant import CustomOrganizationRoleGrant
+from .custom_organization_role_page import CustomOrganizationRolePage
+from .custom_role_grantee import CustomRoleGrantee
 from .customer_assessment import CustomerAssessment
 from .customer_assessment_detail import CustomerAssessmentDetail
 from .customer_check import CustomerCheck
@@ -63,6 +67,9 @@ from .customer_code_assessment import CustomerCodeAssessment
 from .customer_evidence_ref import CustomerEvidenceRef
 from .customer_finding import CustomerFinding
 from .customer_finding_validation import CustomerFindingValidation
+from .customer_mcp_server_page import CustomerMcpServerPage
+from .customer_mcp_server_summary import CustomerMcpServerSummary
+from .customer_mcp_tool_approval import CustomerMcpToolApproval
 from .customer_review_detail import CustomerReviewDetail
 from .dataset import Dataset
 from .deep_review_escalation import DeepReviewEscalation
@@ -135,6 +142,7 @@ from .finding_validations_export_row import FindingValidationsExportRow
 from .findings_export_row import FindingsExportRow
 from .fix_rule_scope import FixRuleScope
 from .gate_status import GateStatus
+from .grantee_kind import GranteeKind
 from .handoff_status import HandoffStatus
 from .incomplete_cause_type_0 import IncompleteCauseType0
 from .inherited_rule_page import InheritedRulePage
@@ -162,6 +170,8 @@ from .notification_choice_change import NotificationChoiceChange
 from .notification_default import NotificationDefault
 from .notification_default_patch import NotificationDefaultPatch
 from .notification_defaults import NotificationDefaults
+from .notification_email_domain_page import NotificationEmailDomainPage
+from .notification_google_link_availability import NotificationGoogleLinkAvailability
 from .notification_kind_type_0 import NotificationKindType0
 from .notification_subject_kind_type_0 import NotificationSubjectKindType0
 from .open_finding_counts import OpenFindingCounts
@@ -179,6 +189,7 @@ from .organization_connection_state import OrganizationConnectionState
 from .organization_connections import OrganizationConnections
 from .organization_member import OrganizationMember
 from .organization_member_page import OrganizationMemberPage
+from .organization_permission import OrganizationPermission
 from .organization_rule import OrganizationRule
 from .organization_rule_entry import OrganizationRuleEntry
 from .organization_rule_page import OrganizationRulePage
@@ -227,6 +238,9 @@ from .refused_environment import RefusedEnvironment
 from .related_review import RelatedReview
 from .repeated_decline import RepeatedDecline
 from .repository_address import RepositoryAddress
+from .repository_cluster import RepositoryCluster
+from .repository_cluster_member import RepositoryClusterMember
+from .repository_cluster_page import RepositoryClusterPage
 from .repository_configuration_overrides import RepositoryConfigurationOverrides
 from .repository_file_diagnostic import RepositoryFileDiagnostic
 from .repository_file_validation import RepositoryFileValidation
@@ -299,6 +313,8 @@ from .stop_response import StopResponse
 from .stored_check_outcome import StoredCheckOutcome
 from .stored_check_result import StoredCheckResult
 from .stored_check_result_source import StoredCheckResultSource
+from .stored_rule import StoredRule
+from .stored_rule_owner import StoredRuleOwner
 from .stored_secret import StoredSecret
 from .subject_authorization import SubjectAuthorization
 from .subject_view import SubjectView
@@ -382,7 +398,14 @@ __all__ = (
     "CustomerEvidenceRef",
     "CustomerFinding",
     "CustomerFindingValidation",
+    "CustomerMcpServerPage",
+    "CustomerMcpServerSummary",
+    "CustomerMcpToolApproval",
     "CustomerReviewDetail",
+    "CustomOrganizationRole",
+    "CustomOrganizationRoleGrant",
+    "CustomOrganizationRolePage",
+    "CustomRoleGrantee",
     "Dataset",
     "DeepReviewEscalation",
     "DeepReviewEscalationStatus",
@@ -454,6 +477,7 @@ __all__ = (
     "FindingValidationsExportRow",
     "FixRuleScope",
     "GateStatus",
+    "GranteeKind",
     "HandoffStatus",
     "IncompleteCauseType0",
     "InheritedRulePage",
@@ -481,6 +505,8 @@ __all__ = (
     "NotificationDefault",
     "NotificationDefaultPatch",
     "NotificationDefaults",
+    "NotificationEmailDomainPage",
+    "NotificationGoogleLinkAvailability",
     "NotificationKindType0",
     "NotificationSubjectKindType0",
     "OpenFindingCounts",
@@ -498,6 +524,7 @@ __all__ = (
     "OrganizationConnectionState",
     "OrganizationMember",
     "OrganizationMemberPage",
+    "OrganizationPermission",
     "OrganizationRule",
     "OrganizationRuleEntry",
     "OrganizationRulePage",
@@ -546,6 +573,9 @@ __all__ = (
     "RelatedReview",
     "RepeatedDecline",
     "RepositoryAddress",
+    "RepositoryCluster",
+    "RepositoryClusterMember",
+    "RepositoryClusterPage",
     "RepositoryConfigurationOverrides",
     "RepositoryFileDiagnostic",
     "RepositoryFileValidation",
@@ -618,6 +648,8 @@ __all__ = (
     "StoredCheckOutcome",
     "StoredCheckResult",
     "StoredCheckResultSource",
+    "StoredRule",
+    "StoredRuleOwner",
     "StoredSecret",
     "SubjectAuthorization",
     "SubjectView",

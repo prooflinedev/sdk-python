@@ -14,6 +14,8 @@ from ..models.configuration import Configuration
 from ..models.configuration_approval import ConfigurationApproval
 from ..models.configuration_plan import ConfigurationPlan
 from ..models.configuration_plan_request import ConfigurationPlanRequest
+from ..models.custom_organization_role_page import CustomOrganizationRolePage
+from ..models.customer_mcp_server_page import CustomerMcpServerPage
 from ..models.disconnect_connection_request_type_0 import DisconnectConnectionRequestType0
 from ..models.disconnect_connection_request_type_1 import DisconnectConnectionRequestType1
 from ..models.disconnect_connection_request_type_2 import DisconnectConnectionRequestType2
@@ -34,6 +36,8 @@ from ..models.learning_page import LearningPage
 from ..models.learning_review_md_move import LearningReviewMdMove
 from ..models.notification_default_patch import NotificationDefaultPatch
 from ..models.notification_defaults import NotificationDefaults
+from ..models.notification_email_domain_page import NotificationEmailDomainPage
+from ..models.notification_google_link_availability import NotificationGoogleLinkAvailability
 from ..models.organization_connections import OrganizationConnections
 from ..models.organization_member_page import OrganizationMemberPage
 from ..models.organization_rule import OrganizationRule
@@ -54,6 +58,7 @@ from ..models.recheck_list import RecheckList
 from ..models.recheck_request import RecheckRequest
 from ..models.recheck_result import RecheckResult
 from ..models.repository_address import RepositoryAddress
+from ..models.repository_cluster_page import RepositoryClusterPage
 from ..models.repository_configuration_overrides import RepositoryConfigurationOverrides
 from ..models.repository_file_validation import RepositoryFileValidation
 from ..models.repository_list_page import RepositoryListPage
@@ -73,6 +78,7 @@ from .default import get_config as operation_get_config
 from .default import get_configuration_approval as operation_get_configuration_approval
 from .default import get_learning_review_md_move as operation_get_learning_review_md_move
 from .default import get_notification_defaults as operation_get_notification_defaults
+from .default import get_notification_google_link as operation_get_notification_google_link
 from .default import get_organization as operation_get_organization
 from .default import get_organization_sso_status as operation_get_organization_sso_status
 from .default import get_personal_notifications as operation_get_personal_notifications
@@ -82,18 +88,22 @@ from .default import (
 from .default import get_repo_config as operation_get_repo_config
 from .default import get_repo_config_by_name as operation_get_repo_config_by_name
 from .default import list_automatic_fix_rules as operation_list_automatic_fix_rules
+from .default import list_customer_mcp_servers as operation_list_customer_mcp_servers
 from .default import list_enterprise_organizations as operation_list_enterprise_organizations
 from .default import list_enterprise_rules as operation_list_enterprise_rules
 from .default import list_inherited_enterprise_rules as operation_list_inherited_enterprise_rules
 from .default import list_learnings as operation_list_learnings
 from .default import list_my_subscriptions as operation_list_my_subscriptions
+from .default import list_notification_email_domains as operation_list_notification_email_domains
 from .default import (
     list_organization_configuration_repositories as operation_list_organization_configuration_repositories,
 )
 from .default import list_organization_connections as operation_list_organization_connections
 from .default import list_organization_members as operation_list_organization_members
+from .default import list_organization_roles as operation_list_organization_roles
 from .default import list_organization_rules as operation_list_organization_rules
 from .default import list_rechecks as operation_list_rechecks
+from .default import list_repository_clusters as operation_list_repository_clusters
 from .default import (
     list_repository_configuration_overrides as operation_list_repository_configuration_overrides,
 )
@@ -250,6 +260,19 @@ class Operations:
                 cast(NotificationDefaults, response.parsed), response.headers.get("ETag")
             )
 
+    def get_notification_google_link(
+        self,
+        org_id: UUID,
+    ) -> NotificationGoogleLinkAvailability:
+        with _transport.operation_errors():
+            response = operation_get_notification_google_link.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(NotificationGoogleLinkAvailability, response.parsed)
+
     def get_organization(
         self,
         org_id: UUID,
@@ -380,6 +403,24 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(AutomaticFixRulePage, response.parsed)
 
+    def list_customer_mcp_servers(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> CustomerMcpServerPage:
+        with _transport.operation_errors():
+            response = operation_list_customer_mcp_servers.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CustomerMcpServerPage, response.parsed)
+
     def list_enterprise_organizations(
         self,
         enterprise_id: UUID,
@@ -474,6 +515,24 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(PersonalSubscriptionPage, response.parsed)
 
+    def list_notification_email_domains(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> NotificationEmailDomainPage:
+        with _transport.operation_errors():
+            response = operation_list_notification_email_domains.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(NotificationEmailDomainPage, response.parsed)
+
     def list_organization_configuration_repositories(
         self,
         org_id: UUID,
@@ -527,6 +586,24 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(OrganizationMemberPage, response.parsed)
 
+    def list_organization_roles(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> CustomOrganizationRolePage:
+        with _transport.operation_errors():
+            response = operation_list_organization_roles.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CustomOrganizationRolePage, response.parsed)
+
     def list_organization_rules(
         self,
         org_id: UUID,
@@ -562,6 +639,24 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RecheckList, response.parsed)
+
+    def list_repository_clusters(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> RepositoryClusterPage:
+        with _transport.operation_errors():
+            response = operation_list_repository_clusters.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RepositoryClusterPage, response.parsed)
 
     def list_repository_configuration_overrides(
         self,
@@ -1112,6 +1207,19 @@ class AsyncOperations:
                 cast(NotificationDefaults, response.parsed), response.headers.get("ETag")
             )
 
+    async def get_notification_google_link(
+        self,
+        org_id: UUID,
+    ) -> NotificationGoogleLinkAvailability:
+        with _transport.operation_errors():
+            response = await operation_get_notification_google_link.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(NotificationGoogleLinkAvailability, response.parsed)
+
     async def get_organization(
         self,
         org_id: UUID,
@@ -1242,6 +1350,24 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(AutomaticFixRulePage, response.parsed)
 
+    async def list_customer_mcp_servers(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> CustomerMcpServerPage:
+        with _transport.operation_errors():
+            response = await operation_list_customer_mcp_servers.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CustomerMcpServerPage, response.parsed)
+
     async def list_enterprise_organizations(
         self,
         enterprise_id: UUID,
@@ -1336,6 +1462,24 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(PersonalSubscriptionPage, response.parsed)
 
+    async def list_notification_email_domains(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> NotificationEmailDomainPage:
+        with _transport.operation_errors():
+            response = await operation_list_notification_email_domains.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(NotificationEmailDomainPage, response.parsed)
+
     async def list_organization_configuration_repositories(
         self,
         org_id: UUID,
@@ -1391,6 +1535,24 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(OrganizationMemberPage, response.parsed)
 
+    async def list_organization_roles(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> CustomOrganizationRolePage:
+        with _transport.operation_errors():
+            response = await operation_list_organization_roles.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CustomOrganizationRolePage, response.parsed)
+
     async def list_organization_rules(
         self,
         org_id: UUID,
@@ -1426,6 +1588,24 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RecheckList, response.parsed)
+
+    async def list_repository_clusters(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> RepositoryClusterPage:
+        with _transport.operation_errors():
+            response = await operation_list_repository_clusters.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RepositoryClusterPage, response.parsed)
 
     async def list_repository_configuration_overrides(
         self,

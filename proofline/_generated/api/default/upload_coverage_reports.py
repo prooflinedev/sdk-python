@@ -83,8 +83,8 @@ def sync_detailed(
      Records the LCOV, Cobertura, JaCoCo or Go coverage reports a CI run produced for one exact commit
     GitHub has in the repository, for COVERAGE checks that accept uploads. A branch, tag or abbreviated
     SHA, or a report that cannot be read, gets 422 and stores nothing. Requires a repository-restricted
-    token and live GitHub write access; the same reports for the same commit return the report already
-    recorded.
+    token and live GitHub write access, or a full platform administrator browser session with current
+    App access. The same reports for the same commit return the report already recorded.
 
     Args:
         org_id (UUID):
@@ -125,8 +125,8 @@ def sync(
      Records the LCOV, Cobertura, JaCoCo or Go coverage reports a CI run produced for one exact commit
     GitHub has in the repository, for COVERAGE checks that accept uploads. A branch, tag or abbreviated
     SHA, or a report that cannot be read, gets 422 and stores nothing. Requires a repository-restricted
-    token and live GitHub write access; the same reports for the same commit return the report already
-    recorded.
+    token and live GitHub write access, or a full platform administrator browser session with current
+    App access. The same reports for the same commit return the report already recorded.
 
     Args:
         org_id (UUID):
@@ -162,8 +162,8 @@ async def asyncio_detailed(
      Records the LCOV, Cobertura, JaCoCo or Go coverage reports a CI run produced for one exact commit
     GitHub has in the repository, for COVERAGE checks that accept uploads. A branch, tag or abbreviated
     SHA, or a report that cannot be read, gets 422 and stores nothing. Requires a repository-restricted
-    token and live GitHub write access; the same reports for the same commit return the report already
-    recorded.
+    token and live GitHub write access, or a full platform administrator browser session with current
+    App access. The same reports for the same commit return the report already recorded.
 
     Args:
         org_id (UUID):
@@ -202,8 +202,8 @@ async def asyncio(
      Records the LCOV, Cobertura, JaCoCo or Go coverage reports a CI run produced for one exact commit
     GitHub has in the repository, for COVERAGE checks that accept uploads. A branch, tag or abbreviated
     SHA, or a report that cannot be read, gets 422 and stores nothing. Requires a repository-restricted
-    token and live GitHub write access; the same reports for the same commit return the report already
-    recorded.
+    token and live GitHub write access, or a full platform administrator browser session with current
+    App access. The same reports for the same commit return the report already recorded.
 
     Args:
         org_id (UUID):

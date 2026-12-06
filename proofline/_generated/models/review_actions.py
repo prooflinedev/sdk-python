@@ -18,7 +18,7 @@ class ReviewActions:
     Attributes:
         promote_findings (bool): Whether a browser caller may request publication of a routed finding.
         publish (bool): Whether the caller may publish this pull request review's withheld
-             results, which requires a browser session and repository write access.
+             results under repository write or fresh platform authority.
         rerun (bool): Whether the caller may rerun this review.
         stop (bool): Whether the caller may stop this review from a browser session.
         validate_findings (bool): Whether the caller may record decisions on findings from a browser
@@ -27,6 +27,9 @@ class ReviewActions:
             repository check
              denied it. Null when no check denied one, which does not mean every
              action is allowed.
+        prepare_kian_session_target (bool | Unset): Whether this browser caller may set a session target on a Kian
+            finding
+             that carries a session anchor.
     """
 
     promote_findings: bool
@@ -35,6 +38,7 @@ class ReviewActions:
     stop: bool
     validate_findings: bool
     unavailable_reason: ActionUnavailability | None | Unset = UNSET
+    prepare_kian_session_target: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -56,6 +60,8 @@ class ReviewActions:
         else:
             unavailable_reason = self.unavailable_reason
 
+        prepare_kian_session_target = self.prepare_kian_session_target
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -69,6 +75,8 @@ class ReviewActions:
         )
         if unavailable_reason is not UNSET:
             field_dict["unavailable_reason"] = unavailable_reason
+        if prepare_kian_session_target is not UNSET:
+            field_dict["prepare_kian_session_target"] = prepare_kian_session_target
 
         return field_dict
 
@@ -102,6 +110,8 @@ class ReviewActions:
 
         unavailable_reason = _parse_unavailable_reason(d.pop("unavailable_reason", UNSET))
 
+        prepare_kian_session_target = d.pop("prepare_kian_session_target", UNSET)
+
         review_actions = cls(
             promote_findings=promote_findings,
             publish=publish,
@@ -109,6 +119,7 @@ class ReviewActions:
             stop=stop,
             validate_findings=validate_findings,
             unavailable_reason=unavailable_reason,
+            prepare_kian_session_target=prepare_kian_session_target,
         )
 
         review_actions.additional_properties = d
