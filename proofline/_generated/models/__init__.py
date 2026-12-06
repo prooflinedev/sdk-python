@@ -46,6 +46,7 @@ from .configuration_plan_method import ConfigurationPlanMethod
 from .configuration_plan_request import ConfigurationPlanRequest
 from .configuration_plan_request_input import ConfigurationPlanRequestInput
 from .configuration_plan_validation_item import ConfigurationPlanValidationItem
+from .configuration_status import ConfigurationStatus
 from .coverage_refused import CoverageRefused
 from .coverage_upload_request import CoverageUploadRequest
 from .coverage_upload_response import CoverageUploadResponse
@@ -123,6 +124,7 @@ from .findings_export_row import FindingsExportRow
 from .gate_status import GateStatus
 from .incomplete_cause_type_0 import IncompleteCauseType0
 from .inherited_rule_page import InheritedRulePage
+from .invalid_file_validation_request import InvalidFileValidationRequest
 from .learning_evidence import LearningEvidence
 from .learning_item import LearningItem
 from .learning_page import LearningPage
@@ -139,6 +141,7 @@ from .model_budget_bound import ModelBudgetBound
 from .model_key_status import ModelKeyStatus
 from .model_warning import ModelWarning
 from .not_assessed_view import NotAssessedView
+from .notification_choice_change import NotificationChoiceChange
 from .notification_default import NotificationDefault
 from .notification_default_patch import NotificationDefaultPatch
 from .notification_defaults import NotificationDefaults
@@ -173,6 +176,14 @@ from .patch_review_request import PatchReviewRequest
 from .patch_review_response import PatchReviewResponse
 from .patch_trigger_source import PatchTriggerSource
 from .patch_verification import PatchVerification
+from .personal_notification_channels import PersonalNotificationChannels
+from .personal_notification_choice import PersonalNotificationChoice
+from .personal_notification_email import PersonalNotificationEmail
+from .personal_notification_email_patch import PersonalNotificationEmailPatch
+from .personal_notification_patch_type_0 import PersonalNotificationPatchType0
+from .personal_notification_revision import PersonalNotificationRevision
+from .personal_notification_settings import PersonalNotificationSettings
+from .personal_notification_settings_choices import PersonalNotificationSettingsChoices
 from .personal_notifications import PersonalNotifications
 from .personal_notifications_update import PersonalNotificationsUpdate
 from .personal_subscription import PersonalSubscription
@@ -196,12 +207,16 @@ from .related_review import RelatedReview
 from .repeated_decline import RepeatedDecline
 from .repository_address import RepositoryAddress
 from .repository_configuration_overrides import RepositoryConfigurationOverrides
+from .repository_file_diagnostic import RepositoryFileDiagnostic
+from .repository_file_validation import RepositoryFileValidation
+from .repository_file_validation_problem import RepositoryFileValidationProblem
 from .repository_guidance import RepositoryGuidance
 from .repository_list_item import RepositoryListItem
 from .repository_list_item_overrides import RepositoryListItemOverrides
 from .repository_list_page import RepositoryListPage
 from .repository_name import RepositoryName
 from .repository_names import RepositoryNames
+from .repository_override_file_source import RepositoryOverrideFileSource
 from .repository_override_group import RepositoryOverrideGroup
 from .repository_override_item import RepositoryOverrideItem
 from .repository_override_source import RepositoryOverrideSource
@@ -267,6 +282,7 @@ from .thread_provider_state import ThreadProviderState
 from .thread_reply_evidence import ThreadReplyEvidence
 from .untrusted_text import UntrustedText
 from .uploaded_report import UploadedReport
+from .validate_repository_configuration import ValidateRepositoryConfiguration
 from .verification_provider import VerificationProvider
 from .verify_connection_request import VerifyConnectionRequest
 from .verify_report import VerifyReport
@@ -321,6 +337,7 @@ __all__ = (
     "ConfigurationPlanRequest",
     "ConfigurationPlanRequestInput",
     "ConfigurationPlanValidationItem",
+    "ConfigurationStatus",
     "CoverageRefused",
     "CoverageUploadRequest",
     "CoverageUploadResponse",
@@ -398,6 +415,7 @@ __all__ = (
     "GateStatus",
     "IncompleteCauseType0",
     "InheritedRulePage",
+    "InvalidFileValidationRequest",
     "LearningEvidence",
     "LearningItem",
     "LearningPage",
@@ -414,6 +432,7 @@ __all__ = (
     "ModelKeyStatus",
     "ModelWarning",
     "NotAssessedView",
+    "NotificationChoiceChange",
     "NotificationDefault",
     "NotificationDefaultPatch",
     "NotificationDefaults",
@@ -448,7 +467,15 @@ __all__ = (
     "PatchReviewResponse",
     "PatchTriggerSource",
     "PatchVerification",
+    "PersonalNotificationChannels",
+    "PersonalNotificationChoice",
+    "PersonalNotificationEmail",
+    "PersonalNotificationEmailPatch",
+    "PersonalNotificationPatchType0",
+    "PersonalNotificationRevision",
     "PersonalNotifications",
+    "PersonalNotificationSettings",
+    "PersonalNotificationSettingsChoices",
     "PersonalNotificationsUpdate",
     "PersonalSubscription",
     "PersonalSubscriptionPage",
@@ -471,12 +498,16 @@ __all__ = (
     "RepeatedDecline",
     "RepositoryAddress",
     "RepositoryConfigurationOverrides",
+    "RepositoryFileDiagnostic",
+    "RepositoryFileValidation",
+    "RepositoryFileValidationProblem",
     "RepositoryGuidance",
     "RepositoryListItem",
     "RepositoryListItemOverrides",
     "RepositoryListPage",
     "RepositoryName",
     "RepositoryNames",
+    "RepositoryOverrideFileSource",
     "RepositoryOverrideGroup",
     "RepositoryOverrideItem",
     "RepositoryOverrideSource",
@@ -542,6 +573,7 @@ __all__ = (
     "ThreadReplyEvidence",
     "UntrustedText",
     "UploadedReport",
+    "ValidateRepositoryConfiguration",
     "VerificationProvider",
     "VerifyConnectionRequest",
     "VerifyReport",

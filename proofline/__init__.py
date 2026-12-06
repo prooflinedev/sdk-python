@@ -41,6 +41,7 @@ from ._generated.models import (
     StopResponse,
     StoredSecret,
     UploadedReport,
+    ValidateRepositoryConfiguration,
     VerificationProvider,
     VerifyConnectionRequest,
 )
@@ -104,6 +105,7 @@ __all__ = [
     "StopResponse",
     "StoredSecret",
     "UploadedReport",
+    "ValidateRepositoryConfiguration",
     "VerificationProvider",
     "VerifyConnectionRequest",
     "__version__",

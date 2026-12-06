@@ -32,6 +32,10 @@ from ..models.organization_rule_page import OrganizationRulePage
 from ..models.organization_setup_status import OrganizationSetupStatus
 from ..models.organization_sso_status import OrganizationSsoStatus
 from ..models.organization_summary import OrganizationSummary
+from ..models.personal_notification_email_patch import PersonalNotificationEmailPatch
+from ..models.personal_notification_patch_type_0 import PersonalNotificationPatchType0
+from ..models.personal_notification_revision import PersonalNotificationRevision
+from ..models.personal_notification_settings import PersonalNotificationSettings
 from ..models.personal_notifications import PersonalNotifications
 from ..models.personal_notifications_update import PersonalNotificationsUpdate
 from ..models.personal_subscription import PersonalSubscription
@@ -39,12 +43,14 @@ from ..models.personal_subscription_page import PersonalSubscriptionPage
 from ..models.personal_subscription_update import PersonalSubscriptionUpdate
 from ..models.repository_address import RepositoryAddress
 from ..models.repository_configuration_overrides import RepositoryConfigurationOverrides
+from ..models.repository_file_validation import RepositoryFileValidation
 from ..models.repository_list_page import RepositoryListPage
 from ..models.scan_request_body import ScanRequestBody
 from ..models.scan_response import ScanResponse
 from ..models.secret_value import SecretValue
 from ..models.source_provider import SourceProvider
 from ..models.stored_secret import StoredSecret
+from ..models.validate_repository_configuration import ValidateRepositoryConfiguration
 from ..models.verify_connection_request import VerifyConnectionRequest
 from ..types import UNSET, Unset
 from .default import get_commit_deploy_verifications as operation_get_commit_deploy_verifications
@@ -55,6 +61,9 @@ from .default import get_notification_defaults as operation_get_notification_def
 from .default import get_organization as operation_get_organization
 from .default import get_organization_sso_status as operation_get_organization_sso_status
 from .default import get_personal_notifications as operation_get_personal_notifications
+from .default import (
+    get_personal_organization_notifications as operation_get_personal_organization_notifications,
+)
 from .default import get_repo_config as operation_get_repo_config
 from .default import get_repo_config_by_name as operation_get_repo_config_by_name
 from .default import list_enterprise_organizations as operation_list_enterprise_organizations
@@ -86,6 +95,10 @@ from .default import request_scan as operation_request_scan
 from .default import resolve_source_repository as operation_resolve_source_repository
 from .default import set_organization_secret as operation_set_organization_secret
 from .default import update_personal_notifications as operation_update_personal_notifications
+from .default import (
+    update_personal_organization_notifications as operation_update_personal_organization_notifications,
+)
+from .default import validate_repo_config as operation_validate_repo_config
 from .default import verify_connection as operation_verify_connection
 
 
@@ -227,6 +240,21 @@ class Operations:
                 raise _transport.invalid_response()
             return _transport.RevisionResponse(
                 cast(PersonalNotifications, response.parsed), response.headers.get("ETag")
+            )
+
+    def get_personal_organization_notifications(
+        self,
+        org_id: UUID,
+    ) -> _transport.RevisionResponse[PersonalNotificationSettings]:
+        with _transport.operation_errors():
+            response = operation_get_personal_organization_notifications.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(PersonalNotificationSettings, response.parsed), response.headers.get("ETag")
             )
 
     def get_repo_config(
@@ -744,6 +772,46 @@ class Operations:
                 cast(PersonalNotifications, response.parsed), response.headers.get("ETag")
             )
 
+    def update_personal_organization_notifications(
+        self,
+        org_id: UUID,
+        *,
+        body: PersonalNotificationEmailPatch | PersonalNotificationPatchType0,
+        if_match: str,
+        idempotency_key: UUID,
+    ) -> _transport.RevisionResponse[PersonalNotificationRevision]:
+        with _transport.operation_errors():
+            response = operation_update_personal_organization_notifications.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+                if_match=if_match,
+                idempotency_key=idempotency_key,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(PersonalNotificationRevision, response.parsed), response.headers.get("ETag")
+            )
+
+    def validate_repo_config(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        *,
+        body: ValidateRepositoryConfiguration,
+    ) -> RepositoryFileValidation:
+        with _transport.operation_errors():
+            response = operation_validate_repo_config.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RepositoryFileValidation, response.parsed)
+
     def verify_connection(
         self,
         org_id: UUID,
@@ -904,6 +972,21 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return _transport.RevisionResponse(
                 cast(PersonalNotifications, response.parsed), response.headers.get("ETag")
+            )
+
+    async def get_personal_organization_notifications(
+        self,
+        org_id: UUID,
+    ) -> _transport.RevisionResponse[PersonalNotificationSettings]:
+        with _transport.operation_errors():
+            response = await operation_get_personal_organization_notifications.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(PersonalNotificationSettings, response.parsed), response.headers.get("ETag")
             )
 
     async def get_repo_config(
@@ -1422,6 +1505,46 @@ class AsyncOperations:
             return _transport.RevisionResponse(
                 cast(PersonalNotifications, response.parsed), response.headers.get("ETag")
             )
+
+    async def update_personal_organization_notifications(
+        self,
+        org_id: UUID,
+        *,
+        body: PersonalNotificationEmailPatch | PersonalNotificationPatchType0,
+        if_match: str,
+        idempotency_key: UUID,
+    ) -> _transport.RevisionResponse[PersonalNotificationRevision]:
+        with _transport.operation_errors():
+            response = await operation_update_personal_organization_notifications.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+                if_match=if_match,
+                idempotency_key=idempotency_key,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(PersonalNotificationRevision, response.parsed), response.headers.get("ETag")
+            )
+
+    async def validate_repo_config(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        *,
+        body: ValidateRepositoryConfiguration,
+    ) -> RepositoryFileValidation:
+        with _transport.operation_errors():
+            response = await operation_validate_repo_config.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RepositoryFileValidation, response.parsed)
 
     async def verify_connection(
         self,
