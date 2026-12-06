@@ -2952,3 +2952,52 @@ async def test_export_ndjson_preserves_unicode_line_separators(mode: str) -> Non
                 assert len(exported.rows) == 1
                 assert exported.rows[0]["claim"] == row["claim"]
                 assert exported.next_cursor == "next-page"
+
+
+@MODES
+async def test_wait_for_review_treats_early_socket_timeout_as_deadline(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Windows can end a socket wait a fraction of a millisecond early, leaving a
+    # tiny positive budget when the transport reports its timeout. That is the
+    # deadline expiring, so wait_for_review must return TIMED_OUT.
+    with monkeypatch.context() as patch:
+        clock = Clock(patch)
+
+        def early_timeout() -> ProoflineError:
+            clock.now += 0.5 - 0.0002
+            return _transport.timeout_error()
+
+        async def get_review_async(*args: Any, **kwargs: Any) -> Any:
+            raise early_timeout()
+
+        def get_review_sync(*args: Any, **kwargs: Any) -> Any:
+            raise early_timeout()
+
+        patch.setattr(ProoflineClient, "get_review", get_review_sync)
+        patch.setattr(AsyncProoflineClient, "get_review", get_review_async)
+        async with session(mode, "http://127.0.0.1:9") as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0.5)
+    assert result.status == "TIMED_OUT"
+
+
+@MODES
+async def test_wait_for_review_still_raises_timeout_with_budget_left(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A transport timeout well before the deadline is a real error, not TIMED_OUT.
+    with monkeypatch.context() as patch:
+        Clock(patch)
+
+        async def get_review_async(*args: Any, **kwargs: Any) -> Any:
+            raise _transport.timeout_error()
+
+        def get_review_sync(*args: Any, **kwargs: Any) -> Any:
+            raise _transport.timeout_error()
+
+        patch.setattr(ProoflineClient, "get_review", get_review_sync)
+        patch.setattr(AsyncProoflineClient, "get_review", get_review_async)
+        async with session(mode, "http://127.0.0.1:9") as client:
+            with pytest.raises(ProoflineError) as raised:
+                await call(client, "wait_for_review", ORG, REVIEW, timeout=30)
+    assert raised.value.status == 0

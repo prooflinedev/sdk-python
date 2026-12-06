@@ -319,6 +319,18 @@ def remaining() -> float | None:
     return None if deadline is None else max(0.0, deadline - monotonic())
 
 
+# Some platforms (Windows) end a socket wait a fraction of a millisecond before
+# the timeout it was given. A transport timeout that fires this close to the
+# review deadline is the deadline expiring, not a separate failure.
+DEADLINE_SLACK = 0.005
+
+
+def deadline_reached() -> bool:
+    """True when the review wait budget is spent, allowing for early socket timeouts."""
+    budget = remaining()
+    return budget is None or budget <= DEADLINE_SLACK
+
+
 def limit_timeout(request: httpx2.Request) -> None:
     budget = remaining()
     if budget is None:
