@@ -139,6 +139,21 @@ with ProoflineClient() as client:
 
 Use `async for` with `AsyncProoflineClient`. Each yielded page retains its raw text, decoded rows, and metadata; CSV pages retain their individual headers. Pass `cursor=` to resume an export. Iteration stops only when the server omits the next cursor, including when an intermediate page has no rows. Empty or repeated continuation cursors raise `ProoflineError` with type `urn:proofline:sdk:invalid-pagination`, and the page that carries such a cursor is never yielded. The default bound is 100 pages; set `max_pages` to an integer from 1 to 1000. Exhausting that bound while a cursor remains raises `urn:proofline:sdk:pagination-limit`, so a partial export cannot silently appear complete. Stop iteration early when only a prefix is needed.
 
+The export API reads a window of at most 31 days. `iter_export_range` reads a longer range, such as a quarter or a year, as consecutive windows and streams every page of each window through `iter_export_pages`.
+
+```python
+with ProoflineClient() as client:
+    for page in client.iter_export_range(
+        UUID(os.environ["PROOFLINE_ORGANIZATION_ID"]),
+        "reviews",
+        from_time="2026-01-01T00:00:00Z",
+        to_time="2027-01-01T00:00:00Z",
+    ):
+        print(page.window.from_time, page.window.to_time, len(page.rows))
+```
+
+The range is `[from_time, to_time)`. Every window except the last spans exactly 31 days of elapsed time. The first window starts at `from_time` and the last ends at `to_time`, both exactly as written; each boundary between windows is one UTC timestamp used as one window's `to` and the next window's `from`, so windows neither overlap nor leave gaps. Each yielded `ExportRangePage` is an `ExportPage` with the `window` it was read from, and every window yields at least one page, even with no rows, so a caller can confirm the whole range was read. `max_pages` bounds each window. `max_windows` (default 100, at most 1000) bounds the range. `from_time` and `to_time` must be RFC 3339 date-times with an offset and at most microsecond precision. A malformed time, an empty range, a range that needs more than `max_windows` windows, or the `finding_outcomes` dataset raises `ValueError` before any request. `finding_outcomes` rows are groups counted over one window, so groups from separate windows are not range totals; read it one window at a time with `iter_export_pages`. A cursor is valid only within its own window, so restart an interrupted range from the `window` of the last page you kept.
+
 ## Coverage uploads
 
 To upload coverage reports from CI, use a repository-restricted token with `coverage:write` and current repository write access. Name the full commit SHA that the tests ran on. Send 1 to 50 LCOV, Cobertura XML, JaCoCo XML, or Go cover reports in a JSON body of at most 30 MiB.
