@@ -12,11 +12,16 @@ from ..models.automatic_fix_rule_page import AutomaticFixRulePage
 from ..models.commit_deploy_verifications import CommitDeployVerifications
 from ..models.configuration import Configuration
 from ..models.configuration_approval import ConfigurationApproval
+from ..models.configuration_change_proposal import ConfigurationChangeProposal
+from ..models.configuration_operation_description import ConfigurationOperationDescription
 from ..models.configuration_operation_list import ConfigurationOperationList
 from ..models.configuration_plan import ConfigurationPlan
 from ..models.configuration_plan_request import ConfigurationPlanRequest
 from ..models.custom_organization_role_page import CustomOrganizationRolePage
 from ..models.customer_mcp_server_page import CustomerMcpServerPage
+from ..models.describe_configuration_operation_map_of_string import (
+    DescribeConfigurationOperationMapOfString,
+)
 from ..models.disconnect_connection_request_type_0 import DisconnectConnectionRequestType0
 from ..models.disconnect_connection_request_type_1 import DisconnectConnectionRequestType1
 from ..models.disconnect_connection_request_type_2 import DisconnectConnectionRequestType2
@@ -39,6 +44,7 @@ from ..models.notification_default_patch import NotificationDefaultPatch
 from ..models.notification_defaults import NotificationDefaults
 from ..models.notification_email_domain_page import NotificationEmailDomainPage
 from ..models.notification_google_link_availability import NotificationGoogleLinkAvailability
+from ..models.organization_billing import OrganizationBilling
 from ..models.organization_connections import OrganizationConnections
 from ..models.organization_member_page import OrganizationMemberPage
 from ..models.organization_rule import OrganizationRule
@@ -55,6 +61,7 @@ from ..models.personal_notifications_update import PersonalNotificationsUpdate
 from ..models.personal_subscription import PersonalSubscription
 from ..models.personal_subscription_page import PersonalSubscriptionPage
 from ..models.personal_subscription_update import PersonalSubscriptionUpdate
+from ..models.propose_change import ProposeChange
 from ..models.recheck_list import RecheckList
 from ..models.recheck_request import RecheckRequest
 from ..models.recheck_result import RecheckResult
@@ -75,6 +82,7 @@ from ..models.stored_secret import StoredSecret
 from ..models.validate_repository_configuration import ValidateRepositoryConfiguration
 from ..models.verify_connection_request import VerifyConnectionRequest
 from ..types import UNSET, Unset
+from .default import describe_configuration_operation as operation_describe_configuration_operation
 from .default import disconnect_connection as operation_disconnect_connection
 from .default import get_commit_deploy_verifications as operation_get_commit_deploy_verifications
 from .default import get_config as operation_get_config
@@ -83,6 +91,7 @@ from .default import get_learning_review_md_move as operation_get_learning_revie
 from .default import get_notification_defaults as operation_get_notification_defaults
 from .default import get_notification_google_link as operation_get_notification_google_link
 from .default import get_organization as operation_get_organization
+from .default import get_organization_billing as operation_get_organization_billing
 from .default import get_organization_sso_status as operation_get_organization_sso_status
 from .default import get_personal_notifications as operation_get_personal_notifications
 from .default import (
@@ -119,6 +128,7 @@ from .default import patch_notification_defaults as operation_patch_notification
 from .default import plan_enterprise_configuration as operation_plan_enterprise_configuration
 from .default import plan_organization_configuration as operation_plan_organization_configuration
 from .default import plan_repository_configuration as operation_plan_repository_configuration
+from .default import propose_configuration_change as operation_propose_configuration_change
 from .default import put_my_subscription as operation_put_my_subscription
 from .default import put_organization_secret as operation_put_organization_secret
 from .default import read_enterprise_approval as operation_read_enterprise_approval
@@ -143,6 +153,24 @@ from .default import verify_connection as operation_verify_connection
 
 class Operations:
     _api: AuthenticatedClient
+
+    def describe_configuration_operation(
+        self,
+        org_id: UUID,
+        operation: str,
+        *,
+        parameters: DescribeConfigurationOperationMapOfString | Unset = UNSET,
+    ) -> ConfigurationOperationDescription:
+        with _transport.operation_errors():
+            response = operation_describe_configuration_operation.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                operation=operation,
+                parameters=parameters,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ConfigurationOperationDescription, response.parsed)
 
     def disconnect_connection(
         self,
@@ -291,6 +319,19 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationSummary, response.parsed)
+
+    def get_organization_billing(
+        self,
+        org_id: UUID,
+    ) -> OrganizationBilling:
+        with _transport.operation_errors():
+            response = operation_get_organization_billing.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(OrganizationBilling, response.parsed)
 
     def get_organization_sso_status(
         self,
@@ -849,6 +890,22 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(ConfigurationPlan, response.parsed)
 
+    def propose_configuration_change(
+        self,
+        org_id: UUID,
+        *,
+        body: ProposeChange,
+    ) -> ConfigurationChangeProposal:
+        with _transport.operation_errors():
+            response = operation_propose_configuration_change.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ConfigurationChangeProposal, response.parsed)
+
     def put_my_subscription(
         self,
         org_id: UUID,
@@ -1148,6 +1205,24 @@ class Operations:
 class AsyncOperations:
     _api: AuthenticatedClient
 
+    async def describe_configuration_operation(
+        self,
+        org_id: UUID,
+        operation: str,
+        *,
+        parameters: DescribeConfigurationOperationMapOfString | Unset = UNSET,
+    ) -> ConfigurationOperationDescription:
+        with _transport.operation_errors():
+            response = await operation_describe_configuration_operation.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                operation=operation,
+                parameters=parameters,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ConfigurationOperationDescription, response.parsed)
+
     async def disconnect_connection(
         self,
         org_id: UUID,
@@ -1295,6 +1370,19 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationSummary, response.parsed)
+
+    async def get_organization_billing(
+        self,
+        org_id: UUID,
+    ) -> OrganizationBilling:
+        with _transport.operation_errors():
+            response = await operation_get_organization_billing.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(OrganizationBilling, response.parsed)
 
     async def get_organization_sso_status(
         self,
@@ -1854,6 +1942,22 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ConfigurationPlan, response.parsed)
+
+    async def propose_configuration_change(
+        self,
+        org_id: UUID,
+        *,
+        body: ProposeChange,
+    ) -> ConfigurationChangeProposal:
+        with _transport.operation_errors():
+            response = await operation_propose_configuration_change.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ConfigurationChangeProposal, response.parsed)
 
     async def put_my_subscription(
         self,

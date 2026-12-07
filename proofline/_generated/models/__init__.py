@@ -45,6 +45,10 @@ from .commit_review_response import CommitReviewResponse
 from .commit_rollback_deploy import CommitRollbackDeploy
 from .configuration import Configuration
 from .configuration_approval import ConfigurationApproval
+from .configuration_change_cited_file import ConfigurationChangeCitedFile
+from .configuration_change_proposal import ConfigurationChangeProposal
+from .configuration_change_proposal_diff import ConfigurationChangeProposalDiff
+from .configuration_operation_description import ConfigurationOperationDescription
 from .configuration_operation_list import ConfigurationOperationList
 from .configuration_operation_summary import ConfigurationOperationSummary
 from .configuration_plan import ConfigurationPlan
@@ -78,6 +82,9 @@ from .deep_review_escalation import DeepReviewEscalation
 from .deep_review_escalation_status import DeepReviewEscalationStatus
 from .deploy_checkpoint import DeployCheckpoint
 from .deploy_coverage_checkpoint import DeployCoverageCheckpoint
+from .describe_configuration_operation_map_of_string import (
+    DescribeConfigurationOperationMapOfString,
+)
 from .disconnect_connection_request_type_0 import DisconnectConnectionRequestType0
 from .disconnect_connection_request_type_1 import DisconnectConnectionRequestType1
 from .disconnect_connection_request_type_2 import DisconnectConnectionRequestType2
@@ -186,6 +193,7 @@ from .open_items_thread_unknown import OpenItemsThreadUnknown
 from .open_items_threads_type_0 import OpenItemsThreadsType0
 from .open_items_threads_type_1 import OpenItemsThreadsType1
 from .open_items_view import OpenItemsView
+from .organization_billing import OrganizationBilling
 from .organization_connection_group import OrganizationConnectionGroup
 from .organization_connection_row import OrganizationConnectionRow
 from .organization_connection_state import OrganizationConnectionState
@@ -225,6 +233,8 @@ from .plan_method import PlanMethod
 from .plan_projection import PlanProjection
 from .population_report import PopulationReport
 from .problem import Problem
+from .propose_change import ProposeChange
+from .propose_change_parameters import ProposeChangeParameters
 from .prose import Prose
 from .prose_outcome_type_0 import ProseOutcomeType0
 from .provider_wait import ProviderWait
@@ -390,6 +400,10 @@ __all__ = (
     "CommitRollbackDeploy",
     "Configuration",
     "ConfigurationApproval",
+    "ConfigurationChangeCitedFile",
+    "ConfigurationChangeProposal",
+    "ConfigurationChangeProposalDiff",
+    "ConfigurationOperationDescription",
     "ConfigurationOperationList",
     "ConfigurationOperationSummary",
     "ConfigurationPlan",
@@ -423,6 +437,7 @@ __all__ = (
     "DeepReviewEscalationStatus",
     "DeployCheckpoint",
     "DeployCoverageCheckpoint",
+    "DescribeConfigurationOperationMapOfString",
     "DisconnectConnectionRequestType0",
     "DisconnectConnectionRequestType1",
     "DisconnectConnectionRequestType2",
@@ -531,6 +546,7 @@ __all__ = (
     "OpenItemsThreadsType1",
     "OpenItemsThreadUnknown",
     "OpenItemsView",
+    "OrganizationBilling",
     "OrganizationConnectionGroup",
     "OrganizationConnectionRow",
     "OrganizationConnections",
@@ -570,6 +586,8 @@ __all__ = (
     "PlanProjection",
     "PopulationReport",
     "Problem",
+    "ProposeChange",
+    "ProposeChangeParameters",
     "Prose",
     "ProseOutcomeType0",
     "ProviderWait",
