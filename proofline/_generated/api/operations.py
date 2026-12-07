@@ -71,6 +71,8 @@ from ..models.repository_configuration_overrides import RepositoryConfigurationO
 from ..models.repository_file_validation import RepositoryFileValidation
 from ..models.repository_list_page import RepositoryListPage
 from ..models.repository_scan_ticket_authorization import RepositoryScanTicketAuthorization
+from ..models.run_now_request import RunNowRequest
+from ..models.run_now_response import RunNowResponse
 from ..models.scan_request_body import ScanRequestBody
 from ..models.scan_response import ScanResponse
 from ..models.scan_ticket_destination_page import ScanTicketDestinationPage
@@ -139,6 +141,7 @@ from .default import read_organization_status as operation_read_organization_sta
 from .default import (
     request_learning_decision_handoff as operation_request_learning_decision_handoff,
 )
+from .default import request_pull_review as operation_request_pull_review
 from .default import request_recheck as operation_request_recheck
 from .default import request_scan as operation_request_scan
 from .default import resolve_source_repository as operation_resolve_source_repository
@@ -1045,6 +1048,26 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(LearningDecisionHandoff, response.parsed)
+
+    def request_pull_review(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        number: int,
+        *,
+        body: RunNowRequest | Unset = UNSET,
+    ) -> RunNowResponse:
+        with _transport.operation_errors():
+            response = operation_request_pull_review.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                number=number,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RunNowResponse, response.parsed)
 
     def request_recheck(
         self,
@@ -2098,6 +2121,26 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(LearningDecisionHandoff, response.parsed)
+
+    async def request_pull_review(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        number: int,
+        *,
+        body: RunNowRequest | Unset = UNSET,
+    ) -> RunNowResponse:
+        with _transport.operation_errors():
+            response = await operation_request_pull_review.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                number=number,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RunNowResponse, response.parsed)
 
     async def request_recheck(
         self,
