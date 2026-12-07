@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 from uuid import UUID
 
 from attrs import define as _attrs_define
@@ -9,6 +9,11 @@ from attrs import field as _attrs_field
 
 from ..models.handoff_status import HandoffStatus
 from ..models.learning_decision_action import LearningDecisionAction
+from ..types import UNSET, Unset
+
+if TYPE_CHECKING:
+    from ..models.learning_return import LearningReturn
+
 
 T = TypeVar("T", bound="LearningDecisionHandoff")
 
@@ -24,6 +29,8 @@ class LearningDecisionHandoff:
         repository_id (UUID):
         sentence (str):
         status (HandoffStatus):
+        returned (LearningReturn | None | Unset): Why this proposed learning is offered again: its latest REVIEW.md pull
+            request closed without merging or could not be opened. Absent otherwise.
     """
 
     confirmation_url: str
@@ -33,9 +40,12 @@ class LearningDecisionHandoff:
     repository_id: UUID
     sentence: str
     status: HandoffStatus
+    returned: LearningReturn | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.learning_return import LearningReturn  # noqa: PLC0415
+
         confirmation_url = self.confirmation_url
 
         decision = self.decision.value
@@ -50,6 +60,14 @@ class LearningDecisionHandoff:
 
         status = self.status.value
 
+        returned: dict[str, Any] | None | Unset
+        if isinstance(self.returned, Unset):
+            returned = UNSET
+        elif isinstance(self.returned, LearningReturn):
+            returned = self.returned.to_dict()
+        else:
+            returned = self.returned
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -63,11 +81,15 @@ class LearningDecisionHandoff:
                 "status": status,
             }
         )
+        if returned is not UNSET:
+            field_dict["returned"] = returned
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.learning_return import LearningReturn  # noqa: PLC0415
+
         d = dict(src_dict)
         confirmation_url = d.pop("confirmation_url")
 
@@ -83,6 +105,23 @@ class LearningDecisionHandoff:
 
         status = HandoffStatus(d.pop("status"))
 
+        def _parse_returned(data: object) -> LearningReturn | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                returned_type_0 = LearningReturn.from_dict(data)
+
+                return returned_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(LearningReturn | None | Unset, data)
+
+        returned = _parse_returned(d.pop("returned", UNSET))
+
         learning_decision_handoff = cls(
             confirmation_url=confirmation_url,
             decision=decision,
@@ -91,6 +130,7 @@ class LearningDecisionHandoff:
             repository_id=repository_id,
             sentence=sentence,
             status=status,
+            returned=returned,
         )
 
         learning_decision_handoff.additional_properties = d
