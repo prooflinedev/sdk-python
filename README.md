@@ -104,6 +104,8 @@ the wait returns `TIMED_OUT` immediately.
 
 ## Review exports
 
+Analytics exports are in private beta (`beta-pr-automation`). An unadmitted organization raises `ProoflineError` with status `403` and `code` `"private_beta_required"`; an organization administrator can request access in Settings → Organization → Private beta in the Proofline console.
+
 `export_reviews` reads one CSV or NDJSON page over the bounded transport. Export tokens require `analytics:read`.
 
 ```python
@@ -140,6 +142,8 @@ with ProoflineClient() as client:
 Use `async for` with `AsyncProoflineClient`. Each yielded page retains its raw text, decoded rows, and metadata; CSV pages retain their individual headers. Pass `cursor=` to resume an export. Iteration stops only when the server omits the next cursor, including when an intermediate page has no rows. Empty or repeated continuation cursors raise `ProoflineError` with type `urn:proofline:sdk:invalid-pagination`, and the page that carries such a cursor is never yielded. The default bound is 100 pages; set `max_pages` to an integer from 1 to 1000. Exhausting that bound while a cursor remains raises `urn:proofline:sdk:pagination-limit`, so a partial export cannot silently appear complete. Stop iteration early when only a prefix is needed.
 
 ## Coverage uploads
+
+Coverage uploads are in private beta (`beta-pr-automation`). An unadmitted organization raises `ProoflineError` with status `403` and `code` `"private_beta_required"`; an organization administrator can request access in Settings → Organization → Private beta in the Proofline console.
 
 To upload coverage reports from CI, use a repository-restricted token with `coverage:write` and current repository write access. Name the full commit SHA that the tests ran on. Send 1 to 50 LCOV, Cobertura XML, JaCoCo XML, or Go cover reports in a JSON body of at most 30 MiB.
 
@@ -216,6 +220,8 @@ Protocol and HTTP errors raise `ProoflineError`. The SDK still exposes wiki and 
 The SDK has no setup or cloud-trust API. Set up with `proofline init` from the [Proofline CLI](https://github.com/prooflinedev/cli); `proofline setup status` lists the remaining gaps and the command that closes each.
 
 ## Fix context and re-verification
+
+Fix context and re-verification (`get_fix_context`, `request_reverification`, and `get_reverification`) are in private beta (`beta-fixes`). An unadmitted organization receives `isError: True` with error code `PRIVATE_BETA_REQUIRED`; an organization administrator can request access in Settings → Organization → Private beta in the Proofline console.
 
 Both clients expose finding and re-verification methods under `client.fixes` over the stateless MCP endpoint. Every method accepts the optional `organization_id` keyword described above:
 

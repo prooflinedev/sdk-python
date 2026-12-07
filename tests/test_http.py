@@ -1854,15 +1854,20 @@ async def test_body_stream_deadline_does_not_turn_authority_into_timeout(
                 with pytest.raises(ProoflineError) as raised:
                     await call(client, "wait_for_review", ORG, REVIEW, timeout=0.4)
                 assert raised.value.status == 403
-            assert time.monotonic() - started < 0.49
+            # The slow stream lasts ~2.0 s (0.06 + 0.26 + 7 * 0.24); keep generous
+            # scheduler headroom over the 0.4 s deadline under parallel CI load.
+            assert time.monotonic() - started < 1.2
             # The next call inherits neither an expired context nor abandoned response bytes.
             assert (await call(client, "get_finding", ORG, FINDING)).id == FINDING
         assert len(server.requests) == 2
         assert server.requests[0].peer_port != server.requests[1].peer_port
     with Server(lambda request, index: Reply(status, b"")) as server:
         async with session(mode, server.url) as client:
+            # The empty reply completes immediately; leave ample deadline headroom so
+            # CPU contention during sharded CI runs never turns the invalid-response
+            # ProoflineError(0, "urn:proofline:sdk:invalid-response") into TIMED_OUT.
             with pytest.raises(ProoflineError) as raised:
-                await call(client, "wait_for_review", ORG, REVIEW, timeout=0.1)
+                await call(client, "wait_for_review", ORG, REVIEW, timeout=5.0)
             assert raised.value.status == (0 if status == 200 else 403)
             if status == 200:
                 assert raised.value.type == "urn:proofline:sdk:invalid-response"

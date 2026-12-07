@@ -5,9 +5,14 @@ from uuid import UUID
 
 from ... import _transport
 from ..client import AuthenticatedClient
+from ..models.agent_identities import AgentIdentities
 from ..models.approved_verification_type_0 import ApprovedVerificationType0
 from ..models.approved_verification_type_1 import ApprovedVerificationType1
 from ..models.approved_verification_type_2 import ApprovedVerificationType2
+from ..models.audit_cadence_config import AuditCadenceConfig
+from ..models.audit_cadence_create import AuditCadenceCreate
+from ..models.audit_cadence_deleted import AuditCadenceDeleted
+from ..models.audit_cadence_mutation_view import AuditCadenceMutationView
 from ..models.automatic_fix_rule_page import AutomaticFixRulePage
 from ..models.commit_deploy_verifications import CommitDeployVerifications
 from ..models.configuration import Configuration
@@ -35,6 +40,7 @@ from ..models.enterprise_configuration_plan_request import EnterpriseConfigurati
 from ..models.enterprise_organization_page import EnterpriseOrganizationPage
 from ..models.enterprise_rule import EnterpriseRule
 from ..models.enterprise_rule_page import EnterpriseRulePage
+from ..models.found_reviews import FoundReviews
 from ..models.inherited_rule_page import InheritedRulePage
 from ..models.learning_decision_handoff import LearningDecisionHandoff
 from ..models.learning_decision_request import LearningDecisionRequest
@@ -71,6 +77,7 @@ from ..models.repository_configuration_overrides import RepositoryConfigurationO
 from ..models.repository_file_validation import RepositoryFileValidation
 from ..models.repository_list_page import RepositoryListPage
 from ..models.repository_scan_ticket_authorization import RepositoryScanTicketAuthorization
+from ..models.review_rules_applied import ReviewRulesApplied
 from ..models.run_now_request import RunNowRequest
 from ..models.run_now_response import RunNowResponse
 from ..models.scan_request_body import ScanRequestBody
@@ -84,8 +91,11 @@ from ..models.stored_secret import StoredSecret
 from ..models.validate_repository_configuration import ValidateRepositoryConfiguration
 from ..models.verify_connection_request import VerifyConnectionRequest
 from ..types import UNSET, Unset
+from .default import create_audit_cadence as operation_create_audit_cadence
+from .default import delete_audit_cadence as operation_delete_audit_cadence
 from .default import describe_configuration_operation as operation_describe_configuration_operation
 from .default import disconnect_connection as operation_disconnect_connection
+from .default import find_repository_reviews as operation_find_repository_reviews
 from .default import get_commit_deploy_verifications as operation_get_commit_deploy_verifications
 from .default import get_config as operation_get_config
 from .default import get_configuration_approval as operation_get_configuration_approval
@@ -101,7 +111,9 @@ from .default import (
 )
 from .default import get_repo_config as operation_get_repo_config
 from .default import get_repo_config_by_name as operation_get_repo_config_by_name
+from .default import get_review_rules_applied as operation_get_review_rules_applied
 from .default import get_scan_ticket_authorization as operation_get_scan_ticket_authorization
+from .default import list_agent_identities as operation_list_agent_identities
 from .default import list_automatic_fix_rules as operation_list_automatic_fix_rules
 from .default import list_configuration_operations as operation_list_configuration_operations
 from .default import list_customer_mcp_servers as operation_list_customer_mcp_servers
@@ -146,6 +158,7 @@ from .default import request_recheck as operation_request_recheck
 from .default import request_scan as operation_request_scan
 from .default import resolve_source_repository as operation_resolve_source_repository
 from .default import set_organization_secret as operation_set_organization_secret
+from .default import update_audit_cadence as operation_update_audit_cadence
 from .default import update_personal_notifications as operation_update_personal_notifications
 from .default import (
     update_personal_organization_notifications as operation_update_personal_organization_notifications,
@@ -156,6 +169,37 @@ from .default import verify_connection as operation_verify_connection
 
 class Operations:
     _api: AuthenticatedClient
+
+    def create_audit_cadence(
+        self,
+        org_id: UUID,
+        *,
+        body: AuditCadenceCreate,
+    ) -> AuditCadenceMutationView:
+        with _transport.operation_errors():
+            response = operation_create_audit_cadence.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(AuditCadenceMutationView, response.parsed)
+
+    def delete_audit_cadence(
+        self,
+        org_id: UUID,
+        cadence_id: UUID,
+    ) -> AuditCadenceDeleted:
+        with _transport.operation_errors():
+            response = operation_delete_audit_cadence.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                cadence_id=cadence_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AuditCadenceDeleted, response.parsed)
 
     def describe_configuration_operation(
         self,
@@ -198,6 +242,26 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(DisconnectReceiptType0, response.parsed)
+
+    def find_repository_reviews(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        *,
+        head_sha: None | str | Unset = UNSET,
+        pull_request_number: int | None | Unset = UNSET,
+    ) -> FoundReviews:
+        with _transport.operation_errors():
+            response = operation_find_repository_reviews.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                head_sha=head_sha,
+                pull_request_number=pull_request_number,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(FoundReviews, response.parsed)
 
     def get_commit_deploy_verifications(
         self,
@@ -435,6 +499,21 @@ class Operations:
                 cast(Configuration, response.parsed), response.headers.get("ETag")
             )
 
+    def get_review_rules_applied(
+        self,
+        org_id: UUID,
+        review_id: UUID,
+    ) -> ReviewRulesApplied:
+        with _transport.operation_errors():
+            response = operation_get_review_rules_applied.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                review_id=review_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ReviewRulesApplied, response.parsed)
+
     def get_scan_ticket_authorization(
         self,
         org_id: UUID,
@@ -449,6 +528,19 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RepositoryScanTicketAuthorization, response.parsed)
+
+    def list_agent_identities(
+        self,
+        org_id: UUID,
+    ) -> AgentIdentities:
+        with _transport.operation_errors():
+            response = operation_list_agent_identities.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AgentIdentities, response.parsed)
 
     def list_automatic_fix_rules(
         self,
@@ -1145,6 +1237,24 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(StoredSecret, response.parsed)
 
+    def update_audit_cadence(
+        self,
+        org_id: UUID,
+        cadence_id: UUID,
+        *,
+        body: AuditCadenceConfig,
+    ) -> AuditCadenceMutationView:
+        with _transport.operation_errors():
+            response = operation_update_audit_cadence.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                cadence_id=cadence_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AuditCadenceMutationView, response.parsed)
+
     def update_personal_notifications(
         self,
         *,
@@ -1228,6 +1338,37 @@ class Operations:
 class AsyncOperations:
     _api: AuthenticatedClient
 
+    async def create_audit_cadence(
+        self,
+        org_id: UUID,
+        *,
+        body: AuditCadenceCreate,
+    ) -> AuditCadenceMutationView:
+        with _transport.operation_errors():
+            response = await operation_create_audit_cadence.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(AuditCadenceMutationView, response.parsed)
+
+    async def delete_audit_cadence(
+        self,
+        org_id: UUID,
+        cadence_id: UUID,
+    ) -> AuditCadenceDeleted:
+        with _transport.operation_errors():
+            response = await operation_delete_audit_cadence.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                cadence_id=cadence_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AuditCadenceDeleted, response.parsed)
+
     async def describe_configuration_operation(
         self,
         org_id: UUID,
@@ -1269,6 +1410,26 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(DisconnectReceiptType0, response.parsed)
+
+    async def find_repository_reviews(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        *,
+        head_sha: None | str | Unset = UNSET,
+        pull_request_number: int | None | Unset = UNSET,
+    ) -> FoundReviews:
+        with _transport.operation_errors():
+            response = await operation_find_repository_reviews.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                head_sha=head_sha,
+                pull_request_number=pull_request_number,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(FoundReviews, response.parsed)
 
     async def get_commit_deploy_verifications(
         self,
@@ -1506,6 +1667,21 @@ class AsyncOperations:
                 cast(Configuration, response.parsed), response.headers.get("ETag")
             )
 
+    async def get_review_rules_applied(
+        self,
+        org_id: UUID,
+        review_id: UUID,
+    ) -> ReviewRulesApplied:
+        with _transport.operation_errors():
+            response = await operation_get_review_rules_applied.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                review_id=review_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ReviewRulesApplied, response.parsed)
+
     async def get_scan_ticket_authorization(
         self,
         org_id: UUID,
@@ -1520,6 +1696,19 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RepositoryScanTicketAuthorization, response.parsed)
+
+    async def list_agent_identities(
+        self,
+        org_id: UUID,
+    ) -> AgentIdentities:
+        with _transport.operation_errors():
+            response = await operation_list_agent_identities.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AgentIdentities, response.parsed)
 
     async def list_automatic_fix_rules(
         self,
@@ -2217,6 +2406,24 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(StoredSecret, response.parsed)
+
+    async def update_audit_cadence(
+        self,
+        org_id: UUID,
+        cadence_id: UUID,
+        *,
+        body: AuditCadenceConfig,
+    ) -> AuditCadenceMutationView:
+        with _transport.operation_errors():
+            response = await operation_update_audit_cadence.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                cadence_id=cadence_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AuditCadenceMutationView, response.parsed)
 
     async def update_personal_notifications(
         self,

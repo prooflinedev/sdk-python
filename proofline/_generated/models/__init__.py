@@ -2,6 +2,10 @@
 
 from .action_unavailability import ActionUnavailability
 from .actor_view import ActorView
+from .agent_account_candidate import AgentAccountCandidate
+from .agent_catalog_entry import AgentCatalogEntry
+from .agent_identities import AgentIdentities
+from .agent_identity import AgentIdentity
 from .agent_session import AgentSession
 from .agent_session_connection import AgentSessionConnection
 from .agent_session_prompt_type_0 import AgentSessionPromptType0
@@ -13,6 +17,26 @@ from .approved_verification_type_0 import ApprovedVerificationType0
 from .approved_verification_type_1 import ApprovedVerificationType1
 from .approved_verification_type_2 import ApprovedVerificationType2
 from .assessment_projection import AssessmentProjection
+from .audit_cadence_config import AuditCadenceConfig
+from .audit_cadence_config_interval_minutes_type_1 import AuditCadenceConfigIntervalMinutesType1
+from .audit_cadence_config_interval_minutes_type_2_type_1 import (
+    AuditCadenceConfigIntervalMinutesType2Type1,
+)
+from .audit_cadence_config_interval_minutes_type_3_type_1 import (
+    AuditCadenceConfigIntervalMinutesType3Type1,
+)
+from .audit_cadence_create import AuditCadenceCreate
+from .audit_cadence_create_interval_minutes_type_1 import AuditCadenceCreateIntervalMinutesType1
+from .audit_cadence_create_interval_minutes_type_2_type_1 import (
+    AuditCadenceCreateIntervalMinutesType2Type1,
+)
+from .audit_cadence_create_interval_minutes_type_3_type_1 import (
+    AuditCadenceCreateIntervalMinutesType3Type1,
+)
+from .audit_cadence_deleted import AuditCadenceDeleted
+from .audit_cadence_firing_view import AuditCadenceFiringView
+from .audit_cadence_mutation_view import AuditCadenceMutationView
+from .audit_status import AuditStatus
 from .author_choice import AuthorChoice
 from .automatic_fix_finding_class import AutomaticFixFindingClass
 from .automatic_fix_rule import AutomaticFixRule
@@ -151,6 +175,11 @@ from .finding_support import FindingSupport
 from .finding_validations_export_row import FindingValidationsExportRow
 from .findings_export_row import FindingsExportRow
 from .fix_rule_scope import FixRuleScope
+from .found_review import FoundReview
+from .found_review_audit_mode import FoundReviewAuditMode
+from .found_review_kind import FoundReviewKind
+from .found_review_status import FoundReviewStatus
+from .found_reviews import FoundReviews
 from .gate_status import GateStatus
 from .grantee_kind import GranteeKind
 from .handoff_status import HandoffStatus
@@ -163,6 +192,7 @@ from .learning_decision_request import LearningDecisionRequest
 from .learning_evidence import LearningEvidence
 from .learning_item import LearningItem
 from .learning_page import LearningPage
+from .learning_return import LearningReturn
 from .learning_review_md_move import LearningReviewMdMove
 from .learning_scope_type_0 import LearningScopeType0
 from .learning_scope_type_1 import LearningScopeType1
@@ -286,9 +316,13 @@ from .review_requirement_target import ReviewRequirementTarget
 from .review_routing_view_type_0 import ReviewRoutingViewType0
 from .review_routing_view_type_1 import ReviewRoutingViewType1
 from .review_routing_view_type_2 import ReviewRoutingViewType2
+from .review_rules_applied import ReviewRulesApplied
 from .review_summary import ReviewSummary
 from .reviews_export_row import ReviewsExportRow
 from .routing_finding_view import RoutingFindingView
+from .rule_applied import RuleApplied
+from .rule_owner import RuleOwner
+from .rule_pinned_file import RulePinnedFile
 from .rule_source import RuleSource
 from .run_now_mode import RunNowMode
 from .run_now_refusal_view_type_0 import RunNowRefusalViewType0
@@ -357,6 +391,10 @@ from .walkthrough_view import WalkthroughView
 __all__ = (
     "ActionUnavailability",
     "ActorView",
+    "AgentAccountCandidate",
+    "AgentCatalogEntry",
+    "AgentIdentities",
+    "AgentIdentity",
     "AgentSession",
     "AgentSessionConnection",
     "AgentSessionPromptType0",
@@ -368,6 +406,18 @@ __all__ = (
     "ApprovedVerificationType1",
     "ApprovedVerificationType2",
     "AssessmentProjection",
+    "AuditCadenceConfig",
+    "AuditCadenceConfigIntervalMinutesType1",
+    "AuditCadenceConfigIntervalMinutesType2Type1",
+    "AuditCadenceConfigIntervalMinutesType3Type1",
+    "AuditCadenceCreate",
+    "AuditCadenceCreateIntervalMinutesType1",
+    "AuditCadenceCreateIntervalMinutesType2Type1",
+    "AuditCadenceCreateIntervalMinutesType3Type1",
+    "AuditCadenceDeleted",
+    "AuditCadenceFiringView",
+    "AuditCadenceMutationView",
+    "AuditStatus",
     "AuthorChoice",
     "AutomaticFixFindingClass",
     "AutomaticFixRule",
@@ -504,6 +554,11 @@ __all__ = (
     "FindingSupport",
     "FindingValidationsExportRow",
     "FixRuleScope",
+    "FoundReview",
+    "FoundReviewAuditMode",
+    "FoundReviewKind",
+    "FoundReviews",
+    "FoundReviewStatus",
     "GateStatus",
     "GranteeKind",
     "HandoffStatus",
@@ -516,6 +571,7 @@ __all__ = (
     "LearningEvidence",
     "LearningItem",
     "LearningPage",
+    "LearningReturn",
     "LearningReviewMdMove",
     "LearningScopeType0",
     "LearningScopeType1",
@@ -639,9 +695,13 @@ __all__ = (
     "ReviewRoutingViewType0",
     "ReviewRoutingViewType1",
     "ReviewRoutingViewType2",
+    "ReviewRulesApplied",
     "ReviewsExportRow",
     "ReviewSummary",
     "RoutingFindingView",
+    "RuleApplied",
+    "RuleOwner",
+    "RulePinnedFile",
     "RuleSource",
     "RunNowMode",
     "RunNowRefusalViewType0",

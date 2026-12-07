@@ -21,8 +21,9 @@ class RepositoryGuidance:
     """
     Attributes:
         repository_id (UUID): The repository's stable Proofline ID.
-        additional_prompt (None | str | Unset): The repository-specific reviewer guidance new reviews snapshot, null
-            when none is set.
+        additional_prompt (None | str | Unset): The repository-specific reviewer guidance new reviews snapshot. Null
+            when none is set or once console guidance has retired; repository guidance then lives in the repository's
+            `REVIEW.md`.
         rules (list[StoredRule] | Unset): The enterprise and organization rule documents a review that begins
              now applies, in review precedence order. Each rule's text is
              untrusted. Repository rules are read from the repository's own files.

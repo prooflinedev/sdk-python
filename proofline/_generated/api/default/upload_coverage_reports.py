@@ -81,10 +81,12 @@ def sync_detailed(
     """Upload coverage reports
 
      Records the LCOV, Cobertura, JaCoCo or Go coverage reports a CI run produced for one exact commit
-    GitHub has in the repository, for COVERAGE checks that accept uploads. A branch, tag or abbreviated
-    SHA, or a report that cannot be read, gets 422 and stores nothing. Requires a repository-restricted
-    token and live GitHub write access, or a full platform administrator browser session with current
-    App access. The same reports for the same commit return the report already recorded.
+    GitHub has in the repository, for COVERAGE checks that accept uploads. Coverage uploads are in
+    private beta: an organization that is not admitted gets 403 with the problem code
+    `private_beta_required`. A branch, tag or abbreviated SHA, or a report that cannot be read, gets 422
+    and stores nothing. Requires a repository-restricted token and live GitHub write access, or a full
+    platform administrator browser session with current App access. The same reports for the same commit
+    return the report already recorded.
 
     Args:
         org_id (UUID):
@@ -123,10 +125,12 @@ def sync(
     """Upload coverage reports
 
      Records the LCOV, Cobertura, JaCoCo or Go coverage reports a CI run produced for one exact commit
-    GitHub has in the repository, for COVERAGE checks that accept uploads. A branch, tag or abbreviated
-    SHA, or a report that cannot be read, gets 422 and stores nothing. Requires a repository-restricted
-    token and live GitHub write access, or a full platform administrator browser session with current
-    App access. The same reports for the same commit return the report already recorded.
+    GitHub has in the repository, for COVERAGE checks that accept uploads. Coverage uploads are in
+    private beta: an organization that is not admitted gets 403 with the problem code
+    `private_beta_required`. A branch, tag or abbreviated SHA, or a report that cannot be read, gets 422
+    and stores nothing. Requires a repository-restricted token and live GitHub write access, or a full
+    platform administrator browser session with current App access. The same reports for the same commit
+    return the report already recorded.
 
     Args:
         org_id (UUID):
@@ -160,10 +164,12 @@ async def asyncio_detailed(
     """Upload coverage reports
 
      Records the LCOV, Cobertura, JaCoCo or Go coverage reports a CI run produced for one exact commit
-    GitHub has in the repository, for COVERAGE checks that accept uploads. A branch, tag or abbreviated
-    SHA, or a report that cannot be read, gets 422 and stores nothing. Requires a repository-restricted
-    token and live GitHub write access, or a full platform administrator browser session with current
-    App access. The same reports for the same commit return the report already recorded.
+    GitHub has in the repository, for COVERAGE checks that accept uploads. Coverage uploads are in
+    private beta: an organization that is not admitted gets 403 with the problem code
+    `private_beta_required`. A branch, tag or abbreviated SHA, or a report that cannot be read, gets 422
+    and stores nothing. Requires a repository-restricted token and live GitHub write access, or a full
+    platform administrator browser session with current App access. The same reports for the same commit
+    return the report already recorded.
 
     Args:
         org_id (UUID):
@@ -200,10 +206,12 @@ async def asyncio(
     """Upload coverage reports
 
      Records the LCOV, Cobertura, JaCoCo or Go coverage reports a CI run produced for one exact commit
-    GitHub has in the repository, for COVERAGE checks that accept uploads. A branch, tag or abbreviated
-    SHA, or a report that cannot be read, gets 422 and stores nothing. Requires a repository-restricted
-    token and live GitHub write access, or a full platform administrator browser session with current
-    App access. The same reports for the same commit return the report already recorded.
+    GitHub has in the repository, for COVERAGE checks that accept uploads. Coverage uploads are in
+    private beta: an organization that is not admitted gets 403 with the problem code
+    `private_beta_required`. A branch, tag or abbreviated SHA, or a report that cannot be read, gets 422
+    and stores nothing. Requires a repository-restricted token and live GitHub write access, or a full
+    platform administrator browser session with current App access. The same reports for the same commit
+    return the report already recorded.
 
     Args:
         org_id (UUID):

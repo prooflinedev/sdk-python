@@ -2,16 +2,18 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 from uuid import UUID
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.learning_status import LearningStatus
+from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.learning_evidence import LearningEvidence
+    from ..models.learning_return import LearningReturn
     from ..models.learning_scope_type_0 import LearningScopeType0
     from ..models.learning_scope_type_1 import LearningScopeType1
 
@@ -30,6 +32,8 @@ class LearningItem:
         scope (LearningScopeType0 | LearningScopeType1):
         sentence (str):
         status (LearningStatus):
+        returned (LearningReturn | None | Unset): Why a proposed repository learning is offered again: its latest
+            REVIEW.md pull request closed without merging or could not be opened. Absent otherwise.
     """
 
     evidence: list[LearningEvidence]
@@ -38,9 +42,11 @@ class LearningItem:
     scope: LearningScopeType0 | LearningScopeType1
     sentence: str
     status: LearningStatus
+    returned: LearningReturn | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.learning_return import LearningReturn  # noqa: PLC0415
         from ..models.learning_scope_type_0 import LearningScopeType0  # noqa: PLC0415
 
         evidence = []
@@ -62,6 +68,14 @@ class LearningItem:
 
         status = self.status.value
 
+        returned: dict[str, Any] | None | Unset
+        if isinstance(self.returned, Unset):
+            returned = UNSET
+        elif isinstance(self.returned, LearningReturn):
+            returned = self.returned.to_dict()
+        else:
+            returned = self.returned
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -74,12 +88,15 @@ class LearningItem:
                 "status": status,
             }
         )
+        if returned is not UNSET:
+            field_dict["returned"] = returned
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.learning_evidence import LearningEvidence  # noqa: PLC0415
+        from ..models.learning_return import LearningReturn  # noqa: PLC0415
         from ..models.learning_scope_type_0 import LearningScopeType0  # noqa: PLC0415
         from ..models.learning_scope_type_1 import LearningScopeType1  # noqa: PLC0415
 
@@ -116,6 +133,23 @@ class LearningItem:
 
         status = LearningStatus(d.pop("status"))
 
+        def _parse_returned(data: object) -> LearningReturn | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                returned_type_0 = LearningReturn.from_dict(data)
+
+                return returned_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(LearningReturn | None | Unset, data)
+
+        returned = _parse_returned(d.pop("returned", UNSET))
+
         learning_item = cls(
             evidence=evidence,
             id=id,
@@ -123,6 +157,7 @@ class LearningItem:
             scope=scope,
             sentence=sentence,
             status=status,
+            returned=returned,
         )
 
         learning_item.additional_properties = d
