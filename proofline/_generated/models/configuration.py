@@ -26,6 +26,13 @@ class Configuration:
              write; a read without `explain` also returns it as the `ETag`.
         explain (Any | Unset): With `explain=true`: each setting's effective value and its source. A
              source names a layer, revision and author, or a file, commit and line.
+             `lock_owner` is present when a layer locks the key, and `file_owner`
+             when the repository's pinned file owns it; each has the shape of a
+             source, and may differ from the source the value comes from.
+             `member_sources` maps JSON Pointers relative to the setting, in
+             lexicographic order, to the source of each member whose source differs
+             from its nearest enclosing value; a member it omits has the nearest
+             reported source, starting with the setting's `source`.
              An inherited task model names the immediate fallback task in `inherited_from`.
              Recorded document provenance includes `author_display_name` (falling
              back to the author's login) and the RFC 3339 `written_at` timestamp.
