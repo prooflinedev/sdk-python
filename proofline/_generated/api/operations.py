@@ -12,6 +12,7 @@ from ..models.automatic_fix_rule_page import AutomaticFixRulePage
 from ..models.commit_deploy_verifications import CommitDeployVerifications
 from ..models.configuration import Configuration
 from ..models.configuration_approval import ConfigurationApproval
+from ..models.configuration_operation_list import ConfigurationOperationList
 from ..models.configuration_plan import ConfigurationPlan
 from ..models.configuration_plan_request import ConfigurationPlanRequest
 from ..models.custom_organization_role_page import CustomOrganizationRolePage
@@ -62,8 +63,10 @@ from ..models.repository_cluster_page import RepositoryClusterPage
 from ..models.repository_configuration_overrides import RepositoryConfigurationOverrides
 from ..models.repository_file_validation import RepositoryFileValidation
 from ..models.repository_list_page import RepositoryListPage
+from ..models.repository_scan_ticket_authorization import RepositoryScanTicketAuthorization
 from ..models.scan_request_body import ScanRequestBody
 from ..models.scan_response import ScanResponse
+from ..models.scan_ticket_destination_page import ScanTicketDestinationPage
 from ..models.scim_token_page import ScimTokenPage
 from ..models.secret_value import SecretValue
 from ..models.service_account_inventory_page import ServiceAccountInventoryPage
@@ -87,7 +90,9 @@ from .default import (
 )
 from .default import get_repo_config as operation_get_repo_config
 from .default import get_repo_config_by_name as operation_get_repo_config_by_name
+from .default import get_scan_ticket_authorization as operation_get_scan_ticket_authorization
 from .default import list_automatic_fix_rules as operation_list_automatic_fix_rules
+from .default import list_configuration_operations as operation_list_configuration_operations
 from .default import list_customer_mcp_servers as operation_list_customer_mcp_servers
 from .default import list_enterprise_organizations as operation_list_enterprise_organizations
 from .default import list_enterprise_rules as operation_list_enterprise_rules
@@ -107,6 +112,7 @@ from .default import list_repository_clusters as operation_list_repository_clust
 from .default import (
     list_repository_configuration_overrides as operation_list_repository_configuration_overrides,
 )
+from .default import list_scan_ticket_destinations as operation_list_scan_ticket_destinations
 from .default import list_scim_tokens as operation_list_scim_tokens
 from .default import list_service_accounts as operation_list_service_accounts
 from .default import patch_notification_defaults as operation_patch_notification_defaults
@@ -385,6 +391,21 @@ class Operations:
                 cast(Configuration, response.parsed), response.headers.get("ETag")
             )
 
+    def get_scan_ticket_authorization(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+    ) -> RepositoryScanTicketAuthorization:
+        with _transport.operation_errors():
+            response = operation_get_scan_ticket_authorization.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RepositoryScanTicketAuthorization, response.parsed)
+
     def list_automatic_fix_rules(
         self,
         org_id: UUID,
@@ -402,6 +423,30 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(AutomaticFixRulePage, response.parsed)
+
+    def list_configuration_operations(
+        self,
+        org_id: UUID,
+        *,
+        agent_access: Literal["apply"]
+        | Literal["approval"]
+        | Literal["console_only"]
+        | None
+        | Unset = UNSET,
+        area: None | str | Unset = UNSET,
+        subject: None | str | Unset = UNSET,
+    ) -> ConfigurationOperationList:
+        with _transport.operation_errors():
+            response = operation_list_configuration_operations.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                agent_access=agent_access,
+                area=area,
+                subject=subject,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ConfigurationOperationList, response.parsed)
 
     def list_customer_mcp_servers(
         self,
@@ -677,6 +722,24 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RepositoryConfigurationOverrides, response.parsed)
+
+    def list_scan_ticket_destinations(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> ScanTicketDestinationPage:
+        with _transport.operation_errors():
+            response = operation_list_scan_ticket_destinations.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ScanTicketDestinationPage, response.parsed)
 
     def list_scim_tokens(
         self,
@@ -1332,6 +1395,21 @@ class AsyncOperations:
                 cast(Configuration, response.parsed), response.headers.get("ETag")
             )
 
+    async def get_scan_ticket_authorization(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+    ) -> RepositoryScanTicketAuthorization:
+        with _transport.operation_errors():
+            response = await operation_get_scan_ticket_authorization.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RepositoryScanTicketAuthorization, response.parsed)
+
     async def list_automatic_fix_rules(
         self,
         org_id: UUID,
@@ -1349,6 +1427,30 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(AutomaticFixRulePage, response.parsed)
+
+    async def list_configuration_operations(
+        self,
+        org_id: UUID,
+        *,
+        agent_access: Literal["apply"]
+        | Literal["approval"]
+        | Literal["console_only"]
+        | None
+        | Unset = UNSET,
+        area: None | str | Unset = UNSET,
+        subject: None | str | Unset = UNSET,
+    ) -> ConfigurationOperationList:
+        with _transport.operation_errors():
+            response = await operation_list_configuration_operations.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                agent_access=agent_access,
+                area=area,
+                subject=subject,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ConfigurationOperationList, response.parsed)
 
     async def list_customer_mcp_servers(
         self,
@@ -1626,6 +1728,24 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RepositoryConfigurationOverrides, response.parsed)
+
+    async def list_scan_ticket_destinations(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> ScanTicketDestinationPage:
+        with _transport.operation_errors():
+            response = await operation_list_scan_ticket_destinations.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ScanTicketDestinationPage, response.parsed)
 
     async def list_scim_tokens(
         self,

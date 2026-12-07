@@ -60,7 +60,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[CommitDeployVerifications | Problem]:
-    """Get a commit's deploy verifications
+    """Get Verify results for a commit
 
      Returns recorded deployments of one exact commit in the repository across the organization's
     environments. Each entry gives its environment ID and console page, plus any recorded verification
@@ -111,7 +111,7 @@ def sync(
     *,
     client: AuthenticatedClient,
 ) -> CommitDeployVerifications | Problem | None:
-    """Get a commit's deploy verifications
+    """Get Verify results for a commit
 
      Returns recorded deployments of one exact commit in the repository across the organization's
     environments. Each entry gives its environment ID and console page, plus any recorded verification
@@ -157,7 +157,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[CommitDeployVerifications | Problem]:
-    """Get a commit's deploy verifications
+    """Get Verify results for a commit
 
      Returns recorded deployments of one exact commit in the repository across the organization's
     environments. Each entry gives its environment ID and console page, plus any recorded verification
@@ -206,7 +206,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
 ) -> CommitDeployVerifications | Problem | None:
-    """Get a commit's deploy verifications
+    """Get Verify results for a commit
 
      Returns recorded deployments of one exact commit in the repository across the organization's
     environments. Each entry gives its environment ID and console page, plus any recorded verification

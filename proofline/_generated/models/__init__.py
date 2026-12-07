@@ -45,6 +45,8 @@ from .commit_review_response import CommitReviewResponse
 from .commit_rollback_deploy import CommitRollbackDeploy
 from .configuration import Configuration
 from .configuration_approval import ConfigurationApproval
+from .configuration_operation_list import ConfigurationOperationList
+from .configuration_operation_summary import ConfigurationOperationSummary
 from .configuration_plan import ConfigurationPlan
 from .configuration_plan_diff_item import ConfigurationPlanDiffItem
 from .configuration_plan_method import ConfigurationPlanMethod
@@ -100,6 +102,7 @@ from .enterprise_organization_page import EnterpriseOrganizationPage
 from .enterprise_rule import EnterpriseRule
 from .enterprise_rule_page import EnterpriseRulePage
 from .environment_check import EnvironmentCheck
+from .existing_problem_channel_view import ExistingProblemChannelView
 from .export_evidence_kind import ExportEvidenceKind
 from .export_evidence_ref import ExportEvidenceRef
 from .export_finding_lifecycle import ExportFindingLifecycle
@@ -255,6 +258,7 @@ from .repository_override_file_source import RepositoryOverrideFileSource
 from .repository_override_group import RepositoryOverrideGroup
 from .repository_override_item import RepositoryOverrideItem
 from .repository_override_source import RepositoryOverrideSource
+from .repository_scan_ticket_authorization import RepositoryScanTicketAuthorization
 from .request_id_conflict_problem import RequestIdConflictProblem
 from .rerun_response import RerunResponse
 from .review_actions import ReviewActions
@@ -293,6 +297,9 @@ from .run_now_response import RunNowResponse
 from .run_progress import RunProgress
 from .scan_request_body import ScanRequestBody
 from .scan_response import ScanResponse
+from .scan_ticket_authorization import ScanTicketAuthorization
+from .scan_ticket_destination import ScanTicketDestination
+from .scan_ticket_destination_page import ScanTicketDestinationPage
 from .scim_token import ScimToken
 from .scim_token_page import ScimTokenPage
 from .secret_value import SecretValue
@@ -324,6 +331,9 @@ from .thread_observation_freshness import ThreadObservationFreshness
 from .thread_observation_view import ThreadObservationView
 from .thread_provider_state import ThreadProviderState
 from .thread_reply_evidence import ThreadReplyEvidence
+from .ticket_destination_target_type_0 import TicketDestinationTargetType0
+from .ticket_destination_target_type_1 import TicketDestinationTargetType1
+from .ticket_destination_target_type_2 import TicketDestinationTargetType2
 from .untrusted_text import UntrustedText
 from .uploaded_report import UploadedReport
 from .validate_repository_configuration import ValidateRepositoryConfiguration
@@ -380,6 +390,8 @@ __all__ = (
     "CommitRollbackDeploy",
     "Configuration",
     "ConfigurationApproval",
+    "ConfigurationOperationList",
+    "ConfigurationOperationSummary",
     "ConfigurationPlan",
     "ConfigurationPlanDiffItem",
     "ConfigurationPlanMethod",
@@ -435,6 +447,7 @@ __all__ = (
     "EnterpriseRule",
     "EnterpriseRulePage",
     "EnvironmentCheck",
+    "ExistingProblemChannelView",
     "ExportEvidenceKind",
     "ExportEvidenceRef",
     "ExportFindingLifecycle",
@@ -590,6 +603,7 @@ __all__ = (
     "RepositoryOverrideGroup",
     "RepositoryOverrideItem",
     "RepositoryOverrideSource",
+    "RepositoryScanTicketAuthorization",
     "RequestIdConflictProblem",
     "RerunResponse",
     "ReviewActions",
@@ -628,6 +642,9 @@ __all__ = (
     "RunProgress",
     "ScanRequestBody",
     "ScanResponse",
+    "ScanTicketAuthorization",
+    "ScanTicketDestination",
+    "ScanTicketDestinationPage",
     "ScimToken",
     "ScimTokenPage",
     "SecretValue",
@@ -659,6 +676,9 @@ __all__ = (
     "ThreadObservationView",
     "ThreadProviderState",
     "ThreadReplyEvidence",
+    "TicketDestinationTargetType0",
+    "TicketDestinationTargetType1",
+    "TicketDestinationTargetType2",
     "UntrustedText",
     "UploadedReport",
     "ValidateRepositoryConfiguration",
