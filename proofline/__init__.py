@@ -54,6 +54,7 @@ from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
 from .exports import ExportDataset, ExportFormat, ExportPage
 from .knowledge import KnowledgeResult
 from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
+from .summary import review_markdown
 
 __all__ = [
     "AgentSession",
@@ -116,4 +117,5 @@ __all__ = [
     "VerifyConnectionRequest",
     "__version__",
     "models",
+    "review_markdown",
 ]

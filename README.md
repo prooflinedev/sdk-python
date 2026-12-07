@@ -102,6 +102,21 @@ the wait returns `TIMED_OUT` immediately.
 
 `head_commit_sha` is a full SHA of 40 or 64 hexadecimal characters; any other value raises `ValueError` before a request. A review pinned to another head ends the wait on the read that names it. Its outcome is `INCOMPLETE` whatever the review's own status, its last gap has the reason code `HEAD_COMMIT_MISMATCH`, and `reason` says that the review is pinned to another head commit. A settled review that names no head has `HEAD_COMMIT_UNAVAILABLE` instead and is not `COMPLETED` either. `outcome.review.head_commit_sha` is the commit the review is pinned to. A patch review's head is a derived revision ID, so no commit matches it. In a GitHub Actions `pull_request` job, `GITHUB_SHA` is the merge commit; pass the pull request's head.
 
+## Markdown summaries for CI
+
+`review_markdown` renders a `ReviewOutcome` as GitHub-flavoured Markdown for `$GITHUB_STEP_SUMMARY` or a pull request comment. It lists the outcome, any gaps with their unresolved checks, and open findings, most severe first.
+
+```python
+import os
+from proofline import review_markdown
+
+outcome = client.wait_for_review(organization_id, review_id, head_commit_sha=head_commit_sha)
+with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+    summary.write(review_markdown(outcome))
+```
+
+Reviewer and repository text is escaped, so a claim cannot add links, HTML or `@` mentions. Resolved findings are left out unless `include_resolved=True`. Findings that reference an environment value are counted, not shown. `max_findings` (1 to 1000, default 25) caps the list and counts the rest. A review that is not `COMPLETED` without gaps is never summarised as having no findings.
+
 ## Review exports
 
 `export_reviews` reads one CSV or NDJSON page over the bounded transport. Export tokens require `analytics:read`.
