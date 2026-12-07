@@ -25,8 +25,10 @@ class RepositoryGuidance:
             when none is set or once console guidance has retired; repository guidance then lives in the repository's
             `REVIEW.md`.
         rules (list[StoredRule] | Unset): The enterprise and organization rule documents a review that begins
-             now applies, in review precedence order. Each rule's text is
-             untrusted. Repository rules are read from the repository's own files.
+             now applies, in review precedence order. An organization console rule
+             without a current copy is listed under its rule key and never blocks a
+             merge. Each rule's text is untrusted. Repository rules are read from the
+             repository's own files.
     """
 
     repository_id: UUID

@@ -17,7 +17,8 @@ class StoredRule:
 
     Attributes:
         blocks_merge (bool): Whether a finding that cites the rule fails the Proofline check.
-        name (str): The document's name, unique for its owner.
+        name (str): The document's name, unique for its owner. An organization console
+             rule without a current copy shows its rule key here.
         owner (StoredRuleOwner): Who owns a stored rule document: the enterprise whose link the
              organization accepted, or the organization.
         path_globs (list[str]): The paths the rule applies to. Empty means every path.

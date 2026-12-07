@@ -186,6 +186,7 @@ from .handoff_status import HandoffStatus
 from .incomplete_cause_type_0 import IncompleteCauseType0
 from .inherited_rule_page import InheritedRulePage
 from .invalid_file_validation_request import InvalidFileValidationRequest
+from .invalid_plan_request_problem import InvalidPlanRequestProblem
 from .learning_decision_action import LearningDecisionAction
 from .learning_decision_handoff import LearningDecisionHandoff
 from .learning_decision_request import LearningDecisionRequest
@@ -565,6 +566,7 @@ __all__ = (
     "IncompleteCauseType0",
     "InheritedRulePage",
     "InvalidFileValidationRequest",
+    "InvalidPlanRequestProblem",
     "LearningDecisionAction",
     "LearningDecisionHandoff",
     "LearningDecisionRequest",
