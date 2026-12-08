@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Literal, TypeVar, cast
 from uuid import UUID
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.handoff_learning_state_type_0 import HandoffLearningStateType0
 from ..models.handoff_status import HandoffStatus
 from ..models.learning_decision_action import LearningDecisionAction
 from ..types import UNSET, Unset
@@ -31,6 +32,11 @@ class LearningDecisionHandoff:
         status (HandoffStatus):
         returned (LearningReturn | None | Unset): Why this proposed learning is offered again: its latest REVIEW.md pull
             request closed without merging or could not be opened. Absent otherwise.
+        learning_state (HandoffLearningStateType0 | Literal['APPROVED'] | Literal['EXPIRED'] | Literal['OPEN'] |
+            Literal['RETIRED'] | Unset):  Default: 'OPEN'.
+        reviews_read_review_md (bool | Unset): Whether this organization's reviews read `REVIEW.md`. False when
+             guideline files are set to `IGNORE`: an approval still opens its pull
+             request, but no review applies the rule until guideline reads are on. Default: False.
     """
 
     confirmation_url: str
@@ -41,6 +47,15 @@ class LearningDecisionHandoff:
     sentence: str
     status: HandoffStatus
     returned: LearningReturn | None | Unset = UNSET
+    learning_state: (
+        HandoffLearningStateType0
+        | Literal["APPROVED"]
+        | Literal["EXPIRED"]
+        | Literal["OPEN"]
+        | Literal["RETIRED"]
+        | Unset
+    ) = "OPEN"
+    reviews_read_review_md: bool | Unset = False
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -68,6 +83,23 @@ class LearningDecisionHandoff:
         else:
             returned = self.returned
 
+        learning_state: (
+            Literal["APPROVED"]
+            | Literal["EXPIRED"]
+            | Literal["OPEN"]
+            | Literal["RETIRED"]
+            | str
+            | Unset
+        )
+        if isinstance(self.learning_state, Unset):
+            learning_state = UNSET
+        elif isinstance(self.learning_state, HandoffLearningStateType0):
+            learning_state = self.learning_state.value
+        else:
+            learning_state = self.learning_state
+
+        reviews_read_review_md = self.reviews_read_review_md
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -83,6 +115,10 @@ class LearningDecisionHandoff:
         )
         if returned is not UNSET:
             field_dict["returned"] = returned
+        if learning_state is not UNSET:
+            field_dict["learning_state"] = learning_state
+        if reviews_read_review_md is not UNSET:
+            field_dict["reviews_read_review_md"] = reviews_read_review_md
 
         return field_dict
 
@@ -122,6 +158,72 @@ class LearningDecisionHandoff:
 
         returned = _parse_returned(d.pop("returned", UNSET))
 
+        def _parse_learning_state(
+            data: object,
+        ) -> (
+            HandoffLearningStateType0
+            | Literal["APPROVED"]
+            | Literal["EXPIRED"]
+            | Literal["OPEN"]
+            | Literal["RETIRED"]
+            | Unset
+        ):
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                componentsschemas_handoff_learning_state_type_0 = HandoffLearningStateType0(data)
+
+                return componentsschemas_handoff_learning_state_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            try:
+                if not (type(data) is str and data == "OPEN"):
+                    raise TypeError()
+                componentsschemas_handoff_learning_state_type_1 = cast(Literal["OPEN"], data)
+                if componentsschemas_handoff_learning_state_type_1 != "OPEN":
+                    raise ValueError(
+                        f"/components/schemas/HandoffLearningState_type_1 must match const 'OPEN', got '{componentsschemas_handoff_learning_state_type_1}'"
+                    )
+                return componentsschemas_handoff_learning_state_type_1
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            try:
+                if not (type(data) is str and data == "APPROVED"):
+                    raise TypeError()
+                componentsschemas_handoff_learning_state_type_2 = cast(Literal["APPROVED"], data)
+                if componentsschemas_handoff_learning_state_type_2 != "APPROVED":
+                    raise ValueError(
+                        f"/components/schemas/HandoffLearningState_type_2 must match const 'APPROVED', got '{componentsschemas_handoff_learning_state_type_2}'"
+                    )
+                return componentsschemas_handoff_learning_state_type_2
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            try:
+                if not (type(data) is str and data == "RETIRED"):
+                    raise TypeError()
+                componentsschemas_handoff_learning_state_type_3 = cast(Literal["RETIRED"], data)
+                if componentsschemas_handoff_learning_state_type_3 != "RETIRED":
+                    raise ValueError(
+                        f"/components/schemas/HandoffLearningState_type_3 must match const 'RETIRED', got '{componentsschemas_handoff_learning_state_type_3}'"
+                    )
+                return componentsschemas_handoff_learning_state_type_3
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            if not (type(data) is str and data == "EXPIRED"):
+                raise TypeError()
+            componentsschemas_handoff_learning_state_type_4 = cast(Literal["EXPIRED"], data)
+            if componentsschemas_handoff_learning_state_type_4 != "EXPIRED":
+                raise ValueError(
+                    f"/components/schemas/HandoffLearningState_type_4 must match const 'EXPIRED', got '{componentsschemas_handoff_learning_state_type_4}'"
+                )
+            return componentsschemas_handoff_learning_state_type_4
+
+        learning_state = _parse_learning_state(d.pop("learning_state", UNSET))
+
+        reviews_read_review_md = d.pop("reviews_read_review_md", UNSET)
+
         learning_decision_handoff = cls(
             confirmation_url=confirmation_url,
             decision=decision,
@@ -131,6 +233,8 @@ class LearningDecisionHandoff:
             sentence=sentence,
             status=status,
             returned=returned,
+            learning_state=learning_state,
+            reviews_read_review_md=reviews_read_review_md,
         )
 
         learning_decision_handoff.additional_properties = d
