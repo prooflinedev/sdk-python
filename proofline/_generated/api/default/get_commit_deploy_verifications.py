@@ -69,10 +69,10 @@ def sync_detailed(
     `workflow_run_attempts`. An AWS deploy omits those fields and is selected by `aws_provider` and
     `aws_run_id`: a `CodePipeline` execution ID when `aws_provider` is `AWS_CODEPIPELINE`, or an Amplify
     job ID, always a string, when it is `AWS_AMPLIFY`. `commit_sha` must be a full 40-character
-    lowercase commit SHA; a branch, tag or abbreviated SHA gets 400. Deploy verification is in private
-    beta. An organization outside the beta starts no new verification, but this read can still return
-    provider deployment observations and previously recorded verifications within the caller's access.
-    An unverified entry records a deployment without qualifying verification. `recorded: false` or an
+    lowercase commit SHA; a branch, tag or abbreviated SHA gets 400. Verify is in private beta. An
+    organization outside the beta starts no new verification, but this read can still return provider
+    deployment observations and previously recorded verifications within the caller's access. An
+    unverified entry records a deployment without qualifying verification. `recorded: false` or an
     absent entry means this read returned no matching deployment record. It does not show that no
     deployment happened. A repository outside the token's repository restriction or organization returns
     404.
@@ -120,10 +120,10 @@ def sync(
     `workflow_run_attempts`. An AWS deploy omits those fields and is selected by `aws_provider` and
     `aws_run_id`: a `CodePipeline` execution ID when `aws_provider` is `AWS_CODEPIPELINE`, or an Amplify
     job ID, always a string, when it is `AWS_AMPLIFY`. `commit_sha` must be a full 40-character
-    lowercase commit SHA; a branch, tag or abbreviated SHA gets 400. Deploy verification is in private
-    beta. An organization outside the beta starts no new verification, but this read can still return
-    provider deployment observations and previously recorded verifications within the caller's access.
-    An unverified entry records a deployment without qualifying verification. `recorded: false` or an
+    lowercase commit SHA; a branch, tag or abbreviated SHA gets 400. Verify is in private beta. An
+    organization outside the beta starts no new verification, but this read can still return provider
+    deployment observations and previously recorded verifications within the caller's access. An
+    unverified entry records a deployment without qualifying verification. `recorded: false` or an
     absent entry means this read returned no matching deployment record. It does not show that no
     deployment happened. A repository outside the token's repository restriction or organization returns
     404.
@@ -166,10 +166,10 @@ async def asyncio_detailed(
     `workflow_run_attempts`. An AWS deploy omits those fields and is selected by `aws_provider` and
     `aws_run_id`: a `CodePipeline` execution ID when `aws_provider` is `AWS_CODEPIPELINE`, or an Amplify
     job ID, always a string, when it is `AWS_AMPLIFY`. `commit_sha` must be a full 40-character
-    lowercase commit SHA; a branch, tag or abbreviated SHA gets 400. Deploy verification is in private
-    beta. An organization outside the beta starts no new verification, but this read can still return
-    provider deployment observations and previously recorded verifications within the caller's access.
-    An unverified entry records a deployment without qualifying verification. `recorded: false` or an
+    lowercase commit SHA; a branch, tag or abbreviated SHA gets 400. Verify is in private beta. An
+    organization outside the beta starts no new verification, but this read can still return provider
+    deployment observations and previously recorded verifications within the caller's access. An
+    unverified entry records a deployment without qualifying verification. `recorded: false` or an
     absent entry means this read returned no matching deployment record. It does not show that no
     deployment happened. A repository outside the token's repository restriction or organization returns
     404.
@@ -215,10 +215,10 @@ async def asyncio(
     `workflow_run_attempts`. An AWS deploy omits those fields and is selected by `aws_provider` and
     `aws_run_id`: a `CodePipeline` execution ID when `aws_provider` is `AWS_CODEPIPELINE`, or an Amplify
     job ID, always a string, when it is `AWS_AMPLIFY`. `commit_sha` must be a full 40-character
-    lowercase commit SHA; a branch, tag or abbreviated SHA gets 400. Deploy verification is in private
-    beta. An organization outside the beta starts no new verification, but this read can still return
-    provider deployment observations and previously recorded verifications within the caller's access.
-    An unverified entry records a deployment without qualifying verification. `recorded: false` or an
+    lowercase commit SHA; a branch, tag or abbreviated SHA gets 400. Verify is in private beta. An
+    organization outside the beta starts no new verification, but this read can still return provider
+    deployment observations and previously recorded verifications within the caller's access. An
+    unverified entry records a deployment without qualifying verification. `recorded: false` or an
     absent entry means this read returned no matching deployment record. It does not show that no
     deployment happened. A repository outside the token's repository restriction or organization returns
     404.

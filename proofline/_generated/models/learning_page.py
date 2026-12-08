@@ -21,10 +21,14 @@ class LearningPage:
     Attributes:
         items (list[LearningItem]):
         next_cursor (None | str | Unset): Pass as cursor for the next page. Null on the last page.
+        reviews_read_review_md (bool | Unset): Whether this organization's reviews read `REVIEW.md`. False when
+             guideline files are set to `IGNORE`: approving a repository learning
+             still opens its pull request, but no review applies the rule. Default: False.
     """
 
     items: list[LearningItem]
     next_cursor: None | str | Unset = UNSET
+    reviews_read_review_md: bool | Unset = False
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -39,6 +43,8 @@ class LearningPage:
         else:
             next_cursor = self.next_cursor
 
+        reviews_read_review_md = self.reviews_read_review_md
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -48,6 +54,8 @@ class LearningPage:
         )
         if next_cursor is not UNSET:
             field_dict["next_cursor"] = next_cursor
+        if reviews_read_review_md is not UNSET:
+            field_dict["reviews_read_review_md"] = reviews_read_review_md
 
         return field_dict
 
@@ -72,9 +80,12 @@ class LearningPage:
 
         next_cursor = _parse_next_cursor(d.pop("next_cursor", UNSET))
 
+        reviews_read_review_md = d.pop("reviews_read_review_md", UNSET)
+
         learning_page = cls(
             items=items,
             next_cursor=next_cursor,
+            reviews_read_review_md=reviews_read_review_md,
         )
 
         learning_page.additional_properties = d
