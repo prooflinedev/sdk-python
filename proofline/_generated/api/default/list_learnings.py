@@ -100,9 +100,11 @@ def sync_detailed(
 ) -> Response[LearningPage | Problem]:
     """List evidence-backed learnings
 
-     Lists permitted proposals with organization scope first, then by repository ID. The unique
-    normalized sentence key orders proposals within each scope. Use next_cursor with the same repository
-    filter to continue.
+     Lists learnings the caller can read, in every status unless `status` filters them, with organization
+    scope first, then by repository ID. The unique normalized sentence key orders learnings within each
+    scope. Use next_cursor with the same repository and status filters to continue. Every page carries
+    `reviews_read_review_md`, which is false when the organization's reviews ignore `REVIEW.md`: an
+    approved repository learning still opens its pull request, but no review applies it.
 
     Args:
         org_id (UUID):
@@ -147,9 +149,11 @@ def sync(
 ) -> LearningPage | Problem | None:
     """List evidence-backed learnings
 
-     Lists permitted proposals with organization scope first, then by repository ID. The unique
-    normalized sentence key orders proposals within each scope. Use next_cursor with the same repository
-    filter to continue.
+     Lists learnings the caller can read, in every status unless `status` filters them, with organization
+    scope first, then by repository ID. The unique normalized sentence key orders learnings within each
+    scope. Use next_cursor with the same repository and status filters to continue. Every page carries
+    `reviews_read_review_md`, which is false when the organization's reviews ignore `REVIEW.md`: an
+    approved repository learning still opens its pull request, but no review applies it.
 
     Args:
         org_id (UUID):
@@ -189,9 +193,11 @@ async def asyncio_detailed(
 ) -> Response[LearningPage | Problem]:
     """List evidence-backed learnings
 
-     Lists permitted proposals with organization scope first, then by repository ID. The unique
-    normalized sentence key orders proposals within each scope. Use next_cursor with the same repository
-    filter to continue.
+     Lists learnings the caller can read, in every status unless `status` filters them, with organization
+    scope first, then by repository ID. The unique normalized sentence key orders learnings within each
+    scope. Use next_cursor with the same repository and status filters to continue. Every page carries
+    `reviews_read_review_md`, which is false when the organization's reviews ignore `REVIEW.md`: an
+    approved repository learning still opens its pull request, but no review applies it.
 
     Args:
         org_id (UUID):
@@ -234,9 +240,11 @@ async def asyncio(
 ) -> LearningPage | Problem | None:
     """List evidence-backed learnings
 
-     Lists permitted proposals with organization scope first, then by repository ID. The unique
-    normalized sentence key orders proposals within each scope. Use next_cursor with the same repository
-    filter to continue.
+     Lists learnings the caller can read, in every status unless `status` filters them, with organization
+    scope first, then by repository ID. The unique normalized sentence key orders learnings within each
+    scope. Use next_cursor with the same repository and status filters to continue. Every page carries
+    `reviews_read_review_md`, which is false when the organization's reviews ignore `REVIEW.md`: an
+    approved repository learning still opens its pull request, but no review applies it.
 
     Args:
         org_id (UUID):

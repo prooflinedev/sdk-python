@@ -70,10 +70,9 @@ def sync_detailed(
     """Request browser confirmation for a repository learning
 
      Returns a confirmation URL, repository, sentence and requested decision after checking current
-    repository read access. Learning decision handoffs are in private beta: an organization that is not
-    admitted gets 403 with the problem code `private_beta_required`. Approval and decline require a
-    browser session with repository write access or platform authority over a repository the App can
-    reach. Requesting the link records no decision and opens no pull request.
+    repository read access. Approval and decline require a browser session with repository write access
+    or platform authority over a repository the App can reach. Requesting the link records no decision
+    and opens no pull request.
 
     Args:
         org_id (UUID):
@@ -111,10 +110,9 @@ def sync(
     """Request browser confirmation for a repository learning
 
      Returns a confirmation URL, repository, sentence and requested decision after checking current
-    repository read access. Learning decision handoffs are in private beta: an organization that is not
-    admitted gets 403 with the problem code `private_beta_required`. Approval and decline require a
-    browser session with repository write access or platform authority over a repository the App can
-    reach. Requesting the link records no decision and opens no pull request.
+    repository read access. Approval and decline require a browser session with repository write access
+    or platform authority over a repository the App can reach. Requesting the link records no decision
+    and opens no pull request.
 
     Args:
         org_id (UUID):
@@ -147,10 +145,9 @@ async def asyncio_detailed(
     """Request browser confirmation for a repository learning
 
      Returns a confirmation URL, repository, sentence and requested decision after checking current
-    repository read access. Learning decision handoffs are in private beta: an organization that is not
-    admitted gets 403 with the problem code `private_beta_required`. Approval and decline require a
-    browser session with repository write access or platform authority over a repository the App can
-    reach. Requesting the link records no decision and opens no pull request.
+    repository read access. Approval and decline require a browser session with repository write access
+    or platform authority over a repository the App can reach. Requesting the link records no decision
+    and opens no pull request.
 
     Args:
         org_id (UUID):
@@ -186,10 +183,9 @@ async def asyncio(
     """Request browser confirmation for a repository learning
 
      Returns a confirmation URL, repository, sentence and requested decision after checking current
-    repository read access. Learning decision handoffs are in private beta: an organization that is not
-    admitted gets 403 with the problem code `private_beta_required`. Approval and decline require a
-    browser session with repository write access or platform authority over a repository the App can
-    reach. Requesting the link records no decision and opens no pull request.
+    repository read access. Approval and decline require a browser session with repository write access
+    or platform authority over a repository the App can reach. Requesting the link records no decision
+    and opens no pull request.
 
     Args:
         org_id (UUID):
