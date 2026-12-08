@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import math
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from string import hexdigits
@@ -76,6 +77,8 @@ from .exports import ExportDataset, ExportFormat, ExportPage, decode_export
 from .fixes import AsyncFixesClient, FixesClient
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
 from .outcomes import ReviewOutcome, outcome
+
+logger = logging.getLogger("proofline")
 
 T = TypeVar("T")
 AgentSessionPrompt = AgentSessionPromptType0 | AgentSessionPromptType1
@@ -208,6 +211,15 @@ def _export_next_cursor(page: ExportPage, seen: set[str]) -> str | None:
         )
     seen.add(cursor)
     return cursor
+
+
+def _log_poll(review_id: UUID, status: str, delay: float) -> None:
+    logger.debug("Review %s is %s; checking again in %.1f seconds", review_id, status, delay)
+
+
+def _log_wait_end(review_id: UUID, result: ReviewOutcome) -> ReviewOutcome:
+    logger.info("Finished waiting for review %s: %s", review_id, result.status)
+    return result
 
 
 class ProoflineClient(Operations):
@@ -576,16 +588,18 @@ class ProoflineClient(Operations):
                     raise
                 result = outcome(last, url, review_id=review_id, head_commit_sha=head_commit_sha)
                 if result is not None:
-                    return result
+                    return _log_wait_end(review_id, result)
                 budget = _transport.remaining()
                 if timeout == 0 or not budget:
                     break
-                sleep(min(interval, budget))
+                delay = min(interval, budget)
+                _log_poll(review_id, last.status, delay)
+                sleep(delay)
                 interval = min(60, interval * 2)
             timed_out = outcome(
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
             )
-            return timed_out or ReviewOutcome("TIMED_OUT", url)
+            return _log_wait_end(review_id, timed_out or ReviewOutcome("TIMED_OUT", url))
 
 
 class AsyncProoflineClient(AsyncOperations):
@@ -964,13 +978,15 @@ class AsyncProoflineClient(AsyncOperations):
                     raise
                 result = outcome(last, url, review_id=review_id, head_commit_sha=head_commit_sha)
                 if result is not None:
-                    return result
+                    return _log_wait_end(review_id, result)
                 budget = _transport.remaining()
                 if timeout == 0 or not budget:
                     break
-                await async_sleep(min(interval, budget))
+                delay = min(interval, budget)
+                _log_poll(review_id, last.status, delay)
+                await async_sleep(delay)
                 interval = min(60, interval * 2)
             timed_out = outcome(
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
             )
-            return timed_out or ReviewOutcome("TIMED_OUT", url)
+            return _log_wait_end(review_id, timed_out or ReviewOutcome("TIMED_OUT", url))

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+import logging
 import math
 import os
 import re
@@ -45,6 +46,8 @@ from ._generated.models import (
 from ._generated.types import Unset
 from ._sync_http import IO_DEADLINE
 from ._sync_http import Transport as SyncHTTPTransport
+
+logger = logging.getLogger("proofline")
 
 VERSION = "12.4.3"
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
@@ -598,6 +601,17 @@ class AsyncDeadlineStream(httpx2.AsyncByteStream):
         await self._inner.aclose()
 
 
+def log_retry(request: httpx2.Request, status: int, delay: float, attempt: int) -> None:
+    logger.info(
+        "Proofline returned HTTP %d for %s %s; waiting %.1f seconds before retry %d of 3",
+        status,
+        request.method,
+        request.url.path,
+        delay,
+        attempt + 1,
+    )
+
+
 class RetryTransport(httpx2.BaseTransport):
     def __init__(self, token: SecretStr, timeout: float) -> None:
         self._token = token
@@ -644,6 +658,7 @@ class RetryTransport(httpx2.BaseTransport):
             ):
                 raise error from None
             require_retry_budget(delay)
+            log_retry(request, response.status_code, delay, attempt)
             sleep(delay)
         raise timeout_error()
 
@@ -697,6 +712,7 @@ class AsyncRetryTransport(httpx2.AsyncBaseTransport):
             ):
                 raise error from None
             require_retry_budget(delay)
+            log_retry(request, response.status_code, delay, attempt)
             await async_sleep(delay)
         raise timeout_error()
 

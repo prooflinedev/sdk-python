@@ -2957,3 +2957,93 @@ async def test_export_ndjson_preserves_unicode_line_separators(mode: str) -> Non
                 assert len(exported.rows) == 1
                 assert exported.rows[0]["claim"] == row["claim"]
                 assert exported.next_cursor == "next-page"
+
+
+def assert_no_secrets(caplog: pytest.LogCaptureFixture) -> None:
+    assert TOKEN not in caplog.text
+    assert PRIVATE not in caplog.text
+    assert "Authorization" not in caplog.text
+
+
+def proofline_records(caplog: pytest.LogCaptureFixture, level: int) -> list[logging.LogRecord]:
+    return [
+        record
+        for record in caplog.records
+        if record.name == "proofline" and record.levelno == level
+    ]
+
+
+@MODES
+async def test_retry_logs_one_info_record_without_secrets(
+    mode: str, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    Clock(monkeypatch)
+    caplog.set_level(logging.DEBUG, logger="proofline")
+    with Server(
+        lambda request, index: (
+            Reply(429, {"detail": PRIVATE}, {"Retry-After": "2"})
+            if index == 0
+            else Reply(body=finding())
+        )
+    ) as server:
+        async with session(mode, server.url) as client:
+            assert (await call(client, "get_finding", ORG, FINDING)).id == FINDING
+    records = proofline_records(caplog, logging.INFO)
+    assert len(records) == 1
+    status, method, path, delay, number = records[0].args  # type: ignore[misc]
+    assert (status, method, delay, number) == (429, "GET", 2.0, 1)
+    assert path == f"/api/v1/organizations/{ORG}/findings/{FINDING}"
+    assert "retry 1 of 3" in records[0].getMessage()
+    assert "?" not in records[0].getMessage()
+    assert_no_secrets(caplog)
+
+
+@MODES
+async def test_wait_for_review_logs_polls_and_final_status(
+    mode: str, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    Clock(monkeypatch)
+    caplog.set_level(logging.DEBUG, logger="proofline")
+    responses = [review("RUNNING"), review("RUNNING"), review()]
+    with Server(lambda request, index: Reply(body=responses[index])) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=100)
+    assert result.status == "COMPLETED"
+    polls = proofline_records(caplog, logging.DEBUG)
+    assert [record.getMessage() for record in polls] == [
+        f"Review {REVIEW} is RUNNING; checking again in 5.0 seconds",
+        f"Review {REVIEW} is RUNNING; checking again in 10.0 seconds",
+    ]
+    final = proofline_records(caplog, logging.INFO)
+    assert [record.getMessage() for record in final] == [
+        f"Finished waiting for review {REVIEW}: COMPLETED"
+    ]
+    assert_no_secrets(caplog)
+
+
+@MODES
+async def test_wait_for_review_logs_timed_out(
+    mode: str, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    Clock(monkeypatch)
+    caplog.set_level(logging.DEBUG, logger="proofline")
+    with Server(lambda request, index: Reply(body=review("RUNNING"))) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=20)
+    assert result.status == "TIMED_OUT"
+    final = proofline_records(caplog, logging.INFO)
+    assert [record.getMessage() for record in final] == [
+        f"Finished waiting for review {REVIEW}: TIMED_OUT"
+    ]
+    assert_no_secrets(caplog)
+
+
+def test_library_logger_has_only_a_null_handler() -> None:
+    code = (
+        "import logging, proofline; "
+        "logger = logging.getLogger('proofline'); "
+        "assert [type(h) for h in logger.handlers] == [logging.NullHandler], logger.handlers; "
+        "assert logging.getLogger().handlers == []; "
+        "assert logger.level == logging.NOTSET and logger.propagate"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)
