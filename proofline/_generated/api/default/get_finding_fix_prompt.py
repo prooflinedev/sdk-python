@@ -78,7 +78,7 @@ def sync_detailed(
 
      Returns a bounded untrusted prompt for a recorded pull request finding, or an explicit refusal.
     Requires access to every repository in the review. Each code reference retains its recorded commit;
-    private evidence and diagnostics are omitted.
+    private evidence and diagnostics are omitted. Requires admission to the Fixes private beta.
 
     Args:
         org_id (UUID):
@@ -114,7 +114,7 @@ def sync(
 
      Returns a bounded untrusted prompt for a recorded pull request finding, or an explicit refusal.
     Requires access to every repository in the review. Each code reference retains its recorded commit;
-    private evidence and diagnostics are omitted.
+    private evidence and diagnostics are omitted. Requires admission to the Fixes private beta.
 
     Args:
         org_id (UUID):
@@ -145,7 +145,7 @@ async def asyncio_detailed(
 
      Returns a bounded untrusted prompt for a recorded pull request finding, or an explicit refusal.
     Requires access to every repository in the review. Each code reference retains its recorded commit;
-    private evidence and diagnostics are omitted.
+    private evidence and diagnostics are omitted. Requires admission to the Fixes private beta.
 
     Args:
         org_id (UUID):
@@ -179,7 +179,7 @@ async def asyncio(
 
      Returns a bounded untrusted prompt for a recorded pull request finding, or an explicit refusal.
     Requires access to every repository in the review. Each code reference retains its recorded commit;
-    private evidence and diagnostics are omitted.
+    private evidence and diagnostics are omitted. Requires admission to the Fixes private beta.
 
     Args:
         org_id (UUID):
