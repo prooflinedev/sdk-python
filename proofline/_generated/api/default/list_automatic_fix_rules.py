@@ -82,7 +82,8 @@ def sync_detailed(
 
      Lists live automatic fix rules, including their repository, environment, eligible finding classes,
     rule limits and enabled state. Only rules for repositories the caller can read are listed. Results
-    sort by environment ID, then repository ID. Use next_cursor to continue.
+    sort by environment ID, then repository ID. Use next_cursor to continue. Adding or changing a rule
+    requires admission to the Fixes private beta; listing and revoking saved rules work without it.
 
     Args:
         org_id (UUID):
@@ -121,7 +122,8 @@ def sync(
 
      Lists live automatic fix rules, including their repository, environment, eligible finding classes,
     rule limits and enabled state. Only rules for repositories the caller can read are listed. Results
-    sort by environment ID, then repository ID. Use next_cursor to continue.
+    sort by environment ID, then repository ID. Use next_cursor to continue. Adding or changing a rule
+    requires admission to the Fixes private beta; listing and revoking saved rules work without it.
 
     Args:
         org_id (UUID):
@@ -155,7 +157,8 @@ async def asyncio_detailed(
 
      Lists live automatic fix rules, including their repository, environment, eligible finding classes,
     rule limits and enabled state. Only rules for repositories the caller can read are listed. Results
-    sort by environment ID, then repository ID. Use next_cursor to continue.
+    sort by environment ID, then repository ID. Use next_cursor to continue. Adding or changing a rule
+    requires admission to the Fixes private beta; listing and revoking saved rules work without it.
 
     Args:
         org_id (UUID):
@@ -192,7 +195,8 @@ async def asyncio(
 
      Lists live automatic fix rules, including their repository, environment, eligible finding classes,
     rule limits and enabled state. Only rules for repositories the caller can read are listed. Results
-    sort by environment ID, then repository ID. Use next_cursor to continue.
+    sort by environment ID, then repository ID. Use next_cursor to continue. Adding or changing a rule
+    requires admission to the Fixes private beta; listing and revoking saved rules work without it.
 
     Args:
         org_id (UUID):
