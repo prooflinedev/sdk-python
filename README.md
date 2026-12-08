@@ -245,6 +245,22 @@ if result.get("isError"):
 
 Calls under `client.fixes` never retry. Results retain untrusted-text wrappers, availability, assessment gaps, and `isError`. `PENDING` and `NOT_VERIFIED` do not establish a fix, and a tool request never records a human disposition.
 
+## Logging
+
+The SDK logs through the standard `logging` module on the `proofline` logger. It attaches only a `NullHandler`, so nothing is printed until your application configures logging:
+
+```python
+import logging
+
+logging.basicConfig()
+logging.getLogger("proofline").setLevel(logging.INFO)  # or logging.DEBUG to see every wait check
+```
+
+- `INFO`: each automatic retry of a 429 or 503 response (status, method, URL path, delay and retry number), and the final status when `wait_for_review` returns.
+- `DEBUG`: each `wait_for_review` check that is not finished yet (review id, current status and time until the next check).
+
+Tokens, the `Authorization` header, query strings, request and response bodies and finding text are never logged.
+
 ## Development
 
 The repository bundles its public API contract in `openapi.public.json`. New public operations generate typed methods on both `ProoflineClient` and `AsyncProoflineClient` along with the code in `proofline/_generated/`.

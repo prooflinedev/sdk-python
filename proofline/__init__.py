@@ -1,5 +1,7 @@
 """Typed clients for the bearer-authorized Proofline review API."""
 
+import logging
+
 from pydantic import SecretStr
 
 from ._generated import models
@@ -55,6 +57,8 @@ from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
 from .exports import ExportDataset, ExportFormat, ExportPage
 from .knowledge import KnowledgeResult
 from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
+
+logging.getLogger("proofline").addHandler(logging.NullHandler())
 
 __all__ = [
     "AgentSession",
