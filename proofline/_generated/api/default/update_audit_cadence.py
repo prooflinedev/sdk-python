@@ -67,7 +67,11 @@ def sync_detailed(
     client: AuthenticatedClient,
     body: AuditCadenceConfig,
 ) -> Response[AuditCadenceMutationView | Problem]:
-    """
+    """Change a scheduled review of code
+
+     Changes a scheduled review of code: its interval, credit caps or whether it fires. Takes a browser
+    session. Requires admission to the Scheduled scans private beta.
+
     Args:
         org_id (UUID):
         cadence_id (UUID):
@@ -103,7 +107,11 @@ def sync(
     client: AuthenticatedClient,
     body: AuditCadenceConfig,
 ) -> AuditCadenceMutationView | Problem | None:
-    """
+    """Change a scheduled review of code
+
+     Changes a scheduled review of code: its interval, credit caps or whether it fires. Takes a browser
+    session. Requires admission to the Scheduled scans private beta.
+
     Args:
         org_id (UUID):
         cadence_id (UUID):
@@ -134,7 +142,11 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     body: AuditCadenceConfig,
 ) -> Response[AuditCadenceMutationView | Problem]:
-    """
+    """Change a scheduled review of code
+
+     Changes a scheduled review of code: its interval, credit caps or whether it fires. Takes a browser
+    session. Requires admission to the Scheduled scans private beta.
+
     Args:
         org_id (UUID):
         cadence_id (UUID):
@@ -168,7 +180,11 @@ async def asyncio(
     client: AuthenticatedClient,
     body: AuditCadenceConfig,
 ) -> AuditCadenceMutationView | Problem | None:
-    """
+    """Change a scheduled review of code
+
+     Changes a scheduled review of code: its interval, credit caps or whether it fires. Takes a browser
+    session. Requires admission to the Scheduled scans private beta.
+
     Args:
         org_id (UUID):
         cadence_id (UUID):

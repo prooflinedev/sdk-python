@@ -57,7 +57,10 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[AuditCadenceDeleted | Problem]:
-    """
+    """Delete a scheduled review of code
+
+     Deletes a scheduled review of code. Takes a browser session.
+
     Args:
         org_id (UUID):
         cadence_id (UUID):
@@ -88,7 +91,10 @@ def sync(
     *,
     client: AuthenticatedClient,
 ) -> AuditCadenceDeleted | Problem | None:
-    """
+    """Delete a scheduled review of code
+
+     Deletes a scheduled review of code. Takes a browser session.
+
     Args:
         org_id (UUID):
         cadence_id (UUID):
@@ -114,7 +120,10 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[AuditCadenceDeleted | Problem]:
-    """
+    """Delete a scheduled review of code
+
+     Deletes a scheduled review of code. Takes a browser session.
+
     Args:
         org_id (UUID):
         cadence_id (UUID):
@@ -143,7 +152,10 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
 ) -> AuditCadenceDeleted | Problem | None:
-    """
+    """Delete a scheduled review of code
+
+     Deletes a scheduled review of code. Takes a browser session.
+
     Args:
         org_id (UUID):
         cadence_id (UUID):

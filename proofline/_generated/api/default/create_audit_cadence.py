@@ -64,7 +64,13 @@ def sync_detailed(
     client: AuthenticatedClient,
     body: AuditCadenceCreate,
 ) -> Response[AuditCadenceMutationView | Problem]:
-    """
+    """Add a scheduled review of code
+
+     Adds a scheduled review of code that reviews one branch after pushes to it, from a baseline code-
+    only audit of that repository that ended COMPLETED or INCOMPLETE, at most every 15 or 60 minutes,
+    with a credit cap for each review and for each month's reviews. Takes a browser session. Requires
+    admission to the Scheduled scans private beta.
+
     Args:
         org_id (UUID):
         body (AuditCadenceCreate): A new cadence: the audited repository, the branch whose pushes
@@ -98,7 +104,13 @@ def sync(
     client: AuthenticatedClient,
     body: AuditCadenceCreate,
 ) -> AuditCadenceMutationView | Problem | None:
-    """
+    """Add a scheduled review of code
+
+     Adds a scheduled review of code that reviews one branch after pushes to it, from a baseline code-
+    only audit of that repository that ended COMPLETED or INCOMPLETE, at most every 15 or 60 minutes,
+    with a credit cap for each review and for each month's reviews. Takes a browser session. Requires
+    admission to the Scheduled scans private beta.
+
     Args:
         org_id (UUID):
         body (AuditCadenceCreate): A new cadence: the audited repository, the branch whose pushes
@@ -127,7 +139,13 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     body: AuditCadenceCreate,
 ) -> Response[AuditCadenceMutationView | Problem]:
-    """
+    """Add a scheduled review of code
+
+     Adds a scheduled review of code that reviews one branch after pushes to it, from a baseline code-
+    only audit of that repository that ended COMPLETED or INCOMPLETE, at most every 15 or 60 minutes,
+    with a credit cap for each review and for each month's reviews. Takes a browser session. Requires
+    admission to the Scheduled scans private beta.
+
     Args:
         org_id (UUID):
         body (AuditCadenceCreate): A new cadence: the audited repository, the branch whose pushes
@@ -159,7 +177,13 @@ async def asyncio(
     client: AuthenticatedClient,
     body: AuditCadenceCreate,
 ) -> AuditCadenceMutationView | Problem | None:
-    """
+    """Add a scheduled review of code
+
+     Adds a scheduled review of code that reviews one branch after pushes to it, from a baseline code-
+    only audit of that repository that ended COMPLETED or INCOMPLETE, at most every 15 or 60 minutes,
+    with a credit cap for each review and for each month's reviews. Takes a browser session. Requires
+    admission to the Scheduled scans private beta.
+
     Args:
         org_id (UUID):
         body (AuditCadenceCreate): A new cadence: the audited repository, the branch whose pushes
