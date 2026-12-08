@@ -77,6 +77,7 @@ from ..models.repository_configuration_overrides import RepositoryConfigurationO
 from ..models.repository_file_validation import RepositoryFileValidation
 from ..models.repository_list_page import RepositoryListPage
 from ..models.repository_scan_ticket_authorization import RepositoryScanTicketAuthorization
+from ..models.review_candidates import ReviewCandidates
 from ..models.review_rules_applied import ReviewRulesApplied
 from ..models.run_now_request import RunNowRequest
 from ..models.run_now_response import RunNowResponse
@@ -135,6 +136,7 @@ from .default import list_repository_clusters as operation_list_repository_clust
 from .default import (
     list_repository_configuration_overrides as operation_list_repository_configuration_overrides,
 )
+from .default import list_review_candidates as operation_list_review_candidates
 from .default import list_scan_ticket_destinations as operation_list_scan_ticket_destinations
 from .default import list_scim_tokens as operation_list_scim_tokens
 from .default import list_service_accounts as operation_list_service_accounts
@@ -858,6 +860,22 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RepositoryConfigurationOverrides, response.parsed)
+
+    def list_review_candidates(
+        self,
+        org_id: UUID,
+        *,
+        search: None | str | Unset = UNSET,
+    ) -> ReviewCandidates:
+        with _transport.operation_errors():
+            response = operation_list_review_candidates.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                search=search,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ReviewCandidates, response.parsed)
 
     def list_scan_ticket_destinations(
         self,
@@ -2028,6 +2046,22 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RepositoryConfigurationOverrides, response.parsed)
+
+    async def list_review_candidates(
+        self,
+        org_id: UUID,
+        *,
+        search: None | str | Unset = UNSET,
+    ) -> ReviewCandidates:
+        with _transport.operation_errors():
+            response = await operation_list_review_candidates.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                search=search,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ReviewCandidates, response.parsed)
 
     async def list_scan_ticket_destinations(
         self,

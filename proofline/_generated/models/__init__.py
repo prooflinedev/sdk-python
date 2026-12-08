@@ -303,6 +303,8 @@ from .repository_scan_ticket_authorization import RepositoryScanTicketAuthorizat
 from .request_id_conflict_problem import RequestIdConflictProblem
 from .rerun_response import RerunResponse
 from .review_actions import ReviewActions
+from .review_candidate import ReviewCandidate
+from .review_candidates import ReviewCandidates
 from .review_cost_funding import ReviewCostFunding
 from .review_depth import ReviewDepth
 from .review_diff_stats import ReviewDiffStats
@@ -683,6 +685,8 @@ __all__ = (
     "RequestIdConflictProblem",
     "RerunResponse",
     "ReviewActions",
+    "ReviewCandidate",
+    "ReviewCandidates",
     "ReviewCostFunding",
     "ReviewDepth",
     "ReviewDiffStats",
