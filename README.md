@@ -75,7 +75,7 @@ except ProoflineError as error:
     if error.refusal is None:
         raise
     if error.refusal.reason == "NO_LINKED_ENVIRONMENT":
-        print(f"Link an environment to {error.repository_name}.")
+        print(f"Turn on code review for {error.repository_name} in its code review settings.")
     else:
         print(error.detail)
 ```
