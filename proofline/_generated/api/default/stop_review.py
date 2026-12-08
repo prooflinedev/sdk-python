@@ -62,9 +62,9 @@ def sync_detailed(
      Stops the holder's own pending or running withheld patch, commit or named-file review. Requires a
     personal or CLI device token with live GitHub read access to the review's repository. Organization,
     CI job and MCP OAuth tokens cannot stop reviews. A whole-repository review is refused on this route:
-    only a person with live GitHub write access stops it, through the audit stop, and no token or
-    platform authority does. The stopped review retains its findings and exact code identity; requesting
-    the same input returns that stopped review.
+    only a person with live GitHub write access stops it, through the whole-repository review stop, and
+    no token or platform authority does. The stopped review retains its findings and exact code
+    identity; requesting the same input returns that stopped review.
 
     Args:
         org_id (UUID):
@@ -101,9 +101,9 @@ def sync(
      Stops the holder's own pending or running withheld patch, commit or named-file review. Requires a
     personal or CLI device token with live GitHub read access to the review's repository. Organization,
     CI job and MCP OAuth tokens cannot stop reviews. A whole-repository review is refused on this route:
-    only a person with live GitHub write access stops it, through the audit stop, and no token or
-    platform authority does. The stopped review retains its findings and exact code identity; requesting
-    the same input returns that stopped review.
+    only a person with live GitHub write access stops it, through the whole-repository review stop, and
+    no token or platform authority does. The stopped review retains its findings and exact code
+    identity; requesting the same input returns that stopped review.
 
     Args:
         org_id (UUID):
@@ -135,9 +135,9 @@ async def asyncio_detailed(
      Stops the holder's own pending or running withheld patch, commit or named-file review. Requires a
     personal or CLI device token with live GitHub read access to the review's repository. Organization,
     CI job and MCP OAuth tokens cannot stop reviews. A whole-repository review is refused on this route:
-    only a person with live GitHub write access stops it, through the audit stop, and no token or
-    platform authority does. The stopped review retains its findings and exact code identity; requesting
-    the same input returns that stopped review.
+    only a person with live GitHub write access stops it, through the whole-repository review stop, and
+    no token or platform authority does. The stopped review retains its findings and exact code
+    identity; requesting the same input returns that stopped review.
 
     Args:
         org_id (UUID):
@@ -172,9 +172,9 @@ async def asyncio(
      Stops the holder's own pending or running withheld patch, commit or named-file review. Requires a
     personal or CLI device token with live GitHub read access to the review's repository. Organization,
     CI job and MCP OAuth tokens cannot stop reviews. A whole-repository review is refused on this route:
-    only a person with live GitHub write access stops it, through the audit stop, and no token or
-    platform authority does. The stopped review retains its findings and exact code identity; requesting
-    the same input returns that stopped review.
+    only a person with live GitHub write access stops it, through the whole-repository review stop, and
+    no token or platform authority does. The stopped review retains its findings and exact code
+    identity; requesting the same input returns that stopped review.
 
     Args:
         org_id (UUID):
