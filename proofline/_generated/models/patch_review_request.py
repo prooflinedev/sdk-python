@@ -31,7 +31,7 @@ class PatchReviewRequest:
              when it ends. If a finding has a kept check, `stored_check` gives
              its command and last result. The field requires a personal API token.
              Each finding series allows 3 requests per patch, and each pull request
-             allows 10 per hour, shared with pushed-head re-verification.
+             allows 10 per hour, shared with re-checks on pushed heads.
     """
 
     base_commit_sha: str

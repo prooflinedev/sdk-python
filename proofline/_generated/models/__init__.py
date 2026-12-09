@@ -325,6 +325,7 @@ from .review_summary import ReviewSummary
 from .reviews_export_row import ReviewsExportRow
 from .routing_finding_view import RoutingFindingView
 from .rule_applied import RuleApplied
+from .rule_checked_line import RuleCheckedLine
 from .rule_owner import RuleOwner
 from .rule_pinned_file import RulePinnedFile
 from .rule_source import RuleSource
@@ -708,6 +709,7 @@ __all__ = (
     "ReviewSummary",
     "RoutingFindingView",
     "RuleApplied",
+    "RuleCheckedLine",
     "RuleOwner",
     "RulePinnedFile",
     "RuleSource",

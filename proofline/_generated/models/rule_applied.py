@@ -10,6 +10,7 @@ from ..models.rule_owner import RuleOwner
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.rule_checked_line import RuleCheckedLine
     from ..models.rule_pinned_file import RulePinnedFile
 
 
@@ -29,6 +30,11 @@ class RuleApplied:
              line of a configuration file rule's key.
         revision (int | None | Unset): The revision of a Proofline rule the review used.
         skipped (None | str | Unset): Why the review did not use it, when it did not.
+        source_lines (list[RuleCheckedLine] | Unset): The requirement lines the review checked in a used guideline file,
+             each a path and line at the file's commit. The path can be a resolved
+             file rather than the scoped alias. Absent for every other entry. Named
+             to sort after the earlier fields, so the SDKs' positional parameters
+             keep their order.
     """
 
     name: str
@@ -37,6 +43,7 @@ class RuleApplied:
     file: None | RulePinnedFile | Unset = UNSET
     revision: int | None | Unset = UNSET
     skipped: None | str | Unset = UNSET
+    source_lines: list[RuleCheckedLine] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -72,6 +79,13 @@ class RuleApplied:
         else:
             skipped = self.skipped
 
+        source_lines: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.source_lines, Unset):
+            source_lines = []
+            for source_lines_item_data in self.source_lines:
+                source_lines_item = source_lines_item_data.to_dict()
+                source_lines.append(source_lines_item)
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -88,11 +102,14 @@ class RuleApplied:
             field_dict["revision"] = revision
         if skipped is not UNSET:
             field_dict["skipped"] = skipped
+        if source_lines is not UNSET:
+            field_dict["source_lines"] = source_lines
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.rule_checked_line import RuleCheckedLine  # noqa: PLC0415
         from ..models.rule_pinned_file import RulePinnedFile  # noqa: PLC0415
 
         d = dict(src_dict)
@@ -144,6 +161,15 @@ class RuleApplied:
 
         skipped = _parse_skipped(d.pop("skipped", UNSET))
 
+        _source_lines = d.pop("source_lines", UNSET)
+        source_lines: list[RuleCheckedLine] | Unset = UNSET
+        if _source_lines is not UNSET:
+            source_lines = []
+            for source_lines_item_data in _source_lines:
+                source_lines_item = RuleCheckedLine.from_dict(source_lines_item_data)
+
+                source_lines.append(source_lines_item)
+
         rule_applied = cls(
             name=name,
             owner=owner,
@@ -151,6 +177,7 @@ class RuleApplied:
             file=file,
             revision=revision,
             skipped=skipped,
+            source_lines=source_lines,
         )
 
         rule_applied.additional_properties = d
