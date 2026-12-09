@@ -111,6 +111,7 @@ class ReviewFilters(TypedDict, total=False):
     environment: UUID | None
     exclude_status: str | None
     findings: str | None
+    include_filters: bool | None
     kind: str | None
     limit: int | None
     query: str | None

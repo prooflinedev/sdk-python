@@ -297,6 +297,14 @@ class CustomerReviewDetail:
             wide environment coverage, from the review's recorded selection
              and qualified customer-visible Kian assessments. Older servers may omit it.
         line_counts (None | ReviewDiffStats | Unset): Line totals from the listed review's complete pinned comparison.
+        canonical_run_address_matches (bool | None | Unset): Whether the review's numbered run address
+            (`repository_name`,
+             `pull_request_number` and `run_number`) names this review, as the run
+             read resolves it. A client that read the review by its identifier can
+             then open the run's address without reading the run to compare. False
+             when the address names another review, several or none. Null on every
+             read but the one by review identifier, and for a review with no
+             numbered run address.
     """
 
     actions: ReviewActions
@@ -396,6 +404,7 @@ class CustomerReviewDetail:
         Literal["CHECKED"] | Literal["NOT_CHECKED"] | Literal["UNKNOWN"] | None | Unset
     ) = UNSET
     line_counts: None | ReviewDiffStats | Unset = UNSET
+    canonical_run_address_matches: bool | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -943,6 +952,12 @@ class CustomerReviewDetail:
         else:
             line_counts = self.line_counts
 
+        canonical_run_address_matches: bool | None | Unset
+        if isinstance(self.canonical_run_address_matches, Unset):
+            canonical_run_address_matches = UNSET
+        else:
+            canonical_run_address_matches = self.canonical_run_address_matches
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -1102,6 +1117,8 @@ class CustomerReviewDetail:
             field_dict["environment_coverage"] = environment_coverage
         if line_counts is not UNSET:
             field_dict["line_counts"] = line_counts
+        if canonical_run_address_matches is not UNSET:
+            field_dict["canonical_run_address_matches"] = canonical_run_address_matches
 
         return field_dict
 
@@ -2182,6 +2199,17 @@ class CustomerReviewDetail:
 
         line_counts = _parse_line_counts(d.pop("line_counts", UNSET))
 
+        def _parse_canonical_run_address_matches(data: object) -> bool | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(bool | None | Unset, data)
+
+        canonical_run_address_matches = _parse_canonical_run_address_matches(
+            d.pop("canonical_run_address_matches", UNSET)
+        )
+
         customer_review_detail = cls(
             actions=actions,
             assessment_count=assessment_count,
@@ -2267,6 +2295,7 @@ class CustomerReviewDetail:
             comment_guidance=comment_guidance,
             environment_coverage=environment_coverage,
             line_counts=line_counts,
+            canonical_run_address_matches=canonical_run_address_matches,
         )
 
         customer_review_detail.additional_properties = d

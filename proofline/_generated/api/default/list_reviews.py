@@ -21,6 +21,7 @@ def _get_kwargs(
     environment: None | Unset | UUID = UNSET,
     exclude_status: None | str | Unset = UNSET,
     findings: None | str | Unset = UNSET,
+    include_filters: bool | None | Unset = UNSET,
     kind: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
     query: None | str | Unset = UNSET,
@@ -82,6 +83,13 @@ def _get_kwargs(
     else:
         json_findings = findings
     params["findings"] = json_findings
+
+    json_include_filters: bool | None | Unset
+    if isinstance(include_filters, Unset):
+        json_include_filters = UNSET
+    else:
+        json_include_filters = include_filters
+    params["include_filters"] = json_include_filters
 
     json_kind: None | str | Unset
     if isinstance(kind, Unset):
@@ -182,6 +190,7 @@ def sync_detailed(
     environment: None | Unset | UUID = UNSET,
     exclude_status: None | str | Unset = UNSET,
     findings: None | str | Unset = UNSET,
+    include_filters: bool | None | Unset = UNSET,
     kind: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
     query: None | str | Unset = UNSET,
@@ -213,6 +222,10 @@ def sync_detailed(
         findings (None | str | Unset): `present` lists reviews with at least one finding; `none`
             lists reviews
              with no finding.
+        include_filters (bool | None | Unset): `false` leaves the filter choices unread and
+            answers `filters` with
+             empty lists, for a caller that already holds them, such as one reading
+             a further page. Defaults to `true`.
         kind (None | str | Unset): One review kind: `PULL_REQUEST`, `DEPLOYMENT`, `PATCH`,
             `COMMIT`,
              `FILES`, `MERGE_GROUP` or `REVISION_SCAN`.
@@ -248,6 +261,7 @@ def sync_detailed(
         environment=environment,
         exclude_status=exclude_status,
         findings=findings,
+        include_filters=include_filters,
         kind=kind,
         limit=limit,
         query=query,
@@ -275,6 +289,7 @@ def sync(
     environment: None | Unset | UUID = UNSET,
     exclude_status: None | str | Unset = UNSET,
     findings: None | str | Unset = UNSET,
+    include_filters: bool | None | Unset = UNSET,
     kind: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
     query: None | str | Unset = UNSET,
@@ -306,6 +321,10 @@ def sync(
         findings (None | str | Unset): `present` lists reviews with at least one finding; `none`
             lists reviews
              with no finding.
+        include_filters (bool | None | Unset): `false` leaves the filter choices unread and
+            answers `filters` with
+             empty lists, for a caller that already holds them, such as one reading
+             a further page. Defaults to `true`.
         kind (None | str | Unset): One review kind: `PULL_REQUEST`, `DEPLOYMENT`, `PATCH`,
             `COMMIT`,
              `FILES`, `MERGE_GROUP` or `REVISION_SCAN`.
@@ -342,6 +361,7 @@ def sync(
         environment=environment,
         exclude_status=exclude_status,
         findings=findings,
+        include_filters=include_filters,
         kind=kind,
         limit=limit,
         query=query,
@@ -363,6 +383,7 @@ async def asyncio_detailed(
     environment: None | Unset | UUID = UNSET,
     exclude_status: None | str | Unset = UNSET,
     findings: None | str | Unset = UNSET,
+    include_filters: bool | None | Unset = UNSET,
     kind: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
     query: None | str | Unset = UNSET,
@@ -394,6 +415,10 @@ async def asyncio_detailed(
         findings (None | str | Unset): `present` lists reviews with at least one finding; `none`
             lists reviews
              with no finding.
+        include_filters (bool | None | Unset): `false` leaves the filter choices unread and
+            answers `filters` with
+             empty lists, for a caller that already holds them, such as one reading
+             a further page. Defaults to `true`.
         kind (None | str | Unset): One review kind: `PULL_REQUEST`, `DEPLOYMENT`, `PATCH`,
             `COMMIT`,
              `FILES`, `MERGE_GROUP` or `REVISION_SCAN`.
@@ -429,6 +454,7 @@ async def asyncio_detailed(
         environment=environment,
         exclude_status=exclude_status,
         findings=findings,
+        include_filters=include_filters,
         kind=kind,
         limit=limit,
         query=query,
@@ -454,6 +480,7 @@ async def asyncio(
     environment: None | Unset | UUID = UNSET,
     exclude_status: None | str | Unset = UNSET,
     findings: None | str | Unset = UNSET,
+    include_filters: bool | None | Unset = UNSET,
     kind: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
     query: None | str | Unset = UNSET,
@@ -485,6 +512,10 @@ async def asyncio(
         findings (None | str | Unset): `present` lists reviews with at least one finding; `none`
             lists reviews
              with no finding.
+        include_filters (bool | None | Unset): `false` leaves the filter choices unread and
+            answers `filters` with
+             empty lists, for a caller that already holds them, such as one reading
+             a further page. Defaults to `true`.
         kind (None | str | Unset): One review kind: `PULL_REQUEST`, `DEPLOYMENT`, `PATCH`,
             `COMMIT`,
              `FILES`, `MERGE_GROUP` or `REVISION_SCAN`.
@@ -522,6 +553,7 @@ async def asyncio(
             environment=environment,
             exclude_status=exclude_status,
             findings=findings,
+            include_filters=include_filters,
             kind=kind,
             limit=limit,
             query=query,
