@@ -325,10 +325,17 @@ def remaining() -> float | None:
 DEADLINE_SLACK = 0.005
 
 
-def deadline_reached() -> bool:
-    """True when the review wait budget is spent, allowing for early socket timeouts."""
+def deadline_reached(error: ProoflineError) -> bool:
+    """True when a status-0 error from a review read means the wait budget is spent.
+
+    An exhausted budget covers every status-0 error. The slack applies only to
+    transport timeouts, so a malformed response or an unreachable API near the
+    deadline still raises its own error.
+    """
     budget = remaining()
-    return budget is None or budget <= DEADLINE_SLACK
+    if budget is None or budget <= 0:
+        return True
+    return error.type == "urn:proofline:sdk:timeout" and budget <= DEADLINE_SLACK
 
 
 def limit_timeout(request: httpx2.Request) -> None:

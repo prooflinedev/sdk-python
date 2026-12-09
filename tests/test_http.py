@@ -3001,3 +3001,40 @@ async def test_wait_for_review_still_raises_timeout_with_budget_left(
             with pytest.raises(ProoflineError) as raised:
                 await call(client, "wait_for_review", ORG, REVIEW, timeout=30)
     assert raised.value.status == 0
+
+
+@MODES
+@pytest.mark.parametrize(
+    "make_error",
+    [
+        _transport.invalid_response,
+        lambda: ProoflineError(
+            0, "urn:proofline:sdk:transport-unavailable", "Could not reach the Proofline API."
+        ),
+    ],
+)
+async def test_wait_for_review_grace_period_does_not_mask_other_status_zero_errors(
+    mode: str, make_error: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The early-timeout grace period is for transport timeouts only. A malformed
+    # response or unreachable API just before the deadline must still raise.
+    with monkeypatch.context() as patch:
+        clock = Clock(patch)
+
+        def failing() -> ProoflineError:
+            clock.now += 0.5 - 0.0002
+            return make_error()
+
+        async def get_review_async(*args: Any, **kwargs: Any) -> Any:
+            raise failing()
+
+        def get_review_sync(*args: Any, **kwargs: Any) -> Any:
+            raise failing()
+
+        patch.setattr(ProoflineClient, "get_review", get_review_sync)
+        patch.setattr(AsyncProoflineClient, "get_review", get_review_async)
+        async with session(mode, "http://127.0.0.1:9") as client:
+            with pytest.raises(ProoflineError) as raised:
+                await call(client, "wait_for_review", ORG, REVIEW, timeout=0.5)
+    assert raised.value.status == 0
+    assert raised.value.type != "urn:proofline:sdk:timeout"
