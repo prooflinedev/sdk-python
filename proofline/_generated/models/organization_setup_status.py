@@ -22,12 +22,12 @@ class OrganizationSetupStatus:
         gaps (list[SetupGap]): The missing setup conditions, in a stable order. An empty list means
              nothing is missing that a person can close; Proofline's own waits,
              such as a running repository import, raise no gap.
-        github_repository_access_url (None | str | Unset): Where a GitHub organization owner closes the gaps only they
-            can: the
-             installation settings page on GitHub, or the App's install page while
-             the organization has no live installation. Present only while
+        github_repository_access_url (None | str | Unset): The installation's settings page on GitHub, where an owner of
+            the
+             GitHub account closes the gaps only they can. Present only while
              `GITHUB_APP_SUSPENDED`, `GITHUB_PERMISSIONS_PENDING`,
-             `NO_REPOSITORY_ACCESS` or `REPOSITORY_ACCESS_LOST` is open.
+             `NO_REPOSITORY_ACCESS` or `REPOSITORY_ACCESS_LOST` is open; each of
+             those gaps needs a connected or suspended installation.
     """
 
     gaps: list[SetupGap]
