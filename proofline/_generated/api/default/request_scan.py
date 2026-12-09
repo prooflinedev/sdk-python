@@ -85,7 +85,8 @@ def sync_detailed(
     Args:
         org_id (UUID):
         repo_id (UUID):
-        body (ScanRequestBody): One request to scan a ref or an exact commit of the repository.
+        body (ScanRequestBody): One request for a whole-repository review of a ref or an exact
+            commit.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -127,7 +128,8 @@ def sync(
     Args:
         org_id (UUID):
         repo_id (UUID):
-        body (ScanRequestBody): One request to scan a ref or an exact commit of the repository.
+        body (ScanRequestBody): One request for a whole-repository review of a ref or an exact
+            commit.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -164,7 +166,8 @@ async def asyncio_detailed(
     Args:
         org_id (UUID):
         repo_id (UUID):
-        body (ScanRequestBody): One request to scan a ref or an exact commit of the repository.
+        body (ScanRequestBody): One request for a whole-repository review of a ref or an exact
+            commit.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -204,7 +207,8 @@ async def asyncio(
     Args:
         org_id (UUID):
         repo_id (UUID):
-        body (ScanRequestBody): One request to scan a ref or an exact commit of the repository.
+        body (ScanRequestBody): One request for a whole-repository review of a ref or an exact
+            commit.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

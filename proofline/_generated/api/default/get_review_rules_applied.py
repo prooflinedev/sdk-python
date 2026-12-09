@@ -60,9 +60,11 @@ def sync_detailed(
     """Get a review's applied rules
 
      Returns every rule and guideline file the review used or skipped, with its owner, revision and the
-    repository file and commit it was read from. The Proofline check lists at most 20 of them. It names
-    console, document and configuration rules without their text. It names a learned rule, including a
-    legacy suppression that held one of the review's findings, by its approved text.
+    repository file and commit it was read from. For a used guideline file it lists the requirement
+    lines the review checked, each a path and line at the file's commit. The Proofline check lists at
+    most 20 of them. It names console, document and configuration rules without their text. It names a
+    learned rule, including a legacy suppression that held one of the review's findings, by its approved
+    text.
 
     Args:
         org_id (UUID):
@@ -97,9 +99,11 @@ def sync(
     """Get a review's applied rules
 
      Returns every rule and guideline file the review used or skipped, with its owner, revision and the
-    repository file and commit it was read from. The Proofline check lists at most 20 of them. It names
-    console, document and configuration rules without their text. It names a learned rule, including a
-    legacy suppression that held one of the review's findings, by its approved text.
+    repository file and commit it was read from. For a used guideline file it lists the requirement
+    lines the review checked, each a path and line at the file's commit. The Proofline check lists at
+    most 20 of them. It names console, document and configuration rules without their text. It names a
+    learned rule, including a legacy suppression that held one of the review's findings, by its approved
+    text.
 
     Args:
         org_id (UUID):
@@ -129,9 +133,11 @@ async def asyncio_detailed(
     """Get a review's applied rules
 
      Returns every rule and guideline file the review used or skipped, with its owner, revision and the
-    repository file and commit it was read from. The Proofline check lists at most 20 of them. It names
-    console, document and configuration rules without their text. It names a learned rule, including a
-    legacy suppression that held one of the review's findings, by its approved text.
+    repository file and commit it was read from. For a used guideline file it lists the requirement
+    lines the review checked, each a path and line at the file's commit. The Proofline check lists at
+    most 20 of them. It names console, document and configuration rules without their text. It names a
+    learned rule, including a legacy suppression that held one of the review's findings, by its approved
+    text.
 
     Args:
         org_id (UUID):
@@ -164,9 +170,11 @@ async def asyncio(
     """Get a review's applied rules
 
      Returns every rule and guideline file the review used or skipped, with its owner, revision and the
-    repository file and commit it was read from. The Proofline check lists at most 20 of them. It names
-    console, document and configuration rules without their text. It names a learned rule, including a
-    legacy suppression that held one of the review's findings, by its approved text.
+    repository file and commit it was read from. For a used guideline file it lists the requirement
+    lines the review checked, each a path and line at the file's commit. The Proofline check lists at
+    most 20 of them. It names console, document and configuration rules without their text. It names a
+    learned rule, including a legacy suppression that held one of the review's findings, by its approved
+    text.
 
     Args:
         org_id (UUID):

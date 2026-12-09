@@ -14,8 +14,9 @@ class RuleCheckedLine:
     """A requirement line of a guideline file at the file's pinned commit.
 
     Attributes:
-        line (int):
-        path (str):
+        line (int): The 1-based line at the file's commit.
+        path (str): The file holding the line, which can be the resolved file rather
+             than the scoped alias.
     """
 
     line: int
