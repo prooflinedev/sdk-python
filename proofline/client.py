@@ -342,11 +342,12 @@ class ProoflineClient(Operations):
     def summarize_spend(
         self, organization_id: UUID, *, from_time: str, to_time: str, max_pages: int = 100
     ) -> SpendSummary:
-        """Total spend across all pages in the requested export window."""
-        summary = SpendSummary()
-        for page in self.iter_export_pages(
+        """Total settled spend across all pages and return the export's frozen horizon."""
+        pages = self.iter_export_pages(
             organization_id, "spend", from_time=from_time, to_time=to_time, max_pages=max_pages
-        ):
+        )
+        summary = SpendSummary._from_first_page(next(pages))
+        for page in pages:
             summary._add_page(page)
         return summary
 
@@ -725,11 +726,12 @@ class AsyncProoflineClient(AsyncOperations):
     async def summarize_spend(
         self, organization_id: UUID, *, from_time: str, to_time: str, max_pages: int = 100
     ) -> SpendSummary:
-        """Total spend across all pages in the requested export window."""
-        summary = SpendSummary()
-        async for page in self.iter_export_pages(
+        """Total settled spend across all pages and return the export's frozen horizon."""
+        pages = self.iter_export_pages(
             organization_id, "spend", from_time=from_time, to_time=to_time, max_pages=max_pages
-        ):
+        )
+        summary = SpendSummary._from_first_page(await anext(pages))
+        async for page in pages:
             summary._add_page(page)
         return summary
 

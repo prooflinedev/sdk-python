@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal
@@ -32,8 +33,9 @@ class ExportPage:
 
 @dataclass
 class SpendSummary:
-    """Spend export totals in integer microcredits, including the reported own-key equivalent."""
+    """Spend export totals and the first page's frozen settlement horizon."""
 
+    settled_until: str
     debits: int = 0
     microcredits: int = 0
     plan_microcredits: int = 0
@@ -46,7 +48,19 @@ class SpendSummary:
         """Credit spend after subtracting the reported own-key tariff equivalent."""
         return self.microcredits - self.own_key_microcredits
 
+    @classmethod
+    def _from_first_page(cls, page: ExportPage) -> SpendSummary:
+        summary = cls(settled_until=page.settled_until)
+        summary._add_page(page)
+        return summary
+
     def _add_page(self, page: ExportPage) -> None:
+        if _horizon_key(self.settled_until) != _horizon_key(page.settled_until):
+            raise ProoflineError(
+                0,
+                "urn:proofline:sdk:invalid-pagination",
+                "The spend export's settlement horizon changed between pages.",
+            )
         for row in page.rows:
             self.debits += _spend_integer(row, "debits")
             self.microcredits += _spend_integer(row, "microcredits")
@@ -54,6 +68,12 @@ class SpendSummary:
             self.free_review_microcredits += _spend_integer(row, "free_review_microcredits", 0)
             self.organization_microcredits += _spend_integer(row, "organization_microcredits", 0)
             self.own_key_microcredits += _spend_integer(row, "own_key_microcredits", 0)
+
+
+def _horizon_key(horizon: str) -> tuple[datetime, str]:
+    # datetime compares offsets but truncates fractional seconds after the sixth digit.
+    remainder = re.search(r"[.,]\d{6}(\d+)", horizon)
+    return datetime.fromisoformat(horizon), remainder[1].rstrip("0") if remainder else ""
 
 
 def _spend_integer(row: dict[str, Any], field: str, default: int | None = None) -> int:

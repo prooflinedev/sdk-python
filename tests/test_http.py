@@ -2267,11 +2267,15 @@ async def test_export_iterator_preserves_filters_and_streams_empty_pages(
         assert len(server.requests) == 2
 
 
-def spend_page(*rows: dict[str, object], cursor: str | None = None) -> Reply:
+def spend_page(
+    *rows: dict[str, object],
+    cursor: str | None = None,
+    settled_until: str = "2026-10-31T23:55:00.123456789Z",
+) -> Reply:
     headers = {
         "Content-Type": "application/x-ndjson",
         "X-Proofline-Export-Version": "1",
-        "X-Proofline-Export-Settled-Until": "2026-11-01T00:00:00Z",
+        "X-Proofline-Export-Settled-Until": settled_until,
     }
     if cursor is not None:
         headers["X-Proofline-Export-Next-Cursor"] = cursor
@@ -2301,10 +2305,10 @@ async def test_summarize_spend_across_pages(mode: str) -> None:
             {"debits": 2, "microcredits": own_key, "own_key_microcredits": own_key},
             cursor="empty",
         ),
-        spend_page(cursor="last"),
+        spend_page(cursor="last", settled_until="2026-11-01T00:55:00.1234567890+01:00"),
         spend_page(
             {"debits": 2, "microcredits": 5, "organization_microcredits": 5},
-            {"debits": 1, "microcredits": 2},
+            {"debits": 1, "microcredits": 2, "plan_microcredits": 2},
         ),
     ]
     with Server(lambda request, index: pages[index]) as server:
@@ -2313,9 +2317,10 @@ async def test_summarize_spend_across_pages(mode: str) -> None:
                 client, "summarize_spend", ORG, from_time=start, to_time=end, max_pages=3
             )
         assert summary == SpendSummary(
+            settled_until="2026-10-31T23:55:00.123456789Z",
             debits=8,
             microcredits=own_key + 18,
-            plan_microcredits=7,
+            plan_microcredits=9,
             free_review_microcredits=4,
             organization_microcredits=5,
             own_key_microcredits=own_key,
@@ -2332,6 +2337,24 @@ async def test_summarize_spend_across_pages(mode: str) -> None:
 
 
 @MODES
+async def test_summarize_spend_preserves_totals_without_a_funding_breakdown(mode: str) -> None:
+    legacy_row = {"debits": 1, "microcredits": 42}
+    with Server(lambda request, index: spend_page(legacy_row)) as server:
+        async with session(mode, server.url) as client:
+            summary = await call(
+                client,
+                "summarize_spend",
+                ORG,
+                from_time="2026-10-01T00:00:00Z",
+                to_time="2026-11-01T00:00:00Z",
+            )
+        assert summary == SpendSummary(
+            settled_until="2026-10-31T23:55:00.123456789Z", debits=1, microcredits=42
+        )
+        assert summary.charged_microcredits == 42
+
+
+@MODES
 async def test_summarize_spend_empty_window(mode: str) -> None:
     with Server(lambda request, index: spend_page()) as server:
         async with session(mode, server.url) as client:
@@ -2342,7 +2365,7 @@ async def test_summarize_spend_empty_window(mode: str) -> None:
                 from_time="2026-10-01T00:00:00Z",
                 to_time="2026-11-01T00:00:00Z",
             )
-        assert summary == SpendSummary()
+        assert summary == SpendSummary(settled_until="2026-10-31T23:55:00.123456789Z")
         assert summary.charged_microcredits == 0
 
 
@@ -2352,6 +2375,14 @@ async def test_summarize_spend_empty_window(mode: str) -> None:
     [
         (spend_page(cursor="new"), "urn:proofline:sdk:pagination-limit"),
         (spend_page(cursor="next"), "urn:proofline:sdk:invalid-pagination"),
+        (
+            spend_page(settled_until="2026-10-31T23:55:00.123456788Z"),
+            "urn:proofline:sdk:invalid-pagination",
+        ),
+        (
+            spend_page(settled_until="2026-11-01T00:55:00.123456789Z"),
+            "urn:proofline:sdk:invalid-pagination",
+        ),
         (Reply(403, {"type": "urn:proofline:forbidden"}), "urn:proofline:forbidden"),
         (spend_page({"debits": 1}), "urn:proofline:sdk:invalid-response"),
         (spend_page({"microcredits": 1}), "urn:proofline:sdk:invalid-response"),

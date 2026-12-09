@@ -143,7 +143,7 @@ Use `async for` with `AsyncProoflineClient`. Each yielded page retains its raw t
 
 ### Spend totals
 
-`summarize_spend` follows the spend export through the requested window. This example reports the debit count, credit usage and own-key tariff equivalent for October.
+`summarize_spend` totals the settled part of the requested window. Every page shares a frozen settlement horizon, available as `settled_until` even for an empty export. When the horizon falls before `to_time`, later activity is outside the summary.
 
 ```python
 import os
@@ -157,6 +157,7 @@ with ProoflineClient() as client:
         from_time="2026-10-01T00:00:00Z",
         to_time="2026-11-01T00:00:00Z",
     )
+    print("Export settled until", usage.settled_until)
     print(usage.debits, usage.charged_microcredits, usage.own_key_microcredits)
 ```
 
