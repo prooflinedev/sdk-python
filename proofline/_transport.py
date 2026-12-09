@@ -230,14 +230,26 @@ class ProoflineError(Exception):
 
 
 def token_value(token: str | SecretStr | None) -> SecretStr:
+    from_environment = token is None
     secret = (
         token
         if isinstance(token, SecretStr)
         else SecretStr(token if token is not None else os.environ.get("PROOFLINE_TOKEN", ""))
     )
     value = secret.get_secret_value()
-    if not value or any(character.isspace() for character in value):
+    # Messages name where the token came from and what is wrong, never the token itself.
+    source = "PROOFLINE_TOKEN" if from_environment else "The token argument"
+    if not value:
+        if from_environment and "PROOFLINE_TOKEN" in os.environ:
+            raise ValueError("PROOFLINE_TOKEN is set but empty. Set it to your Proofline token.")
         raise ValueError("Pass a Proofline token or set PROOFLINE_TOKEN.")
+    if value != value.strip():
+        raise ValueError(
+            f"{source} starts or ends with whitespace. Remove the spaces or line break "
+            "copied with the token."
+        )
+    if any(character.isspace() for character in value):
+        raise ValueError(f"{source} contains whitespace. A Proofline token has no spaces.")
     return secret
 
 
