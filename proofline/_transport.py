@@ -253,29 +253,50 @@ def token_value(token: str | SecretStr | None) -> SecretStr:
     return secret
 
 
+def _base_url_problem(value: str) -> str | None:
+    # Messages describe the problem without repeating the URL, which may hold credentials.
+    if value != value.strip():
+        return "The base URL starts or ends with whitespace. Remove it."
+    if any(ord(character) <= 32 for character in value):
+        return "The base URL contains whitespace or control characters."
+    if "://" not in value:
+        return "The base URL needs a scheme. Use an origin such as https://proofline.sh."
+    parts = urlsplit(value)
+    if not parts.hostname:
+        return "The base URL has no host name. Use an origin such as https://proofline.sh."
+    if parts.username is not None or parts.password is not None:
+        return "The base URL must not contain a username or password."
+    if parts.query or parts.fragment:
+        return "The base URL must not contain a query or fragment."
+    if parts.path not in ("", "/"):
+        return (
+            "The base URL must be an origin without a path. "
+            "Use https://proofline.sh, not https://proofline.sh/api."
+        )
+    try:
+        loopback = ipaddress.ip_address(parts.hostname).is_loopback
+    except ValueError:
+        loopback = False
+    if parts.scheme == "http" and not loopback:
+        return (
+            "Use HTTPS. Plain HTTP is allowed only for a literal loopback address, "
+            "such as http://127.0.0.1:8080."
+        )
+    if parts.scheme not in ("http", "https"):
+        return "The base URL must use https://."
+    return None
+
+
 def base_url(value: str) -> str:
     try:
-        parts = urlsplit(value)
-        if (
-            not parts.hostname
-            or parts.username is not None
-            or parts.password is not None
-            or parts.query
-            or parts.fragment
-            or parts.path not in ("", "/")
-            or any(ord(character) <= 32 for character in value)
-        ):
-            raise ValueError
-        try:
-            loopback = ipaddress.ip_address(parts.hostname).is_loopback
-        except ValueError:
-            loopback = False
-        if parts.scheme != "https" and not (parts.scheme == "http" and loopback):
-            raise ValueError
-        httpx2.URL(value)
-        parts.port
+        problem = _base_url_problem(value)
+        if problem is None:
+            httpx2.URL(value)
+            urlsplit(value).port
     except (ValueError, httpx2.InvalidURL):
-        raise ValueError("Use an HTTPS origin, or HTTP with a literal loopback address.") from None
+        problem = "The base URL is not a valid URL."
+    if problem is not None:
+        raise ValueError(problem) from None
     return value.rstrip("/")
 
 
