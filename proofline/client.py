@@ -72,7 +72,7 @@ from ._generated.models.stop_response import StopResponse
 from ._generated.types import UNSET, Response, Unset
 from ._mcp import AsyncMcpClient, McpClient
 from ._transport import ProoflineError
-from .exports import ExportDataset, ExportFormat, ExportPage, decode_export
+from .exports import ExportDataset, ExportFormat, ExportPage, SpendSummary, decode_export
 from .fixes import AsyncFixesClient, FixesClient
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
 from .outcomes import ReviewOutcome, outcome
@@ -338,6 +338,17 @@ class ProoflineClient(Operations):
             if cursor is None:
                 return
         raise _pagination_limit("Export")
+
+    def summarize_spend(
+        self, organization_id: UUID, *, from_time: str, to_time: str, max_pages: int = 100
+    ) -> SpendSummary:
+        """Total spend across all pages in the requested export window."""
+        summary = SpendSummary()
+        for page in self.iter_export_pages(
+            organization_id, "spend", from_time=from_time, to_time=to_time, max_pages=max_pages
+        ):
+            summary._add_page(page)
+        return summary
 
     def list_reviews(self, organization_id: UUID, **filters: Unpack[ReviewFilters]) -> ReviewPage:
         return self._call(list_reviews.sync_detailed, ReviewPage, organization_id, **filters)
@@ -710,6 +721,17 @@ class AsyncProoflineClient(AsyncOperations):
             if cursor is None:
                 return
         raise _pagination_limit("Export")
+
+    async def summarize_spend(
+        self, organization_id: UUID, *, from_time: str, to_time: str, max_pages: int = 100
+    ) -> SpendSummary:
+        """Total spend across all pages in the requested export window."""
+        summary = SpendSummary()
+        async for page in self.iter_export_pages(
+            organization_id, "spend", from_time=from_time, to_time=to_time, max_pages=max_pages
+        ):
+            summary._add_page(page)
+        return summary
 
     async def list_reviews(
         self, organization_id: UUID, **filters: Unpack[ReviewFilters]

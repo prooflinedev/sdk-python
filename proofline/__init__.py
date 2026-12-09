@@ -52,7 +52,7 @@ from ._generated.models import (
 from ._transport import VERSION as __version__
 from ._transport import ConfigurationProblem, ProoflineError, RevisionResponse, RunNowRefusal
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
-from .exports import ExportDataset, ExportFormat, ExportPage
+from .exports import ExportDataset, ExportFormat, ExportPage, SpendSummary
 from .knowledge import KnowledgeResult
 from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
 
@@ -109,6 +109,7 @@ __all__ = [
     "ScanResponse",
     "SecretStr",
     "SecretValue",
+    "SpendSummary",
     "StartSession",
     "StopResponse",
     "StoredSecret",

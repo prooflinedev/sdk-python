@@ -30,6 +30,41 @@ class ExportPage:
     next_cursor: str | None
 
 
+@dataclass
+class SpendSummary:
+    """Spend export totals in integer microcredits, including the reported own-key equivalent."""
+
+    debits: int = 0
+    microcredits: int = 0
+    plan_microcredits: int = 0
+    free_review_microcredits: int = 0
+    organization_microcredits: int = 0
+    own_key_microcredits: int = 0
+
+    @property
+    def charged_microcredits(self) -> int:
+        """Credit spend after subtracting the reported own-key tariff equivalent."""
+        return self.microcredits - self.own_key_microcredits
+
+    def _add_page(self, page: ExportPage) -> None:
+        for row in page.rows:
+            self.debits += _spend_integer(row, "debits")
+            self.microcredits += _spend_integer(row, "microcredits")
+            self.plan_microcredits += _spend_integer(row, "plan_microcredits", 0)
+            self.free_review_microcredits += _spend_integer(row, "free_review_microcredits", 0)
+            self.organization_microcredits += _spend_integer(row, "organization_microcredits", 0)
+            self.own_key_microcredits += _spend_integer(row, "own_key_microcredits", 0)
+
+
+def _spend_integer(row: dict[str, Any], field: str, default: int | None = None) -> int:
+    value = row.get(field, default)
+    if type(value) is not int:
+        raise ProoflineError(
+            200, "urn:proofline:sdk:invalid-response", f"The spend export requires integer {field}."
+        )
+    return value
+
+
 def decode_export(
     response: httpx2.Response, format: ExportFormat, dataset: ExportDataset
 ) -> ExportPage:

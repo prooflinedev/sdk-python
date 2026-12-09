@@ -141,6 +141,27 @@ with ProoflineClient() as client:
 
 Use `async for` with `AsyncProoflineClient`. Each yielded page retains its raw text, decoded rows, and metadata; CSV pages retain their individual headers. Pass `cursor=` to resume an export. Iteration stops only when the server omits the next cursor, including when an intermediate page has no rows. Empty or repeated continuation cursors raise `ProoflineError` with type `urn:proofline:sdk:invalid-pagination`, and the page that carries such a cursor is never yielded. The default bound is 100 pages; set `max_pages` to an integer from 1 to 1000. Exhausting that bound while a cursor remains raises `urn:proofline:sdk:pagination-limit`, so a partial export cannot silently appear complete. Stop iteration early when only a prefix is needed.
 
+### Spend totals
+
+`summarize_spend` follows the spend export through the requested window. This example reports the debit count, credit usage and own-key tariff equivalent for October.
+
+```python
+import os
+from uuid import UUID
+
+from proofline import ProoflineClient
+
+with ProoflineClient() as client:
+    usage = client.summarize_spend(
+        UUID(os.environ["PROOFLINE_ORGANIZATION_ID"]),
+        from_time="2026-10-01T00:00:00Z",
+        to_time="2026-11-01T00:00:00Z",
+    )
+    print(usage.debits, usage.charged_microcredits, usage.own_key_microcredits)
+```
+
+`SpendSummary.microcredits` includes the reported own-key tariff equivalent. `charged_microcredits` subtracts that equivalent. The plan, free-review, organization and own-key fields each sum the amounts reported in the export, with omitted funding fields contributing zero. An empty window returns zero totals. Use `await client.summarize_spend(...)` with the async client. Both clients accept the same `max_pages` bound as `iter_export_pages`.
+
 ## Coverage uploads
 
 Coverage uploads are in private beta (`beta-pr-automation`). An unadmitted organization raises `ProoflineError` with status `403` and `code` `"private_beta_required"`; an organization administrator can request access in Settings → Organization → Private beta in the Proofline console.
