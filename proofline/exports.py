@@ -74,3 +74,110 @@ def decode_export(
             "urn:proofline:sdk:invalid-response",
             "The export body or metadata is invalid.",
         ) from None
+
+
+SPEND_FUNDING_FIELDS = (
+    "free_review_microcredits",
+    "organization_microcredits",
+    "own_key_microcredits",
+    "plan_microcredits",
+)
+
+
+@dataclass(frozen=True)
+class SpendSummary:
+    """Debit and microcredit totals summed across a bounded spend export.
+
+    microcredits is the original total. own_key_microcredits is the tariff
+    equivalent of work run on the organization's own provider key, which is not
+    credit spend; credit_microcredits subtracts it. The four funding columns
+    report what paid for the debits and add up to microcredits.
+    """
+
+    debits: int
+    microcredits: int
+    own_key_microcredits: int
+    free_review_microcredits: int
+    organization_microcredits: int
+    plan_microcredits: int
+    settled_until: str
+    pages: int
+
+    @property
+    def credit_microcredits(self) -> int:
+        """The total after subtracting the own-key equivalent."""
+        return self.microcredits - self.own_key_microcredits
+
+
+def _spend_amount(row: dict[str, Any], field: str) -> int:
+    value = row.get(field, 0)
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ProoflineError(
+            0, "urn:proofline:sdk:invalid-response", "The spend export row is invalid."
+        )
+    return value
+
+
+class SpendAccumulator:
+    """Sums spend rows page by page, refusing partial or unsettled totals."""
+
+    def __init__(self) -> None:
+        self.debits = 0
+        self.microcredits = 0
+        self.own_key_microcredits = 0
+        self.free_review_microcredits = 0
+        self.organization_microcredits = 0
+        self.plan_microcredits = 0
+        self.settled_until: str | None = None
+        self.pages = 0
+
+    def add_page(self, page: ExportPage) -> None:
+        if page.format != "ndjson":
+            raise ProoflineError(
+                0,
+                "urn:proofline:sdk:invalid-response",
+                "A spend summary needs NDJSON export pages.",
+            )
+        if self.settled_until is None:
+            self.settled_until = page.settled_until
+        elif page.settled_until != self.settled_until:
+            raise ProoflineError(
+                0,
+                "urn:proofline:sdk:unsettled-export",
+                "The spend export's settlement cutoff changed between pages.",
+            )
+        self.pages += 1
+        for row in page.rows:
+            if not isinstance(row, dict):
+                raise ProoflineError(
+                    0, "urn:proofline:sdk:invalid-response", "The spend export row is invalid."
+                )
+            debits = _spend_amount(row, "debits")
+            microcredits = _spend_amount(row, "microcredits")
+            funding = {field: _spend_amount(row, field) for field in SPEND_FUNDING_FIELDS}
+            if sum(funding.values()) != microcredits:
+                raise ProoflineError(
+                    0,
+                    "urn:proofline:sdk:invalid-response",
+                    "The spend export row's funding does not add up to its total.",
+                )
+            self.debits += debits
+            self.microcredits += microcredits
+            for field, amount in funding.items():
+                setattr(self, field, getattr(self, field) + amount)
+
+    def summary(self) -> SpendSummary:
+        if self.settled_until is None:
+            raise ProoflineError(
+                0, "urn:proofline:sdk:invalid-response", "The spend export returned no page."
+            )
+        return SpendSummary(
+            debits=self.debits,
+            microcredits=self.microcredits,
+            own_key_microcredits=self.own_key_microcredits,
+            free_review_microcredits=self.free_review_microcredits,
+            organization_microcredits=self.organization_microcredits,
+            plan_microcredits=self.plan_microcredits,
+            settled_until=self.settled_until,
+            pages=self.pages,
+        )
