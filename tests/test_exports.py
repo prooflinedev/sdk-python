@@ -4,6 +4,7 @@ import csv
 import io
 from concurrent.futures import ThreadPoolExecutor
 from itertools import product
+from uuid import UUID
 
 import httpx2
 import pytest
@@ -103,3 +104,46 @@ def test_concurrent_decoding_preserves_global_csv_limit() -> None:
     with ThreadPoolExecutor(max_workers=4) as pool:
         assert set(pool.map(decode, range(12))) == {str(before)}
     assert csv.field_size_limit() == before
+
+
+def test_export_window_accepts_rfc3339_at_the_documented_bound() -> None:
+    from proofline.client import _export_window
+
+    _export_window("2026-11-01T00:00:00Z", "2026-12-02T00:00:00Z")
+    _export_window("2026-11-01T00:00:00+05:30", "2026-11-08T00:00:00+05:30")
+    _export_window("2026-11-01T00:00:00Z", "2026-11-01T00:00:01Z")
+
+
+@pytest.mark.parametrize(
+    ("from_time", "to_time", "message"),
+    [
+        ("2026-11-01T00:00:00", "2026-11-02T00:00:00Z", "from must include a timezone"),
+        ("2026-11-01T00:00:00Z", "2026-11-02T00:00:00", "to must include a timezone"),
+        ("yesterday", "2026-11-02T00:00:00Z", "from must be an RFC3339 timestamp"),
+        ("2026-11-01T00:00:00Z", "tomorrow", "to must be an RFC3339 timestamp"),
+        ("2026-11-02T00:00:00Z", "2026-11-01T00:00:00Z", "must end after they start"),
+        ("2026-11-01T00:00:00Z", "2026-11-01T00:00:00Z", "must end after they start"),
+        ("2026-11-01T00:00:00Z", "2026-12-02T00:00:01Z", "cover at most 31 days"),
+    ],
+)
+def test_export_window_rejects_an_unusable_window(
+    from_time: str, to_time: str, message: str
+) -> None:
+    from proofline.client import _export_window
+
+    with pytest.raises(ValueError, match=message):
+        _export_window(from_time, to_time)
+
+
+@pytest.mark.parametrize("from_time", ["2026-11-01T00:00:00", "2026-11-02T00:00:00Z"])
+def test_export_refuses_an_unusable_window_before_any_request(from_time: str) -> None:
+    from proofline import ProoflineClient
+
+    with ProoflineClient("test-token", base_url="http://127.0.0.1:9") as client:
+        with pytest.raises(ValueError, match="Export"):
+            client.export_reviews(
+                UUID("00000000-0000-0000-0000-000000000001"),
+                "reviews",
+                from_time=from_time,
+                to_time="2026-11-02T00:00:00Z",
+            )
