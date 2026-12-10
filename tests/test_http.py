@@ -1684,6 +1684,103 @@ async def test_zero_wait_keeps_a_retryable_problem_without_a_second_read(mode: s
         assert len(server.requests) == 1
 
 
+class LostConnection(Exception):
+    """The test server closes the connection without a response, as a restart does."""
+
+
+def replay(*steps: str) -> Any:
+    replies = {"running": review("RUNNING"), "done": review(), "malformed": b"{"}
+
+    def respond(request: Request, index: int) -> Reply:
+        step = steps[min(index, len(steps) - 1)]
+        if step == "drop":
+            raise LostConnection
+        return Reply(body=replies[step])
+
+    return respond
+
+
+@MODES
+async def test_wait_reads_again_after_a_lost_connection(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    with Server(replay("drop", "done")) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=60)
+        assert result.status == "COMPLETED"
+        assert result.review.id == REVIEW
+        assert len(server.requests) == 2
+        assert clock.delays == [5]
+
+
+@MODES
+async def test_wait_raises_when_the_connection_is_lost_four_times_in_a_row(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    with Server(replay("drop")) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await call(client, "wait_for_review", ORG, REVIEW, timeout=300)
+        assert raised.value.type == "urn:proofline:sdk:transport-unavailable"
+        assert len(server.requests) == 4
+        assert clock.delays == [5, 10, 20]
+
+
+@MODES
+async def test_a_successful_read_resets_the_lost_connection_count(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    steps = ("drop", "running", "drop", "drop", "drop", "done")
+    with Server(replay(*steps)) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=300)
+        assert result.status == "COMPLETED"
+        assert len(server.requests) == len(steps)
+        assert clock.delays == [5, 10, 20, 40, 60]
+
+
+@MODES
+async def test_zero_wait_keeps_a_lost_connection_without_a_second_read(mode: str) -> None:
+    with Server(replay("drop", "done")) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
+        assert raised.value.type == "urn:proofline:sdk:transport-unavailable"
+        assert len(server.requests) == 1
+
+
+@MODES
+async def test_wait_reads_again_only_after_a_lost_connection(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    with Server(replay("malformed", "done")) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await call(client, "wait_for_review", ORG, REVIEW, timeout=60)
+        assert raised.value.type == "urn:proofline:sdk:invalid-response"
+        assert len(server.requests) == 1
+        assert clock.delays == []
+
+
+@MODES
+async def test_lost_connections_until_the_deadline_time_out(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    with Server(replay("drop")) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=10)
+        assert result.status == "TIMED_OUT"
+        assert result.review is None
+        assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
+        assert len(server.requests) == 2
+        assert clock.delays == [5, 5]
+
+
 @MODES
 @pytest.mark.parametrize("wrong_id", [False, True])
 async def test_wait_evaluates_review_decoded_at_the_deadline(

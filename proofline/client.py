@@ -184,6 +184,17 @@ def _next_cursor(page: ReviewPage, seen: set[str]) -> str | None:
     return cursor
 
 
+_LOST_CONNECTION = "urn:proofline:sdk:transport-unavailable"
+_LOST_CONNECTION_LIMIT = 3
+
+
+def _read_again(error: ProoflineError, timeout: float, lost: int) -> bool:
+    # A review read can be repeated, so a lost connection is polled again while
+    # the wait has budget. A few in a row are tolerated; a persistent failure,
+    # such as a host that never resolves, still raises.
+    return timeout > 0 and error.type == _LOST_CONNECTION and lost < _LOST_CONNECTION_LIMIT
+
+
 def _pagination_limit(resource: str = "Review") -> ProoflineError:
     return ProoflineError(
         0,
@@ -557,6 +568,10 @@ class ProoflineClient(Operations):
 
         head_commit_sha holds the outcome to that commit. A review pinned to
         another head ends the wait on that read and is never COMPLETED.
+
+        A read whose connection is lost is repeated at the next poll, up to three
+        times in a row; a fourth raises ProoflineError with type
+        urn:proofline:sdk:transport-unavailable. A wait with timeout=0 reads once.
         """
 
         if not math.isfinite(timeout) or timeout < 0:
@@ -565,6 +580,7 @@ class ProoflineClient(Operations):
         url = _review_url(self._base_url, organization_id, review_id)
         last: CustomerReviewDetail | None = None
         interval = 5.0
+        lost = 0
         with _transport.review_wait_budget(timeout):
             while timeout == 0 or (_transport.remaining() or 0) > 0:
                 try:
@@ -574,10 +590,16 @@ class ProoflineClient(Operations):
                 except ProoflineError as error:
                     if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
                         break
-                    raise
-                result = outcome(last, url, review_id=review_id, head_commit_sha=head_commit_sha)
-                if result is not None:
-                    return result
+                    if not _read_again(error, timeout, lost):
+                        raise
+                    lost += 1
+                else:
+                    lost = 0
+                    result = outcome(
+                        last, url, review_id=review_id, head_commit_sha=head_commit_sha
+                    )
+                    if result is not None:
+                        return result
                 budget = _transport.remaining()
                 if timeout == 0 or not budget:
                     break
@@ -953,6 +975,7 @@ class AsyncProoflineClient(AsyncOperations):
         url = _review_url(self._base_url, organization_id, review_id)
         last: CustomerReviewDetail | None = None
         interval = 5.0
+        lost = 0
         with _transport.review_wait_budget(timeout):
             while timeout == 0 or (_transport.remaining() or 0) > 0:
                 try:
@@ -962,10 +985,16 @@ class AsyncProoflineClient(AsyncOperations):
                 except ProoflineError as error:
                     if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
                         break
-                    raise
-                result = outcome(last, url, review_id=review_id, head_commit_sha=head_commit_sha)
-                if result is not None:
-                    return result
+                    if not _read_again(error, timeout, lost):
+                        raise
+                    lost += 1
+                else:
+                    lost = 0
+                    result = outcome(
+                        last, url, review_id=review_id, head_commit_sha=head_commit_sha
+                    )
+                    if result is not None:
+                        return result
                 budget = _transport.remaining()
                 if timeout == 0 or not budget:
                     break
