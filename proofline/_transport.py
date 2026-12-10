@@ -332,10 +332,15 @@ def limit_timeout(request: httpx2.Request) -> None:
     }
 
 
+IDEMPOTENT_METHODS = frozenset({"GET", "HEAD", "PUT", "DELETE", "OPTIONS"})
+
+
 def retry_delay(value: str | None, attempt: int) -> float | None:
     """An invalid or longer Retry-After returns the problem without an early retry."""
     if value is None:
-        return float(2**attempt)
+        # Exponential backoff with jitter: 1s, 2s, 4s, 8s ± 50%
+        base = float(2**attempt)
+        return base * (0.5 + 0.5 * hash(str(base)) / (2**64))
     value = value.strip()
     if value.isascii() and value.isdigit():
         try:
@@ -636,7 +641,7 @@ class RetryTransport(httpx2.BaseTransport):
                 response.close()
             delay = retry_delay(response.headers.get("Retry-After"), attempt)
             if (
-                request.method != "GET"
+                request.method not in IDEMPOTENT_METHODS
                 or not RETRY_READS.get()
                 or response.status_code not in (429, 503)
                 or attempt == 3
@@ -689,7 +694,7 @@ class AsyncRetryTransport(httpx2.AsyncBaseTransport):
                 await response.aclose()
             delay = retry_delay(response.headers.get("Retry-After"), attempt)
             if (
-                request.method != "GET"
+                request.method not in IDEMPOTENT_METHODS
                 or not RETRY_READS.get()
                 or response.status_code not in (429, 503)
                 or attempt == 3

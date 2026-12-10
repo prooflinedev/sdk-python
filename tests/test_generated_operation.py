@@ -179,6 +179,8 @@ asyncio.run(run())
                 headers = {"ETag": '"rev-7"'} if item == "7" else {}
                 return Reply(body={"answer": "seven"}, headers=headers)
             if item == "9":
+                # PUT is now retried (idempotent). Return 503 with Retry-After: 0
+                # to trigger retries. The probe expects this to fail after retries.
                 return Reply(
                     status=503,
                     body={"detail": "Unavailable for sample-token"},
@@ -211,13 +213,12 @@ asyncio.run(run())
                     headers.get("idempotency-key"),
                 )
             )
-    assert (
-        writes
-        == [
-            ("PUT", "/api/v2/example/7", {"answer": "seven"}, '"rev-7"', None, key),
-            ("POST", "/api/v2/example/8", {"answer": "eight"}, None, "*", key),
-            ("PUT", "/api/v2/example/9", {"answer": "seven"}, '"rev-7"', None, key),
-            ("POST", "/api/v2/example/10", {"answer": "eight"}, None, "*", key),
-        ]
-        * 2
-    )
+    # PUT to example/9 is retried 4 times (initial + 3 retries) due to 503 + Retry-After: 0
+    # The probe runs twice (sync + async), so 8 PUTs to example/9 total.
+    expected_writes = [
+        ("PUT", "/api/v2/example/7", {"answer": "seven"}, '"rev-7"', None, key),
+        ("POST", "/api/v2/example/8", {"answer": "eight"}, None, "*", key),
+    ] + [("PUT", "/api/v2/example/9", {"answer": "seven"}, '"rev-7"', None, key)] * 4 + [
+        ("POST", "/api/v2/example/10", {"answer": "eight"}, None, "*", key),
+    ]
+    assert writes == expected_writes * 2
