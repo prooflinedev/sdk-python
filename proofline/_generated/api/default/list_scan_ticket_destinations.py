@@ -78,10 +78,10 @@ def sync_detailed(
     cursor: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
 ) -> Response[Problem | ScanTicketDestinationPage]:
-    """List scan ticket destinations
+    """List ticket destinations
 
-     Returns a page of ticket destinations in ascending destination ID order and the organization's
-    existing-problem Slack channel. Requires access to every repository.
+     Returns a page of ticket destinations in ascending destination ID order and the organization's Slack
+    channel for new problems. Requires access to every repository.
 
     Args:
         org_id (UUID):
@@ -117,10 +117,10 @@ def sync(
     cursor: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
 ) -> Problem | ScanTicketDestinationPage | None:
-    """List scan ticket destinations
+    """List ticket destinations
 
-     Returns a page of ticket destinations in ascending destination ID order and the organization's
-    existing-problem Slack channel. Requires access to every repository.
+     Returns a page of ticket destinations in ascending destination ID order and the organization's Slack
+    channel for new problems. Requires access to every repository.
 
     Args:
         org_id (UUID):
@@ -151,10 +151,10 @@ async def asyncio_detailed(
     cursor: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
 ) -> Response[Problem | ScanTicketDestinationPage]:
-    """List scan ticket destinations
+    """List ticket destinations
 
-     Returns a page of ticket destinations in ascending destination ID order and the organization's
-    existing-problem Slack channel. Requires access to every repository.
+     Returns a page of ticket destinations in ascending destination ID order and the organization's Slack
+    channel for new problems. Requires access to every repository.
 
     Args:
         org_id (UUID):
@@ -188,10 +188,10 @@ async def asyncio(
     cursor: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
 ) -> Problem | ScanTicketDestinationPage | None:
-    """List scan ticket destinations
+    """List ticket destinations
 
-     Returns a page of ticket destinations in ascending destination ID order and the organization's
-    existing-problem Slack channel. Requires access to every repository.
+     Returns a page of ticket destinations in ascending destination ID order and the organization's Slack
+    channel for new problems. Requires access to every repository.
 
     Args:
         org_id (UUID):
