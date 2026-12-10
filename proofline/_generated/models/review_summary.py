@@ -36,7 +36,7 @@ class ReviewSummary:
              sent as a patch, `COMMIT`, a review of pushed commits, `FILES`,
              complete selected files at one pushed commit, `MERGE_GROUP`, the
              commit GitHub's merge queue built for a group of pull requests, or
-             `REVISION_SCAN`, a scan of one captured commit.
+             `REVISION_SCAN`, a whole-repository review of one captured commit.
         public_key (str): The review's stable public address: `rev_` followed by its identifier without hyphens.
         publication (str): Whether the review reached the pull request: `PUBLISHED`, `WITHHELD`,
              `PUBLICATION_REQUESTED` or `PUBLICATION_REFUSED`. A review run from
@@ -46,7 +46,7 @@ class ReviewSummary:
         trigger_origin (str): Who asked for this review: `AUTOMATIC`, `COMMAND`, `RERUN`, `MANUAL`,
              or `UNKNOWN` for a trigger key this build does not recognise.
         audit_mode (None | str | Unset): The whole-repository review's mode, `CODE_ONLY` or `INFRASTRUCTURE_AWARE`,
-             when this `REVISION_SCAN` is a whole-repository review. Its findings
+             when this whole-repository review records an audit. Its findings
              are in its report, not in `finding_count` or the review's assessments.
              Null for every other review.
         completed_at (datetime.datetime | None | Unset): When the review reached a terminal status. Absent while it is

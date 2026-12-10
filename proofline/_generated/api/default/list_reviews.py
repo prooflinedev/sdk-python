@@ -209,9 +209,10 @@ def sync_detailed(
         attention (None | str | Unset): `needed` lists terminal reviews of open pull requests with
             active
              findings, FAILED/INCOMPLETE/STOPPED execution, or an earlier reviewed commit.
-        audits (None | str | Unset): `only` lists whole-repository reviews; `none` leaves them
-            out, so
-             `kind=REVISION_SCAN&audits=none` lists plain revision scans.
+        audits (None | str | Unset): `only` lists whole-repository reviews that record an audit;
+            `none` leaves
+             them out, so `kind=REVISION_SCAN&audits=none` lists whole-repository
+             reviews without an audit.
         author (None | str | Unset): `mine` for the caller's own pull requests, or a GitHub user
             ID. `mine`
              needs a person's sign-in or token.
@@ -309,9 +310,10 @@ def sync(
         attention (None | str | Unset): `needed` lists terminal reviews of open pull requests with
             active
              findings, FAILED/INCOMPLETE/STOPPED execution, or an earlier reviewed commit.
-        audits (None | str | Unset): `only` lists whole-repository reviews; `none` leaves them
-            out, so
-             `kind=REVISION_SCAN&audits=none` lists plain revision scans.
+        audits (None | str | Unset): `only` lists whole-repository reviews that record an audit;
+            `none` leaves
+             them out, so `kind=REVISION_SCAN&audits=none` lists whole-repository
+             reviews without an audit.
         author (None | str | Unset): `mine` for the caller's own pull requests, or a GitHub user
             ID. `mine`
              needs a person's sign-in or token.
@@ -404,9 +406,10 @@ async def asyncio_detailed(
         attention (None | str | Unset): `needed` lists terminal reviews of open pull requests with
             active
              findings, FAILED/INCOMPLETE/STOPPED execution, or an earlier reviewed commit.
-        audits (None | str | Unset): `only` lists whole-repository reviews; `none` leaves them
-            out, so
-             `kind=REVISION_SCAN&audits=none` lists plain revision scans.
+        audits (None | str | Unset): `only` lists whole-repository reviews that record an audit;
+            `none` leaves
+             them out, so `kind=REVISION_SCAN&audits=none` lists whole-repository
+             reviews without an audit.
         author (None | str | Unset): `mine` for the caller's own pull requests, or a GitHub user
             ID. `mine`
              needs a person's sign-in or token.
@@ -502,9 +505,10 @@ async def asyncio(
         attention (None | str | Unset): `needed` lists terminal reviews of open pull requests with
             active
              findings, FAILED/INCOMPLETE/STOPPED execution, or an earlier reviewed commit.
-        audits (None | str | Unset): `only` lists whole-repository reviews; `none` leaves them
-            out, so
-             `kind=REVISION_SCAN&audits=none` lists plain revision scans.
+        audits (None | str | Unset): `only` lists whole-repository reviews that record an audit;
+            `none` leaves
+             them out, so `kind=REVISION_SCAN&audits=none` lists whole-repository
+             reviews without an audit.
         author (None | str | Unset): `mine` for the caller's own pull requests, or a GitHub user
             ID. `mine`
              needs a person's sign-in or token.
