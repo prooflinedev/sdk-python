@@ -172,6 +172,7 @@ from .default import update_personal_notifications as operation_update_personal_
 from .default import (
     update_personal_organization_notifications as operation_update_personal_organization_notifications,
 )
+from .default import validate_named_repo_config as operation_validate_named_repo_config
 from .default import validate_repo_config as operation_validate_repo_config
 from .default import verify_connection as operation_verify_connection
 
@@ -1411,6 +1412,28 @@ class Operations:
             return _transport.RevisionResponse(
                 cast(PersonalNotificationRevision, response.parsed), response.headers.get("ETag")
             )
+
+    def validate_named_repo_config(
+        self,
+        org_id: UUID,
+        *,
+        body: ValidateRepositoryConfiguration,
+        full_name: str,
+        host: None | str | Unset = UNSET,
+        provider: None | SourceProvider | Unset = UNSET,
+    ) -> RepositoryFileValidation:
+        with _transport.operation_errors():
+            response = operation_validate_named_repo_config.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+                full_name=full_name,
+                host=host,
+                provider=provider,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RepositoryFileValidation, response.parsed)
 
     def validate_repo_config(
         self,
@@ -2689,6 +2712,28 @@ class AsyncOperations:
             return _transport.RevisionResponse(
                 cast(PersonalNotificationRevision, response.parsed), response.headers.get("ETag")
             )
+
+    async def validate_named_repo_config(
+        self,
+        org_id: UUID,
+        *,
+        body: ValidateRepositoryConfiguration,
+        full_name: str,
+        host: None | str | Unset = UNSET,
+        provider: None | SourceProvider | Unset = UNSET,
+    ) -> RepositoryFileValidation:
+        with _transport.operation_errors():
+            response = await operation_validate_named_repo_config.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+                full_name=full_name,
+                host=host,
+                provider=provider,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RepositoryFileValidation, response.parsed)
 
     async def validate_repo_config(
         self,
