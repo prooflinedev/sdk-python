@@ -79,8 +79,8 @@ class CustomerReviewDetail:
         trigger_origin (str): Who asked for this review: `AUTOMATIC`, `COMMAND`, `RERUN`, `MANUAL`,
              or `UNKNOWN` for a trigger key this build does not recognise.
         audit_mode (None | str | Unset): The whole-repository review's mode, `CODE_ONLY` or `INFRASTRUCTURE_AWARE`,
-             when this whole-repository review records an audit. Its findings
-             are in its report, not in `finding_count` or the review's assessments.
+             when this whole-repository review writes a report. Its findings
+             are in that report, not in `finding_count` or the review's assessments.
              Null for every other review.
         base_branch_commit_sha (None | str | Unset): The base branch tip GitHub reported when the review was triggered,
              display metadata that differs from `base_commit_sha` when the base
