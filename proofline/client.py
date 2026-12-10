@@ -195,6 +195,13 @@ def _read_again(error: ProoflineError, timeout: float, lost: int) -> bool:
     return timeout > 0 and error.type == _LOST_CONNECTION and lost < _LOST_CONNECTION_LIMIT
 
 
+def _retry_after(error: ProoflineError) -> float:
+    # The next read waits at least as long as a cut-off 429 or 503 asked.
+    if isinstance(error, _transport.RetryableBodyLost) and error.retry_after is not None:
+        return error.retry_after
+    return 0.0
+
+
 def _pagination_limit(resource: str = "Review") -> ProoflineError:
     return ProoflineError(
         0,
@@ -571,7 +578,10 @@ class ProoflineClient(Operations):
 
         A read whose connection is lost is repeated at the next poll, up to three
         times in a row; a fourth raises ProoflineError with type
-        urn:proofline:sdk:transport-unavailable. A wait with timeout=0 reads once.
+        urn:proofline:sdk:transport-unavailable. A lost 429 or 503 body keeps its
+        Retry-After: the next read waits at least that long, and a Retry-After
+        that would reach the deadline returns TIMED_OUT. A wait with timeout=0
+        reads once.
         """
 
         if not math.isfinite(timeout) or timeout < 0:
@@ -593,17 +603,20 @@ class ProoflineClient(Operations):
                     if not _read_again(error, timeout, lost):
                         raise
                     lost += 1
+                    hold = _retry_after(error)
                 else:
                     lost = 0
+                    hold = 0.0
                     result = outcome(
                         last, url, review_id=review_id, head_commit_sha=head_commit_sha
                     )
                     if result is not None:
                         return result
                 budget = _transport.remaining()
-                if timeout == 0 or not budget:
+                # A Retry-After that reaches the deadline ends the wait without sleeping.
+                if timeout == 0 or not budget or hold >= budget:
                     break
-                sleep(min(interval, budget))
+                sleep(min(max(interval, hold), budget))
                 interval = min(60, interval * 2)
             timed_out = outcome(
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
@@ -988,17 +1001,20 @@ class AsyncProoflineClient(AsyncOperations):
                     if not _read_again(error, timeout, lost):
                         raise
                     lost += 1
+                    hold = _retry_after(error)
                 else:
                     lost = 0
+                    hold = 0.0
                     result = outcome(
                         last, url, review_id=review_id, head_commit_sha=head_commit_sha
                     )
                     if result is not None:
                         return result
                 budget = _transport.remaining()
-                if timeout == 0 or not budget:
+                # A Retry-After that reaches the deadline ends the wait without sleeping.
+                if timeout == 0 or not budget or hold >= budget:
                     break
-                await async_sleep(min(interval, budget))
+                await async_sleep(min(max(interval, hold), budget))
                 interval = min(60, interval * 2)
             timed_out = outcome(
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
