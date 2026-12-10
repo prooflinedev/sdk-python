@@ -1767,6 +1767,30 @@ async def test_wait_reads_again_only_after_a_lost_connection(
 
 
 @MODES
+@pytest.mark.parametrize("status", [429, 503])
+async def test_wait_keeps_retry_after_when_a_retryable_problem_body_is_cut_off(
+    mode: str, status: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+
+    def respond(request: Request, index: int) -> Reply:
+        if index == 0:
+            # Status line and Retry-After arrive; the body ends after five bytes.
+            return Reply(
+                status, {"detail": "Slow down."}, {"Retry-After": "30"}, disconnect_after=5
+            )
+        return Reply(body=review())
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=300)
+        assert result.status == "COMPLETED"
+        assert len(server.requests) == 2
+    # The server asked for 30 seconds before the next read.
+    assert clock.delays and clock.delays[0] >= 30, clock.delays
+
+
+@MODES
 async def test_lost_connections_until_the_deadline_time_out(
     mode: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
