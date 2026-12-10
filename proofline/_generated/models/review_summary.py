@@ -45,9 +45,9 @@ class ReviewSummary:
             `SUPERSEDED`, `STOPPED` or `EXCLUDED`.
         trigger_origin (str): Who asked for this review: `AUTOMATIC`, `COMMAND`, `RERUN`, `MANUAL`,
              or `UNKNOWN` for a trigger key this build does not recognise.
-        audit_mode (None | str | Unset): The repository audit's mode, `CODE_ONLY` or `INFRASTRUCTURE_AWARE`,
-             when this `REVISION_SCAN` is an audit. An audit's findings are in its
-             audit report, not in `finding_count` or the review's assessments.
+        audit_mode (None | str | Unset): The whole-repository review's mode, `CODE_ONLY` or `INFRASTRUCTURE_AWARE`,
+             when this `REVISION_SCAN` is a whole-repository review. Its findings
+             are in its report, not in `finding_count` or the review's assessments.
              Null for every other review.
         completed_at (datetime.datetime | None | Unset): When the review reached a terminal status. Absent while it is
             still pending or running.

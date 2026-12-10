@@ -67,16 +67,17 @@ def sync_detailed(
     """Add a scheduled review of code
 
      Adds a scheduled review of code that reviews one branch after pushes to it, from a baseline code-
-    only audit of that repository that ended COMPLETED or INCOMPLETE, at most every 15 or 60 minutes,
-    with a credit cap for each review and for each month's reviews. Takes a browser session. Requires
-    admission to the Scheduled scans private beta.
+    only whole-repository review of that repository that ended COMPLETED or INCOMPLETE, at most every 15
+    or 60 minutes, with a credit cap for each review and for each month's reviews. Takes a browser
+    session. Requires admission to the Scheduled scans private beta.
 
     Args:
         org_id (UUID):
-        body (AuditCadenceCreate): A new cadence: the audited repository, the branch whose pushes
-            refresh
-             its audit, the ended code-only audit the first refresh relates to, and
-             the credits each refresh and each month's refreshes may be given.
+        body (AuditCadenceCreate): A new scheduled review: the repository it reviews, the branch
+            whose
+             pushes refresh its whole-repository review, the ended code-only
+             whole-repository review the first refresh relates to, and the credits each
+             refresh and each month's refreshes may be given.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -107,16 +108,17 @@ def sync(
     """Add a scheduled review of code
 
      Adds a scheduled review of code that reviews one branch after pushes to it, from a baseline code-
-    only audit of that repository that ended COMPLETED or INCOMPLETE, at most every 15 or 60 minutes,
-    with a credit cap for each review and for each month's reviews. Takes a browser session. Requires
-    admission to the Scheduled scans private beta.
+    only whole-repository review of that repository that ended COMPLETED or INCOMPLETE, at most every 15
+    or 60 minutes, with a credit cap for each review and for each month's reviews. Takes a browser
+    session. Requires admission to the Scheduled scans private beta.
 
     Args:
         org_id (UUID):
-        body (AuditCadenceCreate): A new cadence: the audited repository, the branch whose pushes
-            refresh
-             its audit, the ended code-only audit the first refresh relates to, and
-             the credits each refresh and each month's refreshes may be given.
+        body (AuditCadenceCreate): A new scheduled review: the repository it reviews, the branch
+            whose
+             pushes refresh its whole-repository review, the ended code-only
+             whole-repository review the first refresh relates to, and the credits each
+             refresh and each month's refreshes may be given.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -142,16 +144,17 @@ async def asyncio_detailed(
     """Add a scheduled review of code
 
      Adds a scheduled review of code that reviews one branch after pushes to it, from a baseline code-
-    only audit of that repository that ended COMPLETED or INCOMPLETE, at most every 15 or 60 minutes,
-    with a credit cap for each review and for each month's reviews. Takes a browser session. Requires
-    admission to the Scheduled scans private beta.
+    only whole-repository review of that repository that ended COMPLETED or INCOMPLETE, at most every 15
+    or 60 minutes, with a credit cap for each review and for each month's reviews. Takes a browser
+    session. Requires admission to the Scheduled scans private beta.
 
     Args:
         org_id (UUID):
-        body (AuditCadenceCreate): A new cadence: the audited repository, the branch whose pushes
-            refresh
-             its audit, the ended code-only audit the first refresh relates to, and
-             the credits each refresh and each month's refreshes may be given.
+        body (AuditCadenceCreate): A new scheduled review: the repository it reviews, the branch
+            whose
+             pushes refresh its whole-repository review, the ended code-only
+             whole-repository review the first refresh relates to, and the credits each
+             refresh and each month's refreshes may be given.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -180,16 +183,17 @@ async def asyncio(
     """Add a scheduled review of code
 
      Adds a scheduled review of code that reviews one branch after pushes to it, from a baseline code-
-    only audit of that repository that ended COMPLETED or INCOMPLETE, at most every 15 or 60 minutes,
-    with a credit cap for each review and for each month's reviews. Takes a browser session. Requires
-    admission to the Scheduled scans private beta.
+    only whole-repository review of that repository that ended COMPLETED or INCOMPLETE, at most every 15
+    or 60 minutes, with a credit cap for each review and for each month's reviews. Takes a browser
+    session. Requires admission to the Scheduled scans private beta.
 
     Args:
         org_id (UUID):
-        body (AuditCadenceCreate): A new cadence: the audited repository, the branch whose pushes
-            refresh
-             its audit, the ended code-only audit the first refresh relates to, and
-             the credits each refresh and each month's refreshes may be given.
+        body (AuditCadenceCreate): A new scheduled review: the repository it reviews, the branch
+            whose
+             pushes refresh its whole-repository review, the ended code-only
+             whole-repository review the first refresh relates to, and the credits each
+             refresh and each month's refreshes may be given.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

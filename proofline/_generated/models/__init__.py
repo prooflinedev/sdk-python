@@ -68,20 +68,27 @@ from .commit_review_request import CommitReviewRequest
 from .commit_review_response import CommitReviewResponse
 from .commit_rollback_deploy import CommitRollbackDeploy
 from .configuration import Configuration
+from .configuration_apply_receipt import ConfigurationApplyReceipt
 from .configuration_approval import ConfigurationApproval
 from .configuration_change_cited_file import ConfigurationChangeCitedFile
 from .configuration_change_proposal import ConfigurationChangeProposal
 from .configuration_change_proposal_diff import ConfigurationChangeProposalDiff
+from .configuration_file_owner import ConfigurationFileOwner
+from .configuration_lock_owner import ConfigurationLockOwner
 from .configuration_operation_description import ConfigurationOperationDescription
 from .configuration_operation_list import ConfigurationOperationList
 from .configuration_operation_summary import ConfigurationOperationSummary
+from .configuration_patch import ConfigurationPatch
+from .configuration_patch_set_type_0 import ConfigurationPatchSetType0
 from .configuration_plan import ConfigurationPlan
 from .configuration_plan_diff_item import ConfigurationPlanDiffItem
 from .configuration_plan_method import ConfigurationPlanMethod
 from .configuration_plan_request import ConfigurationPlanRequest
 from .configuration_plan_request_input import ConfigurationPlanRequestInput
 from .configuration_plan_validation_item import ConfigurationPlanValidationItem
+from .configuration_replacement import ConfigurationReplacement
 from .configuration_status import ConfigurationStatus
+from .configuration_violation import ConfigurationViolation
 from .coverage_refused import CoverageRefused
 from .coverage_upload_request import CoverageUploadRequest
 from .coverage_upload_response import CoverageUploadResponse
@@ -186,13 +193,17 @@ from .handoff_learning_state_type_0 import HandoffLearningStateType0
 from .handoff_status import HandoffStatus
 from .incomplete_cause_type_0 import IncompleteCauseType0
 from .inherited_rule_page import InheritedRulePage
+from .invalid_configuration_problem_type_0 import InvalidConfigurationProblemType0
 from .invalid_file_validation_request import InvalidFileValidationRequest
 from .invalid_plan_request_problem import InvalidPlanRequestProblem
+from .key_locked_problem_type_0 import KeyLockedProblemType0
+from .key_owned_by_file_problem_type_0 import KeyOwnedByFileProblemType0
 from .learning_decision_action import LearningDecisionAction
 from .learning_decision_handoff import LearningDecisionHandoff
 from .learning_decision_request import LearningDecisionRequest
 from .learning_evidence import LearningEvidence
 from .learning_item import LearningItem
+from .learning_move_reference import LearningMoveReference
 from .learning_page import LearningPage
 from .learning_return import LearningReturn
 from .learning_review_md_move import LearningReviewMdMove
@@ -454,20 +465,27 @@ __all__ = (
     "CommitReviewResponse",
     "CommitRollbackDeploy",
     "Configuration",
+    "ConfigurationApplyReceipt",
     "ConfigurationApproval",
     "ConfigurationChangeCitedFile",
     "ConfigurationChangeProposal",
     "ConfigurationChangeProposalDiff",
+    "ConfigurationFileOwner",
+    "ConfigurationLockOwner",
     "ConfigurationOperationDescription",
     "ConfigurationOperationList",
     "ConfigurationOperationSummary",
+    "ConfigurationPatch",
+    "ConfigurationPatchSetType0",
     "ConfigurationPlan",
     "ConfigurationPlanDiffItem",
     "ConfigurationPlanMethod",
     "ConfigurationPlanRequest",
     "ConfigurationPlanRequestInput",
     "ConfigurationPlanValidationItem",
+    "ConfigurationReplacement",
     "ConfigurationStatus",
+    "ConfigurationViolation",
     "CoverageRefused",
     "CoverageUploadRequest",
     "CoverageUploadResponse",
@@ -570,13 +588,17 @@ __all__ = (
     "HandoffStatus",
     "IncompleteCauseType0",
     "InheritedRulePage",
+    "InvalidConfigurationProblemType0",
     "InvalidFileValidationRequest",
     "InvalidPlanRequestProblem",
+    "KeyLockedProblemType0",
+    "KeyOwnedByFileProblemType0",
     "LearningDecisionAction",
     "LearningDecisionHandoff",
     "LearningDecisionRequest",
     "LearningEvidence",
     "LearningItem",
+    "LearningMoveReference",
     "LearningPage",
     "LearningReturn",
     "LearningReviewMdMove",

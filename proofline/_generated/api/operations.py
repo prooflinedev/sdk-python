@@ -16,12 +16,15 @@ from ..models.audit_cadence_mutation_view import AuditCadenceMutationView
 from ..models.automatic_fix_rule_page import AutomaticFixRulePage
 from ..models.commit_deploy_verifications import CommitDeployVerifications
 from ..models.configuration import Configuration
+from ..models.configuration_apply_receipt import ConfigurationApplyReceipt
 from ..models.configuration_approval import ConfigurationApproval
 from ..models.configuration_change_proposal import ConfigurationChangeProposal
 from ..models.configuration_operation_description import ConfigurationOperationDescription
 from ..models.configuration_operation_list import ConfigurationOperationList
+from ..models.configuration_patch import ConfigurationPatch
 from ..models.configuration_plan import ConfigurationPlan
 from ..models.configuration_plan_request import ConfigurationPlanRequest
+from ..models.configuration_replacement import ConfigurationReplacement
 from ..models.custom_organization_role_page import CustomOrganizationRolePage
 from ..models.customer_mcp_server_page import CustomerMcpServerPage
 from ..models.describe_configuration_operation_map_of_string import (
@@ -140,7 +143,9 @@ from .default import list_review_candidates as operation_list_review_candidates
 from .default import list_scan_ticket_destinations as operation_list_scan_ticket_destinations
 from .default import list_scim_tokens as operation_list_scim_tokens
 from .default import list_service_accounts as operation_list_service_accounts
+from .default import patch_config as operation_patch_config
 from .default import patch_notification_defaults as operation_patch_notification_defaults
+from .default import patch_repo_config as operation_patch_repo_config
 from .default import plan_enterprise_configuration as operation_plan_enterprise_configuration
 from .default import plan_organization_configuration as operation_plan_organization_configuration
 from .default import plan_repository_configuration as operation_plan_repository_configuration
@@ -152,6 +157,8 @@ from .default import read_enterprise_config as operation_read_enterprise_config
 from .default import read_enterprise_rule as operation_read_enterprise_rule
 from .default import read_organization_rule as operation_read_organization_rule
 from .default import read_organization_status as operation_read_organization_status
+from .default import replace_config as operation_replace_config
+from .default import replace_repo_config as operation_replace_repo_config
 from .default import (
     request_learning_decision_handoff as operation_request_learning_decision_handoff,
 )
@@ -931,6 +938,28 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(ServiceAccountInventoryPage, response.parsed)
 
+    def patch_config(
+        self,
+        org_id: UUID,
+        *,
+        body: ConfigurationPatch,
+        idempotency_key: UUID,
+        if_match: str,
+    ) -> _transport.RevisionResponse[ConfigurationApplyReceipt]:
+        with _transport.operation_errors():
+            response = operation_patch_config.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+                idempotency_key=idempotency_key,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(ConfigurationApplyReceipt, response.parsed), response.headers.get("ETag")
+            )
+
     def patch_notification_defaults(
         self,
         org_id: UUID,
@@ -951,6 +980,30 @@ class Operations:
                 raise _transport.invalid_response()
             return _transport.RevisionResponse(
                 cast(NotificationDefaults, response.parsed), response.headers.get("ETag")
+            )
+
+    def patch_repo_config(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        *,
+        body: ConfigurationPatch,
+        idempotency_key: UUID,
+        if_match: str,
+    ) -> _transport.RevisionResponse[ConfigurationApplyReceipt]:
+        with _transport.operation_errors():
+            response = operation_patch_repo_config.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                body=body,
+                idempotency_key=idempotency_key,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(ConfigurationApplyReceipt, response.parsed), response.headers.get("ETag")
             )
 
     def plan_enterprise_configuration(
@@ -1140,6 +1193,52 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationSetupStatus, response.parsed)
+
+    def replace_config(
+        self,
+        org_id: UUID,
+        *,
+        body: ConfigurationReplacement,
+        idempotency_key: UUID,
+        if_match: str,
+    ) -> _transport.RevisionResponse[ConfigurationApplyReceipt]:
+        with _transport.operation_errors():
+            response = operation_replace_config.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+                idempotency_key=idempotency_key,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(ConfigurationApplyReceipt, response.parsed), response.headers.get("ETag")
+            )
+
+    def replace_repo_config(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        *,
+        body: ConfigurationReplacement,
+        idempotency_key: UUID,
+        if_match: str,
+    ) -> _transport.RevisionResponse[ConfigurationApplyReceipt]:
+        with _transport.operation_errors():
+            response = operation_replace_repo_config.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                body=body,
+                idempotency_key=idempotency_key,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(ConfigurationApplyReceipt, response.parsed), response.headers.get("ETag")
+            )
 
     def request_learning_decision_handoff(
         self,
@@ -2117,6 +2216,28 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(ServiceAccountInventoryPage, response.parsed)
 
+    async def patch_config(
+        self,
+        org_id: UUID,
+        *,
+        body: ConfigurationPatch,
+        idempotency_key: UUID,
+        if_match: str,
+    ) -> _transport.RevisionResponse[ConfigurationApplyReceipt]:
+        with _transport.operation_errors():
+            response = await operation_patch_config.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+                idempotency_key=idempotency_key,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(ConfigurationApplyReceipt, response.parsed), response.headers.get("ETag")
+            )
+
     async def patch_notification_defaults(
         self,
         org_id: UUID,
@@ -2137,6 +2258,30 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return _transport.RevisionResponse(
                 cast(NotificationDefaults, response.parsed), response.headers.get("ETag")
+            )
+
+    async def patch_repo_config(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        *,
+        body: ConfigurationPatch,
+        idempotency_key: UUID,
+        if_match: str,
+    ) -> _transport.RevisionResponse[ConfigurationApplyReceipt]:
+        with _transport.operation_errors():
+            response = await operation_patch_repo_config.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                body=body,
+                idempotency_key=idempotency_key,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(ConfigurationApplyReceipt, response.parsed), response.headers.get("ETag")
             )
 
     async def plan_enterprise_configuration(
@@ -2326,6 +2471,52 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationSetupStatus, response.parsed)
+
+    async def replace_config(
+        self,
+        org_id: UUID,
+        *,
+        body: ConfigurationReplacement,
+        idempotency_key: UUID,
+        if_match: str,
+    ) -> _transport.RevisionResponse[ConfigurationApplyReceipt]:
+        with _transport.operation_errors():
+            response = await operation_replace_config.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+                idempotency_key=idempotency_key,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(ConfigurationApplyReceipt, response.parsed), response.headers.get("ETag")
+            )
+
+    async def replace_repo_config(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        *,
+        body: ConfigurationReplacement,
+        idempotency_key: UUID,
+        if_match: str,
+    ) -> _transport.RevisionResponse[ConfigurationApplyReceipt]:
+        with _transport.operation_errors():
+            response = await operation_replace_repo_config.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                body=body,
+                idempotency_key=idempotency_key,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(ConfigurationApplyReceipt, response.parsed), response.headers.get("ETag")
+            )
 
     async def request_learning_decision_handoff(
         self,

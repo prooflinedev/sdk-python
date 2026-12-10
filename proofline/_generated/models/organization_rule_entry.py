@@ -22,6 +22,9 @@ class OrganizationRuleEntry:
         path_globs (list[str]):
         revision (int):
         shadowed_by (None | str | Unset): Display name of the linked enterprise whose rule takes precedence.
+        languages (list[str] | Unset): Languages the rule is limited to, such as `rust`. A file must match
+             both `path_globs` and `languages` when both are set. An empty list
+             sets no language condition.
     """
 
     blocks_merge: bool
@@ -30,6 +33,7 @@ class OrganizationRuleEntry:
     path_globs: list[str]
     revision: int
     shadowed_by: None | str | Unset = UNSET
+    languages: list[str] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -49,6 +53,10 @@ class OrganizationRuleEntry:
         else:
             shadowed_by = self.shadowed_by
 
+        languages: list[str] | Unset = UNSET
+        if not isinstance(self.languages, Unset):
+            languages = self.languages
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -62,6 +70,8 @@ class OrganizationRuleEntry:
         )
         if shadowed_by is not UNSET:
             field_dict["shadowed_by"] = shadowed_by
+        if languages is not UNSET:
+            field_dict["languages"] = languages
 
         return field_dict
 
@@ -87,6 +97,8 @@ class OrganizationRuleEntry:
 
         shadowed_by = _parse_shadowed_by(d.pop("shadowed_by", UNSET))
 
+        languages = cast(list[str], d.pop("languages", UNSET))
+
         organization_rule_entry = cls(
             blocks_merge=blocks_merge,
             markdown=markdown,
@@ -94,6 +106,7 @@ class OrganizationRuleEntry:
             path_globs=path_globs,
             revision=revision,
             shadowed_by=shadowed_by,
+            languages=languages,
         )
 
         organization_rule_entry.additional_properties = d

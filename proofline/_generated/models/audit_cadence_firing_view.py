@@ -16,8 +16,8 @@ T = TypeVar("T", bound="AuditCadenceFiringView")
 
 @_attrs_define
 class AuditCadenceFiringView:
-    """One firing: the head it captured, the audit it refreshed, and what came
-    of it.
+    """One firing: the head it captured, the whole-repository review it
+    refreshed, and what came of it.
 
        Attributes:
            budget_credits (int):
@@ -27,11 +27,11 @@ class AuditCadenceFiringView:
            head_sha (str):
            id (UUID):
            outcome (Literal['CREATED'] | Literal['REFUSED']):
-           refreshes_review_id (UUID): The earlier audit the refresh relates to.
+           refreshes_review_id (UUID): The earlier whole-repository review the refresh relates to.
            areas (int | None | Unset):
            audit_status (AuditStatus | None | Unset): The refresh's status, and once it ended, its coverage and when.
-           audited_review_id (None | Unset | UUID): The audit of the chain that already reads the head, for
-                `ALREADY_AUDITED`.
+           audited_review_id (None | Unset | UUID): The whole-repository review of the chain that already reads the head,
+                for `ALREADY_AUDITED`.
            complete_areas (int | None | Unset):
            detail (None | str | Unset):
            ended_at (datetime.datetime | None | Unset):

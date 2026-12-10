@@ -28,7 +28,7 @@ class AuditCadenceConfig:
            monthly_budget_credits (int): What the cadence's refreshes may be given together in one UTC calendar
                 month, from `refresh_budget_credits` to 1,000,000,000.
            refresh_budget_credits (int): The credit cap of each refresh, 1 to 1,000,000,000, and at most the
-                organization's audit ceiling.
+                credits the organization lets one whole-repository review be given.
            enabled (bool | None | Unset): Whether the cadence fires. Absent means it does.
            interval_minutes (AuditCadenceConfigIntervalMinutesType1 | AuditCadenceConfigIntervalMinutesType2Type1 |
                AuditCadenceConfigIntervalMinutesType3Type1 | None | Unset): Refresh interval in minutes, 15 or 60. Omit to keep

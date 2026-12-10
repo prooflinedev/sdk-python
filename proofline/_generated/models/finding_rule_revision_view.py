@@ -22,7 +22,8 @@ class FindingRuleRevisionView:
     Attributes:
         scope (str): `ORGANIZATION`, `ENVIRONMENT`, `TEAM` or `REPOSITORY`.
         source (RuleSource):
-        revision (int | None | Unset): The console revision. Null for a configuration-file or implicit rule.
+        revision (int | None | Unset): The saved revision of the console rule or rule document. Null for a
+             configuration-file or implicit rule.
         incident (FindingRuleIncidentView | None | Unset): The incident a prevention rule came from. Absent for every
             other rule.
         blocks_merge (bool | Unset): Whether a published finding citing this revision fails the Proofline check.

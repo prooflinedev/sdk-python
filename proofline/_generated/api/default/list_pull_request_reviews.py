@@ -217,7 +217,8 @@ def sync_detailed(
         attention (None | str | Unset): `needed` lists terminal reviews of open pull requests with
             active
              findings, FAILED/INCOMPLETE/STOPPED execution, or an earlier reviewed commit.
-        audits (None | str | Unset): `only` lists repository audits; `none` leaves them out, so
+        audits (None | str | Unset): `only` lists whole-repository reviews; `none` leaves them
+            out, so
              `kind=REVISION_SCAN&audits=none` lists plain revision scans.
         author (None | str | Unset): `mine` for the caller's own pull requests, or a GitHub user
             ID. `mine`
@@ -322,7 +323,8 @@ def sync(
         attention (None | str | Unset): `needed` lists terminal reviews of open pull requests with
             active
              findings, FAILED/INCOMPLETE/STOPPED execution, or an earlier reviewed commit.
-        audits (None | str | Unset): `only` lists repository audits; `none` leaves them out, so
+        audits (None | str | Unset): `only` lists whole-repository reviews; `none` leaves them
+            out, so
              `kind=REVISION_SCAN&audits=none` lists plain revision scans.
         author (None | str | Unset): `mine` for the caller's own pull requests, or a GitHub user
             ID. `mine`
@@ -422,7 +424,8 @@ async def asyncio_detailed(
         attention (None | str | Unset): `needed` lists terminal reviews of open pull requests with
             active
              findings, FAILED/INCOMPLETE/STOPPED execution, or an earlier reviewed commit.
-        audits (None | str | Unset): `only` lists repository audits; `none` leaves them out, so
+        audits (None | str | Unset): `only` lists whole-repository reviews; `none` leaves them
+            out, so
              `kind=REVISION_SCAN&audits=none` lists plain revision scans.
         author (None | str | Unset): `mine` for the caller's own pull requests, or a GitHub user
             ID. `mine`
@@ -525,7 +528,8 @@ async def asyncio(
         attention (None | str | Unset): `needed` lists terminal reviews of open pull requests with
             active
              findings, FAILED/INCOMPLETE/STOPPED execution, or an earlier reviewed commit.
-        audits (None | str | Unset): `only` lists repository audits; `none` leaves them out, so
+        audits (None | str | Unset): `only` lists whole-repository reviews; `none` leaves them
+            out, so
              `kind=REVISION_SCAN&audits=none` lists plain revision scans.
         author (None | str | Unset): `mine` for the caller's own pull requests, or a GitHub user
             ID. `mine`

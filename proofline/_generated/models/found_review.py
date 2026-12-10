@@ -23,7 +23,7 @@ class FoundReview:
         id (UUID):
         kind (FoundReviewKind):
         status (FoundReviewStatus):
-        audit_mode (FoundReviewAuditMode | None | Unset): Present only when the review is a repository audit.
+        audit_mode (FoundReviewAuditMode | None | Unset): Present only when the review is a whole-repository review.
         head_commit_sha (None | str | Unset):
         pull_request_number (int | None | Unset):
     """

@@ -78,9 +78,9 @@ class CustomerReviewDetail:
              repositories, workflow runs, artifacts or deployments.
         trigger_origin (str): Who asked for this review: `AUTOMATIC`, `COMMAND`, `RERUN`, `MANUAL`,
              or `UNKNOWN` for a trigger key this build does not recognise.
-        audit_mode (None | str | Unset): The repository audit's mode, `CODE_ONLY` or `INFRASTRUCTURE_AWARE`,
-             when this `REVISION_SCAN` is an audit. An audit's findings are in its
-             audit report, not in `finding_count` or the review's assessments.
+        audit_mode (None | str | Unset): The whole-repository review's mode, `CODE_ONLY` or `INFRASTRUCTURE_AWARE`,
+             when this `REVISION_SCAN` is a whole-repository review. Its findings
+             are in its report, not in `finding_count` or the review's assessments.
              Null for every other review.
         base_branch_commit_sha (None | str | Unset): The base branch tip GitHub reported when the review was triggered,
              display metadata that differs from `base_commit_sha` when the base
@@ -187,8 +187,8 @@ class CustomerReviewDetail:
              Proofline has read the group's members.
         open_items (None | OpenItemsView | Unset): What Proofline still has open for the reviewed head, counted from the
              current finding decisions. Absent while the review is `PENDING` or
-             `RUNNING`, and for a repository audit, whose findings are in its
-             report.
+             `RUNNING`, and for a whole-repository review, whose findings are in
+             its report.
         open_items_observation (None | ReviewOpenItems | Unset): Dated PR counts with head, evaluated-scope and bounded
             thread proof.
              Absent when that observation is unavailable; scalar counts remain separate.

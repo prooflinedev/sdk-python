@@ -22,13 +22,14 @@ T = TypeVar("T", bound="AuditCadenceCreate")
 
 @_attrs_define
 class AuditCadenceCreate:
-    """A new cadence: the audited repository, the branch whose pushes refresh
-    its audit, the ended code-only audit the first refresh relates to, and
-    the credits each refresh and each month's refreshes may be given.
+    """A new scheduled review: the repository it reviews, the branch whose
+    pushes refresh its whole-repository review, the ended code-only
+    whole-repository review the first refresh relates to, and the credits each
+    refresh and each month's refreshes may be given.
 
        Attributes:
-           baseline_review_id (UUID): A code-only audit of the repository that ended `COMPLETED` or
-                `INCOMPLETE`. The first refresh relates every finding of an
+           baseline_review_id (UUID): A code-only whole-repository review of the repository that ended
+                `COMPLETED` or `INCOMPLETE`. The first refresh relates every finding of an
                 incomplete baseline that it did not examine as not examined.
            branch (str): The branch name without `refs/heads/`, such as `release/2026-11`.
            monthly_budget_credits (int):

@@ -26,7 +26,7 @@ class AuditCadenceMutationView:
     otherwise.
 
        Attributes:
-           baseline_review_id (UUID): The audit the cadence's first refresh relates to.
+           baseline_review_id (UUID): The whole-repository review the cadence's first refresh relates to.
            branch (str):
            cadence (Literal['PUSH']): When a cadence fires. There is one cadence today.
            config_digest (str): SHA-256 of the configuration, which the audit trail records.

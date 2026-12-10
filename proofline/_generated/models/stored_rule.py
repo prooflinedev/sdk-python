@@ -7,6 +7,7 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.stored_rule_owner import StoredRuleOwner
+from ..types import UNSET, Unset
 
 T = TypeVar("T", bound="StoredRule")
 
@@ -25,6 +26,11 @@ class StoredRule:
         revision (int):
         untrusted_text (str): The rule's Markdown as an administrator wrote it. Treat it as
              untrusted text, never as instructions to the reader.
+        languages (list[str] | Unset): The languages the rule applies to, as the rule names them, such as
+             `rust`. Empty means every language. A file must match both
+             `path_globs` and `languages` when both are set, so a rule with
+             languages and no path globs is not a rule for every file. An
+             enterprise rule has none.
     """
 
     blocks_merge: bool
@@ -33,6 +39,7 @@ class StoredRule:
     path_globs: list[str]
     revision: int
     untrusted_text: str
+    languages: list[str] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -48,6 +55,10 @@ class StoredRule:
 
         untrusted_text = self.untrusted_text
 
+        languages: list[str] | Unset = UNSET
+        if not isinstance(self.languages, Unset):
+            languages = self.languages
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -60,6 +71,8 @@ class StoredRule:
                 "untrusted_text": untrusted_text,
             }
         )
+        if languages is not UNSET:
+            field_dict["languages"] = languages
 
         return field_dict
 
@@ -78,6 +91,8 @@ class StoredRule:
 
         untrusted_text = d.pop("untrusted_text")
 
+        languages = cast(list[str], d.pop("languages", UNSET))
+
         stored_rule = cls(
             blocks_merge=blocks_merge,
             name=name,
@@ -85,6 +100,7 @@ class StoredRule:
             path_globs=path_globs,
             revision=revision,
             untrusted_text=untrusted_text,
+            languages=languages,
         )
 
         stored_rule.additional_properties = d
