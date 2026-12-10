@@ -21,10 +21,11 @@ class FixRuleScope:
             rule.
         max_open_pull_requests (int): Includes draft pull requests. The product ceiling is five.
         repository_id (UUID):
-        request_scan_confirmations (bool | Unset): Lets the rule request the confirmation of each problem a scan of its
-             environment first reports, just as a person can. Off unless an
-             administrator turns it on, and only for an organization the deployment
-             allows. It needs scan findings. Default: False.
+        request_scan_confirmations (bool | Unset): Lets the rule request confirmation of each new problem the
+            environment
+             check reports, just as a person can. Off by default. An administrator
+             can enable it if the deployment allows it for the organization and
+             the rule includes new problems (`SCAN` in `finding_classes`). Default: False.
     """
 
     environment_id: UUID
