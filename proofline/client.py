@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from datetime import datetime, timedelta
 from string import hexdigits
 from time import sleep
 from types import TracebackType
@@ -197,6 +199,35 @@ def _export_page_limit(max_pages: int) -> None:
         raise ValueError("Export pagination requires max_pages 1..1000.")
 
 
+# RFC3339 only: a calendar date, a time, and an explicit offset. ISO week dates
+# (2026-W50-4T00:00:00Z) and other ISO 8601 forms are not accepted here.
+RFC3339 = re.compile(r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})")
+NAIVE_INSTANT = re.compile(r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?")
+
+
+def _export_instant(value: str, name: str) -> datetime:
+    if not isinstance(value, str) or not (
+        RFC3339.fullmatch(value) or NAIVE_INSTANT.fullmatch(value)
+    ):
+        raise ValueError(f"Export {name} must be an RFC3339 timestamp.")
+    if NAIVE_INSTANT.fullmatch(value):
+        raise ValueError(f"Export {name} must include a timezone.")
+    try:
+        instant = datetime.fromisoformat(value.replace("z", "Z").replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError(f"Export {name} must be an RFC3339 timestamp.") from None
+    return instant
+
+
+def _export_window(from_time: str, to_time: str) -> None:
+    start = _export_instant(from_time, "from")
+    end = _export_instant(to_time, "to")
+    if end <= start:
+        raise ValueError("Export windows must end after they start.")
+    if end - start > timedelta(days=31):
+        raise ValueError("Export windows cover at most 31 days.")
+
+
 def _export_next_cursor(page: ExportPage, seen: set[str]) -> str | None:
     cursor = page.next_cursor
     if cursor is None:
@@ -293,6 +324,7 @@ class ProoflineClient(Operations):
             raise ValueError("Unknown export dataset.")
         if format not in ("csv", "ndjson"):
             raise ValueError("Export format must be csv or ndjson.")
+        _export_window(from_time, to_time)
         params = {"from": from_time, "to": to_time, "format": format}
         if cursor is not None:
             params["cursor"] = cursor
@@ -665,6 +697,7 @@ class AsyncProoflineClient(AsyncOperations):
             raise ValueError("Unknown export dataset.")
         if format not in ("csv", "ndjson"):
             raise ValueError("Export format must be csv or ndjson.")
+        _export_window(from_time, to_time)
         params = {"from": from_time, "to": to_time, "format": format}
         if cursor is not None:
             params["cursor"] = cursor
