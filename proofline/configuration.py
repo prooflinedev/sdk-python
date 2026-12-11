@@ -51,7 +51,7 @@ def validate_request(
     max_conflicts: int,
     max_retries: int,
 ) -> tuple[dict[str, Any], list[str]]:
-    """Check the caller's request before any network call and return a private copy."""
+    """Check the caller's request before any network call and return a private deep copy."""
 
     for name, value in (("max_conflicts", max_conflicts), ("max_retries", max_retries)):
         if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 10:
@@ -70,10 +70,17 @@ def validate_request(
         raise ValueError(f"A setting key cannot be both set and unset: {', '.join(both)}.")
     for key, value in desired.items():
         try:
-            _canonical(value)
+            desired[key] = _snapshot(value)
         except (TypeError, ValueError):
             raise ValueError(f"The value for {key} is not JSON.") from None
     return desired, removed
+
+
+def _snapshot(value: object) -> Any:
+    # A JSON round trip copies every nested list and object. Every attempt,
+    # including a resend under the same Idempotency-Key, then serializes the
+    # value as it was at the call, even if the caller changes it meanwhile.
+    return json.loads(json.dumps(value, allow_nan=False))
 
 
 def _canonical(value: object) -> str:

@@ -10,6 +10,7 @@ from uuid import UUID
 import pytest
 
 from proofline import ConfigurationUpdate, ProoflineError, configuration
+from proofline import client as client_module
 
 from .fixtures import ORG, REPOSITORY
 from .http_server import Reply, Request, Server
@@ -230,6 +231,51 @@ async def test_a_write_that_times_out_is_resent_with_the_same_key(
     assert (result.revision, result.written) == ("r2", True)
     first, second = writes(server)
     assert first.headers["Idempotency-Key"] == second.headers["Idempotency-Key"]
+
+
+@MODES
+async def test_caller_mutations_never_change_the_body_under_one_idempotency_key(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    targets = ["main"]
+    limits: dict[str, Any] = {"paths": targets, "budget": {"daily": 5}}
+    original = {"limits": {"paths": ["main"], "budget": {"daily": 5}}}
+    clock = Clock(monkeypatch)
+    backoff = clock.sleep
+
+    def mutate_during_backoff(delay: float) -> None:
+        # Another task edits the caller's nested values between the
+        # transient failure and the resend.
+        targets.append("release/*")
+        limits["budget"]["daily"] = 50
+        backoff(delay)
+
+    monkeypatch.setattr(clock, "sleep", mutate_during_backoff)
+    monkeypatch.setattr(client_module, "sleep", mutate_during_backoff)
+
+    def respond(request: Request, index: int) -> Reply:
+        if request.method == "GET":
+            # The caller also changes them while the first read is in flight.
+            targets.append("during-read")
+            return read("r1", {})
+        if index == 1:
+            return problem(503, "unavailable")
+        return receipt("r2")
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            result = await call(
+                client, "update_repo_config", ORG, REPOSITORY, set={"limits": limits}
+            )
+    assert (result.revision, result.written) == ("r2", True)
+    first, second = writes(server)
+    assert targets == ["main", "during-read", "release/*"], "the caller's value really changed"
+    assert first.body == second.body
+    assert sent(first)["set"] == original
+    for header in ("Idempotency-Key", "If-Match"):
+        assert first.headers[header] == second.headers[header]
+    assert result.patch is not None
+    assert result.patch.to_dict()["set"] == original, "the result reports what was sent"
 
 
 @MODES
