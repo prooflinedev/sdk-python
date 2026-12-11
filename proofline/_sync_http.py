@@ -8,6 +8,7 @@ finishes on its own thread and its result is discarded.
 from __future__ import annotations
 
 import ipaddress
+import os
 import socket
 import ssl
 import threading
@@ -23,6 +24,16 @@ import httpx2
 IO_DEADLINE: ContextVar[float | None] = ContextVar("proofline_io_deadline", default=None)
 _MAX_IN_FLIGHT_LOOKUPS = 32
 _LOOKUP_SLOTS = threading.BoundedSemaphore(_MAX_IN_FLIGHT_LOOKUPS)
+
+
+def _reset_lookup_slots_after_fork() -> None:
+    """Forget lookup workers that do not survive in a forked child."""
+    global _LOOKUP_SLOTS
+    _LOOKUP_SLOTS = threading.BoundedSemaphore(_MAX_IN_FLIGHT_LOOKUPS)
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_reset_lookup_slots_after_fork)
 
 
 def bounded_timeout(timeout: float | None) -> float | None:
@@ -71,11 +82,11 @@ def resolve(host: str, port: int, timeout: float | None) -> list[str]:
         ipaddress.ip_address(host)
     except ValueError:
         if not _LOOKUP_SLOTS.acquire(blocking=False):
-            raise httpcore2.ConnectTimeout("Too many host name lookups are already in progress.")
+            raise httpcore2.ConnectError("Too many host name lookups are already in progress.")
         lookup = Lookup(host, port)
         try:
             threading.Thread(target=lookup.run, name="proofline-dns", daemon=True).start()
-        except BaseException:
+        except Exception:
             _LOOKUP_SLOTS.release()
             raise
         return lookup.addresses(timeout)

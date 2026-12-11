@@ -2189,13 +2189,44 @@ def test_sync_dns_caps_abandoned_lookup_workers(monkeypatch: pytest.MonkeyPatch)
     worker.start()
     try:
         assert started.wait(1)
-        with pytest.raises(httpcore2.ConnectTimeout, match="Too many host name lookups"):
+        with pytest.raises(httpcore2.ConnectError, match="Too many host name lookups"):
             _sync_http.resolve("another.invalid", 443, 0.1)
     finally:
         release.set()
         worker.join(1)
     assert not worker.is_alive()
     assert result == [["127.0.0.1"]]
+
+
+def test_sync_dns_resets_lookup_slots_after_fork(monkeypatch: pytest.MonkeyPatch) -> None:
+    slots = threading.BoundedSemaphore(_sync_http._MAX_IN_FLIGHT_LOOKUPS)
+    for _ in range(_sync_http._MAX_IN_FLIGHT_LOOKUPS):
+        assert slots.acquire(blocking=False)
+    monkeypatch.setattr(_sync_http, "_LOOKUP_SLOTS", slots)
+
+    _sync_http._reset_lookup_slots_after_fork()
+
+    assert _sync_http._LOOKUP_SLOTS is not slots
+    for _ in range(_sync_http._MAX_IN_FLIGHT_LOOKUPS):
+        assert _sync_http._LOOKUP_SLOTS.acquire(blocking=False)
+    assert not _sync_http._LOOKUP_SLOTS.acquire(blocking=False)
+
+
+def test_sync_dns_releases_lookup_slot_when_thread_start_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    slots = threading.BoundedSemaphore(1)
+    monkeypatch.setattr(_sync_http, "_LOOKUP_SLOTS", slots)
+
+    def fail_start(thread: threading.Thread) -> None:
+        raise RuntimeError("thread could not start")
+
+    monkeypatch.setattr(threading.Thread, "start", fail_start)
+    with pytest.raises(RuntimeError, match="thread could not start"):
+        _sync_http.resolve("example.invalid", 443, 1)
+
+    assert slots.acquire(blocking=False)
+    slots.release()
 
 
 def _capture_resolution(result: list[BaseException | list[str]]) -> None:
