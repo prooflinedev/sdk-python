@@ -81,13 +81,17 @@ def resolve(host: str, port: int, timeout: float | None) -> list[str]:
     try:
         ipaddress.ip_address(host)
     except ValueError:
+        lookup = Lookup(host, port)
+        worker = threading.Thread(target=lookup.run, name="proofline-dns", daemon=True)
         if not _LOOKUP_SLOTS.acquire(blocking=False):
             raise httpcore2.ConnectError("Too many host name lookups are already in progress.")
-        lookup = Lookup(host, port)
         try:
-            threading.Thread(target=lookup.run, name="proofline-dns", daemon=True).start()
-        except Exception:
-            _LOOKUP_SLOTS.release()
+            worker.start()
+        except BaseException:
+            # Thread.start() can be interrupted after creating the OS thread. In that
+            # case the worker owns the slot and will release it when the lookup ends.
+            if worker.ident is None:
+                _LOOKUP_SLOTS.release()
             raise
         return lookup.addresses(timeout)
     return [host]
