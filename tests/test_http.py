@@ -646,6 +646,20 @@ async def test_review_requests_return_each_documented_refusal(
 
 
 @MODES
+async def test_refusal_accepts_integral_float_status(mode: str) -> None:
+    body = dict(refused({"reason": "NO_LINKED_ENVIRONMENT"}), status=400.0)
+    with Server(lambda request, index: Reply(400, body)) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await call(client, "request_commit_review", ORG, REPOSITORY, body=COMMIT)
+            error = raised.value
+            assert (error.status, error.type) == (400, "about:blank")
+            assert error.refusal is not None
+            assert error.refusal.reason == "NO_LINKED_ENVIRONMENT"
+            assert error.repository_name == "api"
+
+
+@MODES
 @pytest.mark.parametrize(
     "body",
     [
@@ -653,6 +667,13 @@ async def test_review_requests_return_each_documented_refusal(
         refused({"reason": "ENVIRONMENT_REVIEWS_OFF"}),
         refused("NO_LINKED_ENVIRONMENT"),
         dict(refused({"reason": "NO_LINKED_ENVIRONMENT"}), repository_name=7),
+        dict(refused({"reason": "NO_LINKED_ENVIRONMENT"}), status="400", code="bad_request"),
+        dict(refused({"reason": "NO_LINKED_ENVIRONMENT"}), status=None),
+        dict(refused({"reason": "NO_LINKED_ENVIRONMENT"}), status=True),
+        dict(refused({"reason": "NO_LINKED_ENVIRONMENT"}), status=False),
+        dict(refused({"reason": "NO_LINKED_ENVIRONMENT"}), status=403),
+        dict(refused({"reason": "NO_LINKED_ENVIRONMENT"}), status=400.5),
+        {k: v for k, v in refused({"reason": "NO_LINKED_ENVIRONMENT"}).items() if k != "status"},
         {k: v for k, v in refused({"reason": "NO_LINKED_ENVIRONMENT"}).items() if k != "detail"},
         refused({"reason": "INVALID_DELIVERY_CONFIGURATION", "detail": 7, "environment": 7}),
         refused({"reason": "INVALID_DELIVERY_CONFIGURATION", "detail": "d", "environment": 7}),
@@ -674,6 +695,13 @@ async def test_review_requests_return_each_documented_refusal(
         "missing-environment",
         "untyped-refusal",
         "repository-name",
+        "status-string",
+        "status-null",
+        "status-true",
+        "status-false",
+        "status-conflict",
+        "status-fractional",
+        "status-missing",
         "detail",
         "numeric-delivery-fields",
         "numeric-delivery-environment",
@@ -693,6 +721,9 @@ async def test_malformed_refusal_keeps_fixed_sdk_problem_type(
             error = raised.value
             assert (error.status, error.type) == (400, "urn:proofline:sdk:invalid-response")
             assert error.title == "invalid request"
+            assert error.code == body.get("code")
+            if "detail" in body:
+                assert error.detail == "Nothing was created for [redacted]."
             assert (error.refusal, error.repository_name) == (None, None)
             assert TOKEN not in error.detail
 
