@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from functools import partial
 from string import hexdigits
 from time import sleep
 from types import TracebackType
@@ -51,10 +52,14 @@ from ._generated.models.coverage_upload_response import CoverageUploadResponse
 from ._generated.models.customer_assessment_detail import CustomerAssessmentDetail
 from ._generated.models.customer_finding import CustomerFinding
 from ._generated.models.customer_review_detail import CustomerReviewDetail
+from ._generated.models.enterprise_organization import EnterpriseOrganization
+from ._generated.models.enterprise_rule import EnterpriseRule
 from ._generated.models.file_review_request import FileReviewRequest
 from ._generated.models.file_review_response import FileReviewResponse
 from ._generated.models.finding_fix_prompt_type_0 import FindingFixPromptType0
 from ._generated.models.finding_fix_prompt_type_1 import FindingFixPromptType1
+from ._generated.models.learning_item import LearningItem
+from ._generated.models.organization_rule_entry import OrganizationRuleEntry
 from ._generated.models.patch_review_request import PatchReviewRequest
 from ._generated.models.patch_review_response import PatchReviewResponse
 from ._generated.models.repository_guidance import RepositoryGuidance
@@ -209,6 +214,81 @@ def _export_next_cursor(page: ExportPage, seen: set[str]) -> str | None:
         )
     seen.add(cursor)
     return cursor
+
+
+class Paging(TypedDict, total=False):
+    cursor: str | None
+    page_size: int
+    max_pages: int
+    max_items: int
+
+
+class _CursorPaginator:
+    def __init__(
+        self,
+        resource_name: str,
+        *,
+        cursor: str | None = None,
+        page_size: int = 100,
+        max_pages: int = 100,
+        max_items: int = 10_000,
+    ) -> None:
+        _page_limits(page_size, max_pages, max_items)
+        if cursor == "":
+            raise ValueError("A starting cursor must be a nonempty string.")
+        self.resource_name = resource_name
+        self.cursor = cursor
+        self.seen_cursors = {cursor} if cursor else set()
+        self.page_size = page_size
+        self.pages_left = max_pages
+        self.items_left = max_items
+
+    @property
+    def is_last_page(self) -> bool:
+        return self.cursor is None
+
+    def accept_page(self, page: Any) -> list[Any]:
+        self.pages_left -= 1
+        next_cursor = self._next_cursor(page)
+        items = self._take_items(page)
+        self.cursor = next_cursor
+        return items
+
+    def _next_cursor(self, page: Any) -> str | None:
+        next_cursor = page.next_cursor
+        if next_cursor is None or isinstance(next_cursor, Unset):
+            return None
+        if not next_cursor or next_cursor in self.seen_cursors:
+            raise ProoflineError(
+                0,
+                "urn:proofline:sdk:invalid-pagination",
+                f"The {self.resource_name.lower()} page has no new continuation cursor.",
+            )
+        self.seen_cursors.add(next_cursor)
+        return next_cursor
+
+    def _take_items(self, page: Any) -> list[Any]:
+        if len(page.items) > self.items_left:
+            raise _pagination_limit(self.resource_name)
+        self.items_left -= len(page.items)
+        return list(page.items)
+
+    def iterate(self, fetch_page: Callable[..., Any]) -> Iterator[Any]:
+        while self.pages_left:
+            page = fetch_page(cursor=self.cursor, limit=self.page_size)
+            yield from self.accept_page(page)
+            if self.is_last_page:
+                return
+        raise _pagination_limit(self.resource_name)
+
+    async def iterate_async(self, fetch_page: Callable[..., Awaitable[Any]]) -> AsyncIterator[Any]:
+        while self.pages_left:
+            page = await fetch_page(cursor=self.cursor, limit=self.page_size)
+            for item in self.accept_page(page):
+                yield item
+            if self.is_last_page:
+                return
+        raise _pagination_limit(self.resource_name)
 
 
 class ProoflineClient(Operations):
@@ -541,6 +621,36 @@ class ProoflineClient(Operations):
                 return
             params["cursor"] = cursor
         raise _pagination_limit()
+
+    def iter_learnings(
+        self, organization_id: UUID, *, repository_id: UUID | None = None, **paging: Unpack[Paging]
+    ) -> Iterator[LearningItem]:
+        fetch_page = partial(self.list_learnings, organization_id, repository_id=repository_id)
+        return _CursorPaginator("Learning", **paging).iterate(fetch_page)
+
+    def iter_organization_rules(
+        self, organization_id: UUID, **paging: Unpack[Paging]
+    ) -> Iterator[OrganizationRuleEntry]:
+        fetch_page = partial(self.list_organization_rules, organization_id)
+        return _CursorPaginator("Rule", **paging).iterate(fetch_page)
+
+    def iter_inherited_enterprise_rules(
+        self, organization_id: UUID, **paging: Unpack[Paging]
+    ) -> Iterator[EnterpriseRule]:
+        fetch_page = partial(self.list_inherited_enterprise_rules, organization_id)
+        return _CursorPaginator("Rule", **paging).iterate(fetch_page)
+
+    def iter_enterprise_rules(
+        self, enterprise_id: UUID, **paging: Unpack[Paging]
+    ) -> Iterator[EnterpriseRule]:
+        fetch_page = partial(self.list_enterprise_rules, enterprise_id)
+        return _CursorPaginator("Rule", **paging).iterate(fetch_page)
+
+    def iter_enterprise_organizations(
+        self, enterprise_id: UUID, **paging: Unpack[Paging]
+    ) -> Iterator[EnterpriseOrganization]:
+        fetch_page = partial(self.list_enterprise_organizations, enterprise_id)
+        return _CursorPaginator("Enterprise organization", **paging).iterate(fetch_page)
 
     def wait_for_review(
         self,
@@ -938,6 +1048,36 @@ class AsyncProoflineClient(AsyncOperations):
                 return
             params["cursor"] = cursor
         raise _pagination_limit()
+
+    def iter_learnings(
+        self, organization_id: UUID, *, repository_id: UUID | None = None, **paging: Unpack[Paging]
+    ) -> AsyncIterator[LearningItem]:
+        fetch_page = partial(self.list_learnings, organization_id, repository_id=repository_id)
+        return _CursorPaginator("Learning", **paging).iterate_async(fetch_page)
+
+    def iter_organization_rules(
+        self, organization_id: UUID, **paging: Unpack[Paging]
+    ) -> AsyncIterator[OrganizationRuleEntry]:
+        fetch_page = partial(self.list_organization_rules, organization_id)
+        return _CursorPaginator("Rule", **paging).iterate_async(fetch_page)
+
+    def iter_inherited_enterprise_rules(
+        self, organization_id: UUID, **paging: Unpack[Paging]
+    ) -> AsyncIterator[EnterpriseRule]:
+        fetch_page = partial(self.list_inherited_enterprise_rules, organization_id)
+        return _CursorPaginator("Rule", **paging).iterate_async(fetch_page)
+
+    def iter_enterprise_rules(
+        self, enterprise_id: UUID, **paging: Unpack[Paging]
+    ) -> AsyncIterator[EnterpriseRule]:
+        fetch_page = partial(self.list_enterprise_rules, enterprise_id)
+        return _CursorPaginator("Rule", **paging).iterate_async(fetch_page)
+
+    def iter_enterprise_organizations(
+        self, enterprise_id: UUID, **paging: Unpack[Paging]
+    ) -> AsyncIterator[EnterpriseOrganization]:
+        fetch_page = partial(self.list_enterprise_organizations, enterprise_id)
+        return _CursorPaginator("Enterprise organization", **paging).iterate_async(fetch_page)
 
     async def wait_for_review(
         self,

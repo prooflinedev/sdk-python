@@ -52,7 +52,9 @@ def main() -> None:
         exposed = {
             name
             for name in dir(client)
-            if not name.startswith("_") and name not in helpers and callable(getattr(client, name))
+            if not name.startswith(("_", "iter_"))
+            and name not in helpers
+            and callable(getattr(client, name))
         }
         if exposed != expected:
             raise SystemExit(f"{client.__name__} operations differ from the public contract.")

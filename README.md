@@ -141,6 +141,18 @@ with ProoflineClient() as client:
 
 Use `async for` with `AsyncProoflineClient`. Each yielded page retains its raw text, decoded rows, and metadata; CSV pages retain their individual headers. Pass `cursor=` to resume an export. Iteration stops only when the server omits the next cursor, including when an intermediate page has no rows. Empty or repeated continuation cursors raise `ProoflineError` with type `urn:proofline:sdk:invalid-pagination`, and the page that carries such a cursor is never yielded. The default bound is 100 pages; set `max_pages` to an integer from 1 to 1000. Exhausting that bound while a cursor remains raises `urn:proofline:sdk:pagination-limit`, so a partial export cannot silently appear complete. Stop iteration early when only a prefix is needed.
 
+## Learnings, rules and enterprise organizations
+
+`iter_learnings`, `iter_organization_rules`, `iter_inherited_enterprise_rules`, `iter_enterprise_rules` and `iter_enterprise_organizations` read every item of the matching `list_` operation across pages. Use `async for` with `AsyncProoflineClient`.
+
+```python
+with ProoflineClient() as client:
+    for rule in client.iter_organization_rules(organization_id):
+        print(rule.name, rule.blocks_merge)
+```
+
+`iter_learnings` also takes `repository_id`. All take `cursor`, `page_size` (1 to 100), `max_pages` (1 to 1000) and `max_items` (1 to 100000). An empty or repeated cursor raises `urn:proofline:sdk:invalid-pagination`. A page that would pass a bound raises `urn:proofline:sdk:pagination-limit`, so a partial list never looks complete.
+
 ## Coverage uploads
 
 Coverage uploads are in private beta (`beta-pr-automation`). An unadmitted organization raises `ProoflineError` with status `403` and `code` `"private_beta_required"`; an organization administrator can request access in Settings → Organization → Private beta in the Proofline console.
