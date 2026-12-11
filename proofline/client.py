@@ -150,10 +150,30 @@ def _review_url(base_url: str, organization_id: UUID, review_id: UUID) -> str:
 
 
 def _page_limits(page_size: int, max_pages: int, max_items: int) -> None:
-    if not 1 <= page_size <= 100 or not 1 <= max_pages <= 1_000 or not 1 <= max_items <= 100_000:
+    if (
+        any(
+            isinstance(n, bool) or not isinstance(n, int) for n in (page_size, max_pages, max_items)
+        )
+        or not 1 <= page_size <= 100
+        or not 1 <= max_pages <= 1_000
+        or not 1 <= max_items <= 100_000
+    ):
         raise ValueError(
             "Pagination requires page_size 1..100, max_pages 1..1000, max_items 1..100000."
         )
+
+
+def _iter_start(
+    page_size: int, max_pages: int, max_items: int, filters: ReviewFilters | None
+) -> tuple[ReviewFilters, set[str]]:
+    """Validate the bounds; return a private copy of the filters and the cursors already seen."""
+    _page_limits(page_size, max_pages, max_items)
+    params: ReviewFilters = {}
+    if filters:
+        params.update(filters)
+    params["limit"] = page_size
+    cursor = params.get("cursor")
+    return params, {cursor} if cursor else set()
 
 
 def _head_commit(value: str | None) -> None:
@@ -519,18 +539,42 @@ class ProoflineClient(Operations):
         max_items: int = 10_000,
         filters: ReviewFilters | None = None,
     ) -> Iterator[ReviewSummary]:
-        _page_limits(page_size, max_pages, max_items)
-        params: ReviewFilters = {}
-        if filters:
-            params.update(filters)
-        params["limit"] = page_size
-        seen: set[str] = set()
-        cursor = params.get("cursor")
-        if cursor:
-            seen.add(cursor)
+        params, seen = _iter_start(page_size, max_pages, max_items, filters)
         count = 0
         for _ in range(max_pages):
             page = self.list_reviews(organization_id, **params)
+            for item in page.items:
+                if count == max_items:
+                    raise _pagination_limit()
+                yield item
+                count += 1
+            cursor = _next_cursor(page, seen)
+            if cursor is None:
+                return
+            params["cursor"] = cursor
+        raise _pagination_limit()
+
+    def iter_pull_request_reviews(
+        self,
+        organization_id: UUID,
+        repository: str,
+        pull_request_number: int,
+        *,
+        page_size: int = 100,
+        max_pages: int = 100,
+        max_items: int = 10_000,
+        filters: ReviewFilters | None = None,
+    ) -> Iterator[ReviewSummary]:
+        """Stream every review of one pull request, following cursors across pages.
+
+        Takes the same bounds and refusals as ``iter_reviews``.
+        """
+        params, seen = _iter_start(page_size, max_pages, max_items, filters)
+        count = 0
+        for _ in range(max_pages):
+            page = self.list_pull_request_reviews(
+                organization_id, repository, pull_request_number, filters=params
+            )
             for item in page.items:
                 if count == max_items:
                     raise _pagination_limit()
@@ -916,18 +960,42 @@ class AsyncProoflineClient(AsyncOperations):
         max_items: int = 10_000,
         filters: ReviewFilters | None = None,
     ) -> AsyncIterator[ReviewSummary]:
-        _page_limits(page_size, max_pages, max_items)
-        params: ReviewFilters = {}
-        if filters:
-            params.update(filters)
-        params["limit"] = page_size
-        seen: set[str] = set()
-        cursor = params.get("cursor")
-        if cursor:
-            seen.add(cursor)
+        params, seen = _iter_start(page_size, max_pages, max_items, filters)
         count = 0
         for _ in range(max_pages):
             page = await self.list_reviews(organization_id, **params)
+            for item in page.items:
+                if count == max_items:
+                    raise _pagination_limit()
+                yield item
+                count += 1
+            cursor = _next_cursor(page, seen)
+            if cursor is None:
+                return
+            params["cursor"] = cursor
+        raise _pagination_limit()
+
+    async def iter_pull_request_reviews(
+        self,
+        organization_id: UUID,
+        repository: str,
+        pull_request_number: int,
+        *,
+        page_size: int = 100,
+        max_pages: int = 100,
+        max_items: int = 10_000,
+        filters: ReviewFilters | None = None,
+    ) -> AsyncIterator[ReviewSummary]:
+        """Stream every review of one pull request, following cursors across pages.
+
+        Takes the same bounds and refusals as ``iter_reviews``.
+        """
+        params, seen = _iter_start(page_size, max_pages, max_items, filters)
+        count = 0
+        for _ in range(max_pages):
+            page = await self.list_pull_request_reviews(
+                organization_id, repository, pull_request_number, filters=params
+            )
             for item in page.items:
                 if count == max_items:
                     raise _pagination_limit()
