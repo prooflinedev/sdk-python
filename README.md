@@ -249,6 +249,25 @@ if result.get("isError"):
 
 Calls under `client.fixes` never retry. Results retain untrusted-text wrappers, availability, assessment gaps, and `isError`. `PENDING` and `NOT_VERIFIED` do not establish a fix, and a tool request never records a human disposition.
 
+## Update configuration overrides
+
+`update_repo_config` and `update_config` converge a repository's or the organization's configuration overrides on the state you name, for configuration kept in code or applied from CI. Keys are the configuration registry's setting keys. Each call reads the overrides and their revision, then writes only what still differs: keys in `set` whose override is missing or holds another JSON value, and keys in `unset` that still have an override. When nothing differs, nothing is written, so a scheduled job can apply the same state on every run without creating revisions or approval requests.
+
+```python
+with ProoflineClient() as client:
+    result = client.update_repo_config(
+        organization_id,
+        repository_id,
+        set={"review.mode": desired_mode},
+        unset=["retired.setting"],
+    )
+    print(result.written, result.revision)
+```
+
+The write carries the read's revision in `If-Match` and a new `Idempotency-Key`. If another writer changes the configuration first, the server answers 412; the SDK reads again, recomputes the difference, and writes that, up to `max_conflicts` times (default 3). If a write's outcome is unknown because the connection failed, the request timed out, or the server answered 429, 502, 503 or 504, the SDK resends the identical request with the same `Idempotency-Key` after a jittered backoff, up to `max_retries` times (default 2), and the server returns the original receipt for a write it already applied. A recomputed patch always gets a new key.
+
+The returned `ConfigurationUpdate` has the layer's `revision` after the call, `written` (whether the server confirmed a write from this call), the `patch` that was written or `None`, and the number of `conflicts`. Only the layer's own overrides are compared: a setting that already inherits the desired value still gets an override, because an override pins the value. Any other problem raises `ProoflineError`; a change that needs an administrator's approval raises status `409` with `configuration_problem.approval_url`. Invalid input, such as a key both set and unset or a value that is not JSON, raises `ValueError` before any request. With `AsyncProoflineClient`, await the same methods.
+
 ## Development
 
 The repository bundles its public API contract in `openapi.public.json`. New public operations generate typed methods on both `ProoflineClient` and `AsyncProoflineClient` along with the code in `proofline/_generated/`.
