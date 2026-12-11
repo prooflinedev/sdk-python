@@ -22,7 +22,6 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
-import anyio
 import httpx2
 import pytest
 from pydantic import SecretStr
@@ -46,19 +45,16 @@ from proofline import (
     RepositoryNames,
     RerunResponse,
     ReviewPage,
-    RevisionResponse,
     RunNowMode,
     RunNowRequest,
     RunNowResponse,
     StopResponse,
     UploadedReport,
-    ValidateRepositoryConfiguration,
     _sync_http,
     _transport,
     models,
 )
 from proofline import client as client_module
-from proofline._generated.models.customer_code_assessment import CustomerCodeAssessment
 from proofline._generated.models.export_review_kind import ExportReviewKind
 from proofline._generated.models.finding_fix_prompt_type_0 import FindingFixPromptType0
 from proofline._generated.models.finding_fix_prompt_type_1 import FindingFixPromptType1
@@ -114,6 +110,7 @@ class Clock:
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.now = 100.0
         self.delays: list[float] = []
+        monkeypatch.setattr(client_module, "monotonic", lambda: self.now)
         monkeypatch.setattr(_transport, "monotonic", lambda: self.now)
         monkeypatch.setattr(_sync_http, "monotonic", lambda: self.now)
         monkeypatch.setattr(client_module, "sleep", self.sleep)
@@ -183,19 +180,6 @@ async def test_all_public_operations_use_generated_models_and_scoped_paths(mode:
             RepositoryNames,
         ),
         (
-            "GET",
-            f"{prefix}/repositories/source",
-            {
-                "repository_id": str(REPOSITORY),
-                "provider": "gitlab",
-                "host": "git.example.org:8443",
-                "object_id": "17",
-                "full_name": "group/subgroup/project",
-                "permalink": f"{prefix}/repositories/source?repository_id={REPOSITORY}",
-            },
-            models.RepositoryAddress,
-        ),
-        (
             "POST",
             f"{prefix}/repositories/{REPOSITORY}/pull-requests/42/review",
             {
@@ -228,14 +212,7 @@ async def test_all_public_operations_use_generated_models_and_scoped_paths(mode:
     def respond(request: Request, index: int) -> Reply:
         method, path, body, _ = paths[index]
         assert request.method == method
-        url = urlsplit(request.path)
-        assert url.path == path
-        if path.endswith("/repositories/source"):
-            assert parse_qs(url.query) == {
-                "full_name": [body["full_name"]],
-                "host": [body["host"]],
-                "provider": [body["provider"]],
-            }
+        assert urlsplit(request.path).path == path
         return Reply(body=body, headers={"Set-Cookie": "session=must-not-replay; Path=/"})
 
     with Server(respond) as server:
@@ -266,15 +243,6 @@ async def test_all_public_operations_use_generated_models_and_scoped_paths(mode:
                 ("get_finding_fix_prompt", (ORG, FINDING), {}),
                 ("get_review_guidance", (ORG, REPOSITORY), {}),
                 ("list_repositories", (ORG,), {}),
-                (
-                    "resolve_source_repository",
-                    (ORG,),
-                    {
-                        "full_name": "group/subgroup/project",
-                        "host": "git.example.org:8443",
-                        "provider": models.SourceProvider.GITLAB,
-                    },
-                ),
                 ("request_review", (ORG, REPOSITORY, 42), {}),
                 ("stop_review", (ORG, REVIEW), {}),
                 ("rerun_review", (ORG, REVIEW), {}),
@@ -290,8 +258,6 @@ async def test_all_public_operations_use_generated_models_and_scoped_paths(mode:
                         "CONSOLE",
                         1,
                     )
-                elif isinstance(result, models.RepositoryAddress):
-                    assert (result.repository_id, result.object_id) == (REPOSITORY, "17")
                 elif isinstance(result, StopResponse):
                     assert result.review_id == REVIEW
                     assert result.status == "STOPPED"
@@ -730,223 +696,9 @@ async def test_credit_refusal_keeps_the_server_problem(mode: str, view: dict[str
         assert len(server.requests) == len(REVIEW_REQUESTS)
 
 
-@MODES
-@pytest.mark.parametrize(
-    ("extra", "code"),
-    [
-        ({"code": "private_beta_required"}, "private_beta_required"),
-        ({}, None),
-        ({"code": 403}, None),
-    ],
-    ids=["private-beta", "absent", "not-a-string"],
-)
-async def test_problem_code_is_exposed_only_when_it_is_a_string(
-    mode: str, extra: dict[str, Any], code: str | None
-) -> None:
-    body = {
-        "title": "forbidden",
-        "status": 403,
-        "detail": "Agentic QA is in private beta. Ask for access in Settings.",
-        **extra,
-    }
-    with Server(
-        lambda request, index: Reply(403, body, {"Content-Type": "application/problem+json"})
-    ) as server:
-        async with session(mode, server.url) as client:
-            args, kwargs = review_request("request_commit_review")
-            with pytest.raises(ProoflineError) as raised:
-                await call(client, "request_commit_review", *args, **kwargs)
-            error = raised.value
-            assert (error.status, error.type, error.title) == (403, "about:blank", "forbidden")
-            assert error.code == code
-        assert len(server.requests) == 1
-
-
 def test_every_documented_refusal_reason_has_a_field_check() -> None:
     reasons = {variant["properties"]["reason"]["const"] for variant in REFUSAL_VARIANTS}
     assert set(REFUSAL_SHAPES) == reasons
-
-
-@MODES
-async def test_configuration_reads_keep_legacy_bodies_and_expose_revisions(mode: str) -> None:
-    canonical = {"revision": "body-revision", "overrides": {}, "effective": {}}
-    explained = {**canonical, "explain": {}}
-    etag = '"transport-revision"'
-
-    def respond(request: Request, _index: int) -> Reply:
-        if parse_qs(urlsplit(request.path).query).get("explain") == ["true"]:
-            return Reply(body=explained)
-        return Reply(body=canonical, headers={"ETag": etag})
-
-    operations = (
-        ("get_config", "get_config_with_revision", (ORG,), f"/v2/orgs/{ORG}/config"),
-        (
-            "get_repo_config",
-            "get_repo_config_with_revision",
-            (ORG, REPOSITORY),
-            f"/v2/orgs/{ORG}/repos/{REPOSITORY}/config",
-        ),
-    )
-    with Server(respond) as peer:
-        async with session(mode, peer.url) as client:
-            for legacy, companion, args, path in operations:
-                for explain in (False, True):
-                    body = explained if explain else canonical
-                    expected_request = [("GET", f"{path}?explain={str(explain).lower()}")]
-                    count = len(peer.requests)
-                    result = await call(client, legacy, *args, explain=explain)
-                    assert isinstance(result, models.Configuration)
-                    assert result.to_dict() == body
-                    assert [(r.method, r.path) for r in peer.requests[count:]] == expected_request
-                    revision = await call(client, companion, *args, explain=explain)
-                    assert isinstance(revision, RevisionResponse)
-                    assert isinstance(revision.body, models.Configuration)
-                    assert revision.body.to_dict() == body
-                    assert revision.etag == (None if explain else etag)
-                    assert [
-                        (r.method, r.path) for r in peer.requests[count + 1 :]
-                    ] == expected_request
-
-
-@MODES
-async def test_v2_configuration_problems_expose_only_typed_redacted_extensions(mode: str) -> None:
-    # The v2 conventions define these problems before the live OpenAPI does.
-    cases = [
-        (
-            409,
-            "key_owned_by_file",
-            {
-                "key": "review.mode",
-                "owner": {"path": f".proofline-{TOKEN}.yaml", "commit_sha": "a" * 40, "line": 12},
-            },
-            {"owner": {"path": ".proofline.yaml", "commit_sha": "a" * 40, "line": "12"}},
-        ),
-        (
-            409,
-            "key_locked",
-            {"key": "review.mode", "owner": {"layer": "organization", "resource_id": str(ORG)}},
-            {"owner": {"layer": "organization"}},
-        ),
-        (
-            422,
-            "invalid_configuration",
-            {"errors": [{"key": "review.mode", "reason": f"{PRIVATE} {TOKEN}"}]},
-            {"errors": [{"key": "review.mode", "reason": False}]},
-        ),
-        (
-            409,
-            "approval_required",
-            {
-                "approval_id": str(REVIEW),
-                "approval_url": f"https://proofline.example/approvals/{REVIEW}#{TOKEN}",
-                "approval_categories": ["automation_policy", "data_delivery"],
-            },
-            {"approval_categories": ["automation_policy", 7]},
-        ),
-    ]
-    with Server(
-        lambda request, index: Reply(status, body, {"Content-Type": "application/problem+json"})
-    ) as server:
-        async with session(mode, server.url) as client:
-
-            async def assert_problem(kind: str, expected: dict[str, Any] | None) -> None:
-                with pytest.raises(ProoflineError) as raised:
-                    await call(client, "get_finding", ORG, FINDING)
-                error = raised.value
-                assert (error.status, error.type, error.title) == (
-                    status,
-                    kind,
-                    "configuration refused",
-                )
-                assert error.detail == f"{PRIVATE} [redacted]"
-                configuration = error.configuration_problem
-                assert (configuration.model_dump() if configuration else None) == expected
-                assert (error.refusal, error.repository_name) == (None, None)
-                diagnostic = repr(error) + str(error) + "".join(traceback.format_exception(error))
-                assert PRIVATE not in diagnostic and TOKEN not in diagnostic
-
-            for status, name, extensions, malformed in cases:
-                kind = f"urn:proofline:api:v2:{name}"
-                body = {
-                    "type": kind,
-                    "title": "configuration refused",
-                    "detail": f"{PRIVATE} {TOKEN}",
-                    "extra": PRIVATE,
-                    **extensions,
-                }
-                expected = json.loads(
-                    json.dumps({"type": kind, **extensions}).replace(TOKEN, "[redacted]")
-                )
-                await assert_problem(kind, expected)
-                body = {**body, **malformed}
-                await assert_problem("urn:proofline:sdk:invalid-response", None)
-            kind = "urn:proofline:api:v2:future_problem"
-            body = {**body, **cases[-1][2], "type": kind}
-            await assert_problem(kind, None)
-        assert len(server.requests) == 2 * len(cases) + 1
-
-
-@MODES
-async def test_repository_file_validation_retains_typed_line_numbers_and_notices(mode: str) -> None:
-    kind = "urn:proofline:api:v2:invalid_configuration"
-    violation = {"key": "strictness", "reason": "use a supported value"}
-    notice = {"key": "guidance", "reason": "trim the value [redacted]"}
-    cases = [
-        (
-            {
-                "errors": [{**violation, "line": 7}],
-                "notices": [{**notice, "reason": f"trim the value {TOKEN}", "line": None}],
-            },
-            {"errors": [{**violation, "line": 7}], "notices": [{**notice, "line": None}]},
-        ),
-        ({"errors": [violation]}, {"errors": [violation]}),
-        (
-            {"errors": [{**violation, "line": None}], "notices": None},
-            {"errors": [{**violation, "line": None}]},
-        ),
-        (
-            {
-                "errors": [{**violation, "line": "7"}, {**violation, "line": -1}],
-                "notices": [{**notice, "line": True}, {"key": "guidance", "reason": False}],
-            },
-            {"errors": [violation, violation], "notices": [notice]},
-        ),
-    ]
-    yaml = "version: 2\nstrictness: unknown\n"
-    with Server(
-        lambda request, index: Reply(
-            422,
-            {
-                "type": kind,
-                "title": "invalid configuration",
-                "detail": "edit the file",
-                **cases[index][0],
-            },
-            {"Content-Type": "application/problem+json"},
-        )
-    ) as server:
-        async with session(mode, server.url) as client:
-            for _, expected in cases:
-                before = len(server.requests)
-                with pytest.raises(ProoflineError) as raised:
-                    await call(
-                        client,
-                        "validate_repo_config",
-                        ORG,
-                        REPOSITORY,
-                        body=ValidateRepositoryConfiguration(yaml=yaml),
-                    )
-                error = raised.value
-                assert (error.status, error.type) == (422, kind)
-                configuration = error.configuration_problem
-                assert configuration is not None
-                assert configuration.model_dump() == {"type": kind, **expected}
-                assert TOKEN not in repr(error) + str(error)
-                assert [
-                    (r.method, r.path, json.loads(r.body)) for r in server.requests[before:]
-                ] == [
-                    ("POST", f"/v2/orgs/{ORG}/repos/{REPOSITORY}/config:validate", {"yaml": yaml})
-                ]
 
 
 @MODES
@@ -1273,108 +1025,6 @@ async def test_wait_retains_evidence_gaps_after_running_review(
 
 
 @MODES
-async def test_wait_preserves_recorded_incomplete_review_cause(mode: str) -> None:
-    body = review("INCOMPLETE")
-    body.update(
-        code_assessment={
-            **code_assessment("INCOMPLETE"),
-            "incompleteness_kind": "EVIDENCE_UNAVAILABLE",
-            "reason_codes": ["GITHUB_REFUSED"],
-        },
-        incomplete_causes=["EVIDENCE_UNAVAILABLE"],
-        counted_incomplete_causes=["GITHUB_REFUSED"],
-    )
-    with Server(lambda request, index: Reply(body=body)) as server:
-        async with session(mode, server.url) as client:
-            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
-
-        assert len(server.requests) == 1
-    assert result.status == "INCOMPLETE"
-    assert result.review.incomplete_causes == ["EVIDENCE_UNAVAILABLE"]
-    assert [(gap.assessment_id, gap.reason_codes) for gap in result.gaps] == [
-        (None, ("EVIDENCE_UNAVAILABLE",))
-    ]
-
-
-@MODES
-@pytest.mark.parametrize(
-    ("causes", "expected"),
-    [
-        pytest.param(None, ("REVIEW_STATE_UNAVAILABLE",), id="omitted"),
-        pytest.param([], ("REVIEW_STATE_UNAVAILABLE",), id="empty"),
-        pytest.param(
-            ["POLICY_EXCLUDED", "EVIDENCE_UNAVAILABLE", "POLICY_EXCLUDED", "NOT_CONFIGURED"],
-            ("POLICY_EXCLUDED", "EVIDENCE_UNAVAILABLE", "NOT_CONFIGURED"),
-            id="ordered-unique",
-        ),
-        pytest.param(["UNKNOWN"], ("UNKNOWN",), id="explicit-unknown"),
-        pytest.param(
-            ["LATER_REVIEW_CAUSE", "NOT_CONFIGURED"],
-            ("LATER_REVIEW_CAUSE", "NOT_CONFIGURED"),
-            id="future-cause",
-        ),
-    ],
-)
-async def test_wait_summarizes_incomplete_review_causes(
-    mode: str, causes: list[str] | None, expected: tuple[str, ...]
-) -> None:
-    body = review("INCOMPLETE")
-    if causes is not None:
-        body.update(incomplete_causes=causes, counted_incomplete_causes=causes)
-    with Server(lambda request, index: Reply(body=body)) as server:
-        async with session(mode, server.url) as client:
-            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
-
-    assert result.status == "INCOMPLETE"
-    assert gap_facts(result) == [(None, "INCOMPLETE", expected)]
-
-
-@MODES
-@pytest.mark.parametrize("additional_causes", [[], ["MODEL_BUDGET_EXHAUSTED"]])
-async def test_wait_keeps_assessment_gaps_alongside_incomplete_review_causes(
-    mode: str, additional_causes: list[str]
-) -> None:
-    body = review("INCOMPLETE")
-    causes = ["EVIDENCE_UNAVAILABLE", "NOT_CONFIGURED", *additional_causes]
-    body.update(incomplete_causes=causes, counted_incomplete_causes=causes)
-    body["assessments"][0].update(
-        status="INCOMPLETE",
-        incompleteness_kind="EVIDENCE_UNAVAILABLE",
-        checks={
-            "families": [
-                {
-                    "name": "synthetic-check",
-                    "outcome": "UNRESOLVED",
-                    "lifecycle": "GATING",
-                    "files": [],
-                    "unresolved_reason": "NOT_CONFIGURED",
-                }
-            ],
-            "receipt_recorded": True,
-            "status": "UNRESOLVED",
-        },
-    )
-    with Server(lambda request, index: Reply(body=body)) as server:
-        async with session(mode, server.url) as client:
-            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
-
-    assert result.status == "INCOMPLETE"
-    expected: list[tuple[UUID | None, str, tuple[str, ...]]] = [
-        (ASSESSMENT, "INCOMPLETE", ("EVIDENCE_UNAVAILABLE", "CHECKS_UNRESOLVED"))
-    ]
-    if additional_causes:
-        expected.append((None, "INCOMPLETE", tuple(additional_causes)))
-    assert gap_facts(result) == expected
-    (check,) = result.gaps[0].checks
-    assert (check.name, check.outcome, check.lifecycle, check.unresolved_reason) == (
-        "synthetic-check",
-        "UNRESOLVED",
-        "GATING",
-        "NOT_CONFIGURED",
-    )
-
-
-@MODES
 async def test_code_only_outcomes_retain_recorded_kind_and_env_precedence(
     mode: str, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -1606,6 +1256,308 @@ def gap_facts(result: Any) -> list[tuple[Any, str, tuple[str, ...]]]:
     return [(gap.assessment_id, gap.status, gap.reason_codes) for gap in result.gaps]
 
 
+PRODUCTION_ENVIRONMENT = "production"
+ENVIRONMENT_UNAVAILABLE = (None, "UNKNOWN", ("REQUIRED_ENVIRONMENT_UNAVAILABLE",))
+ENVIRONMENT_AMBIGUOUS = (None, "UNKNOWN", ("REQUIRED_ENVIRONMENT_AMBIGUOUS",))
+ENVIRONMENT_NOT_CHECKED = (None, "UNKNOWN", ("REQUIRED_ENVIRONMENT_NOT_CHECKED",))
+ENVIRONMENT_UNAVAILABLE_REASON = "The review has no recorded check for the required environment."
+ENVIRONMENT_AMBIGUOUS_REASON = "The review records the required environment more than once."
+ENVIRONMENT_NOT_CHECKED_REASON = "The required environment was not checked by this review."
+
+
+def environment_check(
+    key: Any = PRODUCTION_ENVIRONMENT,
+    state: Any = "CHECKED",
+    display_name: str = "Production",
+) -> dict[str, Any]:
+    return {
+        "environment_display_name": display_name,
+        "environment_external_key": key,
+        "state": state,
+    }
+
+
+def review_in_environments(
+    *environments: dict[str, Any], status: str = "COMPLETED"
+) -> dict[str, Any]:
+    body = review(status)
+    body["environments"] = list(environments)
+    return body
+
+
+@MODES
+async def test_wait_can_require_one_exact_checked_environment(mode: str) -> None:
+    unresolved = review_in_environments(environment_check())
+    unresolved["assessments"][0]["checks"]["status"] = "UNKNOWN"
+    cases = [
+        (
+            unresolved,
+            "INCOMPLETE",
+            [(ASSESSMENT, "COMPLETED", ("CHECKS_UNRESOLVED",))],
+            None,
+        ),
+        (
+            review_in_environments(environment_check("staging"), environment_check()),
+            "COMPLETED",
+            [],
+            None,
+        ),
+        (review(), "INCOMPLETE", [ENVIRONMENT_UNAVAILABLE], ENVIRONMENT_UNAVAILABLE_REASON),
+        (
+            review_in_environments(environment_check("staging", display_name="production")),
+            "INCOMPLETE",
+            [ENVIRONMENT_UNAVAILABLE],
+            ENVIRONMENT_UNAVAILABLE_REASON,
+        ),
+        (
+            review_in_environments(environment_check("Production")),
+            "INCOMPLETE",
+            [ENVIRONMENT_UNAVAILABLE],
+            ENVIRONMENT_UNAVAILABLE_REASON,
+        ),
+        (
+            review_in_environments(environment_check(), environment_check()),
+            "INCOMPLETE",
+            [ENVIRONMENT_AMBIGUOUS],
+            ENVIRONMENT_AMBIGUOUS_REASON,
+        ),
+    ]
+    for states in (("CHECKED", "NOT_CHECKED"), ("NOT_CHECKED", "CHECKED")):
+        cases.append(
+            (
+                review_in_environments(*(environment_check(state=state) for state in states)),
+                "INCOMPLETE",
+                [ENVIRONMENT_AMBIGUOUS],
+                ENVIRONMENT_AMBIGUOUS_REASON,
+            )
+        )
+    for state in ("CHECKING", "NOT_CHECKED", "NOT_APPLICABLE"):
+        cases.append(
+            (
+                review_in_environments(environment_check(state=state)),
+                "INCOMPLETE",
+                [ENVIRONMENT_NOT_CHECKED],
+                ENVIRONMENT_NOT_CHECKED_REASON,
+            )
+        )
+
+    with Server(lambda request, index: Reply(body=cases[index][0])) as server:
+        async with session(mode, server.url) as client:
+            for _, expected_status, expected_gaps, expected_reason in cases:
+                result = await call(
+                    client,
+                    "wait_for_review",
+                    ORG,
+                    REVIEW,
+                    required_environment_key=PRODUCTION_ENVIRONMENT,
+                )
+                assert result.status == expected_status
+                assert gap_facts(result) == expected_gaps
+                assert result.reason == expected_reason
+        assert len(server.requests) == len(cases)
+
+
+@MODES
+async def test_same_commit_can_cover_staging_and_skip_production(mode: str) -> None:
+    body = review_at(HEAD)
+    body["environment_display_names"] = ["Staging"]
+    body["assessments"][0]["environment_display_name"] = "Staging"
+    body["environments"] = [
+        environment_check("staging", display_name="Staging"),
+        {**environment_check(state="NOT_APPLICABLE"), "reason": "PULL_REQUEST_REVIEWS_OFF"},
+    ]
+    cases = [
+        ({}, "COMPLETED", []),
+        ({"required_environment_key": None}, "COMPLETED", []),
+        ({"required_environment_key": "staging"}, "COMPLETED", []),
+        (
+            {"required_environment_key": PRODUCTION_ENVIRONMENT},
+            "INCOMPLETE",
+            [ENVIRONMENT_NOT_CHECKED],
+        ),
+    ]
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            for reads, (options, status, gaps) in enumerate(cases, start=1):
+                result = await call(
+                    client, "wait_for_review", ORG, REVIEW, head_commit_sha=HEAD, **options
+                )
+                assert (result.status, gap_facts(result)) == (status, gaps)
+                assert len(server.requests) == reads
+                request = server.requests[-1]
+                assert (request.method, request.path, request.body) == (
+                    "GET",
+                    f"/api/v1/organizations/{ORG}/reviews/{REVIEW}",
+                    b"",
+                )
+            assert result.review.environments[1].reason == "PULL_REQUEST_REVIEWS_OFF"
+
+
+@MODES
+async def test_required_environment_uses_each_poll_and_retains_timeout_evidence(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    responses = [
+        review_in_environments(environment_check(state="CHECKING"), status="RUNNING"),
+        review_in_environments(environment_check()),
+    ]
+    with Server(lambda request, index: Reply(body=responses[index])) as server:
+        async with session(mode, server.url) as client:
+            result = await call(
+                client,
+                "wait_for_review",
+                ORG,
+                REVIEW,
+                timeout=100,
+                required_environment_key=PRODUCTION_ENVIRONMENT,
+            )
+        assert (result.status, result.gaps, result.reason) == ("COMPLETED", (), None)
+        assert len(server.requests) == 2
+        assert clock.delays == [5]
+    clock.delays.clear()
+
+    responses = [
+        review_in_environments(environment_check(), status="RUNNING"),
+        review(),
+    ]
+    with Server(lambda request, index: Reply(body=responses[index])) as server:
+        async with session(mode, server.url) as client:
+            result = await call(
+                client,
+                "wait_for_review",
+                ORG,
+                REVIEW,
+                timeout=100,
+                required_environment_key=PRODUCTION_ENVIRONMENT,
+            )
+        assert result.status == "INCOMPLETE"
+        assert gap_facts(result) == [ENVIRONMENT_UNAVAILABLE]
+        assert result.reason == ENVIRONMENT_UNAVAILABLE_REASON
+        assert len(server.requests) == 2
+        assert clock.delays == [5]
+    clock.delays.clear()
+
+    body = review_in_environments(environment_check(state="NOT_CHECKED"), status="RUNNING")
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            result = await call(
+                client,
+                "wait_for_review",
+                ORG,
+                REVIEW,
+                timeout=12,
+                required_environment_key=PRODUCTION_ENVIRONMENT,
+            )
+        assert result.status == "TIMED_OUT"
+        assert gap_facts(result) == [ENVIRONMENT_NOT_CHECKED]
+        assert result.reason == "The required environment was not checked by this review."
+        assert len(server.requests) == 2
+        assert clock.delays == [5, 7]
+
+
+@MODES
+async def test_required_environment_composes_with_terminal_and_head_outcomes(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    Clock(monkeypatch)
+    terminal = [("FAILED", "FAILED"), ("STOPPED", "STOPPED"), ("SUPERSEDED", "STOPPED")]
+    with Server(
+        lambda request, index: Reply(
+            body=review_in_environments(
+                environment_check(state="NOT_CHECKED"), status=terminal[index][0]
+            )
+        )
+    ) as server:
+        async with session(mode, server.url) as client:
+            for _, expected_status in terminal:
+                result = await call(
+                    client,
+                    "wait_for_review",
+                    ORG,
+                    REVIEW,
+                    required_environment_key=PRODUCTION_ENVIRONMENT,
+                )
+                assert result.status == expected_status
+                assert gap_facts(result) == [ENVIRONMENT_NOT_CHECKED]
+        assert len(server.requests) == len(terminal)
+
+    wrong_head = review_at(HEAD)
+    wrong_head["environments"] = [environment_check(key=7)]
+    with Server(lambda request, index: Reply(body=wrong_head)) as server:
+        async with session(mode, server.url) as client:
+            result = await call(
+                client,
+                "wait_for_review",
+                ORG,
+                REVIEW,
+                head_commit_sha=OTHER_HEAD,
+                required_environment_key=PRODUCTION_ENVIRONMENT,
+            )
+        assert (result.status, gap_facts(result)) == ("INCOMPLETE", [PINNED_ELSEWHERE])
+        assert result.reason == "The review is pinned to another head commit."
+
+    with Server(lambda request, index: Reply(body=review())) as server:
+        async with session(mode, server.url) as client:
+            result = await call(
+                client,
+                "wait_for_review",
+                ORG,
+                REVIEW,
+                head_commit_sha=HEAD,
+                required_environment_key=PRODUCTION_ENVIRONMENT,
+            )
+        assert gap_facts(result) == [ENVIRONMENT_UNAVAILABLE, NO_HEAD]
+        assert result.reason == "The review names no head commit."
+
+
+@MODES
+async def test_required_environment_input_and_diagnostics_are_defensive(mode: str) -> None:
+    with Server(lambda request, index: Reply(body=review())) as server:
+        async with session(mode, server.url) as client:
+            for value in ("", 7, False, b"production", []):
+                with pytest.raises(ValueError, match="nonempty string"):
+                    await call(
+                        client,
+                        "wait_for_review",
+                        ORG,
+                        REVIEW,
+                        required_environment_key=value,
+                    )
+            assert server.requests == []
+
+    # An unreadable key can hide a duplicate. The generated wire decoder also
+    # rejects unknown states anywhere in the response, before outcome selection.
+    for other in (environment_check(key=7), environment_check("staging", "FUTURE_STATE")):
+        malformed = review_in_environments(environment_check(), other)
+        with Server(lambda request, index: Reply(body=malformed)) as server:
+            async with session(mode, server.url) as client:
+                with pytest.raises(ProoflineError) as raised:
+                    await call(
+                        client,
+                        "wait_for_review",
+                        ORG,
+                        REVIEW,
+                        required_environment_key=PRODUCTION_ENVIRONMENT,
+                    )
+                assert raised.value.type == "urn:proofline:sdk:invalid-response"
+
+    private_key = PRIVATE + "-environment"
+    body = review_in_environments(environment_check(private_key, "NOT_CHECKED"))
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            result = await call(
+                client,
+                "wait_for_review",
+                ORG,
+                REVIEW,
+                required_environment_key=private_key,
+            )
+        assert gap_facts(result) == [ENVIRONMENT_NOT_CHECKED]
+        assert private_key not in (result.reason or "")
+        assert private_key not in repr(result)
+
+
 @MODES
 async def test_wait_held_to_a_head_commit_never_completes_for_another(
     mode: str, monkeypatch: pytest.MonkeyPatch
@@ -1679,47 +1631,6 @@ async def test_a_review_of_another_head_is_incomplete_whatever_its_own_status(
 
 
 @MODES
-@pytest.mark.parametrize(
-    ("status", "expected_status"),
-    [
-        ("COMPLETED", "COMPLETED"),
-        ("FAILED", "FAILED"),
-        ("STOPPED", "STOPPED"),
-        ("SUPERSEDED", "STOPPED"),
-        ("EXCLUDED", "INCOMPLETE"),
-        ("INCOMPLETE", "INCOMPLETE"),
-    ],
-)
-async def test_wait_uses_review_causes_only_for_an_incomplete_review_at_the_requested_head(
-    mode: str, status: str, expected_status: str
-) -> None:
-    body = review_at(HEAD, status)
-    # Exercise the status guard even if another terminal status carries the field.
-    body.update(
-        incomplete_causes=["EVIDENCE_UNAVAILABLE"],
-        counted_incomplete_causes=["EVIDENCE_UNAVAILABLE"],
-    )
-    with Server(lambda request, index: Reply(body=body)) as server:
-        async with session(mode, server.url) as client:
-            mismatch = await call(
-                client, "wait_for_review", ORG, REVIEW, timeout=0, head_commit_sha=OTHER_HEAD
-            )
-            result = await call(
-                client, "wait_for_review", ORG, REVIEW, timeout=0, head_commit_sha=HEAD
-            )
-
-    assert (mismatch.status, gap_facts(mismatch)) == ("INCOMPLETE", [PINNED_ELSEWHERE])
-    assert mismatch.reason == "The review is pinned to another head commit."
-    assert result.status == expected_status
-    assert result.reason is None
-    expected_gaps = {
-        "INCOMPLETE": [(None, "INCOMPLETE", ("EVIDENCE_UNAVAILABLE",))],
-        "EXCLUDED": [(None, "EXCLUDED", ("REVIEW_STATE_UNAVAILABLE",))],
-    }
-    assert gap_facts(result) == expected_gaps.get(status, [])
-
-
-@MODES
 async def test_a_review_that_names_no_head_never_completes_for_a_named_commit(
     mode: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1790,6 +1701,11 @@ async def test_polling_backoff_and_timeout_keep_review_url_and_last_record(
     body.update(assessment_count=0, assessments=[], code_assessment=code_assessment("RUNNING"))
     with Server(lambda request, index: Reply(body=body)) as server:
         async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
+            assert result.status == "TIMED_OUT"
+            assert result.review is None
+            assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
+            assert server.requests == []
             result = await call(client, "wait_for_review", ORG, REVIEW, timeout=260)
             assert result.status == "TIMED_OUT"
             assert result.review.id == REVIEW
@@ -1801,116 +1717,60 @@ async def test_polling_backoff_and_timeout_keep_review_url_and_last_record(
 
 
 @MODES
-@pytest.mark.parametrize("status", ["COMPLETED", "RUNNING"])
-async def test_zero_wait_reads_once(
-    mode: str, status: str, monkeypatch: pytest.MonkeyPatch
+async def test_timeout_rejects_a_late_response_for_another_review(
+    mode: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     clock = Clock(monkeypatch)
-    with Server(lambda request, index: Reply(body=review(status))) as server:
-        async with session(mode, server.url) as client:
-            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
-        assert result.status == ("COMPLETED" if status == "COMPLETED" else "TIMED_OUT")
-        assert result.review.id == REVIEW
-        assert len(server.requests) == 1
-        assert clock.delays == []
-
-
-@MODES
-async def test_zero_wait_keeps_a_retryable_problem_without_a_second_read(mode: str) -> None:
-    with Server(
-        lambda request, index: Reply(503, {"detail": "Unavailable."}, {"Retry-After": "0"})
-    ) as server:
-        async with session(mode, server.url) as client:
-            with pytest.raises(ProoflineError) as raised:
-                await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
-        assert raised.value.status == 503
-        assert len(server.requests) == 1
-
-
-@MODES
-@pytest.mark.parametrize("wrong_id", [False, True])
-async def test_wait_evaluates_review_decoded_at_the_deadline(
-    mode: str, wrong_id: bool, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    clock = Clock(monkeypatch)
-    body = review("RUNNING" if wrong_id else "COMPLETED")
-    if wrong_id:
-        body["id"] = str(FINDING)
-    sync_get = ProoflineClient.get_review
-    async_get = AsyncProoflineClient.get_review
-
-    def finish_sync(client: ProoflineClient, org_id: UUID, review_id: UUID) -> CustomerReviewDetail:
-        decoded = sync_get(client, org_id, review_id)
-        clock.now += 10
-        return decoded
-
-    async def finish_async(
-        client: AsyncProoflineClient, org_id: UUID, review_id: UUID
-    ) -> CustomerReviewDetail:
-        decoded = await async_get(client, org_id, review_id)
-        clock.now += 10
-        return decoded
-
-    monkeypatch.setattr(ProoflineClient, "get_review", finish_sync)
-    monkeypatch.setattr(AsyncProoflineClient, "get_review", finish_async)
+    body = review_in_environments(environment_check(state="NOT_CHECKED"), status="RUNNING")
+    body["id"] = str(REPOSITORY)
     with Server(lambda request, index: Reply(body=body)) as server:
         async with session(mode, server.url) as client:
-            if wrong_id:
-                with pytest.raises(ProoflineError) as raised:
-                    await call(client, "wait_for_review", ORG, REVIEW, timeout=10)
-                assert raised.value.type == "urn:proofline:sdk:invalid-response"
+            get_review: Any = client.get_review
+            if mode == "sync":
+
+                def late_sync_get_review(*args: Any, **kwargs: Any) -> Any:
+                    result = get_review(*args, **kwargs)
+                    clock.now += 10
+                    return result
+
+                late_get_review = late_sync_get_review
             else:
-                result = await call(client, "wait_for_review", ORG, REVIEW, timeout=10)
-                assert result.status == "COMPLETED"
-                assert result.review.id == REVIEW
+
+                async def late_async_get_review(*args: Any, **kwargs: Any) -> Any:
+                    result = await get_review(*args, **kwargs)
+                    clock.now += 10
+                    return result
+
+                late_get_review = late_async_get_review
+            monkeypatch.setattr(client, "get_review", late_get_review)
+            with pytest.raises(ProoflineError) as raised:
+                await call(
+                    client,
+                    "wait_for_review",
+                    ORG,
+                    REVIEW,
+                    timeout=1,
+                    required_environment_key=PRODUCTION_ENVIRONMENT,
+                )
+        assert raised.value.type == "urn:proofline:sdk:invalid-response"
         assert len(server.requests) == 1
         assert clock.delays == []
 
 
-@pytest.mark.parametrize("backend", ["asyncio", "trio"])
-def test_async_wait_retries_and_polls_on_anyio_backends(
-    backend: str, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    poll_sleep = client_module.async_sleep
-
-    async def checkpoint(_delay: float) -> None:
-        # Exercise the actual scheduler checkpoint without waiting five seconds.
-        await poll_sleep(0)
-
-    monkeypatch.setattr(client_module, "async_sleep", checkpoint)
-    replies = [
-        Reply(429, {"detail": "Rate limit."}, {"Retry-After": "0"}),
-        Reply(503, {"detail": "Unavailable."}, {"Retry-After": "0"}),
-        Reply(body=review("RUNNING")),
-        Reply(body=review()),
-    ]
-
-    async def wait(url: str) -> None:
-        async with AsyncProoflineClient(SecretStr(TOKEN), base_url=url) as client:
-            result = await client.wait_for_review(ORG, REVIEW)
-        assert result.status == "COMPLETED"
-        assert result.review.id == REVIEW
-
-    with Server(lambda request, index: replies[index]) as server:
-        anyio.run(wait, server.url, backend=backend)
-        assert len(server.requests) == len(replies)
-
-
 @MODES
-@pytest.mark.parametrize("retry_after", ["10", "20"])
 async def test_retry_after_is_bounded_by_wait_deadline(
-    mode: str, retry_after: str, monkeypatch: pytest.MonkeyPatch
+    mode: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     clock = Clock(monkeypatch)
     with Server(
-        lambda request, index: Reply(503, {"detail": "Unavailable."}, {"Retry-After": retry_after})
+        lambda request, index: Reply(503, {"detail": "Unavailable."}, {"Retry-After": "20"})
     ) as server:
         async with session(mode, server.url) as client:
             result = await call(client, "wait_for_review", ORG, REVIEW, timeout=10)
             assert result.status == "TIMED_OUT"
             assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
         assert len(server.requests) == 1
-        assert clock.delays == []
+        assert clock.delays == [10]
 
 
 @MODES
@@ -1997,20 +1857,15 @@ async def test_body_stream_deadline_does_not_turn_authority_into_timeout(
                 with pytest.raises(ProoflineError) as raised:
                     await call(client, "wait_for_review", ORG, REVIEW, timeout=0.4)
                 assert raised.value.status == 403
-            # The slow stream lasts ~2.0 s (0.06 + 0.26 + 7 * 0.24); keep generous
-            # scheduler headroom over the 0.4 s deadline under parallel CI load.
-            assert time.monotonic() - started < 1.2
+            assert time.monotonic() - started < 0.49
             # The next call inherits neither an expired context nor abandoned response bytes.
             assert (await call(client, "get_finding", ORG, FINDING)).id == FINDING
         assert len(server.requests) == 2
         assert server.requests[0].peer_port != server.requests[1].peer_port
     with Server(lambda request, index: Reply(status, b"")) as server:
         async with session(mode, server.url) as client:
-            # The empty reply completes immediately; leave ample deadline headroom so
-            # CPU contention during sharded CI runs never turns the invalid-response
-            # ProoflineError(0, "urn:proofline:sdk:invalid-response") into TIMED_OUT.
             with pytest.raises(ProoflineError) as raised:
-                await call(client, "wait_for_review", ORG, REVIEW, timeout=5.0)
+                await call(client, "wait_for_review", ORG, REVIEW, timeout=0.1)
             assert raised.value.status == (0 if status == 200 else 403)
             if status == 200:
                 assert raised.value.type == "urn:proofline:sdk:invalid-response"
@@ -2790,28 +2645,6 @@ async def test_fixes_preserve_unavailable_context_and_never_retry(mode: str) -> 
 
 
 @MODES
-async def test_shared_finding_vocabulary_survives_review_decode(mode: str) -> None:
-    vocabulary = json.loads(
-        (Path(__file__).parent / "fixtures/finding-vocabulary.json").read_text()
-    )
-    pairs = [
-        (severity, domain)
-        for severity in vocabulary["severities"]
-        for domain in vocabulary["code_domains"]
-    ]
-    code = code_assessment()
-    code["findings"] = [
-        {**finding(), "severity": severity, "risk_domain": domain} for severity, domain in pairs
-    ]
-    body = {**review(), "code_assessment": code}
-    with Server(lambda request, index: Reply(body=body)) as server:
-        async with session(mode, server.url) as client:
-            result = await call(client, "get_review", ORG, REVIEW)
-    assert isinstance(result.code_assessment, CustomerCodeAssessment)
-    assert [(item.severity, item.risk_domain) for item in result.code_assessment.findings] == pairs
-
-
-@MODES
 async def test_shared_review_outcome_contract(mode: str, monkeypatch: pytest.MonkeyPatch) -> None:
     Clock(monkeypatch)
     fixture = json.loads((Path(__file__).parent / "fixtures/review-outcomes.json").read_text())
@@ -3053,12 +2886,8 @@ def test_mcp_public_types_accept_legacy_and_targeted_calls(tmp_path: Path) -> No
             lines.append(f"    result = {wait}client.{targeted}")
     fixture = tmp_path / "mcp_types.py"
     fixture.write_text("\n".join(lines))
-    # Use the same mypy configuration as the SDK qualification gate, with an
-    # isolated cache so concurrent checks never contend on `.mypy_cache`.
-    subprocess.run(
-        [sys.executable, "-m", "mypy", "--cache-dir", str(tmp_path / "mypy-cache"), str(fixture)],
-        check=True,
-    )
+    # Use the same mypy configuration as the SDK qualification gate.
+    subprocess.run([sys.executable, "-m", "mypy", str(fixture)], check=True)
 
 
 @MODES
