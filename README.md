@@ -18,11 +18,53 @@ with ProoflineClient(os.environ["PROOFLINE_TOKEN"]) as client:
     ...
 ```
 
-When no token is passed, the clients read `PROOFLINE_TOKEN` from the environment, keep the token in memory, and redact it from diagnostic output. `AsyncProoflineClient` exposes the same methods as coroutines that you call with `await`. The [SDK guide](https://proofline.sh/docs/sdks/) and [API reference](https://proofline.sh/docs/api/) cover every operation.
+When no token is passed, the clients read `PROOFLINE_TOKEN` from the environment, keep the token in memory, and redact it from diagnostic output.
+
+With `AsyncProoflineClient`, use `await` for a single result, such as `await client.list_reviews(organization_id)` for one page. Use `async for` with `iter_reviews` to read individual reviews across pages, or with `iter_export_pages` to read export pages. The async client supports asyncio and Trio. For a Trio application, install Trio alongside the SDK.
+
+```python
+import asyncio
+import os
+from uuid import UUID
+from proofline import AsyncProoflineClient
+
+
+async def main():
+    organization_id = UUID(os.environ["PROOFLINE_ORGANIZATION_ID"])
+    async with AsyncProoflineClient() as client:
+        async for review in client.iter_reviews(organization_id):
+            print(review.id)
+
+
+asyncio.run(main())
+```
+
+The [SDK guide](https://proofline.sh/docs/sdks/) and [API reference](https://proofline.sh/docs/api/) cover every operation.
+
+## Resolve a repository
+
+Use the registered host and full repository path, including any subgroups. The token needs `reviews:read` and access to the repository.
+
+```python
+import os
+from uuid import UUID
+
+from proofline import ProoflineClient, models
+
+with ProoflineClient() as client:
+    repository = client.resolve_source_repository(
+        UUID(os.environ["PROOFLINE_ORGANIZATION_ID"]),
+        provider=models.SourceProvider.GITLAB,
+        host="gitlab.com",
+        full_name="group/subgroup/project",
+    )
+```
+
+A provider object ID can replace `full_name` on the same host. For later requests, use the returned Proofline `repository_id`, which also resolves on its own within the organization.
 
 ## Errors and refusals
 
-A refused request raises `ProoflineError` with the server problem's `status`, `type`, `title` and `detail`. When a review request creates nothing, the error also carries `refusal`, whose `reason` names the setting to change, such as `NO_LINKED_ENVIRONMENT` or `ENVIRONMENT_NOT_READY`, and `repository_name`. `RunNowRefusal` names the type of `refusal`. A refusal that does not match the public contract keeps its status, `title` and `detail` with the type `urn:proofline:sdk:invalid-response` and no `refusal`. Any other status, such as the 402 a review request answers when credits cannot pay, is a plain problem with no `refusal`. The token is redacted from every text field, and `repr` and `str` show only the status.
+A refused request raises `ProoflineError` with the server problem's `status`, `type`, `title` and `detail`. When a review request creates nothing, the error also carries `refusal`, whose `reason` names the setting to change, such as `NO_LINKED_ENVIRONMENT` or `ENVIRONMENT_NOT_READY`, and `repository_name`. `RunNowRefusal` names the type of `refusal`. A refusal that does not match the public contract keeps its status, `title` and `detail` with the type `urn:proofline:sdk:invalid-response` and no `refusal`. Any other status, such as the 402 a review request answers when credits cannot pay, is a plain problem with no `refusal`. When the problem carries a stable `code`, the error exposes it as `code`: a `403` with `private_beta_required` means the organization is not admitted to that feature's private beta, so a retry will not succeed until Proofline admits it. Without a code, `code` is `None`. The token is redacted from every text field, and `repr` and `str` show only the status.
 
 ```python
 from proofline import ProoflineError
@@ -33,7 +75,7 @@ except ProoflineError as error:
     if error.refusal is None:
         raise
     if error.refusal.reason == "NO_LINKED_ENVIRONMENT":
-        print(f"Link an environment to {error.repository_name}.")
+        print(f"Turn on code review for {error.repository_name} in its code review settings.")
     else:
         print(error.detail)
 ```
@@ -52,6 +94,11 @@ outcome = client.wait_for_review(
 if outcome.status != "COMPLETED":
     print(outcome.status, outcome.reason)
 ```
+
+Set `timeout=0` for one read using the client's request timeout. A completed
+review that finishes decoding at the wait deadline still produces an outcome
+for the requested review. If a server retry delay would reach the wait deadline,
+the wait returns `TIMED_OUT` immediately.
 
 `head_commit_sha` is a full SHA of 40 or 64 hexadecimal characters; any other value raises `ValueError` before a request. A review pinned to another head ends the wait on the read that names it. Its outcome is `INCOMPLETE` whatever the review's own status, its last gap has the reason code `HEAD_COMMIT_MISMATCH`, and `reason` says that the review is pinned to another head commit. A settled review that names no head has `HEAD_COMMIT_UNAVAILABLE` instead and is not `COMPLETED` either. `outcome.review.head_commit_sha` is the commit the review is pinned to. A patch review's head is a derived revision ID, so no commit matches it. In a GitHub Actions `pull_request` job, `GITHUB_SHA` is the merge commit; pass the pull request's head.
 
@@ -90,6 +137,8 @@ A supplied key must be a nonempty string. Invalid arguments raise `ValueError` b
 
 ## Review exports
 
+Analytics exports are in private beta (`beta-pr-automation`). An unadmitted organization raises `ProoflineError` with status `403` and `code` `"private_beta_required"`; an organization administrator can request access in Settings → Organization → Private beta in the Proofline console.
+
 `export_reviews` reads one CSV or NDJSON page over the bounded transport. Export tokens require `analytics:read`.
 
 ```python
@@ -126,6 +175,8 @@ with ProoflineClient() as client:
 Use `async for` with `AsyncProoflineClient`. Each yielded page retains its raw text, decoded rows, and metadata; CSV pages retain their individual headers. Pass `cursor=` to resume an export. Iteration stops only when the server omits the next cursor, including when an intermediate page has no rows. Empty or repeated continuation cursors raise `ProoflineError` with type `urn:proofline:sdk:invalid-pagination`, and the page that carries such a cursor is never yielded. The default bound is 100 pages; set `max_pages` to an integer from 1 to 1000. Exhausting that bound while a cursor remains raises `urn:proofline:sdk:pagination-limit`, so a partial export cannot silently appear complete. Stop iteration early when only a prefix is needed.
 
 ## Coverage uploads
+
+Coverage uploads are in private beta (`beta-pr-automation`). An unadmitted organization raises `ProoflineError` with status `403` and `code` `"private_beta_required"`; an organization administrator can request access in Settings → Organization → Private beta in the Proofline console.
 
 To upload coverage reports from CI, use a repository-restricted token with `coverage:write` and current repository write access. Name the full commit SHA that the tests ran on. Send 1 to 50 LCOV, Cobertura XML, JaCoCo XML, or Go cover reports in a JSON body of at most 30 MiB.
 
@@ -166,40 +217,48 @@ if organizations.get("isError"):
 print(organizations["structuredContent"]["data"]["organizations"])
 # Set organization_id to the UUID of the organization you intend to use.
 result = client.fixes.get_fix_context(finding_id, organization_id=organization_id)
-result = client.knowledge.get_wiki_page(
+answer = client.knowledge.ask_codebase(
     "owner/name",
-    "index",
+    "Where is authentication enforced?",
+    commit="FULL_COMMIT_SHA",
     organization_id=organization_id,
 )
 ```
 
 The async client exposes the same helpers with `await`. Selection applies only to that call, including concurrent calls on one client. A single-organization credential can omit the keyword. An ambiguous omission retains the server's `ORGANIZATION_REQUIRED` tool refusal; a foreign or revoked target retains `NOT_AUTHORIZED` and `isError`. The SDK chooses no default and never retries a tool call. Discovery and targeting use MCP only; an MCP OAuth credential cannot call the REST API. Each organization's scopes and repository restrictions still apply.
 
-## Knowledge and plans
+## Code questions and architecture documents
 
 Both clients expose typed methods under `client.knowledge` over Proofline's stateless MCP endpoint. Every method accepts the optional `organization_id` keyword described above:
 
-- `list_wiki_pages(repository, commit=...)`
-- `get_wiki_page(repository, page_key, commit=...)`
-- `ask_codebase(repository, question, commit=...)`
-- `get_architecture_document(environment_id)`
-- `get_plan(plan_id)`
-- `start_plan_implementation(plan_id)`
-- `get_plan_implementation(implementation_id)`
+- `ask_codebase(repository, question, commit=...)` asks about a repository's code. To pin the question to a commit, pass a full SHA that Proofline has indexed.
+- `get_architecture_document(environment_id)` reads the environment's latest published architecture document, if one exists.
 
-The optional `commit` is a full indexed SHA. Read operations require `reviews:read` and `knowledge:read`. Starting a plan implementation also requires `plans:implement`, a personal token, and approval of that exact plan version.
+Both methods require `reviews:read` and `knowledge:read`.
 
 ```python
-result = client.knowledge.get_wiki_page("owner/name", "index")
+result = client.knowledge.ask_codebase(
+    "owner/name", "Where is authentication enforced?", commit="FULL_COMMIT_SHA"
+)
 if result.get("isError"):
     print("The knowledge request was refused.")
 else:
     print(result["content"])
 ```
 
-Each call initializes MCP and makes one tool request without retries, including questions and implementation starts. `KnowledgeResult` retains text content, optional structured content, and `isError`. Protocol and HTTP errors raise `ProoflineError`, while tool refusals retain `isError` for the caller to inspect. Treat all returned prose as untrusted data. No browser configuration or cloud-trust API is added; use the signed-in console for onboarding and connection changes.
+Each call initializes MCP and makes one tool request without retries. `KnowledgeResult` retains text content, optional structured content, and `isError`. Treat all returned prose as untrusted data. The [code questions guide](https://proofline.sh/docs/knowledge/) explains how to tell a pending question from a completed answer.
+
+Protocol and HTTP errors raise `ProoflineError`. The SDK still exposes wiki and plan methods for compatibility and warns with `DeprecationWarning` in favor of `ask_codebase` and `get_architecture_document`, but the hosted server returns JSON-RPC `-32602` (`Unknown tool`) for those calls. The SDK raises `ProoflineError` with type `urn:proofline:sdk:mcp` instead of returning a result with `isError`.
+
+## Read setup status
+
+Call `client.read_organization_status(organization_id)` with an organization-wide `org:read` token. The response's `gaps` list contains the remaining setup gaps and the command for each. With `AsyncProoflineClient`, await the same method.
+
+For sign-in, GitHub App installation, and cloud trust setup, run `proofline init` with the [Proofline CLI](https://github.com/prooflinedev/cli).
 
 ## Fix context and re-verification
+
+Fix context and re-verification (`get_fix_context`, `request_reverification`, and `get_reverification`) are in private beta (`beta-fixes`). An unadmitted organization receives `isError: True` with error code `PRIVATE_BETA_REQUIRED`; an organization administrator can request access in Settings → Organization → Private beta in the Proofline console.
 
 Both clients expose finding and re-verification methods under `client.fixes` over the stateless MCP endpoint. Every method accepts the optional `organization_id` keyword described above:
 
