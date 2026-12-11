@@ -223,6 +223,8 @@ Call `client.read_organization_status(organization_id)` with an organization-wid
 
 For sign-in, GitHub App installation, and cloud trust setup, run `proofline init` with the [Proofline CLI](https://github.com/prooflinedev/cli).
 
+MCP responses with duplicate JSON members, non-standard `NaN`/infinity constants, or nesting beyond the JSON decoder's limit raise `ProoflineError`. A duplicate refusal flag is never silently replaced by a success flag.
+
 ## Fix context and re-verification
 
 Fix context and re-verification (`get_fix_context`, `request_reverification`, and `get_reverification`) are in private beta (`beta-fixes`). An unadmitted organization receives `isError: True` with error code `PRIVATE_BETA_REQUIRED`; an organization administrator can request access in Settings → Organization → Private beta in the Proofline console.
