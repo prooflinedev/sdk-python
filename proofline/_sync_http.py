@@ -66,8 +66,8 @@ class Lookup:
         except (OSError, UnicodeError):
             self._addresses = []
         finally:
-            self._finished.set()
             _LOOKUP_SLOTS.release()
+            self._finished.set()
 
     def addresses(self, timeout: float | None) -> list[str]:
         if not self._finished.wait(timeout):

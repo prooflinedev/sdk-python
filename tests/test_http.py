@@ -2229,6 +2229,30 @@ def test_sync_dns_releases_lookup_slot_when_thread_start_fails(
     slots.release()
 
 
+def test_sync_dns_releases_slot_before_waking_lookup_waiters(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    lookup = _sync_http.Lookup("example.invalid", 443)
+
+    class CheckingSemaphore:
+        def release(self) -> None:
+            assert not lookup._finished.is_set()
+
+    monkeypatch.setattr(_sync_http, "_LOOKUP_SLOTS", CheckingSemaphore())
+    monkeypatch.setattr(
+        socket,
+        "getaddrinfo",
+        lambda host, port, **kwargs: [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port))
+        ],
+    )
+
+    lookup.run()
+
+    assert lookup._finished.is_set()
+    assert lookup.addresses(0) == ["127.0.0.1"]
+
+
 def _capture_resolution(result: list[BaseException | list[str]]) -> None:
     try:
         result.append(_sync_http.resolve("stalled.invalid", 443, 2))
