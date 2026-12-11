@@ -52,8 +52,20 @@ class Lookup:
         self._port = port
         self._finished = threading.Event()
         self._addresses: list[str] = []
+        self._slot_lock = threading.Lock()
+        self._slot_owner = "caller"
+
+    def abandon_if_unstarted(self) -> None:
+        with self._slot_lock:
+            if self._slot_owner == "caller":
+                self._slot_owner = "released"
+                _LOOKUP_SLOTS.release()
 
     def run(self) -> None:
+        with self._slot_lock:
+            if self._slot_owner != "caller":
+                return
+            self._slot_owner = "worker"
         try:
             for family, *_, sockaddr in socket.getaddrinfo(
                 self._host, self._port, type=socket.SOCK_STREAM
@@ -66,6 +78,8 @@ class Lookup:
         except (OSError, UnicodeError):
             self._addresses = []
         finally:
+            with self._slot_lock:
+                self._slot_owner = "released"
             _LOOKUP_SLOTS.release()
             self._finished.set()
 
@@ -87,10 +101,9 @@ def resolve(host: str, port: int, timeout: float | None) -> list[str]:
             raise httpcore2.ConnectError("Too many host name lookups are already in progress.")
         try:
             worker.start()
-        except Exception:
-            # BaseException may arrive after the OS thread starts; only release for
-            # ordinary startup failures where no worker can return the slot.
-            _LOOKUP_SLOTS.release()
+        except BaseException:
+            # Startup may be interrupted before or after the worker claims the slot.
+            lookup.abandon_if_unstarted()
             raise
         return lookup.addresses(timeout)
     return [host]

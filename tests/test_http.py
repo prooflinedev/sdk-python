@@ -2212,17 +2212,18 @@ def test_sync_dns_resets_lookup_slots_after_fork(monkeypatch: pytest.MonkeyPatch
     assert not _sync_http._LOOKUP_SLOTS.acquire(blocking=False)
 
 
+@pytest.mark.parametrize("error", [RuntimeError, KeyboardInterrupt])
 def test_sync_dns_releases_lookup_slot_when_thread_never_starts(
-    monkeypatch: pytest.MonkeyPatch,
+    error: type[BaseException], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     slots = threading.BoundedSemaphore(1)
     monkeypatch.setattr(_sync_http, "_LOOKUP_SLOTS", slots)
 
     def fail_start(thread: threading.Thread) -> None:
-        raise RuntimeError("thread could not start")
+        raise error("thread could not start")
 
     monkeypatch.setattr(threading.Thread, "start", fail_start)
-    with pytest.raises(RuntimeError, match="thread could not start"):
+    with pytest.raises(error, match="thread could not start"):
         _sync_http.resolve("example.invalid", 443, 1)
 
     assert slots.acquire(blocking=False)
@@ -2234,17 +2235,35 @@ def test_sync_dns_keeps_slot_when_start_was_interrupted_after_worker_started(
 ) -> None:
     slots = threading.BoundedSemaphore(1)
     monkeypatch.setattr(_sync_http, "_LOOKUP_SLOTS", slots)
+    worker_entered = threading.Event()
+    release_worker = threading.Event()
+    original_start = threading.Thread.start
 
     def interrupt_after_start(thread: threading.Thread) -> None:
-        thread._ident = 42
+        original_start(thread)
+        assert worker_entered.wait(1)
         raise KeyboardInterrupt("interrupted while waiting for thread startup")
 
+    def resolve(host: str, port: int, **kwargs: Any) -> list[Any]:
+        worker_entered.set()
+        release_worker.wait(2)
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", resolve)
     monkeypatch.setattr(threading.Thread, "start", interrupt_after_start)
     with pytest.raises(KeyboardInterrupt, match="interrupted while waiting"):
         _sync_http.resolve("example.invalid", 443, 1)
 
     assert not slots.acquire(blocking=False)
-    # The started worker releases its slot on exit; simulate that cleanup here.
+    release_worker.set()
+    deadline = time.monotonic() + 1
+    acquired = False
+    while time.monotonic() < deadline:
+        if slots.acquire(blocking=False):
+            acquired = True
+            break
+        time.sleep(0.01)
+    assert acquired
     slots.release()
 
 
