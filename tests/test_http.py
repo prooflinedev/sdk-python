@@ -23,6 +23,7 @@ from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
 import anyio
+import httpcore2
 import httpx2
 import pytest
 from pydantic import SecretStr
@@ -2166,6 +2167,42 @@ def test_sync_transport_connects_to_each_resolved_address_under_the_original_hos
             with pytest.raises(httpx2.TransportError):
                 client.get(f"http://127.0.0.1:{closed_port}/finding")
         assert len(server.requests) == 2
+
+
+def test_sync_dns_caps_abandoned_lookup_workers(monkeypatch: pytest.MonkeyPatch) -> None:
+    slots = threading.BoundedSemaphore(1)
+    monkeypatch.setattr(_sync_http, "_LOOKUP_SLOTS", slots)
+    started = threading.Event()
+    release = threading.Event()
+    result: list[BaseException | list[str]] = []
+
+    def resolve(host: str, port: int, *args: Any, **kwargs: Any) -> list[Any]:
+        started.set()
+        release.wait(5)
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", resolve)
+    worker = threading.Thread(
+        target=lambda: _capture_resolution(result),
+        daemon=True,
+    )
+    worker.start()
+    try:
+        assert started.wait(1)
+        with pytest.raises(httpcore2.ConnectTimeout, match="Too many host name lookups"):
+            _sync_http.resolve("another.invalid", 443, 0.1)
+    finally:
+        release.set()
+        worker.join(1)
+    assert not worker.is_alive()
+    assert result == [["127.0.0.1"]]
+
+
+def _capture_resolution(result: list[BaseException | list[str]]) -> None:
+    try:
+        result.append(_sync_http.resolve("stalled.invalid", 443, 2))
+    except BaseException as error:
+        result.append(error)
 
 
 @MODES

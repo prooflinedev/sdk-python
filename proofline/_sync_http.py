@@ -21,6 +21,8 @@ import httpcore2
 import httpx2
 
 IO_DEADLINE: ContextVar[float | None] = ContextVar("proofline_io_deadline", default=None)
+_MAX_IN_FLIGHT_LOOKUPS = 32
+_LOOKUP_SLOTS = threading.BoundedSemaphore(_MAX_IN_FLIGHT_LOOKUPS)
 
 
 def bounded_timeout(timeout: float | None) -> float | None:
@@ -54,6 +56,7 @@ class Lookup:
             self._addresses = []
         finally:
             self._finished.set()
+            _LOOKUP_SLOTS.release()
 
     def addresses(self, timeout: float | None) -> list[str]:
         if not self._finished.wait(timeout):
@@ -67,8 +70,14 @@ def resolve(host: str, port: int, timeout: float | None) -> list[str]:
     try:
         ipaddress.ip_address(host)
     except ValueError:
+        if not _LOOKUP_SLOTS.acquire(blocking=False):
+            raise httpcore2.ConnectTimeout("Too many host name lookups are already in progress.")
         lookup = Lookup(host, port)
-        threading.Thread(target=lookup.run, name="proofline-dns", daemon=True).start()
+        try:
+            threading.Thread(target=lookup.run, name="proofline-dns", daemon=True).start()
+        except BaseException:
+            _LOOKUP_SLOTS.release()
+            raise
         return lookup.addresses(timeout)
     return [host]
 
