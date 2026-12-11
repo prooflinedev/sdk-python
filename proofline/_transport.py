@@ -236,8 +236,12 @@ def token_value(token: str | SecretStr | None) -> SecretStr:
         else SecretStr(token if token is not None else os.environ.get("PROOFLINE_TOKEN", ""))
     )
     value = secret.get_secret_value()
-    if not value or any(character.isspace() for character in value):
-        raise ValueError("Pass a Proofline token or set PROOFLINE_TOKEN.")
+    # Only visible ASCII fits the Authorization header. The error raised while
+    # encoding anything else holds the whole header, so refuse it here.
+    if not value or any(not "!" <= character <= "~" for character in value):
+        raise ValueError(
+            "Pass a Proofline token of visible ASCII characters or set PROOFLINE_TOKEN."
+        )
     return secret
 
 
