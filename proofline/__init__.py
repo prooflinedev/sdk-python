@@ -53,6 +53,7 @@ from ._transport import VERSION as __version__
 from ._transport import ConfigurationProblem, ProoflineError, RevisionResponse, RunNowRefusal
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
 from .exports import ExportDataset, ExportFormat, ExportPage
+from .junit import review_junit
 from .knowledge import KnowledgeResult
 from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
 
@@ -99,6 +100,7 @@ __all__ = [
     "RerunResponse",
     "ReviewFilters",
     "ReviewOutcome",
+    "review_junit",
     "ReviewPage",
     "RevisionResponse",
     "RunNowMode",
