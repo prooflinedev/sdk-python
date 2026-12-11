@@ -114,6 +114,12 @@ def main() -> None:
             assert (await client.list_reviews(ORG, query=QUERY)).items == []
             history = await client.list_pull_request_reviews(ORG, "repo/name", 42, filters=filters)
             assert history.items == []
+            assert [
+                item
+                async for item in client.iter_pull_request_reviews(
+                    ORG, "repo/name", 42, filters=filters
+                )
+            ] == []
             assert [item async for item in client.iter_reviews(ORG, filters=filters)] == []
             assert (await client.get_finding(ORG, FINDING)).id == FINDING
             result = await client.wait_for_review(ORG, REVIEW, timeout=2)
@@ -126,6 +132,10 @@ def main() -> None:
             assert client.list_reviews(ORG, query=QUERY).items == []
             history = client.list_pull_request_reviews(ORG, "repo/name", 42, filters=filters)
             assert history.items == []
+            assert (
+                list(client.iter_pull_request_reviews(ORG, "repo/name", 42, filters=filters))
+                == []
+            )
             assert list(client.iter_reviews(ORG, filters=filters)) == []
             assert client.get_finding(ORG, FINDING).id == FINDING
             result = client.wait_for_review(ORG, REVIEW, timeout=2)
