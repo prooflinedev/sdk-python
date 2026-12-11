@@ -53,6 +53,7 @@ from ._transport import VERSION as __version__
 from ._transport import ConfigurationProblem, ProoflineError, RevisionResponse, RunNowRefusal
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
 from .exports import ExportDataset, ExportFormat, ExportPage
+from .file_evidence import FileEvidenceVerification, verify_file_evidence
 from .knowledge import KnowledgeResult
 from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
 
@@ -79,6 +80,7 @@ __all__ = [
     "ExportDataset",
     "ExportFormat",
     "ExportPage",
+    "FileEvidenceVerification",
     "FileReviewRequest",
     "FileReviewResponse",
     "KnowledgeResult",
@@ -118,4 +120,5 @@ __all__ = [
     "VerifyConnectionRequest",
     "__version__",
     "models",
+    "verify_file_evidence",
 ]
