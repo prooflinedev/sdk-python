@@ -205,25 +205,42 @@ RFC3339 = re.compile(r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[
 NAIVE_INSTANT = re.compile(r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?")
 
 
-def _export_instant(value: str, name: str) -> datetime:
+FRACTION = re.compile(r"\.(\d+)")
+
+
+def _export_instant(value: str, name: str) -> tuple[datetime, int]:
     if not isinstance(value, str) or not (
         RFC3339.fullmatch(value) or NAIVE_INSTANT.fullmatch(value)
     ):
         raise ValueError(f"Export {name} must be an RFC3339 timestamp.")
     if NAIVE_INSTANT.fullmatch(value):
         raise ValueError(f"Export {name} must include a timezone.")
+    # datetime keeps microseconds only; carry the digits past the sixth as
+    # nanoseconds so ordering stays exact for sub-microsecond timestamps, and
+    # hand the parser a fraction it can represent.
+    fraction = FRACTION.search(value)
+    digits = fraction.group(1) if fraction else ""
+    extra = int(digits[6:9].ljust(3, "0")) if len(digits) > 6 else 0
+    parsable = value
+    if fraction is not None and len(digits) > 6:
+        parsable = f"{value[: fraction.start()]}.{digits[:6]}{value[fraction.end() :]}"
     try:
-        instant = datetime.fromisoformat(value.replace("z", "Z").replace("Z", "+00:00"))
+        instant = datetime.fromisoformat(parsable.replace("z", "Z").replace("Z", "+00:00"))
     except ValueError:
         raise ValueError(f"Export {name} must be an RFC3339 timestamp.") from None
-    return instant
+    return instant, extra
 
 
 def _export_window(from_time: str, to_time: str) -> None:
-    start = _export_instant(from_time, "from")
-    end = _export_instant(to_time, "to")
-    if end <= start:
+    start, start_nanos = _export_instant(from_time, "from")
+    end, end_nanos = _export_instant(to_time, "to")
+    if end < start or (end == start and end_nanos <= start_nanos):
         raise ValueError("Export windows must end after they start.")
+    if start_nanos or end_nanos:
+        # A timestamp finer than a microsecond is compared by the API, which
+        # keeps nanosecond precision; the span check here would be off by the
+        # truncated fraction, so leave the length of the window to the service.
+        return
     if end - start > timedelta(days=31):
         raise ValueError("Export windows cover at most 31 days.")
 
