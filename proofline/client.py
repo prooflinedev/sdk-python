@@ -75,7 +75,7 @@ from ._transport import ProoflineError
 from .exports import ExportDataset, ExportFormat, ExportPage, decode_export
 from .fixes import AsyncFixesClient, FixesClient
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
-from .outcomes import ReviewOutcome, outcome
+from .outcomes import ReviewOutcome, ReviewRequestOutcome, outcome
 
 T = TypeVar("T")
 AgentSessionPrompt = AgentSessionPromptType0 | AgentSessionPromptType1
@@ -588,6 +588,56 @@ class ProoflineClient(Operations):
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
 
+    def request_and_wait_review(
+        self,
+        organization_id: UUID,
+        repository_id: UUID,
+        pull_request_number: int,
+        *,
+        body: RunNowRequest | Unset = UNSET,
+        timeout: float = 300,
+        head_commit_sha: str | None = None,
+    ) -> ReviewRequestOutcome:
+        """Request a pull request review and wait for its outcome in one call.
+
+        The request returns the review that owns the live head, new or
+        existing; the wait then holds the outcome to head_commit_sha when
+        given.
+        """
+        request = self.request_review(
+            organization_id, repository_id, pull_request_number, body=body
+        )
+        return ReviewRequestOutcome(
+            request,
+            self.wait_for_review(
+                organization_id,
+                request.review_id,
+                timeout=timeout,
+                head_commit_sha=head_commit_sha,
+            ),
+        )
+
+    def request_and_wait_commit_review(
+        self,
+        organization_id: UUID,
+        repository_id: UUID,
+        *,
+        body: CommitReviewRequest,
+        timeout: float = 300,
+        head_commit_sha: str | None = None,
+    ) -> ReviewRequestOutcome:
+        """Request a commit review and wait for its outcome in one call."""
+        request = self.request_commit_review(organization_id, repository_id, body=body)
+        return ReviewRequestOutcome(
+            request,
+            self.wait_for_review(
+                organization_id,
+                request.review_id,
+                timeout=timeout,
+                head_commit_sha=head_commit_sha,
+            ),
+        )
+
 
 class AsyncProoflineClient(AsyncOperations):
     def __init__(
@@ -975,3 +1025,53 @@ class AsyncProoflineClient(AsyncOperations):
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
+
+    async def request_and_wait_review(
+        self,
+        organization_id: UUID,
+        repository_id: UUID,
+        pull_request_number: int,
+        *,
+        body: RunNowRequest | Unset = UNSET,
+        timeout: float = 300,
+        head_commit_sha: str | None = None,
+    ) -> ReviewRequestOutcome:
+        """Request a pull request review and wait for its outcome in one call.
+
+        The request returns the review that owns the live head, new or
+        existing; the wait then holds the outcome to head_commit_sha when
+        given.
+        """
+        request = await self.request_review(
+            organization_id, repository_id, pull_request_number, body=body
+        )
+        return ReviewRequestOutcome(
+            request,
+            await self.wait_for_review(
+                organization_id,
+                request.review_id,
+                timeout=timeout,
+                head_commit_sha=head_commit_sha,
+            ),
+        )
+
+    async def request_and_wait_commit_review(
+        self,
+        organization_id: UUID,
+        repository_id: UUID,
+        *,
+        body: CommitReviewRequest,
+        timeout: float = 300,
+        head_commit_sha: str | None = None,
+    ) -> ReviewRequestOutcome:
+        """Request a commit review and wait for its outcome in one call."""
+        request = await self.request_commit_review(organization_id, repository_id, body=body)
+        return ReviewRequestOutcome(
+            request,
+            await self.wait_for_review(
+                organization_id,
+                request.review_id,
+                timeout=timeout,
+                head_commit_sha=head_commit_sha,
+            ),
+        )

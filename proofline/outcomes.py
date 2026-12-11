@@ -6,8 +6,10 @@ from dataclasses import dataclass, field
 from typing import Literal
 from uuid import UUID
 
+from ._generated.models.commit_review_response import CommitReviewResponse
 from ._generated.models.customer_code_assessment import CustomerCodeAssessment
 from ._generated.models.customer_review_detail import CustomerReviewDetail
+from ._generated.models.run_now_response import RunNowResponse
 from ._generated.types import Unset
 from ._transport import ProoflineError
 
@@ -243,3 +245,11 @@ def outcome(
         return ReviewOutcome(status, review_url, review, tuple(gaps))
     gaps.append(AssessmentGap(None, "UNKNOWN", (head_gap,)))
     return ReviewOutcome(status, review_url, review, tuple(gaps), _HEAD_REASONS[head_gap])
+
+
+@dataclass(frozen=True)
+class ReviewRequestOutcome:
+    """The request that started or found a review, and the outcome its wait produced."""
+
+    request: RunNowResponse | CommitReviewResponse
+    outcome: ReviewOutcome

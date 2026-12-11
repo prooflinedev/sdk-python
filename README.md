@@ -102,6 +102,26 @@ the wait returns `TIMED_OUT` immediately.
 
 `head_commit_sha` is a full SHA of 40 or 64 hexadecimal characters; any other value raises `ValueError` before a request. A review pinned to another head ends the wait on the read that names it. Its outcome is `INCOMPLETE` whatever the review's own status, its last gap has the reason code `HEAD_COMMIT_MISMATCH`, and `reason` says that the review is pinned to another head commit. A settled review that names no head has `HEAD_COMMIT_UNAVAILABLE` instead and is not `COMPLETED` either. `outcome.review.head_commit_sha` is the commit the review is pinned to. A patch review's head is a derived revision ID, so no commit matches it. In a GitHub Actions `pull_request` job, `GITHUB_SHA` is the merge commit; pass the pull request's head.
 
+## Requesting and waiting in one call
+
+`request_and_wait_review` and `request_and_wait_commit_review` combine the request and the wait: the response keeps the request's `existing`, `run_number` and `automatic_reviews_paused` fields next to the `ReviewOutcome`, so a caller that only wants the verdict does not have to thread `review_id` between two calls.
+
+```python
+result = client.request_and_wait_review(
+    organization_id,
+    repository_id,
+    12,
+    timeout=600,
+    head_commit_sha=head_commit_sha,
+)
+if result.request.existing:
+    print("reused an existing review")
+if result.outcome.status != "COMPLETED":
+    print(result.outcome.status, result.outcome.reason)
+```
+
+The `timeout` applies to the wait, not the request. Both methods exist on `ProoflineClient` and `AsyncProoflineClient`; the async versions return awaitables.
+
 ## Review exports
 
 Analytics exports are in private beta (`beta-pr-automation`). An unadmitted organization raises `ProoflineError` with status `403` and `code` `"private_beta_required"`; an organization administrator can request access in Settings → Organization → Private beta in the Proofline console.
