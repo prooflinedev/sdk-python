@@ -72,6 +72,7 @@ from ._generated.models.stop_response import StopResponse
 from ._generated.types import UNSET, Response, Unset
 from ._mcp import AsyncMcpClient, McpClient
 from ._transport import ProoflineError
+from .comparison import ReviewComparison, compare_review_details
 from .exports import ExportDataset, ExportFormat, ExportPage, decode_export
 from .fixes import AsyncFixesClient, FixesClient
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
@@ -382,6 +383,17 @@ class ProoflineClient(Operations):
         return self._call(
             get_review.sync_detailed, CustomerReviewDetail, organization_id, review_id
         )
+
+    def compare_reviews(
+        self,
+        organization_id: UUID,
+        before_review_id: UUID,
+        after_review_id: UUID,
+    ) -> ReviewComparison:
+        """Compare findings between two completed reviews."""
+        before = self.get_review(organization_id, before_review_id)
+        after = self.get_review(organization_id, after_review_id)
+        return compare_review_details(before, after)
 
     def get_review_routing(self, organization_id: UUID, review_id: UUID) -> ReviewRoutingView:
         return self._call(
