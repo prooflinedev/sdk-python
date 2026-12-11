@@ -98,7 +98,11 @@ if outcome.status != "COMPLETED":
 Set `timeout=0` for one read using the client's request timeout. A completed
 review that finishes decoding at the wait deadline still produces an outcome
 for the requested review. If a server retry delay would reach the wait deadline,
-the wait returns `TIMED_OUT` immediately.
+the wait returns `TIMED_OUT` immediately. A read whose connection is lost, such as
+during a server restart, is repeated at the next poll, up to three times in a row; a
+fourth raises `ProoflineError` with type `urn:proofline:sdk:transport-unavailable`.
+When the lost read was a 429 or 503 with `Retry-After`, the next read waits at least
+that long, and a `Retry-After` that would reach the deadline returns `TIMED_OUT`.
 
 `head_commit_sha` is a full SHA of 40 or 64 hexadecimal characters; any other value raises `ValueError` before a request. A review pinned to another head ends the wait on the read that names it. Its outcome is `INCOMPLETE` whatever the review's own status, its last gap has the reason code `HEAD_COMMIT_MISMATCH`, and `reason` says that the review is pinned to another head commit. A settled review that names no head has `HEAD_COMMIT_UNAVAILABLE` instead and is not `COMPLETED` either. `outcome.review.head_commit_sha` is the commit the review is pinned to. A patch review's head is a derived revision ID, so no commit matches it. In a GitHub Actions `pull_request` job, `GITHUB_SHA` is the merge commit; pass the pull request's head.
 
