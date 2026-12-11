@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import asyncio
 import csv
 import io
 from concurrent.futures import ThreadPoolExecutor
 from itertools import product
+from uuid import UUID
 
 import httpx2
 import pytest
@@ -103,3 +105,136 @@ def test_concurrent_decoding_preserves_global_csv_limit() -> None:
     with ThreadPoolExecutor(max_workers=4) as pool:
         assert set(pool.map(decode, range(12))) == {str(before)}
     assert csv.field_size_limit() == before
+
+
+def test_export_window_accepts_rfc3339_at_the_documented_bound() -> None:
+    from proofline.client import _export_window
+
+    _export_window("2026-11-01T00:00:00Z", "2026-12-02T00:00:00Z")
+    _export_window("2026-11-01T00:00:00+05:30", "2026-11-08T00:00:00+05:30")
+    _export_window("2026-11-01T00:00:00Z", "2026-11-01T00:00:01Z")
+
+
+@pytest.mark.parametrize(
+    ("from_time", "to_time", "message"),
+    [
+        ("2026-11-01T00:00:00", "2026-11-02T00:00:00Z", "from must include a timezone"),
+        ("2026-11-01T00:00:00Z", "2026-11-02T00:00:00", "to must include a timezone"),
+        ("yesterday", "2026-11-02T00:00:00Z", "from must be an RFC3339 timestamp"),
+        ("2026-11-01T00:00:00Z", "tomorrow", "to must be an RFC3339 timestamp"),
+        ("2026-11-02T00:00:00Z", "2026-11-01T00:00:00Z", "must end after they start"),
+        ("2026-11-01T00:00:00Z", "2026-11-01T00:00:00Z", "must end after they start"),
+        ("2026-11-01T00:00:00Z", "2026-12-02T00:00:01Z", "cover at most 31 days"),
+    ],
+)
+def test_export_window_rejects_an_unusable_window(
+    from_time: str, to_time: str, message: str
+) -> None:
+    from proofline.client import _export_window
+
+    with pytest.raises(ValueError, match=message):
+        _export_window(from_time, to_time)
+
+
+@pytest.mark.parametrize("from_time", ["2026-11-01T00:00:00", "2026-11-02T00:00:00Z"])
+def test_export_refuses_an_unusable_window_before_any_request(from_time: str) -> None:
+    from proofline import ProoflineClient
+
+    with ProoflineClient("test-token", base_url="http://127.0.0.1:9") as client:
+        with pytest.raises(ValueError, match="Export"):
+            client.export_reviews(
+                UUID("00000000-0000-0000-0000-000000000001"),
+                "reviews",
+                from_time=from_time,
+                to_time="2026-11-02T00:00:00Z",
+            )
+
+
+ORG = UUID("00000000-0000-0000-0000-000000000001")
+
+VALID_WINDOWS = [
+    ("2026-11-01T00:00:00Z", "2026-12-02T00:00:00Z"),
+    ("2026-11-01T00:00:00+05:30", "2026-11-08T00:00:00+05:30"),
+    ("2026-11-01t00:00:00z", "2026-11-01T00:00:01Z"),
+    ("2026-11-01T00:00:00.500Z", "2026-11-02T00:00:00Z"),
+]
+
+INVALID_WINDOWS = [
+    ("2026-11-01T00:00:00", "2026-11-02T00:00:00Z", "from must include a timezone"),
+    ("2026-11-01T00:00:00Z", "2026-11-02T00:00:00", "to must include a timezone"),
+    ("yesterday", "2026-11-02T00:00:00Z", "from must be an RFC3339 timestamp"),
+    ("2026-11-01T00:00:00Z", "tomorrow", "to must be an RFC3339 timestamp"),
+    ("2026-W50-4T00:00:00+00:00", "2026-12-02T00:00:00Z", "from must be an RFC3339 timestamp"),
+    ("2026-11-01T00:00:00+00:00", "2026-W50-4T00:00:00+00:00", "to must be an RFC3339 timestamp"),
+    ("2026-11-01", "2026-11-02", "from must be an RFC3339 timestamp"),
+    ("2026-11-01T00:00:00+0000", "2026-11-02T00:00:00Z", "from must be an RFC3339 timestamp"),
+    ("2026-02-30T00:00:00Z", "2026-03-02T00:00:00Z", "from must be an RFC3339 timestamp"),
+    ("2026-11-02T00:00:00Z", "2026-11-01T00:00:00Z", "must end after they start"),
+    ("2026-11-01T00:00:00Z", "2026-11-01T00:00:00Z", "must end after they start"),
+    ("2026-11-01T00:00:00Z", "2026-12-02T00:00:01Z", "cover at most 31 days"),
+]
+
+
+def export_page() -> httpx2.Response:
+    body = '{"dataset_version": "1"}\n'
+    return httpx2.Response(
+        200,
+        content=body.encode(),
+        headers={
+            "Content-Type": "application/x-ndjson",
+            "X-Proofline-Export-Version": "1",
+            "X-Proofline-Export-Settled-Until": "2026-11-16T00:00:00Z",
+        },
+    )
+
+
+def run_sync_client(from_time: str, to_time: str, calls: list[object]) -> None:
+    from proofline import ProoflineClient
+
+    def get(url: str, **kwargs: object) -> httpx2.Response:
+        calls.append(kwargs.get("params"))
+        return export_page()
+
+    with ProoflineClient("test-token", base_url="http://127.0.0.1:9") as client:
+        setattr(client._http, "get", get)
+        client.export_reviews(ORG, "reviews", from_time=from_time, to_time=to_time)
+
+
+def run_async_client(from_time: str, to_time: str, calls: list[object]) -> None:
+    from proofline import AsyncProoflineClient
+
+    async def get(url: str, **kwargs: object) -> httpx2.Response:
+        calls.append(kwargs.get("params"))
+        return export_page()
+
+    async def run() -> None:
+        async with AsyncProoflineClient("test-token", base_url="http://127.0.0.1:9") as client:
+            setattr(client._http, "get", get)
+            await client.export_reviews(ORG, "reviews", from_time=from_time, to_time=to_time)
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(("from_time", "to_time"), VALID_WINDOWS)
+def test_a_valid_window_reaches_the_transport_in_both_clients(from_time: str, to_time: str) -> None:
+    sync_calls: list[object] = []
+    async_calls: list[object] = []
+    run_sync_client(from_time, to_time, sync_calls)
+    run_async_client(from_time, to_time, async_calls)
+    assert sync_calls == [{"from": from_time, "to": to_time, "format": "ndjson"}]
+    assert async_calls == sync_calls
+
+
+@pytest.mark.parametrize(("from_time", "to_time", "message"), INVALID_WINDOWS)
+def test_an_unusable_window_fails_locally_in_both_clients(
+    from_time: str, to_time: str, message: str
+) -> None:
+    sync_calls: list[object] = []
+    with pytest.raises(ValueError, match=message):
+        run_sync_client(from_time, to_time, sync_calls)
+    assert sync_calls == []
+
+    async_calls: list[object] = []
+    with pytest.raises(ValueError, match=message):
+        run_async_client(from_time, to_time, async_calls)
+    assert async_calls == []
