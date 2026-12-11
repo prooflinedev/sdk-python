@@ -87,11 +87,10 @@ def resolve(host: str, port: int, timeout: float | None) -> list[str]:
             raise httpcore2.ConnectError("Too many host name lookups are already in progress.")
         try:
             worker.start()
-        except BaseException:
-            # Thread.start() can be interrupted after creating the OS thread. In that
-            # case the worker owns the slot and will release it when the lookup ends.
-            if worker.ident is None:
-                _LOOKUP_SLOTS.release()
+        except Exception:
+            # BaseException may arrive after the OS thread starts; only release for
+            # ordinary startup failures where no worker can return the slot.
+            _LOOKUP_SLOTS.release()
             raise
         return lookup.addresses(timeout)
     return [host]

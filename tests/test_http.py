@@ -2212,18 +2212,17 @@ def test_sync_dns_resets_lookup_slots_after_fork(monkeypatch: pytest.MonkeyPatch
     assert not _sync_http._LOOKUP_SLOTS.acquire(blocking=False)
 
 
-@pytest.mark.parametrize("error", [RuntimeError, KeyboardInterrupt])
 def test_sync_dns_releases_lookup_slot_when_thread_never_starts(
-    error: type[BaseException], monkeypatch: pytest.MonkeyPatch
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     slots = threading.BoundedSemaphore(1)
     monkeypatch.setattr(_sync_http, "_LOOKUP_SLOTS", slots)
 
     def fail_start(thread: threading.Thread) -> None:
-        raise error("thread could not start")
+        raise RuntimeError("thread could not start")
 
     monkeypatch.setattr(threading.Thread, "start", fail_start)
-    with pytest.raises(error, match="thread could not start"):
+    with pytest.raises(RuntimeError, match="thread could not start"):
         _sync_http.resolve("example.invalid", 443, 1)
 
     assert slots.acquire(blocking=False)
