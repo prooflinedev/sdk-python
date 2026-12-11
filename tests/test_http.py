@@ -50,6 +50,7 @@ from proofline import (
     RunNowMode,
     RunNowRequest,
     RunNowResponse,
+    SpendSummary,
     StopResponse,
     UploadedReport,
     ValidateRepositoryConfiguration,
@@ -2263,6 +2264,152 @@ async def test_export_iterator_preserves_filters_and_streams_empty_pages(
             else:
                 with pytest.raises(StopAsyncIteration):
                     await anext(iterator)
+        assert len(server.requests) == 2
+
+
+def spend_page(
+    *rows: dict[str, object],
+    cursor: str | None = None,
+    settled_until: str = "2026-10-31T23:55:00.123456789Z",
+) -> Reply:
+    headers = {
+        "Content-Type": "application/x-ndjson",
+        "X-Proofline-Export-Version": "1",
+        "X-Proofline-Export-Settled-Until": settled_until,
+    }
+    if cursor is not None:
+        headers["X-Proofline-Export-Next-Cursor"] = cursor
+    metadata = {
+        "dataset_version": 1,
+        "organization_id": str(ORG),
+        "day": "2026-10-01T00:00:00Z",
+        "account_kind": "UNATTRIBUTED",
+    }
+    body = "".join(json.dumps({**metadata, **row}) + "\n" for row in rows)
+    return Reply(body=body.encode(), headers=headers)
+
+
+@MODES
+async def test_summarize_spend_across_pages(mode: str) -> None:
+    start = "2026-10-01T00:00:00Z"
+    end = "2026-11-01T00:00:00Z"
+    own_key = 2**53 + 1
+    pages = [
+        spend_page(
+            {
+                "debits": 3,
+                "microcredits": 11,
+                "plan_microcredits": 7,
+                "free_review_microcredits": 4,
+            },
+            {"debits": 2, "microcredits": own_key, "own_key_microcredits": own_key},
+            cursor="empty",
+        ),
+        spend_page(cursor="last", settled_until="2026-11-01T00:55:00.1234567890+01:00"),
+        spend_page(
+            {"debits": 2, "microcredits": 5, "organization_microcredits": 5},
+            {"debits": 1, "microcredits": 2, "plan_microcredits": 2},
+        ),
+    ]
+    with Server(lambda request, index: pages[index]) as server:
+        async with session(mode, server.url) as client:
+            summary = await call(
+                client, "summarize_spend", ORG, from_time=start, to_time=end, max_pages=3
+            )
+        assert summary == SpendSummary(
+            settled_until="2026-10-31T23:55:00.123456789Z",
+            debits=8,
+            microcredits=own_key + 18,
+            plan_microcredits=9,
+            free_review_microcredits=4,
+            organization_microcredits=5,
+            own_key_microcredits=own_key,
+        )
+        assert summary.charged_microcredits == 18
+        for request, cursor in zip(server.requests, [None, "empty", "last"], strict=True):
+            path = urlsplit(request.path)
+            assert path.path == f"/api/v1/organizations/{ORG}/exports/spend"
+            assert request.headers["Accept"] == "application/x-ndjson"
+            query = {"from": [start], "to": [end], "format": ["ndjson"]}
+            if cursor is not None:
+                query["cursor"] = [cursor]
+            assert parse_qs(path.query) == query
+
+
+@MODES
+async def test_summarize_spend_preserves_totals_without_a_funding_breakdown(mode: str) -> None:
+    legacy_row = {"debits": 1, "microcredits": 42}
+    with Server(lambda request, index: spend_page(legacy_row)) as server:
+        async with session(mode, server.url) as client:
+            summary = await call(
+                client,
+                "summarize_spend",
+                ORG,
+                from_time="2026-10-01T00:00:00Z",
+                to_time="2026-11-01T00:00:00Z",
+            )
+        assert summary == SpendSummary(
+            settled_until="2026-10-31T23:55:00.123456789Z", debits=1, microcredits=42
+        )
+        assert summary.charged_microcredits == 42
+
+
+@MODES
+async def test_summarize_spend_empty_window(mode: str) -> None:
+    with Server(lambda request, index: spend_page()) as server:
+        async with session(mode, server.url) as client:
+            summary = await call(
+                client,
+                "summarize_spend",
+                ORG,
+                from_time="2026-10-01T00:00:00Z",
+                to_time="2026-11-01T00:00:00Z",
+            )
+        assert summary == SpendSummary(settled_until="2026-10-31T23:55:00.123456789Z")
+        assert summary.charged_microcredits == 0
+
+
+@MODES
+@pytest.mark.parametrize(
+    ("second_page", "error_type"),
+    [
+        (spend_page(cursor="new"), "urn:proofline:sdk:pagination-limit"),
+        (spend_page(cursor="next"), "urn:proofline:sdk:invalid-pagination"),
+        (
+            spend_page(settled_until="2026-10-31T23:55:00.123456788Z"),
+            "urn:proofline:sdk:invalid-pagination",
+        ),
+        (
+            spend_page(settled_until="2026-11-01T00:55:00.123456789Z"),
+            "urn:proofline:sdk:invalid-pagination",
+        ),
+        (Reply(403, {"type": "urn:proofline:forbidden"}), "urn:proofline:forbidden"),
+        (spend_page({"debits": 1}), "urn:proofline:sdk:invalid-response"),
+        (spend_page({"microcredits": 1}), "urn:proofline:sdk:invalid-response"),
+        (spend_page({"debits": True, "microcredits": 1}), "urn:proofline:sdk:invalid-response"),
+        (spend_page({"debits": 1, "microcredits": 1.5}), "urn:proofline:sdk:invalid-response"),
+        (
+            spend_page({"debits": 1, "microcredits": 1, "own_key_microcredits": None}),
+            "urn:proofline:sdk:invalid-response",
+        ),
+    ],
+)
+async def test_summarize_spend_propagates_page_errors(
+    mode: str, second_page: Reply, error_type: str
+) -> None:
+    pages = [spend_page({"debits": 1, "microcredits": 42}, cursor="next"), second_page]
+    with Server(lambda request, index: pages[index]) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await call(
+                    client,
+                    "summarize_spend",
+                    ORG,
+                    from_time="2026-10-01T00:00:00Z",
+                    to_time="2026-11-01T00:00:00Z",
+                    max_pages=2,
+                )
+        assert raised.value.type == error_type
         assert len(server.requests) == 2
 
 
