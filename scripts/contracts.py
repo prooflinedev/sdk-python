@@ -48,7 +48,14 @@ def main() -> None:
         "get_repo_config_with_revision",
     }
     for client in (ProoflineClient, AsyncProoflineClient):
-        helpers = {"close", "aclose", "iter_export_pages", "iter_reviews", "wait_for_review"}
+        helpers = {
+            "aclose",
+            "close",
+            "iter_export_pages",
+            "iter_reviews",
+            "upload_coverage_files",
+            "wait_for_review",
+        }
         exposed = {
             name
             for name in dir(client)

@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import math
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Iterator
+from pathlib import Path
 from string import hexdigits
 from time import sleep
 from types import TracebackType
@@ -13,6 +14,7 @@ from uuid import UUID
 
 import httpx2
 from anyio import sleep as async_sleep
+from anyio import to_thread
 from pydantic import SecretStr
 
 from . import _transport
@@ -69,6 +71,7 @@ from ._generated.models.run_now_request import RunNowRequest
 from ._generated.models.run_now_response import RunNowResponse
 from ._generated.models.start_session import StartSession
 from ._generated.models.stop_response import StopResponse
+from ._generated.models.uploaded_report import UploadedReport
 from ._generated.types import UNSET, Response, Unset
 from ._mcp import AsyncMcpClient, McpClient
 from ._transport import ProoflineError
@@ -209,6 +212,53 @@ def _export_next_cursor(page: ExportPage, seen: set[str]) -> str | None:
         )
     seen.add(cursor)
     return cursor
+
+
+def _coverage_upload_request(
+    tested_sha: str, files: Iterable[str | Path], root: str | Path
+) -> CoverageUploadRequest:
+    """Read coverage reports from disk into one upload request.
+
+    Each report is named by its path relative to ``root``, and its text is sent
+    byte for byte as the coverage tool wrote it, line endings included.
+    """
+    if (
+        not isinstance(tested_sha, str)
+        or len(tested_sha) != 40
+        or any(character not in hexdigits for character in tested_sha)
+    ):
+        raise ValueError("The tested SHA must be a full 40 character hexadecimal commit SHA.")
+    if isinstance(files, (str, bytes, Path)):
+        raise TypeError("files must be a collection of report paths, not a single path.")
+    root_path = Path(root).expanduser().resolve(strict=True)
+    if not root_path.is_dir():
+        raise ValueError("The coverage report root must be a directory.")
+    file_paths = list(files)
+    if not 1 <= len(file_paths) <= 50:
+        raise ValueError("Coverage uploads require between 1 and 50 report files.")
+
+    reports: list[UploadedReport] = []
+    names: set[str] = set()
+    for file_path in file_paths:
+        path = Path(file_path).expanduser()
+        if not path.is_absolute():
+            path = root_path / path
+        # Resolving first means a symlink that leaves the root is refused too.
+        resolved = path.resolve(strict=True)
+        try:
+            name = resolved.relative_to(root_path).as_posix()
+        except ValueError:
+            raise ValueError(
+                f"Coverage report must be inside the configured root: {file_path}"
+            ) from None
+        if not resolved.is_file():
+            raise ValueError(f"Coverage report is not a file: {file_path}")
+        if name in names:
+            raise ValueError(f"Duplicate coverage report name: {name}")
+        names.add(name)
+        # read_text would translate CRLF; the contract wants the report verbatim.
+        reports.append(UploadedReport(name=name, content=resolved.read_bytes().decode("utf-8")))
+    return CoverageUploadRequest(tested_sha=tested_sha, reports=reports)
 
 
 class ProoflineClient(Operations):
@@ -481,6 +531,23 @@ class ProoflineClient(Operations):
             repository_id,
             body=body,
         )
+
+    def upload_coverage_files(
+        self,
+        organization_id: UUID,
+        repository_id: UUID,
+        *,
+        tested_sha: str,
+        files: Iterable[str | Path],
+        root: str | Path = ".",
+    ) -> CoverageUploadResponse:
+        """Read coverage reports under ``root`` and upload them for ``tested_sha``.
+
+        Relative paths in ``files`` resolve against ``root`` and every report must
+        stay inside it. Reports are named by their path relative to ``root``.
+        """
+        body = _coverage_upload_request(tested_sha, files, root)
+        return self.upload_coverage_reports(organization_id, repository_id, body=body)
 
     def request_file_review(
         self, organization_id: UUID, repository_id: UUID, *, body: FileReviewRequest
@@ -874,6 +941,24 @@ class AsyncProoflineClient(AsyncOperations):
             repository_id,
             body=body,
         )
+
+    async def upload_coverage_files(
+        self,
+        organization_id: UUID,
+        repository_id: UUID,
+        *,
+        tested_sha: str,
+        files: Iterable[str | Path],
+        root: str | Path = ".",
+    ) -> CoverageUploadResponse:
+        """Read coverage reports under ``root`` and upload them for ``tested_sha``.
+
+        Relative paths in ``files`` resolve against ``root`` and every report must
+        stay inside it. Reports are named by their path relative to ``root``. The
+        files are read in a worker thread so the event loop is not blocked.
+        """
+        body = await to_thread.run_sync(_coverage_upload_request, tested_sha, files, root)
+        return await self.upload_coverage_reports(organization_id, repository_id, body=body)
 
     async def request_file_review(
         self, organization_id: UUID, repository_id: UUID, *, body: FileReviewRequest

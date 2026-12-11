@@ -2957,3 +2957,133 @@ async def test_export_ndjson_preserves_unicode_line_separators(mode: str) -> Non
                 assert len(exported.rows) == 1
                 assert exported.rows[0]["claim"] == row["claim"]
                 assert exported.next_cursor == "next-page"
+
+
+SHA = "a" * 40
+
+
+@MODES
+async def test_upload_coverage_files_reads_reports_under_root(mode: str, tmp_path: Path) -> None:
+    coverage = tmp_path / "coverage"
+    coverage.mkdir()
+    lcov = "SF:src/main.py\r\nDA:1,1\r\nend_of_record\r\n"
+    (coverage / "lcov.info").write_bytes(lcov.encode())
+    (coverage / "coverage.xml").write_text("<coverage />", encoding="utf-8")
+
+    def respond(request: Request, index: int) -> Reply:
+        assert request.method == "POST"
+        assert request.path == (
+            f"/api/v1/organizations/{ORG}/repositories/{REPOSITORY}/coverage-reports"
+        )
+        assert json.loads(request.body) == {
+            "tested_sha": SHA,
+            "reports": [
+                {"name": "coverage/lcov.info", "content": lcov},
+                {"name": "coverage/coverage.xml", "content": "<coverage />"},
+            ],
+        }
+        return Reply(
+            status=201,
+            body={
+                "report_id": str(REVIEW),
+                "tested_sha": SHA,
+                "created": True,
+                "formats": ["LCOV", "COBERTURA"],
+                "instrumented_lines": 1,
+                "covered_lines": 1,
+            },
+        )
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            result = await call(
+                client,
+                "upload_coverage_files",
+                ORG,
+                REPOSITORY,
+                tested_sha=SHA,
+                files=["coverage/lcov.info", coverage / "coverage.xml"],
+                root=tmp_path,
+            )
+        assert isinstance(result, CoverageUploadResponse)
+        assert (result.report_id, result.created) == (REVIEW, True)
+        assert len(server.requests) == 1
+
+
+@MODES
+async def test_upload_coverage_files_refuses_before_sending(mode: str, tmp_path: Path) -> None:
+    (tmp_path / "lcov.info").write_text("data", encoding="utf-8")
+    with Server(lambda request, index: Reply(status=500, body={})) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ValueError, match="tested SHA"):
+                await call(
+                    client,
+                    "upload_coverage_files",
+                    ORG,
+                    REPOSITORY,
+                    tested_sha="HEAD",
+                    files=["lcov.info"],
+                    root=tmp_path,
+                )
+        assert server.requests == []
+
+
+def build(root: Path, files: Any, tested_sha: str = SHA) -> CoverageUploadRequest:
+    return client_module._coverage_upload_request(tested_sha, files, root)
+
+
+def test_coverage_upload_request_rejects_files_outside_root(tmp_path: Path) -> None:
+    root = tmp_path / "coverage"
+    root.mkdir()
+    outside = tmp_path / "outside.info"
+    outside.write_text("coverage data", encoding="utf-8")
+    (root / "escape.info").symlink_to(outside)
+    for files in ([outside], ["../outside.info"], ["escape.info"]):
+        with pytest.raises(ValueError, match="inside the configured root"):
+            build(root, files)
+
+
+def test_coverage_upload_request_rejects_duplicate_report_names(tmp_path: Path) -> None:
+    report = tmp_path / "lcov.info"
+    report.write_text("coverage data", encoding="utf-8")
+    with pytest.raises(ValueError, match="Duplicate coverage report name"):
+        build(tmp_path, ["lcov.info", report])
+
+
+@pytest.mark.parametrize("count", [0, 51])
+def test_coverage_upload_request_bounds_report_count(tmp_path: Path, count: int) -> None:
+    for index in range(count):
+        (tmp_path / f"{index}.info").write_text("data", encoding="utf-8")
+    with pytest.raises(ValueError, match="between 1 and 50"):
+        build(tmp_path, [f"{index}.info" for index in range(count)])
+
+
+@pytest.mark.parametrize("files", ["lcov.info", Path("lcov.info")])
+def test_coverage_upload_request_rejects_a_single_path(tmp_path: Path, files: Any) -> None:
+    (tmp_path / "lcov.info").write_text("data", encoding="utf-8")
+    with pytest.raises(TypeError, match="not a single path"):
+        build(tmp_path, files)
+
+
+@pytest.mark.parametrize("tested_sha", ["HEAD", "a" * 39, "a" * 64, "g" * 40])
+def test_coverage_upload_request_requires_full_tested_sha(tmp_path: Path, tested_sha: str) -> None:
+    (tmp_path / "lcov.info").write_text("data", encoding="utf-8")
+    with pytest.raises(ValueError, match="tested SHA"):
+        build(tmp_path, ["lcov.info"], tested_sha)
+
+
+def test_coverage_upload_request_rejects_directories_and_missing_files(tmp_path: Path) -> None:
+    (tmp_path / "reports").mkdir()
+    (tmp_path / "plain.info").write_text("data", encoding="utf-8")
+    with pytest.raises(ValueError, match="not a file"):
+        build(tmp_path, ["reports"])
+    with pytest.raises(FileNotFoundError):
+        build(tmp_path, ["missing.info"])
+    with pytest.raises(ValueError, match="root must be a directory"):
+        build(tmp_path / "plain.info", ["plain.info"])
+
+
+def test_coverage_upload_request_rejects_invalid_utf8(tmp_path: Path) -> None:
+    (tmp_path / "lcov.info").write_bytes(b"\xff\xfe")
+    with pytest.raises(UnicodeDecodeError):
+        build(tmp_path, ["lcov.info"])
