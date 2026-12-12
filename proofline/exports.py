@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
@@ -40,6 +41,9 @@ RowT = TypeVar("RowT", bound=ExportRow)
 _VERSIONS: dict[str, tuple[str, ...]] = {"findings": ("1", "2"), "finding_validations": ("1", "2")}
 _DATASETS: frozenset[str] = frozenset(
     ("reviews", "finding_outcomes", "finding_validations", "spend", "findings")
+)
+_RFC3339_INSTANT = re.compile(
+    r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})"
 )
 
 
@@ -93,8 +97,30 @@ def _is_optional_uuid(value: object) -> bool:
     return value is None or isinstance(value, Unset) or isinstance(value, UUID)
 
 
+def _is_rfc3339_wire_instant(value: object) -> bool:
+    return isinstance(value, str) and _RFC3339_INSTANT.fullmatch(value) is not None
+
+
+def _require_wire_instants(row: Mapping[str, Any], *keys: str) -> None:
+    for key in keys:
+        if not _is_rfc3339_wire_instant(row.get(key)):
+            raise TypeError(f"invalid timestamp field {key}")
+
+
+def _require_optional_wire_instants(row: Mapping[str, Any], *keys: str) -> None:
+    for key in keys:
+        if key in row and row[key] is not None and not _is_rfc3339_wire_instant(row[key]):
+            raise TypeError(f"invalid optional timestamp field {key}")
+
+
+def _is_aware_datetime(value: object) -> bool:
+    return (
+        isinstance(value, datetime) and value.tzinfo is not None and value.utcoffset() is not None
+    )
+
+
 def _is_optional_datetime(value: object) -> bool:
-    return value is None or isinstance(value, Unset) or isinstance(value, datetime)
+    return value is None or isinstance(value, Unset) or _is_aware_datetime(value)
 
 
 def _is_valid_drilldown(drilldown: FindingOutcomesDrilldown) -> bool:
@@ -126,9 +152,12 @@ def _is_valid_fixed_evidence(evidence: object) -> bool:
 
 
 def _validate_reviews_row(row: Mapping[str, Any]) -> ReviewsExportRow:
+    _require_wire_instants(row, "created_at")
+    _require_optional_wire_instants(row, "completed_at")
     parsed = ReviewsExportRow.from_dict(row)
     if (
         not _is_int(parsed.dataset_version)
+        or not _is_aware_datetime(parsed.created_at)
         or not isinstance(parsed.trigger_origin, str)
         or not _is_optional_datetime(parsed.completed_at)
         or not _is_optional_int(parsed.github_repository_id)
@@ -144,11 +173,16 @@ def _validate_reviews_row(row: Mapping[str, Any]) -> ReviewsExportRow:
 
 
 def _validate_findings_row(row: Mapping[str, Any]) -> FindingsExportRow:
-    if not isinstance(row.get("evidence_refs"), list):
+    _require_wire_instants(row, "created_at")
+    evidence_refs = row.get("evidence_refs")
+    if not isinstance(evidence_refs, list) or any(
+        not isinstance(ref, Mapping) for ref in evidence_refs
+    ):
         raise TypeError("invalid findings evidence_refs")
     parsed = FindingsExportRow.from_dict(row)
     if (
         not _is_int(parsed.dataset_version)
+        or not _is_aware_datetime(parsed.created_at)
         or not isinstance(parsed.claim, str)
         or not isinstance(parsed.impact, str)
         or not isinstance(parsed.risk_domain, str)
@@ -162,17 +196,42 @@ def _validate_findings_row(row: Mapping[str, Any]) -> FindingsExportRow:
     return parsed
 
 
+def _require_mapping_list_items(
+    items: object, nested_keys: tuple[str, ...], *, optional_keys: tuple[str, ...] = ()
+) -> None:
+    if not isinstance(items, list):
+        raise TypeError("expected list of mapping objects")
+    for item in items:
+        if not isinstance(item, Mapping):
+            raise TypeError("expected mapping element")
+        for key in nested_keys:
+            if not isinstance(item.get(key), Mapping):
+                raise TypeError(f"expected mapping for {key}")
+        for key in optional_keys:
+            if key in item and item[key] is not None and not isinstance(item[key], Mapping):
+                raise TypeError(f"expected optional mapping for {key}")
+
+
 def _validate_finding_outcomes_row(row: Mapping[str, Any]) -> FindingOutcomesExportRow:
+    _require_wire_instants(row, "from", "to")
+    code_changed = row.get("code_changed")
+    outcomes = row.get("outcomes")
     post_merge = row.get("post_merge")
     if (
-        not isinstance(row.get("outcomes"), list)
+        not isinstance(code_changed, Mapping)
+        or not isinstance(code_changed.get("drilldown"), Mapping)
         or not isinstance(post_merge, Mapping)
-        or not isinstance(post_merge.get("outcomes"), list)
     ):
-        raise TypeError("invalid finding_outcomes list fields")
+        raise TypeError("invalid finding_outcomes nested mappings")
+    _require_mapping_list_items(
+        outcomes, ("drilldown", "validation_sources"), optional_keys=("evidence",)
+    )
+    _require_mapping_list_items(post_merge.get("outcomes"), ("drilldown",))
     parsed = FindingOutcomesExportRow.from_dict(row)
     if (
         not _is_int(parsed.dataset_version)
+        or not _is_aware_datetime(parsed.from_)
+        or not _is_aware_datetime(parsed.to)
         or not _is_int(parsed.external_validation_denominator)
         or not _is_int(parsed.published)
         or not _is_int(parsed.code_changed.count)
@@ -201,9 +260,12 @@ def _validate_finding_outcomes_row(row: Mapping[str, Any]) -> FindingOutcomesExp
 
 
 def _validate_finding_validations_row(row: Mapping[str, Any]) -> FindingValidationsExportRow:
+    _require_wire_instants(row, "created_at")
+    _require_optional_wire_instants(row, "expires_at")
     parsed = FindingValidationsExportRow.from_dict(row)
     if (
         not _is_int(parsed.dataset_version)
+        or not _is_aware_datetime(parsed.created_at)
         or not _is_optional_int(parsed.actor_github_user_id)
         or not _is_optional_str(parsed.actor_login)
         or not _is_optional_uuid(parsed.actor_user_id)
@@ -216,9 +278,11 @@ def _validate_finding_validations_row(row: Mapping[str, Any]) -> FindingValidati
 
 
 def _validate_spend_row(row: Mapping[str, Any]) -> SpendExportRow:
+    _require_wire_instants(row, "day")
     parsed = SpendExportRow.from_dict(row)
     if (
         not _is_int(parsed.dataset_version)
+        or not _is_aware_datetime(parsed.day)
         or not _is_int(parsed.debits)
         or not _is_int(parsed.microcredits)
         or not _is_int_or_unset(parsed.free_review_microcredits)
@@ -315,12 +379,6 @@ def decode_typed_export_page(
 def decode_typed_export_page(
     page: ExportPage, dataset: Literal["spend"]
 ) -> TypedExportPage[SpendExportRow]: ...
-
-
-@overload
-def decode_typed_export_page(
-    page: ExportPage, dataset: ExportDataset
-) -> TypedExportPage[ExportRow]: ...
 
 
 def decode_typed_export_page(page: ExportPage, dataset: ExportDataset) -> TypedExportPage[Any]:

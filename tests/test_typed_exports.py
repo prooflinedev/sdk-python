@@ -361,12 +361,99 @@ def test_decode_typed_export_page_rejects_version_mismatch_with_page_header() ->
     assert caught.value.type == "urn:proofline:sdk:invalid-response"
 
 
+@pytest.mark.parametrize(
+    ("dataset", "field", "bad_value"),
+    [
+        ("reviews", "created_at", "2026-10-15"),
+        ("reviews", "created_at", "2026-10-15T12:00:00"),
+        ("reviews", "completed_at", "2026-10-15"),
+        ("reviews", "completed_at", "2026-10-15T12:00:00"),
+        ("findings", "created_at", "2026-10-15"),
+        ("findings", "created_at", "2026-10-15T12:00:00"),
+        ("finding_outcomes", "from", "2026-10-01"),
+        ("finding_outcomes", "from", "2026-10-01T00:00:00"),
+        ("finding_outcomes", "to", "2026-10-15"),
+        ("finding_outcomes", "to", "2026-10-15T00:00:00"),
+        ("finding_validations", "created_at", "2026-10-15"),
+        ("finding_validations", "created_at", "2026-10-15T12:00:00"),
+        ("finding_validations", "expires_at", "2026-10-20"),
+        ("finding_validations", "expires_at", "2026-10-20T00:00:00"),
+        ("spend", "day", "2026-10-15"),
+        ("spend", "day", "2026-10-15T00:00:00"),
+    ],
+)
+def test_decode_export_row_rejects_date_only_and_naive_timestamps(
+    dataset: Any, field: str, bad_value: str
+) -> None:
+    row = _sample_row(dataset)
+    row[field] = bad_value
+    with pytest.raises(ProoflineError) as caught:
+        decode_export_row(dataset, row)
+    assert caught.value.type == "urn:proofline:sdk:invalid-response"
+
+
+def test_decode_export_row_accepts_offset_rfc3339_timestamps() -> None:
+    row = _sample_row("reviews")
+    row["created_at"] = "2026-10-15T12:00:00.123456+05:30"
+    row["completed_at"] = "2026-10-15T12:05:00Z"
+    parsed = decode_export_row("reviews", row)
+    assert parsed.created_at.utcoffset() == datetime.timedelta(hours=5, minutes=30)
+    assert parsed.completed_at is not None
+    assert parsed.completed_at.utcoffset() == datetime.timedelta(0)
+
+
+def test_decode_export_row_rejects_nested_key_value_pair_arrays() -> None:
+    bad_findings = _sample_row("findings")
+    bad_findings["evidence_refs"] = [[["id", "ev-1"], ["kind", "file"]]]
+    with pytest.raises(ProoflineError) as caught:
+        decode_export_row("findings", bad_findings)
+    assert caught.value.type == "urn:proofline:sdk:invalid-response"
+
+    pair_cases: list[Any] = [
+        lambda r: r.__setitem__(
+            "code_changed", [["count", 1], ["drilldown", {"group_key": "all"}]]
+        ),
+        lambda r: r["code_changed"].__setitem__("drilldown", [["group_key", "all"]]),
+        lambda r: r.__setitem__(
+            "outcomes",
+            [
+                [
+                    ["count", 1],
+                    ["outcome", "FIXED"],
+                    ["drilldown", {"group_key": "all"}],
+                    ["validation_sources", {"console": 0, "github_reply": 0, "proofline": 1}],
+                ]
+            ],
+        ),
+        lambda r: r["outcomes"][0].__setitem__("drilldown", [["group_key", "all"]]),
+        lambda r: r["outcomes"][0].__setitem__(
+            "validation_sources", [["console", 0], ["github_reply", 0], ["proofline", 1]]
+        ),
+        lambda r: r["outcomes"][0].__setitem__(
+            "evidence", [["code_changed", 1], ["reply_only", 0], ["verified", 1]]
+        ),
+        lambda r: r.__setitem__("post_merge", [["judged", 1], ["outcomes", []]]),
+        lambda r: r["post_merge"].__setitem__(
+            "outcomes",
+            [[["count", 1], ["outcome", "FIXED"], ["drilldown", {"group_key": "all"}]]],
+        ),
+        lambda r: r["post_merge"]["outcomes"][0].__setitem__("drilldown", [["group_key", "all"]]),
+    ]
+    for mutate in pair_cases:
+        bad_outcomes = _sample_row("finding_outcomes")
+        mutate(bad_outcomes)
+        with pytest.raises(ProoflineError) as caught:
+            decode_export_row("finding_outcomes", bad_outcomes)
+        assert caught.value.type == "urn:proofline:sdk:invalid-response"
+
+
 def test_typed_export_overloads_narrow_row_types_for_mypy(tmp_path: Path) -> None:
     snippet = tmp_path / "typed_export_check.py"
     snippet.write_text(
         "\n".join(
             [
                 "from proofline import (",
+                "    ExportDataset,",
                 "    ExportPage,",
                 "    ExportRow,",
                 "    TypedExportPage,",
@@ -375,13 +462,23 @@ def test_typed_export_overloads_narrow_row_types_for_mypy(tmp_path: Path) -> Non
                 "    models,",
                 ")",
                 "",
-                "def check(page: ExportPage, raw: dict[str, object]) -> None:",
+                "def check(",
+                "    page: ExportPage, raw: dict[str, object], dataset: ExportDataset",
+                ") -> None:",
                 '    row: models.ReviewsExportRow = decode_export_row("reviews", raw)',
                 "    typed_page: TypedExportPage[models.SpendExportRow] = (",
                 '        decode_typed_export_page(page, "spend")',
                 "    )",
+                "    generic_row: ExportRow = decode_export_row(dataset, raw)",
+                "    generic_page: (",
+                "        TypedExportPage[models.ReviewsExportRow]",
+                "        | TypedExportPage[models.FindingsExportRow]",
+                "        | TypedExportPage[models.FindingOutcomesExportRow]",
+                "        | TypedExportPage[models.FindingValidationsExportRow]",
+                "        | TypedExportPage[models.SpendExportRow]",
+                "    ) = decode_typed_export_page(page, dataset)",
                 "    generic: ExportRow = row",
-                "    _ = (typed_page.rows, generic)",
+                "    _ = (typed_page.rows, generic_row, generic_page.rows, generic)",
             ]
         )
     )
