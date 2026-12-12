@@ -3100,3 +3100,39 @@ async def test_export_ndjson_preserves_unicode_line_separators(mode: str) -> Non
                 assert len(exported.rows) == 1
                 assert exported.rows[0]["claim"] == row["claim"]
                 assert exported.next_cursor == "next-page"
+
+
+@MODES
+@pytest.mark.parametrize("format", ["csv", "ndjson"])
+async def test_export_row_count_is_bounded(mode: str, format: str) -> None:
+    count = 100_001
+    if format == "csv":
+        body = ("dataset_version\n" + "1\n" * count).encode()
+        content_type = "text/csv"
+    else:
+        body = b'{"dataset_version":1}\n' * count
+        content_type = "application/x-ndjson"
+
+    def respond(request: Request, index: int) -> Reply:
+        return Reply(
+            body=body,
+            headers={
+                "Content-Type": content_type,
+                "X-Proofline-Export-Version": "1",
+                "X-Proofline-Export-Settled-Until": "2026-10-25T00:00:00Z",
+            },
+        )
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await call(
+                    client,
+                    "export_reviews",
+                    ORG,
+                    "reviews",
+                    format=format,
+                    from_time="2026-10-01T00:00:00Z",
+                    to_time="2026-10-25T00:00:00Z",
+                )
+    assert raised.value.type == "urn:proofline:sdk:invalid-response"

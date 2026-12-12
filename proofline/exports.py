@@ -5,11 +5,12 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from datetime import datetime
+from io import StringIO
 from typing import Any, Literal
 
 import httpx2
 
-from ._csv import parse_csv
+from ._csv import MAX_CSV_RECORDS, parse_csv
 from ._transport import MAX_RESPONSE_BYTES, ProoflineError
 
 ExportDataset = Literal["reviews", "finding_outcomes", "finding_validations", "spend", "findings"]
@@ -18,6 +19,7 @@ ExportFormat = Literal["csv", "ndjson"]
 # Version 2 of the finding datasets adds code-lane rows. Version 1 stays accepted from servers
 # that have not moved to version 2.
 _VERSIONS: dict[str, tuple[str, ...]] = {"findings": ("1", "2"), "finding_validations": ("1", "2")}
+MAX_EXPORT_ROWS = MAX_CSV_RECORDS - 1
 
 
 @dataclass(frozen=True)
@@ -55,7 +57,13 @@ def decode_export(
                 raise ValueError
             rows = [dict(zip(columns, row, strict=True)) for row in records]
         else:
-            rows = [json.loads(line) for line in text.split("\n") if line.strip()]
+            rows = []
+            for line in StringIO(text):
+                if not line.strip():
+                    continue
+                if len(rows) >= MAX_EXPORT_ROWS:
+                    raise ValueError("NDJSON export has too many rows.")
+                rows.append(json.loads(line))
         if any(
             not isinstance(row, dict) or str(row.get("dataset_version")) != version for row in rows
         ):
