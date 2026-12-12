@@ -3100,3 +3100,205 @@ async def test_export_ndjson_preserves_unicode_line_separators(mode: str) -> Non
                 assert len(exported.rows) == 1
                 assert exported.rows[0]["claim"] == row["claim"]
                 assert exported.next_cursor == "next-page"
+
+
+@MODES
+async def test_typed_export_pages_stream_over_http(mode: str) -> None:
+    from proofline import decode_typed_export_page
+
+    first_row = {
+        "account_kind": "TENANT_CREDENTIAL",
+        "dataset_version": 1,
+        "day": "2026-10-01T00:00:00Z",
+        "debits": 2,
+        "microcredits": 1_000_000,
+        "organization_id": str(ORG),
+    }
+    second_row = {
+        "account_kind": "DEPLOYMENT",
+        "dataset_version": 1,
+        "day": "2026-10-02T00:00:00Z",
+        "debits": 1,
+        "microcredits": 500_000,
+        "organization_id": str(ORG),
+    }
+
+    def respond(request: Request, index: int) -> Reply:
+        if index == 0:
+            return Reply(
+                body=(json.dumps(first_row) + "\n").encode("utf-8"),
+                headers={
+                    "Content-Type": "application/x-ndjson",
+                    "X-Proofline-Export-Version": "1",
+                    "X-Proofline-Export-Settled-Until": "2026-10-25T00:00:00Z",
+                    "X-Proofline-Export-Next-Cursor": "page-2",
+                },
+            )
+        return Reply(
+            body=(json.dumps(second_row) + "\n").encode("utf-8"),
+            headers={
+                "Content-Type": "application/x-ndjson",
+                "X-Proofline-Export-Version": "1",
+                "X-Proofline-Export-Settled-Until": "2026-10-25T00:00:00Z",
+            },
+        )
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            collected: list[models.SpendExportRow] = []
+            iterator = client.iter_export_pages(
+                ORG,
+                "spend",
+                from_time="2026-10-01T00:00:00Z",
+                to_time="2026-10-25T00:00:00Z",
+            )
+            for _ in range(2):
+                page = await next_export(iterator)
+                typed = decode_typed_export_page(page, "spend")
+                collected.extend(typed.rows)
+            if mode == "sync":
+                with pytest.raises(StopIteration):
+                    next(iterator)
+            else:
+                with pytest.raises(StopAsyncIteration):
+                    await anext(iterator)
+            assert len(collected) == 2
+            assert all(isinstance(item, models.SpendExportRow) for item in collected)
+            assert [item.microcredits for item in collected] == [1_000_000, 500_000]
+            assert collected[0].organization_id == ORG
+
+
+@pytest.mark.parametrize("backend", ["asyncio", "trio"])
+def test_typed_export_pages_stream_on_anyio_backends(backend: str) -> None:
+    from proofline import decode_typed_export_page
+
+    row = {
+        "created_at": "2026-10-15T12:00:00Z",
+        "dataset_version": 1,
+        "kind": "PULL_REQUEST",
+        "organization_id": str(ORG),
+        "review_id": str(REVIEW),
+        "status": "COMPLETED",
+        "trigger_origin": "AUTOMATIC",
+    }
+
+    async def exercise() -> None:
+        with Server(
+            lambda request, index: Reply(
+                body=(json.dumps(row) + "\n").encode("utf-8"),
+                headers={
+                    "Content-Type": "application/x-ndjson",
+                    "X-Proofline-Export-Version": "1",
+                    "X-Proofline-Export-Settled-Until": "2026-10-25T00:00:00Z",
+                },
+            )
+        ) as server:
+            async with AsyncProoflineClient(TOKEN, base_url=server.url) as client:
+                pages = [
+                    decode_typed_export_page(page, "reviews")
+                    async for page in client.iter_export_pages(
+                        ORG,
+                        "reviews",
+                        from_time="2026-10-01T00:00:00Z",
+                        to_time="2026-10-25T00:00:00Z",
+                    )
+                ]
+                assert len(pages) == 1
+                assert len(pages[0].rows) == 1
+                assert isinstance(pages[0].rows[0], models.ReviewsExportRow)
+                assert pages[0].rows[0].review_id == REVIEW
+
+    anyio.run(exercise, backend=backend)
+
+
+@MODES
+async def test_export_reviews_wraps_unexpected_decode_error_as_invalid_response(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def boom(*args: object, **kwargs: object) -> Any:
+        raise TypeError("unexpected export decode failure")
+
+    monkeypatch.setattr(client_module, "decode_export", boom)
+    with Server(
+        lambda request, index: Reply(
+            body=b'{"dataset_version":1}\n',
+            headers={
+                "Content-Type": "application/x-ndjson",
+                "X-Proofline-Export-Version": "1",
+                "X-Proofline-Export-Settled-Until": "2026-10-25T00:00:00Z",
+            },
+        )
+    ) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as caught:
+                await call(
+                    client,
+                    "export_reviews",
+                    ORG,
+                    "reviews",
+                    from_time="2026-10-01T00:00:00Z",
+                    to_time="2026-10-25T00:00:00Z",
+                )
+            assert caught.value.type == "urn:proofline:sdk:invalid-response"
+            assert caught.value.status == 0
+
+
+@MODES
+async def test_typed_export_pages_handle_empty_intermediate_and_malformed_row(mode: str) -> None:
+    from proofline import decode_typed_export_page
+
+    valid_spend = {
+        "account_kind": "TENANT_CREDENTIAL",
+        "dataset_version": 1,
+        "day": "2026-10-01T00:00:00Z",
+        "debits": 1,
+        "microcredits": 100,
+        "organization_id": str(ORG),
+    }
+    bad_spend = {
+        "account_kind": "TENANT_CREDENTIAL",
+        "dataset_version": 1,
+        "day": "2026-10-02T00:00:00Z",
+        "debits": True,
+        "microcredits": 100,
+        "organization_id": str(ORG),
+    }
+
+    def respond(request: Request, index: int) -> Reply:
+        if index == 0:
+            return Reply(
+                body=b"",
+                headers={
+                    "Content-Type": "application/x-ndjson",
+                    "X-Proofline-Export-Version": "1",
+                    "X-Proofline-Export-Settled-Until": "2026-10-25T00:00:00Z",
+                    "X-Proofline-Export-Next-Cursor": "page-2",
+                },
+            )
+        payload = json.dumps(valid_spend) + "\n" + json.dumps(bad_spend) + "\n"
+        return Reply(
+            body=payload.encode("utf-8"),
+            headers={
+                "Content-Type": "application/x-ndjson",
+                "X-Proofline-Export-Version": "1",
+                "X-Proofline-Export-Settled-Until": "2026-10-25T00:00:00Z",
+            },
+        )
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            iterator = client.iter_export_pages(
+                ORG,
+                "spend",
+                from_time="2026-10-01T00:00:00Z",
+                to_time="2026-10-25T00:00:00Z",
+            )
+            empty_page = decode_typed_export_page(await next_export(iterator), "spend")
+            assert empty_page.rows == []
+            assert empty_page.next_cursor == "page-2"
+
+            second_raw = await next_export(iterator)
+            assert len(second_raw.rows) == 2
+            with pytest.raises(ProoflineError) as caught:
+                decode_typed_export_page(second_raw, "spend")
+            assert caught.value.type == "urn:proofline:sdk:invalid-response"

@@ -52,7 +52,15 @@ from ._generated.models import (
 from ._transport import VERSION as __version__
 from ._transport import ConfigurationProblem, ProoflineError, RevisionResponse, RunNowRefusal
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
-from .exports import ExportDataset, ExportFormat, ExportPage
+from .exports import (
+    ExportDataset,
+    ExportFormat,
+    ExportPage,
+    ExportRow,
+    TypedExportPage,
+    decode_export_row,
+    decode_typed_export_page,
+)
 from .knowledge import KnowledgeResult
 from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
 
@@ -79,6 +87,7 @@ __all__ = [
     "ExportDataset",
     "ExportFormat",
     "ExportPage",
+    "ExportRow",
     "FileReviewRequest",
     "FileReviewResponse",
     "KnowledgeResult",
@@ -112,10 +121,13 @@ __all__ = [
     "StartSession",
     "StopResponse",
     "StoredSecret",
+    "TypedExportPage",
     "UploadedReport",
     "ValidateRepositoryConfiguration",
     "VerificationProvider",
     "VerifyConnectionRequest",
     "__version__",
+    "decode_export_row",
+    "decode_typed_export_page",
     "models",
 ]

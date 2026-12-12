@@ -141,6 +141,25 @@ with ProoflineClient() as client:
 
 Use `async for` with `AsyncProoflineClient`. Each yielded page retains its raw text, decoded rows, and metadata; CSV pages retain their individual headers. Pass `cursor=` to resume an export. Iteration stops only when the server omits the next cursor, including when an intermediate page has no rows. Empty or repeated continuation cursors raise `ProoflineError` with type `urn:proofline:sdk:invalid-pagination`, and the page that carries such a cursor is never yielded. The default bound is 100 pages; set `max_pages` to an integer from 1 to 1000. Exhausting that bound while a cursor remains raises `urn:proofline:sdk:pagination-limit`, so a partial export cannot silently appear complete. Stop iteration early when only a prefix is needed.
 
+To validate and decode NDJSON export rows into their generated OpenAPI models (`ReviewsExportRow`, `FindingsExportRow`, `FindingOutcomesExportRow`, `FindingValidationsExportRow`, or `SpendExportRow`), pass the page to `decode_typed_export_page`:
+
+```python
+from proofline import ProoflineClient, decode_typed_export_page
+
+with ProoflineClient() as client:
+    for page in client.iter_export_pages(
+        UUID(os.environ["PROOFLINE_ORGANIZATION_ID"]),
+        "spend",
+        from_time="2026-10-01T00:00:00Z",
+        to_time="2026-10-25T00:00:00Z",
+    ):
+        typed = decode_typed_export_page(page, "spend")
+        for row in typed.rows:
+            print(row.day, row.microcredits)
+```
+
+`decode_typed_export_page` requires `format="ndjson"` (CSV pages retain string cells) and raises `ProoflineError` with `urn:proofline:sdk:invalid-response` if any row violates the dataset's schema or page version. Use `decode_export_row(dataset, row)` to validate a single NDJSON row dictionary.
+
 ## Coverage uploads
 
 Coverage uploads are in private beta (`beta-pr-automation`). An unadmitted organization raises `ProoflineError` with status `403` and `code` `"private_beta_required"`; an organization administrator can request access in Settings → Organization → Private beta in the Proofline console.
