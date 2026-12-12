@@ -77,7 +77,7 @@ from ._transport import ProoflineError
 from .exports import ExportDataset, ExportFormat, ExportPage, decode_export
 from .fixes import AsyncFixesClient, FixesClient
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
-from .outcomes import ReviewOutcome, outcome
+from .outcomes import AgentSessionOutcome, ReviewOutcome, agent_session_outcome, outcome
 
 T = TypeVar("T")
 AgentSessionPrompt = AgentSessionPromptType0 | AgentSessionPromptType1
@@ -156,6 +156,13 @@ def _page_limits(page_size: int, max_pages: int, max_items: int) -> None:
         raise ValueError(
             "Pagination requires page_size 1..100, max_pages 1..1000, max_items 1..100000."
         )
+
+
+def _wait_budget_args(timeout: float, poll_interval: float) -> None:
+    if not math.isfinite(timeout) or timeout < 0:
+        raise ValueError("The wait timeout must be a finite nonnegative number of seconds.")
+    if not math.isfinite(poll_interval) or poll_interval <= 0:
+        raise ValueError("The poll interval must be a finite positive number of seconds.")
 
 
 def _head_commit(value: str | None) -> None:
@@ -637,6 +644,40 @@ class ProoflineClient(Operations):
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
 
+    def wait_for_agent_session(
+        self,
+        organization_id: UUID,
+        session_id: UUID,
+        *,
+        timeout: float = 300,
+        poll_interval: float = 5.0,
+    ) -> AgentSessionOutcome:
+        """Wait for an agent session to reach a terminal state or return TIMED_OUT."""
+
+        _wait_budget_args(timeout, poll_interval)
+        last: AgentSession | None = None
+        interval = float(poll_interval)
+        with _transport.review_wait_budget(timeout):
+            while timeout == 0 or (_transport.remaining() or 0) > 0:
+                try:
+                    last = self.get_agent_session(organization_id, session_id)
+                except _transport.RetryDeadlineExceeded:
+                    break
+                except ProoflineError as error:
+                    if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
+                        break
+                    raise
+                result = agent_session_outcome(last, session_id=session_id)
+                if result is not None:
+                    return result
+                budget = _transport.remaining()
+                if timeout == 0 or not budget:
+                    break
+                sleep(min(interval, budget))
+                interval = min(60.0, interval * 2)
+            timed_out = agent_session_outcome(last, "TIMED_OUT", session_id=session_id)
+            return timed_out or AgentSessionOutcome("TIMED_OUT")
+
 
 class AsyncProoflineClient(AsyncOperations):
     def __init__(
@@ -1025,3 +1066,37 @@ class AsyncProoflineClient(AsyncOperations):
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
+
+    async def wait_for_agent_session(
+        self,
+        organization_id: UUID,
+        session_id: UUID,
+        *,
+        timeout: float = 300,
+        poll_interval: float = 5.0,
+    ) -> AgentSessionOutcome:
+        """Wait for an agent session to reach a terminal state or return TIMED_OUT."""
+
+        _wait_budget_args(timeout, poll_interval)
+        last: AgentSession | None = None
+        interval = float(poll_interval)
+        with _transport.review_wait_budget(timeout):
+            while timeout == 0 or (_transport.remaining() or 0) > 0:
+                try:
+                    last = await self.get_agent_session(organization_id, session_id)
+                except _transport.RetryDeadlineExceeded:
+                    break
+                except ProoflineError as error:
+                    if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
+                        break
+                    raise
+                result = agent_session_outcome(last, session_id=session_id)
+                if result is not None:
+                    return result
+                budget = _transport.remaining()
+                if timeout == 0 or not budget:
+                    break
+                await async_sleep(min(interval, budget))
+                interval = min(60.0, interval * 2)
+            timed_out = agent_session_outcome(last, "TIMED_OUT", session_id=session_id)
+            return timed_out or AgentSessionOutcome("TIMED_OUT")
