@@ -347,15 +347,13 @@ class ProoflineClient(Operations):
             params["cursor"] = cursor
         if group_by is not None:
             params["group_by"] = group_by
-        try:
+        with _transport.operation_errors():
             response = self._http.get(
                 f"/api/v1/organizations/{organization_id}/exports/{dataset}",
                 params=params,
                 headers={"Accept": "text/csv" if format == "csv" else "application/x-ndjson"},
             )
             return decode_export(response, format, dataset)
-        except httpx2.HTTPError as error:
-            raise _transport.network_error(error) from None
 
     def iter_export_pages(
         self,
@@ -720,15 +718,13 @@ class AsyncProoflineClient(AsyncOperations):
             params["cursor"] = cursor
         if group_by is not None:
             params["group_by"] = group_by
-        try:
+        with _transport.operation_errors():
             response = await self._http.get(
                 f"/api/v1/organizations/{organization_id}/exports/{dataset}",
                 params=params,
                 headers={"Accept": "text/csv" if format == "csv" else "application/x-ndjson"},
             )
             return decode_export(response, format, dataset)
-        except httpx2.HTTPError as error:
-            raise _transport.network_error(error) from None
 
     async def iter_export_pages(
         self,
