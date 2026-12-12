@@ -2339,8 +2339,127 @@ async def test_export_pages_preserve_csv_and_refuse_foreign_cursor(mode: str) ->
             assert caught.value.status == 404
 
 
+@MODES
+@pytest.mark.parametrize(
+    ("format", "horizon", "valid"),
+    [
+        ("csv", "2026-12-12T12:00:00+23:59", True),
+        ("ndjson", "2026-12-12T12:00:00.123456789Z", True),
+        ("csv", "2026-12-12T12:00:00+00:60", False),
+        ("ndjson", "2026-W50-6T12:00:00Z", False),
+    ],
+)
+async def test_export_http_validates_settled_horizon(
+    mode: str, format: str, horizon: str, valid: bool
+) -> None:
+    content_type = "text/csv" if format == "csv" else "application/x-ndjson"
+    body = (
+        b"dataset_version,claim\n1,example\n"
+        if format == "csv"
+        else b'{"dataset_version":1,"claim":"example"}\n'
+    )
+
+    def respond(request: Request, index: int) -> Reply:
+        assert urlsplit(request.path).path == f"/api/v1/organizations/{ORG}/exports/reviews"
+        assert parse_qs(urlsplit(request.path).query) == {
+            "from": ["2026-10-01T00:00:00Z"],
+            "to": ["2026-10-25T00:00:00Z"],
+            "format": [format],
+        }
+        assert request.headers["Authorization"] == f"Bearer {TOKEN}"
+        return Reply(
+            body=body,
+            headers={
+                "Content-Type": content_type,
+                "X-Proofline-Export-Version": "1",
+                "X-Proofline-Export-Settled-Until": horizon,
+            },
+        )
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            if valid:
+                page = await call(
+                    client,
+                    "export_reviews",
+                    ORG,
+                    "reviews",
+                    format=format,
+                    from_time="2026-10-01T00:00:00Z",
+                    to_time="2026-10-25T00:00:00Z",
+                )
+                assert page.format == format
+                assert page.settled_until == horizon
+                assert page.version == 1
+                assert page.text == body.decode()
+                assert page.rows[0]["claim"] == "example"
+            else:
+                with pytest.raises(ProoflineError) as caught:
+                    await call(
+                        client,
+                        "export_reviews",
+                        ORG,
+                        "reviews",
+                        format=format,
+                        from_time="2026-10-01T00:00:00Z",
+                        to_time="2026-10-25T00:00:00Z",
+                    )
+                assert caught.value.type == "urn:proofline:sdk:invalid-response"
+                assert caught.value.status == 200
+                assert horizon not in str(caught.value)
+        assert len(server.requests) == 1
+
+
 async def next_export(iterator: Any) -> Any:
     return await anext(iterator) if hasattr(iterator, "__anext__") else next(iterator)
+
+
+@MODES
+@pytest.mark.parametrize(
+    ("malformed_page", "horizon"),
+    [
+        (0, "2026-12-12T12:00:00+00:60"),
+        (1, "2026-W50-6T12:00:00Z"),
+    ],
+    ids=["malformed-first-page", "malformed-second-page"],
+)
+async def test_export_iterator_rejects_malformed_horizon_before_yield(
+    mode: str, malformed_page: int, horizon: str
+) -> None:
+    def respond(request: Request, index: int) -> Reply:
+        headers = {
+            "Content-Type": "application/x-ndjson",
+            "X-Proofline-Export-Version": "1",
+            "X-Proofline-Export-Settled-Until": (
+                horizon if index == malformed_page else "2026-12-12T12:00:00Z"
+            ),
+        }
+        if index == 0:
+            headers["X-Proofline-Export-Next-Cursor"] = "next"
+        return Reply(
+            body=json.dumps({"dataset_version": 1, "page": index}).encode() + b"\n",
+            headers=headers,
+        )
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            iterator = client.iter_export_pages(
+                ORG,
+                "reviews",
+                from_time="2026-10-01T00:00:00Z",
+                to_time="2026-10-25T00:00:00Z",
+                format="ndjson",
+                max_pages=2,
+            )
+            if malformed_page == 1:
+                first = await next_export(iterator)
+                assert first.rows[0]["page"] == 0
+                assert first.next_cursor == "next"
+            with pytest.raises(ProoflineError) as caught:
+                await next_export(iterator)
+            assert caught.value.type == "urn:proofline:sdk:invalid-response"
+            assert caught.value.status == 200
+        assert len(server.requests) == malformed_page + 1
 
 
 @MODES

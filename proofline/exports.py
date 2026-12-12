@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
-from datetime import datetime
 from typing import Any, Literal
 
 import httpx2
@@ -20,29 +19,37 @@ ExportFormat = Literal["csv", "ndjson"]
 # that have not moved to version 2.
 _VERSIONS: dict[str, tuple[str, ...]] = {"findings": ("1", "2"), "finding_validations": ("1", "2")}
 
-# RFC3339 calendar-date form only: YYYY-MM-DDTHH:MM:SS[.fffffffff](Z|[+-]HH:MM)
-# ISO week dates, compact format, missing seconds, offset seconds, and
-# space separators are rejected.
+# RFC3339 calendar-date form only: YYYY-MM-DDTHH:MM:SS[.fraction](Z|[+-]HH:MM).
 _SETTLED_HORIZON = re.compile(
-    r"^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt]"
-    r"[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?"
-    r"(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+    r"(?P<year>[0-9]{4})-(?P<month>[0-9]{2})-(?P<day>[0-9]{2})[Tt]"
+    r"(?P<hour>[0-9]{2}):(?P<minute>[0-9]{2}):(?P<second>[0-9]{2})"
+    r"(?:\.[0-9]+)?"
+    r"(?:[Zz]|[+-](?P<offset_hour>[0-9]{2}):(?P<offset_minute>[0-9]{2}))"
 )
 
 
 def _validate_settled_horizon(value: str) -> None:
-    """Validate that the export settled horizon is a strict RFC3339 timestamp.
+    """Validate the supported RFC3339 calendar-date form for a settled horizon.
 
-    Raises ValueError if the value does not match the documented RFC3339 calendar-date
-    form with explicit timezone (Z or ±HH:MM). The original string is preserved unchanged
-    for valid responses; this function only validates syntax and calendar/time values.
+    Leap seconds (second 60) remain unsupported by the existing parser. RFC3339 permits
+    them, but the API contract does not say whether this current cutoff can include one.
+    The original value is preserved unchanged.
     """
-    if _SETTLED_HORIZON.fullmatch(value) is None:
+    match = _SETTLED_HORIZON.fullmatch(value)
+    if match is None:
         raise ValueError("Invalid export settled horizon.")
-    # Normalize Z/z to +00:00 for fromisoformat, which doesn't accept Z.
-    normalized = value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
-    parsed = datetime.fromisoformat(normalized)
-    if parsed.tzinfo is None:
+
+    year, month, day = (int(match[name]) for name in ("year", "month", "day"))
+    hour, minute, second = (int(match[name]) for name in ("hour", "minute", "second"))
+    leap_year = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+    month_days = (31, 29 if leap_year else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+    if not 1 <= month <= 12 or not 1 <= day <= month_days[month - 1]:
+        raise ValueError("Invalid export settled horizon.")
+    if hour > 23 or minute > 59 or second > 59:
+        raise ValueError("Invalid export settled horizon.")
+    offset_hour = match["offset_hour"]
+    offset_minute = match["offset_minute"]
+    if offset_hour is not None and (int(offset_hour) > 23 or int(offset_minute) > 59):
         raise ValueError("Invalid export settled horizon.")
 
 
