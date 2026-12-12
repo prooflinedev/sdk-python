@@ -43,7 +43,7 @@ _DATASETS: frozenset[str] = frozenset(
     ("reviews", "finding_outcomes", "finding_validations", "spend", "findings")
 )
 _RFC3339_INSTANT = re.compile(
-    r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})"
+    r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)"
 )
 
 
@@ -97,20 +97,34 @@ def _is_optional_uuid(value: object) -> bool:
     return value is None or isinstance(value, Unset) or isinstance(value, UUID)
 
 
-def _is_rfc3339_wire_instant(value: object) -> bool:
-    return isinstance(value, str) and _RFC3339_INSTANT.fullmatch(value) is not None
+def _normalize_rfc3339_instant(value: object, key: str) -> str:
+    if not isinstance(value, str) or _RFC3339_INSTANT.fullmatch(value) is None:
+        raise TypeError(f"invalid timestamp field {key}")
+    if value.endswith("z"):
+        value = f"{value[:-1]}Z"
+    if value[10] == "t":
+        value = f"{value[:10]}T{value[11:]}"
+    return value
 
 
-def _require_wire_instants(row: Mapping[str, Any], *keys: str) -> None:
-    for key in keys:
-        if not _is_rfc3339_wire_instant(row.get(key)):
-            raise TypeError(f"invalid timestamp field {key}")
-
-
-def _require_optional_wire_instants(row: Mapping[str, Any], *keys: str) -> None:
-    for key in keys:
-        if key in row and row[key] is not None and not _is_rfc3339_wire_instant(row[key]):
-            raise TypeError(f"invalid optional timestamp field {key}")
+def _with_normalized_instants(
+    row: Mapping[str, Any], required: tuple[str, ...], optional: tuple[str, ...] = ()
+) -> Mapping[str, Any]:
+    updates: dict[str, str] = {}
+    for key in required:
+        raw = row.get(key)
+        normalized = _normalize_rfc3339_instant(raw, key)
+        if normalized != raw:
+            updates[key] = normalized
+    for key in optional:
+        if key in row and row[key] is not None:
+            raw = row[key]
+            normalized = _normalize_rfc3339_instant(raw, key)
+            if normalized != raw:
+                updates[key] = normalized
+    if not updates:
+        return row
+    return {**row, **updates}
 
 
 def _is_aware_datetime(value: object) -> bool:
@@ -152,9 +166,8 @@ def _is_valid_fixed_evidence(evidence: object) -> bool:
 
 
 def _validate_reviews_row(row: Mapping[str, Any]) -> ReviewsExportRow:
-    _require_wire_instants(row, "created_at")
-    _require_optional_wire_instants(row, "completed_at")
-    parsed = ReviewsExportRow.from_dict(row)
+    normalized = _with_normalized_instants(row, ("created_at",), ("completed_at",))
+    parsed = ReviewsExportRow.from_dict(normalized)
     if (
         not _is_int(parsed.dataset_version)
         or not _is_aware_datetime(parsed.created_at)
@@ -173,13 +186,13 @@ def _validate_reviews_row(row: Mapping[str, Any]) -> ReviewsExportRow:
 
 
 def _validate_findings_row(row: Mapping[str, Any]) -> FindingsExportRow:
-    _require_wire_instants(row, "created_at")
+    normalized = _with_normalized_instants(row, ("created_at",))
     evidence_refs = row.get("evidence_refs")
     if not isinstance(evidence_refs, list) or any(
         not isinstance(ref, Mapping) for ref in evidence_refs
     ):
         raise TypeError("invalid findings evidence_refs")
-    parsed = FindingsExportRow.from_dict(row)
+    parsed = FindingsExportRow.from_dict(normalized)
     if (
         not _is_int(parsed.dataset_version)
         or not _is_aware_datetime(parsed.created_at)
@@ -213,7 +226,7 @@ def _require_mapping_list_items(
 
 
 def _validate_finding_outcomes_row(row: Mapping[str, Any]) -> FindingOutcomesExportRow:
-    _require_wire_instants(row, "from", "to")
+    normalized = _with_normalized_instants(row, ("from", "to"))
     code_changed = row.get("code_changed")
     outcomes = row.get("outcomes")
     post_merge = row.get("post_merge")
@@ -227,7 +240,7 @@ def _validate_finding_outcomes_row(row: Mapping[str, Any]) -> FindingOutcomesExp
         outcomes, ("drilldown", "validation_sources"), optional_keys=("evidence",)
     )
     _require_mapping_list_items(post_merge.get("outcomes"), ("drilldown",))
-    parsed = FindingOutcomesExportRow.from_dict(row)
+    parsed = FindingOutcomesExportRow.from_dict(normalized)
     if (
         not _is_int(parsed.dataset_version)
         or not _is_aware_datetime(parsed.from_)
@@ -260,9 +273,8 @@ def _validate_finding_outcomes_row(row: Mapping[str, Any]) -> FindingOutcomesExp
 
 
 def _validate_finding_validations_row(row: Mapping[str, Any]) -> FindingValidationsExportRow:
-    _require_wire_instants(row, "created_at")
-    _require_optional_wire_instants(row, "expires_at")
-    parsed = FindingValidationsExportRow.from_dict(row)
+    normalized = _with_normalized_instants(row, ("created_at",), ("expires_at",))
+    parsed = FindingValidationsExportRow.from_dict(normalized)
     if (
         not _is_int(parsed.dataset_version)
         or not _is_aware_datetime(parsed.created_at)
@@ -278,8 +290,8 @@ def _validate_finding_validations_row(row: Mapping[str, Any]) -> FindingValidati
 
 
 def _validate_spend_row(row: Mapping[str, Any]) -> SpendExportRow:
-    _require_wire_instants(row, "day")
-    parsed = SpendExportRow.from_dict(row)
+    normalized = _with_normalized_instants(row, ("day",))
+    parsed = SpendExportRow.from_dict(normalized)
     if (
         not _is_int(parsed.dataset_version)
         or not _is_aware_datetime(parsed.day)

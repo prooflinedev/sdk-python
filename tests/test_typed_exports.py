@@ -380,6 +380,9 @@ def test_decode_typed_export_page_rejects_version_mismatch_with_page_header() ->
         ("finding_validations", "expires_at", "2026-10-20T00:00:00"),
         ("spend", "day", "2026-10-15"),
         ("spend", "day", "2026-10-15T00:00:00"),
+        ("reviews", "created_at", "2026-10-15T12:00:00+00:60"),
+        ("reviews", "completed_at", "2026-10-15T12:00:00+24:00"),
+        ("spend", "day", "2026-10-15T00:00:00-23:60"),
     ],
 )
 def test_decode_export_row_rejects_date_only_and_naive_timestamps(
@@ -395,11 +398,17 @@ def test_decode_export_row_rejects_date_only_and_naive_timestamps(
 def test_decode_export_row_accepts_offset_rfc3339_timestamps() -> None:
     row = _sample_row("reviews")
     row["created_at"] = "2026-10-15T12:00:00.123456+05:30"
-    row["completed_at"] = "2026-10-15T12:05:00Z"
+    row["completed_at"] = "2026-10-15t12:05:00.25z"
     parsed = decode_export_row("reviews", row)
     assert parsed.created_at.utcoffset() == datetime.timedelta(hours=5, minutes=30)
     assert parsed.completed_at is not None
     assert parsed.completed_at.utcoffset() == datetime.timedelta(0)
+    assert row["completed_at"] == "2026-10-15t12:05:00.25z"
+
+    spend_row = _sample_row("spend")
+    spend_row["day"] = "2026-10-15t00:00:00z"
+    parsed_spend = decode_export_row("spend", spend_row)
+    assert parsed_spend.day.utcoffset() == datetime.timedelta(0)
 
 
 def test_decode_export_row_rejects_nested_key_value_pair_arrays() -> None:
