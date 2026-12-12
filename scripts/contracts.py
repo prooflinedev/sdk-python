@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from generate import HTTP_METHODS, json_operations
+from generate import BROWSER_SESSION_ONLY, HTTP_METHODS, json_operations
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -20,6 +20,14 @@ def main() -> None:
         for method, operation in item.items()
         if method in HTTP_METHODS
     }
+    browser_only = {
+        operation["operationId"]
+        for item in document["paths"].values()
+        for method, operation in item.items()
+        if method in HTTP_METHODS and operation.get("operationId") in BROWSER_SESSION_ONLY
+    }
+    if browser_only != BROWSER_SESSION_ONLY or declared & BROWSER_SESSION_ONLY:
+        raise SystemExit("Browser-session-only operations must not be exposed by bearer clients.")
     generated = {
         path.stem
         for path in (ROOT / "proofline/_generated/api").glob("*/*.py")
