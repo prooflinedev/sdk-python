@@ -50,6 +50,11 @@ def _parse_response(
 
         return response_400
 
+    if response.status_code == 404:
+        response_404 = Problem.from_dict(response.json())
+
+        return response_404
+
     response_default = Problem.from_dict(response.json())
 
     return response_default

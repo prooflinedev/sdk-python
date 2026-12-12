@@ -57,9 +57,11 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[AuditCadenceDeleted | Problem]:
-    """Delete a scheduled review of code
+    """Remove a retained legacy scheduled review of code
 
-     Deletes a scheduled review of code. Takes a browser session.
+     Removes a scheduled review of code retained from before the organization used scheduled reviews. Its
+    past reviews are kept. A repository's current scheduled reviews change through `PUT
+    /repositories/{repo_id}/scheduled-reviews` instead. Takes a browser session.
 
     Args:
         org_id (UUID):
@@ -91,9 +93,11 @@ def sync(
     *,
     client: AuthenticatedClient,
 ) -> AuditCadenceDeleted | Problem | None:
-    """Delete a scheduled review of code
+    """Remove a retained legacy scheduled review of code
 
-     Deletes a scheduled review of code. Takes a browser session.
+     Removes a scheduled review of code retained from before the organization used scheduled reviews. Its
+    past reviews are kept. A repository's current scheduled reviews change through `PUT
+    /repositories/{repo_id}/scheduled-reviews` instead. Takes a browser session.
 
     Args:
         org_id (UUID):
@@ -120,9 +124,11 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[AuditCadenceDeleted | Problem]:
-    """Delete a scheduled review of code
+    """Remove a retained legacy scheduled review of code
 
-     Deletes a scheduled review of code. Takes a browser session.
+     Removes a scheduled review of code retained from before the organization used scheduled reviews. Its
+    past reviews are kept. A repository's current scheduled reviews change through `PUT
+    /repositories/{repo_id}/scheduled-reviews` instead. Takes a browser session.
 
     Args:
         org_id (UUID):
@@ -152,9 +158,11 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
 ) -> AuditCadenceDeleted | Problem | None:
-    """Delete a scheduled review of code
+    """Remove a retained legacy scheduled review of code
 
-     Deletes a scheduled review of code. Takes a browser session.
+     Removes a scheduled review of code retained from before the organization used scheduled reviews. Its
+    past reviews are kept. A repository's current scheduled reviews change through `PUT
+    /repositories/{repo_id}/scheduled-reviews` instead. Takes a browser session.
 
     Args:
         org_id (UUID):

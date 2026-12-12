@@ -185,8 +185,8 @@ def sync_detailed(
     cleans up the role.
 
     Args:
-        org_id (UUID): Organization in which the caller may propose the disconnect.
-        connection_id (UUID): Recorded connection ID, or the shared installation ID for Slack.
+        org_id (UUID): Organization that owns the connection.
+        connection_id (UUID): The ID of the recorded connection in this organization.
         idempotency_key (UUID):
         body (DisconnectConnectionRequestType0 | DisconnectConnectionRequestType1 |
             DisconnectConnectionRequestType2 | DisconnectConnectionRequestType3 |
@@ -245,8 +245,8 @@ def sync(
     cleans up the role.
 
     Args:
-        org_id (UUID): Organization in which the caller may propose the disconnect.
-        connection_id (UUID): Recorded connection ID, or the shared installation ID for Slack.
+        org_id (UUID): Organization that owns the connection.
+        connection_id (UUID): The ID of the recorded connection in this organization.
         idempotency_key (UUID):
         body (DisconnectConnectionRequestType0 | DisconnectConnectionRequestType1 |
             DisconnectConnectionRequestType2 | DisconnectConnectionRequestType3 |
@@ -299,8 +299,8 @@ async def asyncio_detailed(
     cleans up the role.
 
     Args:
-        org_id (UUID): Organization in which the caller may propose the disconnect.
-        connection_id (UUID): Recorded connection ID, or the shared installation ID for Slack.
+        org_id (UUID): Organization that owns the connection.
+        connection_id (UUID): The ID of the recorded connection in this organization.
         idempotency_key (UUID):
         body (DisconnectConnectionRequestType0 | DisconnectConnectionRequestType1 |
             DisconnectConnectionRequestType2 | DisconnectConnectionRequestType3 |
@@ -357,8 +357,8 @@ async def asyncio(
     cleans up the role.
 
     Args:
-        org_id (UUID): Organization in which the caller may propose the disconnect.
-        connection_id (UUID): Recorded connection ID, or the shared installation ID for Slack.
+        org_id (UUID): Organization that owns the connection.
+        connection_id (UUID): The ID of the recorded connection in this organization.
         idempotency_key (UUID):
         body (DisconnectConnectionRequestType0 | DisconnectConnectionRequestType1 |
             DisconnectConnectionRequestType2 | DisconnectConnectionRequestType3 |

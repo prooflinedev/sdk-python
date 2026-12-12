@@ -1273,6 +1273,108 @@ async def test_wait_retains_evidence_gaps_after_running_review(
 
 
 @MODES
+async def test_wait_preserves_recorded_incomplete_review_cause(mode: str) -> None:
+    body = review("INCOMPLETE")
+    body.update(
+        code_assessment={
+            **code_assessment("INCOMPLETE"),
+            "incompleteness_kind": "EVIDENCE_UNAVAILABLE",
+            "reason_codes": ["GITHUB_REFUSED"],
+        },
+        incomplete_causes=["EVIDENCE_UNAVAILABLE"],
+        counted_incomplete_causes=["GITHUB_REFUSED"],
+    )
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
+
+        assert len(server.requests) == 1
+    assert result.status == "INCOMPLETE"
+    assert result.review.incomplete_causes == ["EVIDENCE_UNAVAILABLE"]
+    assert [(gap.assessment_id, gap.reason_codes) for gap in result.gaps] == [
+        (None, ("EVIDENCE_UNAVAILABLE",))
+    ]
+
+
+@MODES
+@pytest.mark.parametrize(
+    ("causes", "expected"),
+    [
+        pytest.param(None, ("REVIEW_STATE_UNAVAILABLE",), id="omitted"),
+        pytest.param([], ("REVIEW_STATE_UNAVAILABLE",), id="empty"),
+        pytest.param(
+            ["POLICY_EXCLUDED", "EVIDENCE_UNAVAILABLE", "POLICY_EXCLUDED", "NOT_CONFIGURED"],
+            ("POLICY_EXCLUDED", "EVIDENCE_UNAVAILABLE", "NOT_CONFIGURED"),
+            id="ordered-unique",
+        ),
+        pytest.param(["UNKNOWN"], ("UNKNOWN",), id="explicit-unknown"),
+        pytest.param(
+            ["LATER_REVIEW_CAUSE", "NOT_CONFIGURED"],
+            ("LATER_REVIEW_CAUSE", "NOT_CONFIGURED"),
+            id="future-cause",
+        ),
+    ],
+)
+async def test_wait_summarizes_incomplete_review_causes(
+    mode: str, causes: list[str] | None, expected: tuple[str, ...]
+) -> None:
+    body = review("INCOMPLETE")
+    if causes is not None:
+        body.update(incomplete_causes=causes, counted_incomplete_causes=causes)
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
+
+    assert result.status == "INCOMPLETE"
+    assert gap_facts(result) == [(None, "INCOMPLETE", expected)]
+
+
+@MODES
+@pytest.mark.parametrize("additional_causes", [[], ["MODEL_BUDGET_EXHAUSTED"]])
+async def test_wait_keeps_assessment_gaps_alongside_incomplete_review_causes(
+    mode: str, additional_causes: list[str]
+) -> None:
+    body = review("INCOMPLETE")
+    causes = ["EVIDENCE_UNAVAILABLE", "NOT_CONFIGURED", *additional_causes]
+    body.update(incomplete_causes=causes, counted_incomplete_causes=causes)
+    body["assessments"][0].update(
+        status="INCOMPLETE",
+        incompleteness_kind="EVIDENCE_UNAVAILABLE",
+        checks={
+            "families": [
+                {
+                    "name": "synthetic-check",
+                    "outcome": "UNRESOLVED",
+                    "lifecycle": "GATING",
+                    "files": [],
+                    "unresolved_reason": "NOT_CONFIGURED",
+                }
+            ],
+            "receipt_recorded": True,
+            "status": "UNRESOLVED",
+        },
+    )
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
+
+    assert result.status == "INCOMPLETE"
+    expected: list[tuple[UUID | None, str, tuple[str, ...]]] = [
+        (ASSESSMENT, "INCOMPLETE", ("EVIDENCE_UNAVAILABLE", "CHECKS_UNRESOLVED"))
+    ]
+    if additional_causes:
+        expected.append((None, "INCOMPLETE", tuple(additional_causes)))
+    assert gap_facts(result) == expected
+    (check,) = result.gaps[0].checks
+    assert (check.name, check.outcome, check.lifecycle, check.unresolved_reason) == (
+        "synthetic-check",
+        "UNRESOLVED",
+        "GATING",
+        "NOT_CONFIGURED",
+    )
+
+
+@MODES
 async def test_code_only_outcomes_retain_recorded_kind_and_env_precedence(
     mode: str, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -1574,6 +1676,47 @@ async def test_a_review_of_another_head_is_incomplete_whatever_its_own_status(
                 assert result.status == ("FAILED" if status == "FAILED" else "STOPPED")
                 assert (result.gaps, result.reason) == ((), None)
         assert len(server.requests) == 6
+
+
+@MODES
+@pytest.mark.parametrize(
+    ("status", "expected_status"),
+    [
+        ("COMPLETED", "COMPLETED"),
+        ("FAILED", "FAILED"),
+        ("STOPPED", "STOPPED"),
+        ("SUPERSEDED", "STOPPED"),
+        ("EXCLUDED", "INCOMPLETE"),
+        ("INCOMPLETE", "INCOMPLETE"),
+    ],
+)
+async def test_wait_uses_review_causes_only_for_an_incomplete_review_at_the_requested_head(
+    mode: str, status: str, expected_status: str
+) -> None:
+    body = review_at(HEAD, status)
+    # Exercise the status guard even if another terminal status carries the field.
+    body.update(
+        incomplete_causes=["EVIDENCE_UNAVAILABLE"],
+        counted_incomplete_causes=["EVIDENCE_UNAVAILABLE"],
+    )
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            mismatch = await call(
+                client, "wait_for_review", ORG, REVIEW, timeout=0, head_commit_sha=OTHER_HEAD
+            )
+            result = await call(
+                client, "wait_for_review", ORG, REVIEW, timeout=0, head_commit_sha=HEAD
+            )
+
+    assert (mismatch.status, gap_facts(mismatch)) == ("INCOMPLETE", [PINNED_ELSEWHERE])
+    assert mismatch.reason == "The review is pinned to another head commit."
+    assert result.status == expected_status
+    assert result.reason is None
+    expected_gaps = {
+        "INCOMPLETE": [(None, "INCOMPLETE", ("EVIDENCE_UNAVAILABLE",))],
+        "EXCLUDED": [(None, "EXCLUDED", ("REVIEW_STATE_UNAVAILABLE",))],
+    }
+    assert gap_facts(result) == expected_gaps.get(status, [])
 
 
 @MODES

@@ -198,7 +198,7 @@ The async client exposes the same helpers with `await`. Selection applies only t
 
 Both clients expose typed methods under `client.knowledge` over Proofline's stateless MCP endpoint. Every method accepts the optional `organization_id` keyword described above:
 
-- `ask_codebase(repository, question, commit=...)` asks about a repository's code. To pin the question to a commit, pass a full SHA that Proofline has indexed.
+- `ask_codebase(repository, question, commit=...)` asks about a repository's code. Without `commit`, Proofline reads the newest usable navigation index it holds for that repository in the selected organization, which can predate your branch's head; `structuredContent["data"]["commit_sha"]` in the result names the commit it read. A full SHA you pass is eligible when Proofline holds a usable navigation index of that commit or a completed codebase wiki build of it saved in the past.
 - `get_architecture_document(environment_id)` reads the environment's latest published architecture document, if one exists.
 
 Both methods require `reviews:read` and `knowledge:read`.

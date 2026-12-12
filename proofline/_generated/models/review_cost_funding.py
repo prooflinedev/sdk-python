@@ -13,13 +13,14 @@ T = TypeVar("T", bound="ReviewCostFunding")
 
 @_attrs_define
 class ReviewCostFunding:
-    """What paid for a run's credit cost, as Usage splits a day. The plan, free
-    review month and organization parts add up to the cost; the own-key
-    equivalent is apart from it.
+    """What paid for a run's credit cost, as Usage splits a day. The plan, hosted
+    trial and organization parts add up to the cost. The own-key equivalent
+    is reported separately.
 
        Attributes:
-           free_review_microcredits (int): Paid by the free review month: the same organization's
-                `free-review:{debit_id}` grants for the run's debits.
+           free_review_microcredits (int): Paid by the Proofline-hosted trial, as recorded by the same organization's
+                `free-review:{debit_id}` grants for the run's debits. Trials with a
+                review cap use the same grant key format as earlier enrollments.
            organization_microcredits (int): Taken from the organization's shared credit balance.
            plan_microcredits (int): Paid by the workspace allowance or the author's seat.
            own_key_microcredits (int | None | Unset): The run's model usage on the organization's own provider key, priced

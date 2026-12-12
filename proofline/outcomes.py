@@ -237,6 +237,21 @@ def outcome(
         status = "INCOMPLETE" if gaps or head_gap else "COMPLETED"
     else:
         status = "INCOMPLETE"
+        if review.status == "INCOMPLETE" and isinstance(review.incomplete_causes, list):
+            seen_codes = {reason for gap in gaps for reason in gap.reason_codes}
+            seen_codes.update(
+                check.unresolved_reason
+                for gap in gaps
+                for check in gap.checks
+                if check.unresolved_reason is not None
+            )
+            review_reasons: list[str] = []
+            for value in review.incomplete_causes:
+                if (cause := text(value)) is not None and cause not in seen_codes:
+                    seen_codes.add(cause)
+                    review_reasons.append(str(cause))
+            if review_reasons:
+                gaps.append(AssessmentGap(None, review.status, tuple(review_reasons)))
         if not gaps:
             gaps.append(AssessmentGap(None, review.status, ("REVIEW_STATE_UNAVAILABLE",)))
     if head_gap is None:
