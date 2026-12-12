@@ -44,6 +44,11 @@ def _parse_response(
 
         return response_200
 
+    if response.status_code == 409:
+        response_409 = Problem.from_dict(response.json())
+
+        return response_409
+
     response_default = Problem.from_dict(response.json())
 
     return response_default
@@ -67,10 +72,16 @@ def sync_detailed(
     client: AuthenticatedClient,
     body: AuditCadenceConfig,
 ) -> Response[AuditCadenceMutationView | Problem]:
-    """Change a scheduled review of code
+    """Changing a legacy code review schedule is unavailable
 
-     Changes a scheduled review of code: its interval, credit caps or whether it fires. Takes a browser
-    session. Requires admission to the Scheduled scans private beta.
+     This operation returns `409 Conflict` after the browser session, authorization, and Scheduled scans
+    private beta checks pass.
+
+    To change a repository's schedules, plan a change to `scheduled_reviews` with `POST
+    /v2/orgs/{org_id}/repos/{repo_id}/config:plan`. Apply the plan with `PATCH` or `PUT` to
+    `/v2/orgs/{org_id}/repos/{repo_id}/config` using the plan revision and an idempotency key. A
+    customer administrator must approve the resulting billing approval proposal in the browser before
+    the change takes effect.
 
     Args:
         org_id (UUID):
@@ -107,10 +118,16 @@ def sync(
     client: AuthenticatedClient,
     body: AuditCadenceConfig,
 ) -> AuditCadenceMutationView | Problem | None:
-    """Change a scheduled review of code
+    """Changing a legacy code review schedule is unavailable
 
-     Changes a scheduled review of code: its interval, credit caps or whether it fires. Takes a browser
-    session. Requires admission to the Scheduled scans private beta.
+     This operation returns `409 Conflict` after the browser session, authorization, and Scheduled scans
+    private beta checks pass.
+
+    To change a repository's schedules, plan a change to `scheduled_reviews` with `POST
+    /v2/orgs/{org_id}/repos/{repo_id}/config:plan`. Apply the plan with `PATCH` or `PUT` to
+    `/v2/orgs/{org_id}/repos/{repo_id}/config` using the plan revision and an idempotency key. A
+    customer administrator must approve the resulting billing approval proposal in the browser before
+    the change takes effect.
 
     Args:
         org_id (UUID):
@@ -142,10 +159,16 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     body: AuditCadenceConfig,
 ) -> Response[AuditCadenceMutationView | Problem]:
-    """Change a scheduled review of code
+    """Changing a legacy code review schedule is unavailable
 
-     Changes a scheduled review of code: its interval, credit caps or whether it fires. Takes a browser
-    session. Requires admission to the Scheduled scans private beta.
+     This operation returns `409 Conflict` after the browser session, authorization, and Scheduled scans
+    private beta checks pass.
+
+    To change a repository's schedules, plan a change to `scheduled_reviews` with `POST
+    /v2/orgs/{org_id}/repos/{repo_id}/config:plan`. Apply the plan with `PATCH` or `PUT` to
+    `/v2/orgs/{org_id}/repos/{repo_id}/config` using the plan revision and an idempotency key. A
+    customer administrator must approve the resulting billing approval proposal in the browser before
+    the change takes effect.
 
     Args:
         org_id (UUID):
@@ -180,10 +203,16 @@ async def asyncio(
     client: AuthenticatedClient,
     body: AuditCadenceConfig,
 ) -> AuditCadenceMutationView | Problem | None:
-    """Change a scheduled review of code
+    """Changing a legacy code review schedule is unavailable
 
-     Changes a scheduled review of code: its interval, credit caps or whether it fires. Takes a browser
-    session. Requires admission to the Scheduled scans private beta.
+     This operation returns `409 Conflict` after the browser session, authorization, and Scheduled scans
+    private beta checks pass.
+
+    To change a repository's schedules, plan a change to `scheduled_reviews` with `POST
+    /v2/orgs/{org_id}/repos/{repo_id}/config:plan`. Apply the plan with `PATCH` or `PUT` to
+    `/v2/orgs/{org_id}/repos/{repo_id}/config` using the plan revision and an idempotency key. A
+    customer administrator must approve the resulting billing approval proposal in the browser before
+    the change takes effect.
 
     Args:
         org_id (UUID):

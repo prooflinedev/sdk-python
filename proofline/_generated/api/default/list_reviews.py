@@ -209,10 +209,11 @@ def sync_detailed(
         attention (None | str | Unset): `needed` lists terminal reviews of open pull requests with
             active
              findings, FAILED/INCOMPLETE/STOPPED execution, or an earlier reviewed commit.
-        audits (None | str | Unset): `only` lists whole-repository reviews that write a report;
-            `none` leaves
-             them out, so `kind=REVISION_SCAN&audits=none` lists whole-repository
-             reviews without a report.
+        audits (None | str | Unset): `audits=only` lists reviews with a repository audit report
+            entry,
+             including audits in progress. `audits=none` lists reviews without one.
+             Use `kind=REVISION_SCAN&audits=none` for whole-repository reviews
+             without an audit report entry.
         author (None | str | Unset): `mine` for the caller's own pull requests, or a GitHub user
             ID. `mine`
              needs a person's sign-in or token.
@@ -230,20 +231,23 @@ def sync_detailed(
              a further page. Defaults to `true`.
         kind (None | str | Unset): One review kind: `PULL_REQUEST`, `DEPLOYMENT`, `PATCH`,
             `COMMIT`,
-             `FILES`, `MERGE_GROUP` or `REVISION_SCAN`.
+             `FILES`, `MERGE_GROUP` or `REVISION_SCAN`. `REVISION_SCAN` selects
+             whole-repository reviews.
         limit (int | None | Unset):
         query (None | str | Unset): Qualifiers, quoted values, AND/OR, groups and minus
             exclusions.
+             Use `type:scan` in the query or set `kind=REVISION_SCAN` to list
+             whole-repository reviews you can access, including retained reviews.
         repository (None | Unset | UUID):
         search (None | str | Unset):
         status (None | str | Unset): One review status: `PENDING`, `RUNNING`, `COMPLETED`,
             `INCOMPLETE`,
              `FAILED`, `SUPERSEDED`, `STOPPED` or `EXCLUDED`.
-        weekly_runs (bool | None | Unset): Count runs and environment assessments as the
-            organization's weekly
-             digest does: list every run rather than each pull request's latest, and
-             read a completed review with an incomplete non-shadow environment
-             assessment as incomplete. The other filters apply as usual; the list
+        weekly_runs (bool | None | Unset): Count runs and environment checks as the organization's
+            weekly digest
+             does: list every run rather than each pull request's latest, and read a
+             completed review with an incomplete non-shadow environment check as
+             incomplete. The other filters apply as usual; the list
              reads stored reviews and builds or sends no digest.
 
     Raises:
@@ -310,10 +314,11 @@ def sync(
         attention (None | str | Unset): `needed` lists terminal reviews of open pull requests with
             active
              findings, FAILED/INCOMPLETE/STOPPED execution, or an earlier reviewed commit.
-        audits (None | str | Unset): `only` lists whole-repository reviews that write a report;
-            `none` leaves
-             them out, so `kind=REVISION_SCAN&audits=none` lists whole-repository
-             reviews without a report.
+        audits (None | str | Unset): `audits=only` lists reviews with a repository audit report
+            entry,
+             including audits in progress. `audits=none` lists reviews without one.
+             Use `kind=REVISION_SCAN&audits=none` for whole-repository reviews
+             without an audit report entry.
         author (None | str | Unset): `mine` for the caller's own pull requests, or a GitHub user
             ID. `mine`
              needs a person's sign-in or token.
@@ -331,20 +336,23 @@ def sync(
              a further page. Defaults to `true`.
         kind (None | str | Unset): One review kind: `PULL_REQUEST`, `DEPLOYMENT`, `PATCH`,
             `COMMIT`,
-             `FILES`, `MERGE_GROUP` or `REVISION_SCAN`.
+             `FILES`, `MERGE_GROUP` or `REVISION_SCAN`. `REVISION_SCAN` selects
+             whole-repository reviews.
         limit (int | None | Unset):
         query (None | str | Unset): Qualifiers, quoted values, AND/OR, groups and minus
             exclusions.
+             Use `type:scan` in the query or set `kind=REVISION_SCAN` to list
+             whole-repository reviews you can access, including retained reviews.
         repository (None | Unset | UUID):
         search (None | str | Unset):
         status (None | str | Unset): One review status: `PENDING`, `RUNNING`, `COMPLETED`,
             `INCOMPLETE`,
              `FAILED`, `SUPERSEDED`, `STOPPED` or `EXCLUDED`.
-        weekly_runs (bool | None | Unset): Count runs and environment assessments as the
-            organization's weekly
-             digest does: list every run rather than each pull request's latest, and
-             read a completed review with an incomplete non-shadow environment
-             assessment as incomplete. The other filters apply as usual; the list
+        weekly_runs (bool | None | Unset): Count runs and environment checks as the organization's
+            weekly digest
+             does: list every run rather than each pull request's latest, and read a
+             completed review with an incomplete non-shadow environment check as
+             incomplete. The other filters apply as usual; the list
              reads stored reviews and builds or sends no digest.
 
     Raises:
@@ -406,10 +414,11 @@ async def asyncio_detailed(
         attention (None | str | Unset): `needed` lists terminal reviews of open pull requests with
             active
              findings, FAILED/INCOMPLETE/STOPPED execution, or an earlier reviewed commit.
-        audits (None | str | Unset): `only` lists whole-repository reviews that write a report;
-            `none` leaves
-             them out, so `kind=REVISION_SCAN&audits=none` lists whole-repository
-             reviews without a report.
+        audits (None | str | Unset): `audits=only` lists reviews with a repository audit report
+            entry,
+             including audits in progress. `audits=none` lists reviews without one.
+             Use `kind=REVISION_SCAN&audits=none` for whole-repository reviews
+             without an audit report entry.
         author (None | str | Unset): `mine` for the caller's own pull requests, or a GitHub user
             ID. `mine`
              needs a person's sign-in or token.
@@ -427,20 +436,23 @@ async def asyncio_detailed(
              a further page. Defaults to `true`.
         kind (None | str | Unset): One review kind: `PULL_REQUEST`, `DEPLOYMENT`, `PATCH`,
             `COMMIT`,
-             `FILES`, `MERGE_GROUP` or `REVISION_SCAN`.
+             `FILES`, `MERGE_GROUP` or `REVISION_SCAN`. `REVISION_SCAN` selects
+             whole-repository reviews.
         limit (int | None | Unset):
         query (None | str | Unset): Qualifiers, quoted values, AND/OR, groups and minus
             exclusions.
+             Use `type:scan` in the query or set `kind=REVISION_SCAN` to list
+             whole-repository reviews you can access, including retained reviews.
         repository (None | Unset | UUID):
         search (None | str | Unset):
         status (None | str | Unset): One review status: `PENDING`, `RUNNING`, `COMPLETED`,
             `INCOMPLETE`,
              `FAILED`, `SUPERSEDED`, `STOPPED` or `EXCLUDED`.
-        weekly_runs (bool | None | Unset): Count runs and environment assessments as the
-            organization's weekly
-             digest does: list every run rather than each pull request's latest, and
-             read a completed review with an incomplete non-shadow environment
-             assessment as incomplete. The other filters apply as usual; the list
+        weekly_runs (bool | None | Unset): Count runs and environment checks as the organization's
+            weekly digest
+             does: list every run rather than each pull request's latest, and read a
+             completed review with an incomplete non-shadow environment check as
+             incomplete. The other filters apply as usual; the list
              reads stored reviews and builds or sends no digest.
 
     Raises:
@@ -505,10 +517,11 @@ async def asyncio(
         attention (None | str | Unset): `needed` lists terminal reviews of open pull requests with
             active
              findings, FAILED/INCOMPLETE/STOPPED execution, or an earlier reviewed commit.
-        audits (None | str | Unset): `only` lists whole-repository reviews that write a report;
-            `none` leaves
-             them out, so `kind=REVISION_SCAN&audits=none` lists whole-repository
-             reviews without a report.
+        audits (None | str | Unset): `audits=only` lists reviews with a repository audit report
+            entry,
+             including audits in progress. `audits=none` lists reviews without one.
+             Use `kind=REVISION_SCAN&audits=none` for whole-repository reviews
+             without an audit report entry.
         author (None | str | Unset): `mine` for the caller's own pull requests, or a GitHub user
             ID. `mine`
              needs a person's sign-in or token.
@@ -526,20 +539,23 @@ async def asyncio(
              a further page. Defaults to `true`.
         kind (None | str | Unset): One review kind: `PULL_REQUEST`, `DEPLOYMENT`, `PATCH`,
             `COMMIT`,
-             `FILES`, `MERGE_GROUP` or `REVISION_SCAN`.
+             `FILES`, `MERGE_GROUP` or `REVISION_SCAN`. `REVISION_SCAN` selects
+             whole-repository reviews.
         limit (int | None | Unset):
         query (None | str | Unset): Qualifiers, quoted values, AND/OR, groups and minus
             exclusions.
+             Use `type:scan` in the query or set `kind=REVISION_SCAN` to list
+             whole-repository reviews you can access, including retained reviews.
         repository (None | Unset | UUID):
         search (None | str | Unset):
         status (None | str | Unset): One review status: `PENDING`, `RUNNING`, `COMPLETED`,
             `INCOMPLETE`,
              `FAILED`, `SUPERSEDED`, `STOPPED` or `EXCLUDED`.
-        weekly_runs (bool | None | Unset): Count runs and environment assessments as the
-            organization's weekly
-             digest does: list every run rather than each pull request's latest, and
-             read a completed review with an incomplete non-shadow environment
-             assessment as incomplete. The other filters apply as usual; the list
+        weekly_runs (bool | None | Unset): Count runs and environment checks as the organization's
+            weekly digest
+             does: list every run rather than each pull request's latest, and read a
+             completed review with an incomplete non-shadow environment check as
+             incomplete. The other filters apply as usual; the list
              reads stored reviews and builds or sends no digest.
 
     Raises:

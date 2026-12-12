@@ -24,7 +24,7 @@ class ReviewInvestigationFinding:
     Attributes:
         area (str): What the finding is about: `secrets`, `configuration`, `iam`,
              `network`, `capacity` or `other`.
-        assessment_id (UUID): The environment assessment whose investigation recorded the finding.
+        assessment_id (UUID): The environment check whose investigation recorded the finding.
         citations (list[ReviewInvestigationCitation]): The evidence records the finding cites, each verified, in the
             order
              the finding cites them.

@@ -81,6 +81,16 @@ def _parse_response(
 
         return response_400
 
+    if response.status_code == 403:
+        response_403 = Problem.from_dict(response.json())
+
+        return response_403
+
+    if response.status_code == 404:
+        response_404 = Problem.from_dict(response.json())
+
+        return response_404
+
     if response.status_code == 422:
         response_422 = RepositoryFileValidationProblem.from_dict(response.json())
 
@@ -124,8 +134,10 @@ def sync_detailed(
     """Validate a repository configuration file by full path
 
      Selects one linked repository by full_name inside the caller's repository grant. Supply provider and
-    host together to select by source remote. Checks current repository write access before validating
-    the submitted YAML. Returns the same diagnostics as validation by repository ID.
+    host together to select by source remote. Checks current repository write access, then validates the
+    submitted YAML against the schema of the file version it declares. Success does not evaluate the
+    repository's effective settings or the organization's review rules. Returns the same diagnostics as
+    validation by repository ID and saves nothing.
 
     Args:
         org_id (UUID):
@@ -176,8 +188,10 @@ def sync(
     """Validate a repository configuration file by full path
 
      Selects one linked repository by full_name inside the caller's repository grant. Supply provider and
-    host together to select by source remote. Checks current repository write access before validating
-    the submitted YAML. Returns the same diagnostics as validation by repository ID.
+    host together to select by source remote. Checks current repository write access, then validates the
+    submitted YAML against the schema of the file version it declares. Success does not evaluate the
+    repository's effective settings or the organization's review rules. Returns the same diagnostics as
+    validation by repository ID and saves nothing.
 
     Args:
         org_id (UUID):
@@ -222,8 +236,10 @@ async def asyncio_detailed(
     """Validate a repository configuration file by full path
 
      Selects one linked repository by full_name inside the caller's repository grant. Supply provider and
-    host together to select by source remote. Checks current repository write access before validating
-    the submitted YAML. Returns the same diagnostics as validation by repository ID.
+    host together to select by source remote. Checks current repository write access, then validates the
+    submitted YAML against the schema of the file version it declares. Success does not evaluate the
+    repository's effective settings or the organization's review rules. Returns the same diagnostics as
+    validation by repository ID and saves nothing.
 
     Args:
         org_id (UUID):
@@ -272,8 +288,10 @@ async def asyncio(
     """Validate a repository configuration file by full path
 
      Selects one linked repository by full_name inside the caller's repository grant. Supply provider and
-    host together to select by source remote. Checks current repository write access before validating
-    the submitted YAML. Returns the same diagnostics as validation by repository ID.
+    host together to select by source remote. Checks current repository write access, then validates the
+    submitted YAML against the schema of the file version it declares. Success does not evaluate the
+    repository's effective settings or the organization's review rules. Returns the same diagnostics as
+    validation by repository ID and saves nothing.
 
     Args:
         org_id (UUID):

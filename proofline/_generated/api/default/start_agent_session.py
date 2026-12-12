@@ -72,7 +72,9 @@ def sync_detailed(
      Starts one Cursor Cloud Agents or Devin session on the finding's reviewed pull request through an
     administrator's vendor connection, with the prompt whose digest the request names. Only a personal
     token or a browser session may start one, and it requires live GitHub write access to the
-    repository. A repeated request starts another session, up to 3 per finding at one commit.
+    repository. A repeated request starts another session, up to 3 per finding at one commit. Coding-
+    agent sessions are in the Fixes private beta: an organization that is not admitted gets 403 with the
+    problem code `private_beta_required`.
 
     Args:
         org_id (UUID):
@@ -112,7 +114,9 @@ def sync(
      Starts one Cursor Cloud Agents or Devin session on the finding's reviewed pull request through an
     administrator's vendor connection, with the prompt whose digest the request names. Only a personal
     token or a browser session may start one, and it requires live GitHub write access to the
-    repository. A repeated request starts another session, up to 3 per finding at one commit.
+    repository. A repeated request starts another session, up to 3 per finding at one commit. Coding-
+    agent sessions are in the Fixes private beta: an organization that is not admitted gets 403 with the
+    problem code `private_beta_required`.
 
     Args:
         org_id (UUID):
@@ -147,7 +151,9 @@ async def asyncio_detailed(
      Starts one Cursor Cloud Agents or Devin session on the finding's reviewed pull request through an
     administrator's vendor connection, with the prompt whose digest the request names. Only a personal
     token or a browser session may start one, and it requires live GitHub write access to the
-    repository. A repeated request starts another session, up to 3 per finding at one commit.
+    repository. A repeated request starts another session, up to 3 per finding at one commit. Coding-
+    agent sessions are in the Fixes private beta: an organization that is not admitted gets 403 with the
+    problem code `private_beta_required`.
 
     Args:
         org_id (UUID):
@@ -185,7 +191,9 @@ async def asyncio(
      Starts one Cursor Cloud Agents or Devin session on the finding's reviewed pull request through an
     administrator's vendor connection, with the prompt whose digest the request names. Only a personal
     token or a browser session may start one, and it requires live GitHub write access to the
-    repository. A repeated request starts another session, up to 3 per finding at one commit.
+    repository. A repeated request starts another session, up to 3 per finding at one commit. Coding-
+    agent sessions are in the Fixes private beta: an organization that is not admitted gets 403 with the
+    problem code `private_beta_required`.
 
     Args:
         org_id (UUID):

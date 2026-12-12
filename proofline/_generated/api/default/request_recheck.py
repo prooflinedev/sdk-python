@@ -73,8 +73,7 @@ def sync_detailed(
     admission as a push, so a repeated request returns the same attempt; a request never retries a
     decided attempt. `outcome` is `pending`, `found`, `not_found` (no counterexample, which does not
     establish safety) or `not_established` with its `reason`. Requires live GitHub write access to the
-    repository. Evidence is re-checked from a console session; a token gets 403. Returns 404 while the
-    organization does not have the unified re-check.
+    repository. Evidence is re-checked from a console session; a token gets 403.
 
     Args:
         org_id (UUID):
@@ -115,8 +114,7 @@ def sync(
     admission as a push, so a repeated request returns the same attempt; a request never retries a
     decided attempt. `outcome` is `pending`, `found`, `not_found` (no counterexample, which does not
     establish safety) or `not_established` with its `reason`. Requires live GitHub write access to the
-    repository. Evidence is re-checked from a console session; a token gets 403. Returns 404 while the
-    organization does not have the unified re-check.
+    repository. Evidence is re-checked from a console session; a token gets 403.
 
     Args:
         org_id (UUID):
@@ -152,8 +150,7 @@ async def asyncio_detailed(
     admission as a push, so a repeated request returns the same attempt; a request never retries a
     decided attempt. `outcome` is `pending`, `found`, `not_found` (no counterexample, which does not
     establish safety) or `not_established` with its `reason`. Requires live GitHub write access to the
-    repository. Evidence is re-checked from a console session; a token gets 403. Returns 404 while the
-    organization does not have the unified re-check.
+    repository. Evidence is re-checked from a console session; a token gets 403.
 
     Args:
         org_id (UUID):
@@ -192,8 +189,7 @@ async def asyncio(
     admission as a push, so a repeated request returns the same attempt; a request never retries a
     decided attempt. `outcome` is `pending`, `found`, `not_found` (no counterexample, which does not
     establish safety) or `not_established` with its `reason`. Requires live GitHub write access to the
-    repository. Evidence is re-checked from a console session; a token gets 403. Returns 404 while the
-    organization does not have the unified re-check.
+    repository. Evidence is re-checked from a console session; a token gets 403.
 
     Args:
         org_id (UUID):

@@ -50,13 +50,13 @@ class CustomerReviewDetail:
     """
     Attributes:
         actions (ReviewActions):
-        assessment_count (int): How many environment assessments this review has.
-        assessments (list[CustomerAssessment]): The environment assessments this review recorded.
+        assessment_count (int): How many environment checks this review has.
+        assessments (list[CustomerAssessment]): The environment checks this review recorded.
         created_at (datetime.datetime): When the review was created.
         environment_display_names (list[str]): Display names of this review's assessed environments, not current
             repository links.
         finding_count (int): How many findings this review's assessments recorded, across all of
-             them, with the supported findings its KIAN assessments published.
+             them, with the supported findings its environment checks published.
         id (UUID): The review's identifier.
         kind (str): `PULL_REQUEST`, `DEPLOYMENT`, `PATCH`, a review of local changes
              sent as a patch, `COMMIT`, a review of pushed commits, `FILES`,
@@ -107,8 +107,8 @@ class CustomerReviewDetail:
              none was published.
         code_assessment (CustomerCodeAssessment | None | Unset): The code assessment this review recorded, apart from
             its environment
-             assessments. Null when the review recorded none. It never completes an
-             environment assessment, and no environment count includes its findings.
+             checks. Null when the review recorded none. It never completes an
+             environment check, and no environment count includes its findings.
         compare_url (None | str | Unset): The GitHub comparison of the base and head commits. Null unless both
              are pinned and the repository is known, and for a patch review, whose
              head GitHub does not have.
@@ -118,8 +118,9 @@ class CustomerReviewDetail:
             funding
              records, and the own-key equivalent beside it. Present exactly when
              `cost_microcredits` is.
-        cost_microcredits (int | None | Unset): The credits this run was charged so far, in microcredits, whoever
-             paid: the plan, the free review month or the organization's credits.
+        cost_microcredits (int | None | Unset): The credits charged for this run so far, in microcredits. The total
+             includes charges covered by the plan, Proofline-hosted trial funding,
+             and the organization's shared credit balance.
              Null for a caller who is not a member of the organization.
         counted_incomplete_causes (list[IncompleteCauseType0 | Literal['CHANGED_LINES_UNREAD'] |
             Literal['GITHUB_REFUSED'] | Literal['OUT_OF_CREDITS'] | Literal['SPEND_LIMIT_REACHED'] | Literal['UNKNOWN'] |
@@ -283,8 +284,10 @@ class CustomerReviewDetail:
              it. Absent when it counts no such cause or none recorded a bound; no
              bound is inferred from status prose.
         review_posture (None | ReviewPosture | Unset): The depth the run's code assessment recorded on its allocation:
-             `QUICK`, `STANDARD` (the Normal depth) or `DEEP`, the deepest where
-             the run allocated more than once. An Ultra Deep run reports `DEEP`.
+            Standard
+             (`STANDARD`) or Deep (`DEEP`). `QUICK` is a legacy recorded value.
+             If the run allocated more than once, this field reports the deepest
+             recorded depth. An Ultra Deep run reports `DEEP`.
              Absent when the run recorded no allocation, such as a run that has
              not allocated yet or one without a code assessment.
         comment_guidance (list[RecordedCommentGuidance] | Unset): The same-repository review comments the code
@@ -295,7 +298,7 @@ class CustomerReviewDetail:
              Absent when the code assessment recorded none.
         environment_coverage (Literal['CHECKED'] | Literal['NOT_CHECKED'] | Literal['UNKNOWN'] | None | Unset): Review-
             wide environment coverage, from the review's recorded selection
-             and qualified customer-visible Kian assessments. Older servers may omit it.
+             and qualified customer-visible environment checks. Older servers may omit it.
         line_counts (None | ReviewDiffStats | Unset): Line totals from the listed review's complete pinned comparison.
         canonical_run_address_matches (bool | None | Unset): Whether the review's numbered run address
             (`repository_name`,

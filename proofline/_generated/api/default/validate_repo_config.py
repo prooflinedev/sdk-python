@@ -56,6 +56,16 @@ def _parse_response(
 
         return response_400
 
+    if response.status_code == 403:
+        response_403 = Problem.from_dict(response.json())
+
+        return response_403
+
+    if response.status_code == 404:
+        response_404 = Problem.from_dict(response.json())
+
+        return response_404
+
     if response.status_code == 422:
         response_422 = RepositoryFileValidationProblem.from_dict(response.json())
 
@@ -96,9 +106,10 @@ def sync_detailed(
 ]:
     """Validate a repository configuration file
 
-     Checks submitted .proofline.yaml against the repository settings and organization rules. Requires
-    GitHub write access to this repository. Returns notices for a valid file or a 422
-    invalid_configuration Problem with located errors. Saves nothing.
+     Validates submitted .proofline.yaml against the schema of the file version it declares. Success does
+    not evaluate the repository's effective settings or the organization's review rules. Requires
+    current write access to this repository on its source host. Returns notices for a valid file or a
+    422 invalid_configuration Problem with located errors. Saves nothing.
 
     Args:
         org_id (UUID):
@@ -141,9 +152,10 @@ def sync(
 ):
     """Validate a repository configuration file
 
-     Checks submitted .proofline.yaml against the repository settings and organization rules. Requires
-    GitHub write access to this repository. Returns notices for a valid file or a 422
-    invalid_configuration Problem with located errors. Saves nothing.
+     Validates submitted .proofline.yaml against the schema of the file version it declares. Success does
+    not evaluate the repository's effective settings or the organization's review rules. Requires
+    current write access to this repository on its source host. Returns notices for a valid file or a
+    422 invalid_configuration Problem with located errors. Saves nothing.
 
     Args:
         org_id (UUID):
@@ -180,9 +192,10 @@ async def asyncio_detailed(
 ]:
     """Validate a repository configuration file
 
-     Checks submitted .proofline.yaml against the repository settings and organization rules. Requires
-    GitHub write access to this repository. Returns notices for a valid file or a 422
-    invalid_configuration Problem with located errors. Saves nothing.
+     Validates submitted .proofline.yaml against the schema of the file version it declares. Success does
+    not evaluate the repository's effective settings or the organization's review rules. Requires
+    current write access to this repository on its source host. Returns notices for a valid file or a
+    422 invalid_configuration Problem with located errors. Saves nothing.
 
     Args:
         org_id (UUID):
@@ -223,9 +236,10 @@ async def asyncio(
 ):
     """Validate a repository configuration file
 
-     Checks submitted .proofline.yaml against the repository settings and organization rules. Requires
-    GitHub write access to this repository. Returns notices for a valid file or a 422
-    invalid_configuration Problem with located errors. Saves nothing.
+     Validates submitted .proofline.yaml against the schema of the file version it declares. Success does
+    not evaluate the repository's effective settings or the organization's review rules. Requires
+    current write access to this repository on its source host. Returns notices for a valid file or a
+    422 invalid_configuration Problem with located errors. Saves nothing.
 
     Args:
         org_id (UUID):

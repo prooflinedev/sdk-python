@@ -30,6 +30,7 @@ class OrganizationConnectionRow:
             the display name.
         service_display_name (None | str | Unset): The service or resource kind this connection reads, when a provider
             has multiple kinds.
+        revision (None | str | Unset): Display-name revision to quote in If-Match when editing an AWS connection.
     """
 
     group: OrganizationConnectionGroup
@@ -41,6 +42,7 @@ class OrganizationConnectionRow:
     reason: None | str | Unset = UNSET
     account_id: None | str | Unset = UNSET
     service_display_name: None | str | Unset = UNSET
+    revision: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -88,6 +90,12 @@ class OrganizationConnectionRow:
         else:
             service_display_name = self.service_display_name
 
+        revision: None | str | Unset
+        if isinstance(self.revision, Unset):
+            revision = UNSET
+        else:
+            revision = self.revision
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -109,6 +117,8 @@ class OrganizationConnectionRow:
             field_dict["account_id"] = account_id
         if service_display_name is not UNSET:
             field_dict["service_display_name"] = service_display_name
+        if revision is not UNSET:
+            field_dict["revision"] = revision
 
         return field_dict
 
@@ -185,6 +195,15 @@ class OrganizationConnectionRow:
 
         service_display_name = _parse_service_display_name(d.pop("service_display_name", UNSET))
 
+        def _parse_revision(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        revision = _parse_revision(d.pop("revision", UNSET))
+
         organization_connection_row = cls(
             group=group,
             provider=provider,
@@ -195,6 +214,7 @@ class OrganizationConnectionRow:
             reason=reason,
             account_id=account_id,
             service_display_name=service_display_name,
+            revision=revision,
         )
 
         organization_connection_row.additional_properties = d

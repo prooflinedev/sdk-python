@@ -28,8 +28,8 @@ class PullRequestMergeGate:
         pull_request_number (int): The first pull request that captured this head's gate; a shared-head merge may name
             another PR.
         status (GateStatus):
-        assessment_count (int | None | Unset): The number of environment assessments counted by the recorded decision.
-            Null before a decision.
+        assessment_count (int | None | Unset): The number of environment checks counted by the recorded decision. Null
+            before a decision.
         bypassed_at (datetime.datetime | None | Unset): When the bypass receipt was recorded. Null when this gate has no
             recorded bypass.
         coverage_digest (None | str | Unset): The digest of the deterministic coverage used by the decision, or null

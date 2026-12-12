@@ -33,6 +33,10 @@ class Configuration:
              lexicographic order, to the source of each member whose source differs
              from its nearest enclosing value; a member it omits has the nearest
              reported source, starting with the setting's `source`.
+             A setting whose members are recorded one by one lists every recorded
+             member, even when its source equals the setting's: each
+             `document_pins` and `scheduled_reviews` entry, and each declared
+             `outside_environment_paths` prefix.
              An inherited task model names the immediate fallback task in `inherited_from`.
              Recorded document provenance includes `author_display_name` (falling
              back to the author's login) and the RFC 3339 `written_at` timestamp.

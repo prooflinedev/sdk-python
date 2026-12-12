@@ -75,8 +75,7 @@ def sync_detailed(
 
      Returns at most 20 re-checks of one finding or fix pull request, newest first, whether a push or a
     request started them, each with its commit, outcome, reason and deciding record. Reads only.
-    Evidence re-checks are read from a console session; a token gets 403. Returns 404 while the
-    organization does not have the unified re-check.
+    Evidence re-checks are read from a console session; a token gets 403.
 
     Args:
         org_id (UUID):
@@ -116,8 +115,7 @@ def sync(
 
      Returns at most 20 re-checks of one finding or fix pull request, newest first, whether a push or a
     request started them, each with its commit, outcome, reason and deciding record. Reads only.
-    Evidence re-checks are read from a console session; a token gets 403. Returns 404 while the
-    organization does not have the unified re-check.
+    Evidence re-checks are read from a console session; a token gets 403.
 
     Args:
         org_id (UUID):
@@ -152,8 +150,7 @@ async def asyncio_detailed(
 
      Returns at most 20 re-checks of one finding or fix pull request, newest first, whether a push or a
     request started them, each with its commit, outcome, reason and deciding record. Reads only.
-    Evidence re-checks are read from a console session; a token gets 403. Returns 404 while the
-    organization does not have the unified re-check.
+    Evidence re-checks are read from a console session; a token gets 403.
 
     Args:
         org_id (UUID):
@@ -191,8 +188,7 @@ async def asyncio(
 
      Returns at most 20 re-checks of one finding or fix pull request, newest first, whether a push or a
     request started them, each with its commit, outcome, reason and deciding record. Reads only.
-    Evidence re-checks are read from a console session; a token gets 403. Returns 404 while the
-    organization does not have the unified re-check.
+    Evidence re-checks are read from a console session; a token gets 403.
 
     Args:
         org_id (UUID):

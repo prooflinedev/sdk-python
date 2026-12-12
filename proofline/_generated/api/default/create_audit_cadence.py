@@ -42,6 +42,11 @@ def _parse_response(
 
         return response_201
 
+    if response.status_code == 409:
+        response_409 = Problem.from_dict(response.json())
+
+        return response_409
+
     response_default = Problem.from_dict(response.json())
 
     return response_default
@@ -64,12 +69,16 @@ def sync_detailed(
     client: AuthenticatedClient,
     body: AuditCadenceCreate,
 ) -> Response[AuditCadenceMutationView | Problem]:
-    """Add a scheduled review of code
+    """Adding a legacy code review schedule is unavailable
 
-     Adds a scheduled review of code that reviews one branch after pushes to it, from a baseline code-
-    only whole-repository review of that repository that ended COMPLETED or INCOMPLETE, at most every 15
-    or 60 minutes, with a credit cap for each review and for each month's reviews. Takes a browser
-    session. Requires admission to the Scheduled scans private beta.
+     This operation returns `409 Conflict` after the browser session, authorization, and Scheduled scans
+    private beta checks pass.
+
+    To change a repository's schedules, plan a change to `scheduled_reviews` with `POST
+    /v2/orgs/{org_id}/repos/{repo_id}/config:plan`. Apply the plan with `PATCH` or `PUT` to
+    `/v2/orgs/{org_id}/repos/{repo_id}/config` using the plan revision and an idempotency key. A
+    customer administrator must approve the resulting billing approval proposal in the browser before
+    the change takes effect.
 
     Args:
         org_id (UUID):
@@ -105,12 +114,16 @@ def sync(
     client: AuthenticatedClient,
     body: AuditCadenceCreate,
 ) -> AuditCadenceMutationView | Problem | None:
-    """Add a scheduled review of code
+    """Adding a legacy code review schedule is unavailable
 
-     Adds a scheduled review of code that reviews one branch after pushes to it, from a baseline code-
-    only whole-repository review of that repository that ended COMPLETED or INCOMPLETE, at most every 15
-    or 60 minutes, with a credit cap for each review and for each month's reviews. Takes a browser
-    session. Requires admission to the Scheduled scans private beta.
+     This operation returns `409 Conflict` after the browser session, authorization, and Scheduled scans
+    private beta checks pass.
+
+    To change a repository's schedules, plan a change to `scheduled_reviews` with `POST
+    /v2/orgs/{org_id}/repos/{repo_id}/config:plan`. Apply the plan with `PATCH` or `PUT` to
+    `/v2/orgs/{org_id}/repos/{repo_id}/config` using the plan revision and an idempotency key. A
+    customer administrator must approve the resulting billing approval proposal in the browser before
+    the change takes effect.
 
     Args:
         org_id (UUID):
@@ -141,12 +154,16 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     body: AuditCadenceCreate,
 ) -> Response[AuditCadenceMutationView | Problem]:
-    """Add a scheduled review of code
+    """Adding a legacy code review schedule is unavailable
 
-     Adds a scheduled review of code that reviews one branch after pushes to it, from a baseline code-
-    only whole-repository review of that repository that ended COMPLETED or INCOMPLETE, at most every 15
-    or 60 minutes, with a credit cap for each review and for each month's reviews. Takes a browser
-    session. Requires admission to the Scheduled scans private beta.
+     This operation returns `409 Conflict` after the browser session, authorization, and Scheduled scans
+    private beta checks pass.
+
+    To change a repository's schedules, plan a change to `scheduled_reviews` with `POST
+    /v2/orgs/{org_id}/repos/{repo_id}/config:plan`. Apply the plan with `PATCH` or `PUT` to
+    `/v2/orgs/{org_id}/repos/{repo_id}/config` using the plan revision and an idempotency key. A
+    customer administrator must approve the resulting billing approval proposal in the browser before
+    the change takes effect.
 
     Args:
         org_id (UUID):
@@ -180,12 +197,16 @@ async def asyncio(
     client: AuthenticatedClient,
     body: AuditCadenceCreate,
 ) -> AuditCadenceMutationView | Problem | None:
-    """Add a scheduled review of code
+    """Adding a legacy code review schedule is unavailable
 
-     Adds a scheduled review of code that reviews one branch after pushes to it, from a baseline code-
-    only whole-repository review of that repository that ended COMPLETED or INCOMPLETE, at most every 15
-    or 60 minutes, with a credit cap for each review and for each month's reviews. Takes a browser
-    session. Requires admission to the Scheduled scans private beta.
+     This operation returns `409 Conflict` after the browser session, authorization, and Scheduled scans
+    private beta checks pass.
+
+    To change a repository's schedules, plan a change to `scheduled_reviews` with `POST
+    /v2/orgs/{org_id}/repos/{repo_id}/config:plan`. Apply the plan with `PATCH` or `PUT` to
+    `/v2/orgs/{org_id}/repos/{repo_id}/config` using the plan revision and an idempotency key. A
+    customer administrator must approve the resulting billing approval proposal in the browser before
+    the change takes effect.
 
     Args:
         org_id (UUID):

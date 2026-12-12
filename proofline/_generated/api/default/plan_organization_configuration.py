@@ -48,6 +48,11 @@ def _parse_response(
 
         return response_400
 
+    if response.status_code == 404:
+        response_404 = Problem.from_dict(response.json())
+
+        return response_404
+
     response_default = Problem.from_dict(response.json())
 
     return response_default
@@ -74,7 +79,9 @@ def sync_detailed(
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal.
+    proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, and
+    setting `delivery_stall_threshold_minutes` requires admission to the Verify private beta: an
+    organization that is not admitted gets 403 with the problem code `private_beta_required`.
 
     Args:
         org_id (UUID):
@@ -110,7 +117,9 @@ def sync(
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal.
+    proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, and
+    setting `delivery_stall_threshold_minutes` requires admission to the Verify private beta: an
+    organization that is not admitted gets 403 with the problem code `private_beta_required`.
 
     Args:
         org_id (UUID):
@@ -141,7 +150,9 @@ async def asyncio_detailed(
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal.
+    proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, and
+    setting `delivery_stall_threshold_minutes` requires admission to the Verify private beta: an
+    organization that is not admitted gets 403 with the problem code `private_beta_required`.
 
     Args:
         org_id (UUID):
@@ -175,7 +186,9 @@ async def asyncio(
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal.
+    proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, and
+    setting `delivery_stall_threshold_minutes` requires admission to the Verify private beta: an
+    organization that is not admitted gets 403 with the problem code `private_beta_required`.
 
     Args:
         org_id (UUID):

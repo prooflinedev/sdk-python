@@ -59,10 +59,10 @@ def sync_detailed(
 ) -> Response[Problem | RepositoryScanTicketAuthorization]:
     """Read a repository's ticket authorization
 
-     Returns the repository's standing ticket authorization for new problems the environment check
-    reports, or null in the authorization field when there is no grant. Proofline does not currently
-    open tickets for these problems, even when the repository is authorized. Repository restrictions
-    apply.
+     Returns the repository's retained environment check ticket authorization, or null in the
+    authorization field when none is saved. A retained authorization is a record that an authorized
+    administrator can read or revoke. Proofline no longer grants new environment check ticket
+    authorizations or files tickets from them. Repository restrictions apply.
 
     Args:
         org_id (UUID):
@@ -96,10 +96,10 @@ def sync(
 ) -> Problem | RepositoryScanTicketAuthorization | None:
     """Read a repository's ticket authorization
 
-     Returns the repository's standing ticket authorization for new problems the environment check
-    reports, or null in the authorization field when there is no grant. Proofline does not currently
-    open tickets for these problems, even when the repository is authorized. Repository restrictions
-    apply.
+     Returns the repository's retained environment check ticket authorization, or null in the
+    authorization field when none is saved. A retained authorization is a record that an authorized
+    administrator can read or revoke. Proofline no longer grants new environment check ticket
+    authorizations or files tickets from them. Repository restrictions apply.
 
     Args:
         org_id (UUID):
@@ -128,10 +128,10 @@ async def asyncio_detailed(
 ) -> Response[Problem | RepositoryScanTicketAuthorization]:
     """Read a repository's ticket authorization
 
-     Returns the repository's standing ticket authorization for new problems the environment check
-    reports, or null in the authorization field when there is no grant. Proofline does not currently
-    open tickets for these problems, even when the repository is authorized. Repository restrictions
-    apply.
+     Returns the repository's retained environment check ticket authorization, or null in the
+    authorization field when none is saved. A retained authorization is a record that an authorized
+    administrator can read or revoke. Proofline no longer grants new environment check ticket
+    authorizations or files tickets from them. Repository restrictions apply.
 
     Args:
         org_id (UUID):
@@ -163,10 +163,10 @@ async def asyncio(
 ) -> Problem | RepositoryScanTicketAuthorization | None:
     """Read a repository's ticket authorization
 
-     Returns the repository's standing ticket authorization for new problems the environment check
-    reports, or null in the authorization field when there is no grant. Proofline does not currently
-    open tickets for these problems, even when the repository is authorized. Repository restrictions
-    apply.
+     Returns the repository's retained environment check ticket authorization, or null in the
+    authorization field when none is saved. A retained authorization is a record that an authorized
+    administrator can read or revoke. Proofline no longer grants new environment check ticket
+    authorizations or files tickets from them. Repository restrictions apply.
 
     Args:
         org_id (UUID):

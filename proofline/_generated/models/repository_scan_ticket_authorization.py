@@ -21,7 +21,9 @@ class RepositoryScanTicketAuthorization:
     """
     Attributes:
         repository_id (UUID):
-        authorization (None | ScanTicketAuthorization | Unset): The current grant, or null when the repository has none.
+        authorization (None | ScanTicketAuthorization | Unset): The retained authorization, which an authorized
+            administrator can read or revoke, or null when none is saved. Proofline no longer grants new environment check
+            ticket authorizations or files tickets from them.
     """
 
     repository_id: UUID

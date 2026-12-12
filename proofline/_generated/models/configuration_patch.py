@@ -9,6 +9,7 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.configuration_patch_set_type_0 import ConfigurationPatchSetType0
+    from ..models.filter_bot_app_reference import FilterBotAppReference
 
 
 T = TypeVar("T", bound="ConfigurationPatch")
@@ -20,10 +21,12 @@ class ConfigurationPatch:
     Attributes:
         set_ (ConfigurationPatchSetType0 | None | Unset): Registry keys to set at this layer.
         unset (list[str] | None | Unset): Overrides to remove so the layer inherits their values.
+        filter_bot_apps (list[FilterBotAppReference] | Unset): Public slugs used to verify newly allowed GitHub App IDs.
     """
 
     set_: ConfigurationPatchSetType0 | None | Unset = UNSET
     unset: list[str] | None | Unset = UNSET
+    filter_bot_apps: list[FilterBotAppReference] | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.configuration_patch_set_type_0 import ConfigurationPatchSetType0  # noqa: PLC0415
@@ -45,6 +48,13 @@ class ConfigurationPatch:
         else:
             unset = self.unset
 
+        filter_bot_apps: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.filter_bot_apps, Unset):
+            filter_bot_apps = []
+            for filter_bot_apps_item_data in self.filter_bot_apps:
+                filter_bot_apps_item = filter_bot_apps_item_data.to_dict()
+                filter_bot_apps.append(filter_bot_apps_item)
+
         field_dict: dict[str, Any] = {}
 
         field_dict.update({})
@@ -52,12 +62,15 @@ class ConfigurationPatch:
             field_dict["set"] = set_
         if unset is not UNSET:
             field_dict["unset"] = unset
+        if filter_bot_apps is not UNSET:
+            field_dict["filter_bot_apps"] = filter_bot_apps
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.configuration_patch_set_type_0 import ConfigurationPatchSetType0  # noqa: PLC0415
+        from ..models.filter_bot_app_reference import FilterBotAppReference  # noqa: PLC0415
 
         d = dict(src_dict)
 
@@ -95,9 +108,19 @@ class ConfigurationPatch:
 
         unset = _parse_unset(d.pop("unset", UNSET))
 
+        _filter_bot_apps = d.pop("filter_bot_apps", UNSET)
+        filter_bot_apps: list[FilterBotAppReference] | Unset = UNSET
+        if _filter_bot_apps is not UNSET:
+            filter_bot_apps = []
+            for filter_bot_apps_item_data in _filter_bot_apps:
+                filter_bot_apps_item = FilterBotAppReference.from_dict(filter_bot_apps_item_data)
+
+                filter_bot_apps.append(filter_bot_apps_item)
+
         configuration_patch = cls(
             set_=set_,
             unset=unset,
+            filter_bot_apps=filter_bot_apps,
         )
 
         return configuration_patch

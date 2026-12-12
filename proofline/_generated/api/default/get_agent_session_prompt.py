@@ -81,7 +81,8 @@ def sync_detailed(
      Returns the exact prompt and target a coding-agent session on this pull request finding would send,
     with every protected value withheld, the prompt digest a start names, and the ID and vendor of each
     active connection that allowlists the target repository. Requires access to every repository in the
-    review.
+    review. Coding-agent sessions are in the Fixes private beta: an organization that is not admitted
+    gets 403 with the problem code `private_beta_required`.
 
     Args:
         org_id (UUID):
@@ -118,7 +119,8 @@ def sync(
      Returns the exact prompt and target a coding-agent session on this pull request finding would send,
     with every protected value withheld, the prompt digest a start names, and the ID and vendor of each
     active connection that allowlists the target repository. Requires access to every repository in the
-    review.
+    review. Coding-agent sessions are in the Fixes private beta: an organization that is not admitted
+    gets 403 with the problem code `private_beta_required`.
 
     Args:
         org_id (UUID):
@@ -150,7 +152,8 @@ async def asyncio_detailed(
      Returns the exact prompt and target a coding-agent session on this pull request finding would send,
     with every protected value withheld, the prompt digest a start names, and the ID and vendor of each
     active connection that allowlists the target repository. Requires access to every repository in the
-    review.
+    review. Coding-agent sessions are in the Fixes private beta: an organization that is not admitted
+    gets 403 with the problem code `private_beta_required`.
 
     Args:
         org_id (UUID):
@@ -185,7 +188,8 @@ async def asyncio(
      Returns the exact prompt and target a coding-agent session on this pull request finding would send,
     with every protected value withheld, the prompt digest a start names, and the ID and vendor of each
     active connection that allowlists the target repository. Requires access to every repository in the
-    review.
+    review. Coding-agent sessions are in the Fixes private beta: an organization that is not admitted
+    gets 403 with the problem code `private_beta_required`.
 
     Args:
         org_id (UUID):

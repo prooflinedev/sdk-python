@@ -184,7 +184,10 @@ def sync_detailed(
 
      Takes a set map and an unset list. Supply the exact quoted configuration revision in If-Match and a
     request UUID in Idempotency-Key. An authorized retry returns the original revision. A sensitive
-    change returns an approval link.
+    change returns an approval link. Changing `api_key_policy` requires admission to the Enterprise IAM
+    private beta, and setting `delivery_stall_threshold_minutes` requires admission to the Verify
+    private beta: an organization that is not admitted gets 403 with the problem code
+    `private_beta_required`.
 
     Args:
         org_id (UUID):
@@ -235,7 +238,10 @@ def sync(
 
      Takes a set map and an unset list. Supply the exact quoted configuration revision in If-Match and a
     request UUID in Idempotency-Key. An authorized retry returns the original revision. A sensitive
-    change returns an approval link.
+    change returns an approval link. Changing `api_key_policy` requires admission to the Enterprise IAM
+    private beta, and setting `delivery_stall_threshold_minutes` requires admission to the Verify
+    private beta: an organization that is not admitted gets 403 with the problem code
+    `private_beta_required`.
 
     Args:
         org_id (UUID):
@@ -280,7 +286,10 @@ async def asyncio_detailed(
 
      Takes a set map and an unset list. Supply the exact quoted configuration revision in If-Match and a
     request UUID in Idempotency-Key. An authorized retry returns the original revision. A sensitive
-    change returns an approval link.
+    change returns an approval link. Changing `api_key_policy` requires admission to the Enterprise IAM
+    private beta, and setting `delivery_stall_threshold_minutes` requires admission to the Verify
+    private beta: an organization that is not admitted gets 403 with the problem code
+    `private_beta_required`.
 
     Args:
         org_id (UUID):
@@ -329,7 +338,10 @@ async def asyncio(
 
      Takes a set map and an unset list. Supply the exact quoted configuration revision in If-Match and a
     request UUID in Idempotency-Key. An authorized retry returns the original revision. A sensitive
-    change returns an approval link.
+    change returns an approval link. Changing `api_key_policy` requires admission to the Enterprise IAM
+    private beta, and setting `delivery_stall_threshold_minutes` requires admission to the Verify
+    private beta: an organization that is not admitted gets 403 with the problem code
+    `private_beta_required`.
 
     Args:
         org_id (UUID):

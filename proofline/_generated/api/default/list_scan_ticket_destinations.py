@@ -80,8 +80,9 @@ def sync_detailed(
 ) -> Response[Problem | ScanTicketDestinationPage]:
     """List ticket destinations
 
-     Returns a page of ticket destinations in ascending destination ID order and the organization's Slack
-    channel for new problems. Requires access to every repository.
+     Returns a page of ticket destinations in ascending destination ID order and the organization's New
+    problems channel, the Slack channel that receives New problems notices. Requires access to every
+    repository.
 
     Args:
         org_id (UUID):
@@ -119,8 +120,9 @@ def sync(
 ) -> Problem | ScanTicketDestinationPage | None:
     """List ticket destinations
 
-     Returns a page of ticket destinations in ascending destination ID order and the organization's Slack
-    channel for new problems. Requires access to every repository.
+     Returns a page of ticket destinations in ascending destination ID order and the organization's New
+    problems channel, the Slack channel that receives New problems notices. Requires access to every
+    repository.
 
     Args:
         org_id (UUID):
@@ -153,8 +155,9 @@ async def asyncio_detailed(
 ) -> Response[Problem | ScanTicketDestinationPage]:
     """List ticket destinations
 
-     Returns a page of ticket destinations in ascending destination ID order and the organization's Slack
-    channel for new problems. Requires access to every repository.
+     Returns a page of ticket destinations in ascending destination ID order and the organization's New
+    problems channel, the Slack channel that receives New problems notices. Requires access to every
+    repository.
 
     Args:
         org_id (UUID):
@@ -190,8 +193,9 @@ async def asyncio(
 ) -> Problem | ScanTicketDestinationPage | None:
     """List ticket destinations
 
-     Returns a page of ticket destinations in ascending destination ID order and the organization's Slack
-    channel for new problems. Requires access to every repository.
+     Returns a page of ticket destinations in ascending destination ID order and the organization's New
+    problems channel, the Slack channel that receives New problems notices. Requires access to every
+    repository.
 
     Args:
         org_id (UUID):
