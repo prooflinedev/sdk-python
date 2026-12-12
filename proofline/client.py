@@ -264,6 +264,11 @@ class ProoflineClient(Operations):
 
     Name resolution, connection, TLS and socket operations stop at the configured
     HTTP timeout and at a wait deadline.
+
+    proxy names an HTTP or HTTPS forward proxy, such as
+    "http://user:password@proxy.internal:3128". Requests reach the HTTPS origin
+    through a CONNECT tunnel, under the same timeouts. Proxy environment
+    variables are never read.
     """
 
     def __init__(
@@ -272,9 +277,11 @@ class ProoflineClient(Operations):
         *,
         base_url: str = "https://proofline.sh",
         timeout: float = 30,
+        proxy: str | None = None,
     ) -> None:
         self._api = _configuration(token, base_url, timeout)
         self._base_url = _transport.base_url(base_url)
+        tunnel = _transport.proxy(proxy, self._base_url)
         self._http = httpx2.Client(
             base_url=self._base_url,
             auth=_transport.BearerAuth(self._api.token),
@@ -285,7 +292,7 @@ class ProoflineClient(Operations):
             timeout=httpx2.Timeout(timeout),
             follow_redirects=False,
             trust_env=False,
-            transport=_transport.RetryTransport(self._api.token, timeout),
+            transport=_transport.RetryTransport(self._api.token, timeout, tunnel),
         )
         self._api.set_httpx_client(self._http)
         self.mcp = McpClient(self._http)
@@ -639,15 +646,22 @@ class ProoflineClient(Operations):
 
 
 class AsyncProoflineClient(AsyncOperations):
+    """Asynchronous typed HTTP operations for asyncio and Trio.
+
+    proxy names an HTTP or HTTPS forward proxy, as for ProoflineClient.
+    """
+
     def __init__(
         self,
         token: str | SecretStr | None = None,
         *,
         base_url: str = "https://proofline.sh",
         timeout: float = 30,
+        proxy: str | None = None,
     ) -> None:
         self._api = _configuration(token, base_url, timeout)
         self._base_url = _transport.base_url(base_url)
+        tunnel = _transport.proxy(proxy, self._base_url)
         self._http = httpx2.AsyncClient(
             base_url=self._base_url,
             auth=_transport.BearerAuth(self._api.token),
@@ -658,7 +672,7 @@ class AsyncProoflineClient(AsyncOperations):
             timeout=httpx2.Timeout(timeout),
             follow_redirects=False,
             trust_env=False,
-            transport=_transport.AsyncRetryTransport(self._api.token, timeout),
+            transport=_transport.AsyncRetryTransport(self._api.token, timeout, tunnel),
         )
         self._api.set_async_httpx_client(self._http)
         self.mcp = AsyncMcpClient(self._http)
