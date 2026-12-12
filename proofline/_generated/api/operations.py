@@ -31,6 +31,7 @@ from ..models.configuration_patch import ConfigurationPatch
 from ..models.configuration_plan import ConfigurationPlan
 from ..models.configuration_plan_request import ConfigurationPlanRequest
 from ..models.configuration_replacement import ConfigurationReplacement
+from ..models.configuration_schema import ConfigurationSchema
 from ..models.custom_organization_role_page import CustomOrganizationRolePage
 from ..models.customer_mcp_server_page import CustomerMcpServerPage
 from ..models.describe_configuration_operation_map_of_string import (
@@ -42,6 +43,7 @@ from ..models.disconnect_connection_request_type_2 import DisconnectConnectionRe
 from ..models.disconnect_connection_request_type_3 import DisconnectConnectionRequestType3
 from ..models.disconnect_connection_request_type_4 import DisconnectConnectionRequestType4
 from ..models.disconnect_receipt_type_0 import DisconnectReceiptType0
+from ..models.effective_configuration import EffectiveConfiguration
 from ..models.enterprise_configuration import EnterpriseConfiguration
 from ..models.enterprise_configuration_approval import EnterpriseConfigurationApproval
 from ..models.enterprise_configuration_plan import EnterpriseConfigurationPlan
@@ -119,6 +121,8 @@ from .default import (
 from .default import get_commit_deploy_verifications as operation_get_commit_deploy_verifications
 from .default import get_config as operation_get_config
 from .default import get_configuration_approval as operation_get_configuration_approval
+from .default import get_configuration_schema as operation_get_configuration_schema
+from .default import get_effective_configuration as operation_get_effective_configuration
 from .default import get_learning_review_md_move as operation_get_learning_review_md_move
 from .default import get_notification_defaults as operation_get_notification_defaults
 from .default import get_notification_google_link as operation_get_notification_google_link
@@ -167,6 +171,7 @@ from .default import list_service_accounts as operation_list_service_accounts
 from .default import patch_config as operation_patch_config
 from .default import patch_notification_defaults as operation_patch_notification_defaults
 from .default import patch_repo_config as operation_patch_repo_config
+from .default import plan_configuration as operation_plan_configuration
 from .default import plan_enterprise_configuration as operation_plan_enterprise_configuration
 from .default import plan_organization_configuration as operation_plan_organization_configuration
 from .default import plan_repository_configuration as operation_plan_repository_configuration
@@ -389,6 +394,35 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ConfigurationApproval, response.parsed)
+
+    def get_configuration_schema(
+        self,
+        org_id: UUID,
+    ) -> ConfigurationSchema:
+        with _transport.operation_errors():
+            response = operation_get_configuration_schema.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ConfigurationSchema, response.parsed)
+
+    def get_effective_configuration(
+        self,
+        org_id: UUID,
+        *,
+        repository_id: None | Unset | UUID = UNSET,
+    ) -> EffectiveConfiguration:
+        with _transport.operation_errors():
+            response = operation_get_effective_configuration.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                repository_id=repository_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(EffectiveConfiguration, response.parsed)
 
     def get_learning_review_md_move(
         self,
@@ -1154,6 +1188,24 @@ class Operations:
                 cast(ConfigurationApplyReceipt, response.parsed), response.headers.get("ETag")
             )
 
+    def plan_configuration(
+        self,
+        org_id: UUID,
+        *,
+        body: ConfigurationPlanRequest,
+        repository_id: None | Unset | UUID = UNSET,
+    ) -> ConfigurationPlan:
+        with _transport.operation_errors():
+            response = operation_plan_configuration.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+                repository_id=repository_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ConfigurationPlan, response.parsed)
+
     def plan_enterprise_configuration(
         self,
         enterprise_id: UUID,
@@ -1846,6 +1898,35 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ConfigurationApproval, response.parsed)
+
+    async def get_configuration_schema(
+        self,
+        org_id: UUID,
+    ) -> ConfigurationSchema:
+        with _transport.operation_errors():
+            response = await operation_get_configuration_schema.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ConfigurationSchema, response.parsed)
+
+    async def get_effective_configuration(
+        self,
+        org_id: UUID,
+        *,
+        repository_id: None | Unset | UUID = UNSET,
+    ) -> EffectiveConfiguration:
+        with _transport.operation_errors():
+            response = await operation_get_effective_configuration.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                repository_id=repository_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(EffectiveConfiguration, response.parsed)
 
     async def get_learning_review_md_move(
         self,
@@ -2612,6 +2693,24 @@ class AsyncOperations:
             return _transport.RevisionResponse(
                 cast(ConfigurationApplyReceipt, response.parsed), response.headers.get("ETag")
             )
+
+    async def plan_configuration(
+        self,
+        org_id: UUID,
+        *,
+        body: ConfigurationPlanRequest,
+        repository_id: None | Unset | UUID = UNSET,
+    ) -> ConfigurationPlan:
+        with _transport.operation_errors():
+            response = await operation_plan_configuration.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+                repository_id=repository_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ConfigurationPlan, response.parsed)
 
     async def plan_enterprise_configuration(
         self,

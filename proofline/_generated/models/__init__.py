@@ -85,6 +85,7 @@ from .configuration_approval import ConfigurationApproval
 from .configuration_change_cited_file import ConfigurationChangeCitedFile
 from .configuration_change_proposal import ConfigurationChangeProposal
 from .configuration_change_proposal_diff import ConfigurationChangeProposalDiff
+from .configuration_error import ConfigurationError
 from .configuration_file_owner import ConfigurationFileOwner
 from .configuration_lock_owner import ConfigurationLockOwner
 from .configuration_operation_description import ConfigurationOperationDescription
@@ -99,6 +100,10 @@ from .configuration_plan_request import ConfigurationPlanRequest
 from .configuration_plan_request_input import ConfigurationPlanRequestInput
 from .configuration_plan_validation_item import ConfigurationPlanValidationItem
 from .configuration_replacement import ConfigurationReplacement
+from .configuration_schema import ConfigurationSchema
+from .configuration_schema_defs import ConfigurationSchemaDefs
+from .configuration_schema_documents import ConfigurationSchemaDocuments
+from .configuration_schema_settings_item import ConfigurationSchemaSettingsItem
 from .configuration_status import ConfigurationStatus
 from .configuration_violation import ConfigurationViolation
 from .coverage_refused import CoverageRefused
@@ -137,6 +142,8 @@ from .disconnect_provider import DisconnectProvider
 from .disconnect_receipt_type_0 import DisconnectReceiptType0
 from .domain_view import DomainView
 from .earlier_open_finding import EarlierOpenFinding
+from .effective_configuration import EffectiveConfiguration
+from .effective_configuration_settings import EffectiveConfigurationSettings
 from .enterprise_configuration import EnterpriseConfiguration
 from .enterprise_configuration_approval import EnterpriseConfigurationApproval
 from .enterprise_configuration_effective import EnterpriseConfigurationEffective
@@ -506,6 +513,7 @@ __all__ = (
     "ConfigurationChangeCitedFile",
     "ConfigurationChangeProposal",
     "ConfigurationChangeProposalDiff",
+    "ConfigurationError",
     "ConfigurationFileOwner",
     "ConfigurationLockOwner",
     "ConfigurationOperationDescription",
@@ -520,6 +528,10 @@ __all__ = (
     "ConfigurationPlanRequestInput",
     "ConfigurationPlanValidationItem",
     "ConfigurationReplacement",
+    "ConfigurationSchema",
+    "ConfigurationSchemaDefs",
+    "ConfigurationSchemaDocuments",
+    "ConfigurationSchemaSettingsItem",
     "ConfigurationStatus",
     "ConfigurationViolation",
     "CoverageRefused",
@@ -556,6 +568,8 @@ __all__ = (
     "DisconnectReceiptType0",
     "DomainView",
     "EarlierOpenFinding",
+    "EffectiveConfiguration",
+    "EffectiveConfigurationSettings",
     "EnterpriseConfiguration",
     "EnterpriseConfigurationApproval",
     "EnterpriseConfigurationEffective",
