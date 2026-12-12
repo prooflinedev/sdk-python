@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+import json
 import math
 import os
 import re
@@ -369,14 +370,144 @@ def retry_delay(value: str | None, attempt: int) -> float | None:
     return delay if math.isfinite(delay) and delay <= 60 else None
 
 
+_JSON_TOKEN = re.compile(
+    r"[ \t\r\n]*("
+    r'"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"'
+    r"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?"
+    r"|true|false|null|[{}\[\]:,]"
+    r")[ \t\r\n]*"
+)
+
+
+def _open_or_scalar(token: str) -> tuple[Any, list[Any] | None]:
+    if token == "[":
+        items: list[Any] = []
+        return items, [items, None, "list_first"]
+    if token == "{":
+        mapping: dict[str, Any] = {}
+        return mapping, [mapping, None, "dict_first"]
+    if token in ("]", "}", ":", ","):
+        raise ValueError("Unexpected JSON punctuation.")
+    return json.loads(token), None
+
+
+def _loads_iterative(text: str) -> object:
+    if not text or not text.strip():
+        raise ValueError("Empty JSON document.")
+    frames: list[list[Any]] = []
+    root: object = None
+    has_root = False
+    position = 0
+    end = len(text)
+    while position < end:
+        match = _JSON_TOKEN.match(text, position)
+        if match is None:
+            raise ValueError("Invalid JSON token.")
+        token = match.group(1)
+        position = match.end()
+        if frames:
+            frame = frames[-1]
+            container, key, state = frame[0], frame[1], frame[2]
+            if state in ("list_first", "list_value"):
+                if token == "]" and state == "list_first":
+                    frames.pop()
+                    continue
+                value, opened = _open_or_scalar(token)
+                container.append(value)
+                frame[2] = "list_after"
+                if opened is not None:
+                    frames.append(opened)
+                continue
+            if state == "list_after":
+                if token == "]":
+                    frames.pop()
+                elif token == ",":
+                    frame[2] = "list_value"
+                else:
+                    raise ValueError("Expected ',' or ']'.")
+                continue
+            if state in ("dict_first", "dict_key"):
+                if token == "}" and state == "dict_first":
+                    frames.pop()
+                    continue
+                if not token.startswith('"'):
+                    raise ValueError("Expected object key.")
+                frame[1] = json.loads(token)
+                frame[2] = "dict_colon"
+                continue
+            if state == "dict_colon":
+                if token != ":":
+                    raise ValueError("Expected ':'.")
+                frame[2] = "dict_value"
+                continue
+            if state == "dict_value":
+                value, opened = _open_or_scalar(token)
+                container[key] = value
+                frame[1] = None
+                frame[2] = "dict_after"
+                if opened is not None:
+                    frames.append(opened)
+                continue
+            if state == "dict_after":
+                if token == "}":
+                    frames.pop()
+                elif token == ",":
+                    frame[2] = "dict_key"
+                else:
+                    raise ValueError("Expected ',' or '}'.")
+                continue
+        if has_root:
+            raise ValueError("Trailing JSON data.")
+        root, opened = _open_or_scalar(token)
+        has_root = True
+        if opened is not None:
+            frames.append(opened)
+    if frames or not has_root:
+        raise ValueError("Incomplete JSON document.")
+    return root
+
+
 def redacted(value: object, raw: str) -> object:
+    if not raw:
+        return value
     if isinstance(value, str):
         return value.replace(raw, "[redacted]")
-    if isinstance(value, list):
-        return [redacted(item, raw) for item in value]
-    if isinstance(value, dict):
-        return {key: redacted(item, raw) for key, item in value.items()}
-    return value
+    if not isinstance(value, list | dict):
+        return value
+    root: list[Any] | dict[Any, Any] = [] if isinstance(value, list) else {}
+    pending: list[tuple[list[Any] | dict[Any, Any], list[Any] | dict[Any, Any]]] = [(value, root)]
+    while pending:
+        source, target = pending.pop()
+        if isinstance(source, list) and isinstance(target, list):
+            for item in source:
+                if isinstance(item, list):
+                    child_list: list[Any] = []
+                    target.append(child_list)
+                    pending.append((item, child_list))
+                elif isinstance(item, dict):
+                    child_dict: dict[Any, Any] = {}
+                    target.append(child_dict)
+                    pending.append((item, child_dict))
+                elif isinstance(item, str):
+                    target.append(item.replace(raw, "[redacted]"))
+                else:
+                    target.append(item)
+        elif isinstance(source, dict) and isinstance(target, dict):
+            for key, item in source.items():
+                clean_key = key.replace(raw, "[redacted]") if isinstance(key, str) else key
+                if isinstance(item, list):
+                    nested_list: list[Any] = []
+                    target[clean_key] = nested_list
+                    pending.append((item, nested_list))
+                elif isinstance(item, dict):
+                    nested_dict: dict[Any, Any] = {}
+                    target[clean_key] = nested_dict
+                    pending.append((item, nested_dict))
+                elif isinstance(item, str):
+                    target[clean_key] = item.replace(raw, "[redacted]")
+                else:
+                    target[clean_key] = item
+    return root
 
 
 def environment(value: object) -> bool:
@@ -416,6 +547,11 @@ REFUSAL_SHAPES: dict[str, Callable[[dict[str, Any]], bool]] = {
 def problem(response: httpx2.Response, token: SecretStr) -> ProoflineError:
     try:
         body = response.json()
+    except RecursionError:
+        try:
+            body = _loads_iterative(response.content.decode("utf-8"))
+        except (ValueError, UnicodeError):
+            body = None
     except (ValueError, UnicodeError):
         body = None
     if not isinstance(body, dict):
@@ -439,7 +575,7 @@ def problem(response: httpx2.Response, token: SecretStr) -> ProoflineError:
     if schema is not None:
         try:
             configuration = schema.model_validate(body, strict=True)
-        except ValidationError:
+        except (ValidationError, RecursionError):
             return ProoflineError(
                 response.status_code,
                 "urn:proofline:sdk:invalid-response",
@@ -474,7 +610,7 @@ def problem(response: httpx2.Response, token: SecretStr) -> ProoflineError:
         nested = getattr(refused.refusal, "environment", None)
         if not isinstance(nested, RefusedEnvironment | Unset | None):
             raise TypeError("environment")
-    except (KeyError, TypeError, ValueError, AttributeError):
+    except (KeyError, TypeError, ValueError, AttributeError, RecursionError):
         return ProoflineError(
             response.status_code,
             "urn:proofline:sdk:invalid-response",
