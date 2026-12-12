@@ -4,20 +4,20 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Iterator, Mapping
 from datetime import datetime, timedelta
 from string import hexdigits
 from time import sleep
 from types import TracebackType
 from typing import Any, Self, TypedDict, TypeVar, Unpack, cast
 from urllib.parse import quote
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx2
 from anyio import sleep as async_sleep
 from pydantic import SecretStr
 
-from . import _transport
+from . import _transport, configuration
 from ._generated.api.default import (
     get_agent_session,
     get_agent_session_prompt,
@@ -48,6 +48,9 @@ from ._generated.models.agent_session_prompt_type_0 import AgentSessionPromptTyp
 from ._generated.models.agent_session_prompt_type_1 import AgentSessionPromptType1
 from ._generated.models.commit_review_request import CommitReviewRequest
 from ._generated.models.commit_review_response import CommitReviewResponse
+from ._generated.models.configuration import Configuration
+from ._generated.models.configuration_apply_receipt import ConfigurationApplyReceipt
+from ._generated.models.configuration_patch import ConfigurationPatch
 from ._generated.models.coverage_upload_request import CoverageUploadRequest
 from ._generated.models.coverage_upload_response import CoverageUploadResponse
 from ._generated.models.customer_assessment_detail import CustomerAssessmentDetail
@@ -73,7 +76,8 @@ from ._generated.models.start_session import StartSession
 from ._generated.models.stop_response import StopResponse
 from ._generated.types import UNSET, Response, Unset
 from ._mcp import AsyncMcpClient, McpClient
-from ._transport import ProoflineError
+from ._transport import ProoflineError, RevisionResponse
+from .configuration import ConfigurationUpdate
 from .exports import ExportDataset, ExportFormat, ExportPage, decode_export
 from .fixes import AsyncFixesClient, FixesClient
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
@@ -637,6 +641,108 @@ class ProoflineClient(Operations):
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
 
+    def update_config(
+        self,
+        organization_id: UUID,
+        *,
+        set: Mapping[str, Any] | None = None,
+        unset: Iterable[str] | None = None,
+        max_conflicts: int = 3,
+        max_retries: int = 2,
+    ) -> ConfigurationUpdate:
+        """Converge the organization's configuration overrides on the requested state.
+
+        Reads the overrides and their revision, then patches only the keys whose
+        override differs from ``set`` and the ``unset`` keys that still have one,
+        with that revision in If-Match and a fresh Idempotency-Key. When nothing
+        differs, nothing is written.
+
+        A 412 means another writer changed the configuration first: the
+        overrides are read again and the remaining difference is recomputed, up
+        to ``max_conflicts`` times. A write whose outcome is unknown (a lost
+        connection, a timeout, or 429, 502, 503 or 504) is resent unchanged, with
+        the same Idempotency-Key, up to ``max_retries`` times. Every other
+        problem, including a change that needs approval, raises ProoflineError.
+        """
+
+        desired, removed = configuration.validate_request(set, unset, max_conflicts, max_retries)
+        return self._converge_configuration(
+            lambda: self.get_config_with_revision(organization_id),
+            lambda patch, key, revision: self.patch_config(
+                organization_id, body=patch, idempotency_key=key, if_match=revision
+            ),
+            desired,
+            removed,
+            max_conflicts,
+            max_retries,
+        )
+
+    def update_repo_config(
+        self,
+        organization_id: UUID,
+        repository_id: UUID,
+        *,
+        set: Mapping[str, Any] | None = None,
+        unset: Iterable[str] | None = None,
+        max_conflicts: int = 3,
+        max_retries: int = 2,
+    ) -> ConfigurationUpdate:
+        """Converge a repository's configuration overrides on the requested state.
+
+        Behaves as ``update_config`` at the repository layer.
+        """
+
+        desired, removed = configuration.validate_request(set, unset, max_conflicts, max_retries)
+        return self._converge_configuration(
+            lambda: self.get_repo_config_with_revision(organization_id, repository_id),
+            lambda patch, key, revision: self.patch_repo_config(
+                organization_id,
+                repository_id,
+                body=patch,
+                idempotency_key=key,
+                if_match=revision,
+            ),
+            desired,
+            removed,
+            max_conflicts,
+            max_retries,
+        )
+
+    def _converge_configuration(
+        self,
+        read: Callable[[], RevisionResponse[Configuration]],
+        write: Callable[
+            [ConfigurationPatch, UUID, str], RevisionResponse[ConfigurationApplyReceipt]
+        ],
+        desired: dict[str, Any],
+        removed: list[str],
+        max_conflicts: int,
+        max_retries: int,
+    ) -> ConfigurationUpdate:
+        conflicts = 0
+        while True:
+            current = read()
+            patch = configuration.remaining_changes(current, desired, removed)
+            if patch is None:
+                return configuration.unchanged(current, conflicts)
+            revision = configuration.if_match(current)
+            # One key per distinct request: a resend reuses it, a recomputed patch never does.
+            key = uuid4()
+            retry = 0
+            while True:
+                try:
+                    receipt = write(patch, key, revision)
+                except ProoflineError as error:
+                    if configuration.undecided(error) and retry < max_retries:
+                        sleep(configuration.retry_delay(retry))
+                        retry += 1
+                        continue
+                    if configuration.revision_mismatch(error) and conflicts < max_conflicts:
+                        conflicts += 1
+                        break
+                    raise
+                return configuration.written(receipt, patch, conflicts)
+
 
 class AsyncProoflineClient(AsyncOperations):
     def __init__(
@@ -1025,3 +1131,105 @@ class AsyncProoflineClient(AsyncOperations):
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
+
+    async def update_config(
+        self,
+        organization_id: UUID,
+        *,
+        set: Mapping[str, Any] | None = None,
+        unset: Iterable[str] | None = None,
+        max_conflicts: int = 3,
+        max_retries: int = 2,
+    ) -> ConfigurationUpdate:
+        """Converge the organization's configuration overrides on the requested state.
+
+        Reads the overrides and their revision, then patches only the keys whose
+        override differs from ``set`` and the ``unset`` keys that still have one,
+        with that revision in If-Match and a fresh Idempotency-Key. When nothing
+        differs, nothing is written.
+
+        A 412 means another writer changed the configuration first: the
+        overrides are read again and the remaining difference is recomputed, up
+        to ``max_conflicts`` times. A write whose outcome is unknown (a lost
+        connection, a timeout, or 429, 502, 503 or 504) is resent unchanged, with
+        the same Idempotency-Key, up to ``max_retries`` times. Every other
+        problem, including a change that needs approval, raises ProoflineError.
+        """
+
+        desired, removed = configuration.validate_request(set, unset, max_conflicts, max_retries)
+        return await self._converge_configuration(
+            lambda: self.get_config_with_revision(organization_id),
+            lambda patch, key, revision: self.patch_config(
+                organization_id, body=patch, idempotency_key=key, if_match=revision
+            ),
+            desired,
+            removed,
+            max_conflicts,
+            max_retries,
+        )
+
+    async def update_repo_config(
+        self,
+        organization_id: UUID,
+        repository_id: UUID,
+        *,
+        set: Mapping[str, Any] | None = None,
+        unset: Iterable[str] | None = None,
+        max_conflicts: int = 3,
+        max_retries: int = 2,
+    ) -> ConfigurationUpdate:
+        """Converge a repository's configuration overrides on the requested state.
+
+        Behaves as ``update_config`` at the repository layer.
+        """
+
+        desired, removed = configuration.validate_request(set, unset, max_conflicts, max_retries)
+        return await self._converge_configuration(
+            lambda: self.get_repo_config_with_revision(organization_id, repository_id),
+            lambda patch, key, revision: self.patch_repo_config(
+                organization_id,
+                repository_id,
+                body=patch,
+                idempotency_key=key,
+                if_match=revision,
+            ),
+            desired,
+            removed,
+            max_conflicts,
+            max_retries,
+        )
+
+    async def _converge_configuration(
+        self,
+        read: Callable[[], Awaitable[RevisionResponse[Configuration]]],
+        write: Callable[
+            [ConfigurationPatch, UUID, str], Awaitable[RevisionResponse[ConfigurationApplyReceipt]]
+        ],
+        desired: dict[str, Any],
+        removed: list[str],
+        max_conflicts: int,
+        max_retries: int,
+    ) -> ConfigurationUpdate:
+        conflicts = 0
+        while True:
+            current = await read()
+            patch = configuration.remaining_changes(current, desired, removed)
+            if patch is None:
+                return configuration.unchanged(current, conflicts)
+            revision = configuration.if_match(current)
+            # One key per distinct request: a resend reuses it, a recomputed patch never does.
+            key = uuid4()
+            retry = 0
+            while True:
+                try:
+                    receipt = await write(patch, key, revision)
+                except ProoflineError as error:
+                    if configuration.undecided(error) and retry < max_retries:
+                        await async_sleep(configuration.retry_delay(retry))
+                        retry += 1
+                        continue
+                    if configuration.revision_mismatch(error) and conflicts < max_conflicts:
+                        conflicts += 1
+                        break
+                    raise
+                return configuration.written(receipt, patch, conflicts)
