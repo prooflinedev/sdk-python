@@ -58,10 +58,7 @@ from ..models.learning_review_md_move import LearningReviewMdMove
 from ..models.notification_default_patch import NotificationDefaultPatch
 from ..models.notification_defaults import NotificationDefaults
 from ..models.notification_email_domain_page import NotificationEmailDomainPage
-from ..models.notification_google_consent import NotificationGoogleConsent
 from ..models.notification_google_link_availability import NotificationGoogleLinkAvailability
-from ..models.notification_google_status import NotificationGoogleStatus
-from ..models.organization_api_key_page import OrganizationApiKeyPage
 from ..models.organization_billing import OrganizationBilling
 from ..models.organization_connections import OrganizationConnections
 from ..models.organization_member_page import OrganizationMemberPage
@@ -107,9 +104,6 @@ from ..models.verify_connection_request import VerifyConnectionRequest
 from ..types import UNSET, Unset
 from .default import create_audit_cadence as operation_create_audit_cadence
 from .default import delete_audit_cadence as operation_delete_audit_cadence
-from .default import (
-    delete_my_notification_google_link as operation_delete_my_notification_google_link,
-)
 from .default import describe_configuration_operation as operation_describe_configuration_operation
 from .default import disconnect_connection as operation_disconnect_connection
 from .default import find_repository_reviews as operation_find_repository_reviews
@@ -146,7 +140,6 @@ from .default import list_inherited_enterprise_rules as operation_list_inherited
 from .default import list_learnings as operation_list_learnings
 from .default import list_my_subscriptions as operation_list_my_subscriptions
 from .default import list_notification_email_domains as operation_list_notification_email_domains
-from .default import list_organization_api_keys as operation_list_organization_api_keys
 from .default import (
     list_organization_configuration_repositories as operation_list_organization_configuration_repositories,
 )
@@ -189,9 +182,6 @@ from .default import request_recheck as operation_request_recheck
 from .default import request_scan as operation_request_scan
 from .default import resolve_source_repository as operation_resolve_source_repository
 from .default import set_organization_secret as operation_set_organization_secret
-from .default import (
-    start_my_notification_google_link as operation_start_my_notification_google_link,
-)
 from .default import update_audit_cadence as operation_update_audit_cadence
 from .default import update_personal_notifications as operation_update_personal_notifications
 from .default import (
@@ -235,19 +225,6 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(AuditCadenceDeleted, response.parsed)
-
-    def delete_my_notification_google_link(
-        self,
-        org_id: UUID,
-    ) -> NotificationGoogleStatus:
-        with _transport.operation_errors():
-            response = operation_delete_my_notification_google_link.sync_detailed(
-                client=self._api,
-                org_id=org_id,
-            )
-            if not (response.status_code == 200):
-                raise _transport.invalid_response()
-            return cast(NotificationGoogleStatus, response.parsed)
 
     def describe_configuration_operation(
         self,
@@ -832,24 +809,6 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(NotificationEmailDomainPage, response.parsed)
-
-    def list_organization_api_keys(
-        self,
-        org_id: UUID,
-        *,
-        cursor: None | str | Unset = UNSET,
-        limit: int | None | Unset = UNSET,
-    ) -> OrganizationApiKeyPage:
-        with _transport.operation_errors():
-            response = operation_list_organization_api_keys.sync_detailed(
-                client=self._api,
-                org_id=org_id,
-                cursor=cursor,
-                limit=limit,
-            )
-            if not (response.status_code == 200):
-                raise _transport.invalid_response()
-            return cast(OrganizationApiKeyPage, response.parsed)
 
     def list_organization_configuration_repositories(
         self,
@@ -1526,19 +1485,6 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(StoredSecret, response.parsed)
 
-    def start_my_notification_google_link(
-        self,
-        org_id: UUID,
-    ) -> NotificationGoogleConsent:
-        with _transport.operation_errors():
-            response = operation_start_my_notification_google_link.sync_detailed(
-                client=self._api,
-                org_id=org_id,
-            )
-            if not (response.status_code == 200):
-                raise _transport.invalid_response()
-            return cast(NotificationGoogleConsent, response.parsed)
-
     def update_audit_cadence(
         self,
         org_id: UUID,
@@ -1692,19 +1638,6 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(AuditCadenceDeleted, response.parsed)
-
-    async def delete_my_notification_google_link(
-        self,
-        org_id: UUID,
-    ) -> NotificationGoogleStatus:
-        with _transport.operation_errors():
-            response = await operation_delete_my_notification_google_link.asyncio_detailed(
-                client=self._api,
-                org_id=org_id,
-            )
-            if not (response.status_code == 200):
-                raise _transport.invalid_response()
-            return cast(NotificationGoogleStatus, response.parsed)
 
     async def describe_configuration_operation(
         self,
@@ -2289,24 +2222,6 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(NotificationEmailDomainPage, response.parsed)
-
-    async def list_organization_api_keys(
-        self,
-        org_id: UUID,
-        *,
-        cursor: None | str | Unset = UNSET,
-        limit: int | None | Unset = UNSET,
-    ) -> OrganizationApiKeyPage:
-        with _transport.operation_errors():
-            response = await operation_list_organization_api_keys.asyncio_detailed(
-                client=self._api,
-                org_id=org_id,
-                cursor=cursor,
-                limit=limit,
-            )
-            if not (response.status_code == 200):
-                raise _transport.invalid_response()
-            return cast(OrganizationApiKeyPage, response.parsed)
 
     async def list_organization_configuration_repositories(
         self,
@@ -2984,19 +2899,6 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(StoredSecret, response.parsed)
-
-    async def start_my_notification_google_link(
-        self,
-        org_id: UUID,
-    ) -> NotificationGoogleConsent:
-        with _transport.operation_errors():
-            response = await operation_start_my_notification_google_link.asyncio_detailed(
-                client=self._api,
-                org_id=org_id,
-            )
-            if not (response.status_code == 200):
-                raise _transport.invalid_response()
-            return cast(NotificationGoogleConsent, response.parsed)
 
     async def update_audit_cadence(
         self,
