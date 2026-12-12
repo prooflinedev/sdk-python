@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal
@@ -18,6 +19,31 @@ ExportFormat = Literal["csv", "ndjson"]
 # Version 2 of the finding datasets adds code-lane rows. Version 1 stays accepted from servers
 # that have not moved to version 2.
 _VERSIONS: dict[str, tuple[str, ...]] = {"findings": ("1", "2"), "finding_validations": ("1", "2")}
+
+# RFC3339 calendar-date form only: YYYY-MM-DDTHH:MM:SS[.fffffffff](Z|[+-]HH:MM)
+# ISO week dates, compact format, missing seconds, offset seconds, and
+# space separators are rejected.
+_SETTLED_HORIZON = re.compile(
+    r"^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt]"
+    r"[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?"
+    r"(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+)
+
+
+def _validate_settled_horizon(value: str) -> None:
+    """Validate that the export settled horizon is a strict RFC3339 timestamp.
+
+    Raises ValueError if the value does not match the documented RFC3339 calendar-date
+    form with explicit timezone (Z or ±HH:MM). The original string is preserved unchanged
+    for valid responses; this function only validates syntax and calendar/time values.
+    """
+    if _SETTLED_HORIZON.fullmatch(value) is None:
+        raise ValueError("Invalid export settled horizon.")
+    # Normalize Z/z to +00:00 for fromisoformat, which doesn't accept Z.
+    normalized = value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
+    parsed = datetime.fromisoformat(normalized)
+    if parsed.tzinfo is None:
+        raise ValueError("Invalid export settled horizon.")
 
 
 @dataclass(frozen=True)
@@ -43,8 +69,7 @@ def decode_export(
         ):
             raise ValueError
         horizon = response.headers["x-proofline-export-settled-until"]
-        if datetime.fromisoformat(horizon.replace("Z", "+00:00")).tzinfo is None:
-            raise ValueError
+        _validate_settled_horizon(horizon)
         text = response.content.decode("utf-8")
         if format == "csv":
             records = parse_csv(text)
