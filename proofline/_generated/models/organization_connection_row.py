@@ -21,11 +21,16 @@ class OrganizationConnectionRow:
         group (OrganizationConnectionGroup):
         provider (str): Provider identifier, such as GITHUB, AWS or JIRA_CLOUD.
         state (OrganizationConnectionState):
-        account_display_name (None | str | Unset): The provider's account name or identifier, when known.
+        account_display_name (None | str | Unset): The provider's human-readable account or workspace name, when known.
         connection_id (None | Unset | UUID): Stable identifier for actions on this connection, when it has an individual
             target.
         installation_settings_url (None | str | Unset): The GitHub App installation settings for this organization.
         reason (None | str | Unset): Why the connection needs attention.
+        account_id (None | str | Unset): The provider's secondary account or workspace identifier, when distinct from
+            the display name.
+        service_display_name (None | str | Unset): The service or resource kind this connection reads, when a provider
+            has multiple kinds.
+        revision (None | str | Unset): Display-name revision to quote in If-Match when editing an AWS connection.
     """
 
     group: OrganizationConnectionGroup
@@ -35,6 +40,9 @@ class OrganizationConnectionRow:
     connection_id: None | Unset | UUID = UNSET
     installation_settings_url: None | str | Unset = UNSET
     reason: None | str | Unset = UNSET
+    account_id: None | str | Unset = UNSET
+    service_display_name: None | str | Unset = UNSET
+    revision: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -70,6 +78,24 @@ class OrganizationConnectionRow:
         else:
             reason = self.reason
 
+        account_id: None | str | Unset
+        if isinstance(self.account_id, Unset):
+            account_id = UNSET
+        else:
+            account_id = self.account_id
+
+        service_display_name: None | str | Unset
+        if isinstance(self.service_display_name, Unset):
+            service_display_name = UNSET
+        else:
+            service_display_name = self.service_display_name
+
+        revision: None | str | Unset
+        if isinstance(self.revision, Unset):
+            revision = UNSET
+        else:
+            revision = self.revision
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -87,6 +113,12 @@ class OrganizationConnectionRow:
             field_dict["installation_settings_url"] = installation_settings_url
         if reason is not UNSET:
             field_dict["reason"] = reason
+        if account_id is not UNSET:
+            field_dict["account_id"] = account_id
+        if service_display_name is not UNSET:
+            field_dict["service_display_name"] = service_display_name
+        if revision is not UNSET:
+            field_dict["revision"] = revision
 
         return field_dict
 
@@ -145,6 +177,33 @@ class OrganizationConnectionRow:
 
         reason = _parse_reason(d.pop("reason", UNSET))
 
+        def _parse_account_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        account_id = _parse_account_id(d.pop("account_id", UNSET))
+
+        def _parse_service_display_name(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        service_display_name = _parse_service_display_name(d.pop("service_display_name", UNSET))
+
+        def _parse_revision(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        revision = _parse_revision(d.pop("revision", UNSET))
+
         organization_connection_row = cls(
             group=group,
             provider=provider,
@@ -153,6 +212,9 @@ class OrganizationConnectionRow:
             connection_id=connection_id,
             installation_settings_url=installation_settings_url,
             reason=reason,
+            account_id=account_id,
+            service_display_name=service_display_name,
+            revision=revision,
         )
 
         organization_connection_row.additional_properties = d

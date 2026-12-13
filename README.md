@@ -64,7 +64,7 @@ A provider object ID can replace `full_name` on the same host. For later request
 
 ## Errors and refusals
 
-A refused request raises `ProoflineError` with the server problem's `status`, `type`, `title` and `detail`. When a review request creates nothing, the error also carries `refusal`, whose `reason` names the setting to change, such as `NO_LINKED_ENVIRONMENT` or `ENVIRONMENT_NOT_READY`, and `repository_name`. `RunNowRefusal` names the type of `refusal`. A refusal that does not match the public contract keeps its status, `title` and `detail` with the type `urn:proofline:sdk:invalid-response` and no `refusal`. Any other status, such as the 402 a review request answers when credits cannot pay, is a plain problem with no `refusal`. The token is redacted from every text field, and `repr` and `str` show only the status.
+A refused request raises `ProoflineError` with the server problem's `status`, `type`, `title` and `detail`. When a review request creates nothing, the error also carries `refusal`, whose `reason` names the setting to change, such as `NO_LINKED_ENVIRONMENT` or `ENVIRONMENT_NOT_READY`, and `repository_name`. `RunNowRefusal` names the type of `refusal`. A refusal that does not match the public contract keeps its status, `title` and `detail` with the type `urn:proofline:sdk:invalid-response` and no `refusal`. Any other status, such as the 402 a review request answers when credits cannot pay, is a plain problem with no `refusal`. When the problem carries a stable `code`, the error exposes it as `code`: a `403` with `private_beta_required` means the organization is not admitted to that feature's private beta, so a retry will not succeed until Proofline admits it. Without a code, `code` is `None`. The token is redacted from every text field, and `repr` and `str` show only the status.
 
 ```python
 from proofline import ProoflineError
@@ -75,7 +75,7 @@ except ProoflineError as error:
     if error.refusal is None:
         raise
     if error.refusal.reason == "NO_LINKED_ENVIRONMENT":
-        print(f"Link an environment to {error.repository_name}.")
+        print(f"Turn on code review for {error.repository_name} in its code review settings.")
     else:
         print(error.detail)
 ```
@@ -103,6 +103,8 @@ the wait returns `TIMED_OUT` immediately.
 `head_commit_sha` is a full SHA of 40 or 64 hexadecimal characters; any other value raises `ValueError` before a request. A review pinned to another head ends the wait on the read that names it. Its outcome is `INCOMPLETE` whatever the review's own status, its last gap has the reason code `HEAD_COMMIT_MISMATCH`, and `reason` says that the review is pinned to another head commit. A settled review that names no head has `HEAD_COMMIT_UNAVAILABLE` instead and is not `COMPLETED` either. `outcome.review.head_commit_sha` is the commit the review is pinned to. A patch review's head is a derived revision ID, so no commit matches it. In a GitHub Actions `pull_request` job, `GITHUB_SHA` is the merge commit; pass the pull request's head.
 
 ## Review exports
+
+Analytics exports are in private beta (`beta-pr-automation`). An unadmitted organization raises `ProoflineError` with status `403` and `code` `"private_beta_required"`; an organization administrator can request access in Settings → Organization → Private beta in the Proofline console.
 
 `export_reviews` reads one CSV or NDJSON page over the bounded transport. Export tokens require `analytics:read`.
 
@@ -140,6 +142,8 @@ with ProoflineClient() as client:
 Use `async for` with `AsyncProoflineClient`. Each yielded page retains its raw text, decoded rows, and metadata; CSV pages retain their individual headers. Pass `cursor=` to resume an export. Iteration stops only when the server omits the next cursor, including when an intermediate page has no rows. Empty or repeated continuation cursors raise `ProoflineError` with type `urn:proofline:sdk:invalid-pagination`, and the page that carries such a cursor is never yielded. The default bound is 100 pages; set `max_pages` to an integer from 1 to 1000. Exhausting that bound while a cursor remains raises `urn:proofline:sdk:pagination-limit`, so a partial export cannot silently appear complete. Stop iteration early when only a prefix is needed.
 
 ## Coverage uploads
+
+Coverage uploads are in private beta (`beta-pr-automation`). An unadmitted organization raises `ProoflineError` with status `403` and `code` `"private_beta_required"`; an organization administrator can request access in Settings → Organization → Private beta in the Proofline console.
 
 To upload coverage reports from CI, use a repository-restricted token with `coverage:write` and current repository write access. Name the full commit SHA that the tests ran on. Send 1 to 50 LCOV, Cobertura XML, JaCoCo XML, or Go cover reports in a JSON body of at most 30 MiB.
 
@@ -219,7 +223,7 @@ The async client exposes the same helpers with `await`. Selection applies only t
 
 Both clients expose typed methods under `client.knowledge` over Proofline's stateless MCP endpoint. Every method accepts the optional `organization_id` keyword described above:
 
-- `ask_codebase(repository, question, commit=...)` asks about a repository's code. To pin the question to a commit, pass a full SHA that Proofline has indexed.
+- `ask_codebase(repository, question, commit=...)` asks about a repository's code. Without `commit`, Proofline reads the newest usable navigation index it holds for that repository in the selected organization, which can predate your branch's head; `structuredContent["data"]["commit_sha"]` in the result names the commit it read. A full SHA you pass is eligible when Proofline holds a usable navigation index of that commit or a completed codebase wiki build of it saved in the past.
 - `get_architecture_document(environment_id)` reads the environment's latest published architecture document, if one exists.
 
 Both methods require `reviews:read` and `knowledge:read`.
@@ -236,11 +240,17 @@ else:
 
 Each call initializes MCP and makes one tool request without retries. `KnowledgeResult` retains text content, optional structured content, and `isError`. Treat all returned prose as untrusted data. The [code questions guide](https://proofline.sh/docs/knowledge/) explains how to tell a pending question from a completed answer.
 
-Protocol and HTTP errors raise `ProoflineError`. The SDK still exposes wiki and plan methods for compatibility, but the hosted server returns JSON-RPC `-32602` (`Unknown tool`) for those calls. The SDK raises `ProoflineError` with type `urn:proofline:sdk:mcp` instead of returning a result with `isError`.
+Protocol and HTTP errors raise `ProoflineError`. The SDK still exposes wiki and plan methods for compatibility and warns with `DeprecationWarning` in favor of `ask_codebase` and `get_architecture_document`, but the hosted server returns JSON-RPC `-32602` (`Unknown tool`) for those calls. The SDK raises `ProoflineError` with type `urn:proofline:sdk:mcp` instead of returning a result with `isError`.
 
-The SDK has no setup or cloud-trust API. Set up with `proofline init` from the [Proofline CLI](https://github.com/prooflinedev/cli); `proofline setup status` lists the remaining gaps and the command that closes each.
+## Read setup status
+
+Call `client.read_organization_status(organization_id)` with an organization-wide `org:read` token. The response's `gaps` list contains the remaining setup gaps and the command for each. With `AsyncProoflineClient`, await the same method.
+
+For sign-in, GitHub App installation, and cloud trust setup, run `proofline init` with the [Proofline CLI](https://github.com/prooflinedev/cli).
 
 ## Fix context and re-verification
+
+Fix context and re-verification (`get_fix_context`, `request_reverification`, and `get_reverification`) are in private beta (`beta-fixes`). An unadmitted organization receives `isError: True` with error code `PRIVATE_BETA_REQUIRED`; an organization administrator can request access in Settings → Organization → Private beta in the Proofline console.
 
 Both clients expose finding and re-verification methods under `client.fixes` over the stateless MCP endpoint. Every method accepts the optional `organization_id` keyword described above:
 

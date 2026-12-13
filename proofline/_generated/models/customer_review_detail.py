@@ -50,19 +50,19 @@ class CustomerReviewDetail:
     """
     Attributes:
         actions (ReviewActions):
-        assessment_count (int): How many environment assessments this review has.
-        assessments (list[CustomerAssessment]): The environment assessments this review recorded.
+        assessment_count (int): How many environment checks this review has.
+        assessments (list[CustomerAssessment]): The environment checks this review recorded.
         created_at (datetime.datetime): When the review was created.
         environment_display_names (list[str]): Display names of this review's assessed environments, not current
             repository links.
         finding_count (int): How many findings this review's assessments recorded, across all of
-             them, with the supported findings its KIAN assessments published.
+             them, with the supported findings its environment checks published.
         id (UUID): The review's identifier.
         kind (str): `PULL_REQUEST`, `DEPLOYMENT`, `PATCH`, a review of local changes
              sent as a patch, `COMMIT`, a review of pushed commits, `FILES`,
              complete selected files at one pushed commit, `MERGE_GROUP`, the
              commit GitHub's merge queue built for a group of pull requests, or
-             `REVISION_SCAN`, a scan of one captured commit.
+             `REVISION_SCAN`, a whole-repository review of one captured commit.
         public_key (str): The review's stable public address: `rev_` followed by its identifier without hyphens.
         publication (str): Whether the review reached the pull request: `PUBLISHED`, `WITHHELD`,
              `PUBLICATION_REQUESTED` or `PUBLICATION_REFUSED`. A review run from
@@ -78,9 +78,9 @@ class CustomerReviewDetail:
              repositories, workflow runs, artifacts or deployments.
         trigger_origin (str): Who asked for this review: `AUTOMATIC`, `COMMAND`, `RERUN`, `MANUAL`,
              or `UNKNOWN` for a trigger key this build does not recognise.
-        audit_mode (None | str | Unset): The repository audit's mode, `CODE_ONLY` or `INFRASTRUCTURE_AWARE`,
-             when this `REVISION_SCAN` is an audit. An audit's findings are in its
-             audit report, not in `finding_count` or the review's assessments.
+        audit_mode (None | str | Unset): The whole-repository review's mode, `CODE_ONLY` or `INFRASTRUCTURE_AWARE`,
+             when this whole-repository review writes a report. Its findings
+             are in that report, not in `finding_count` or the review's assessments.
              Null for every other review.
         base_branch_commit_sha (None | str | Unset): The base branch tip GitHub reported when the review was triggered,
              display metadata that differs from `base_commit_sha` when the base
@@ -107,8 +107,8 @@ class CustomerReviewDetail:
              none was published.
         code_assessment (CustomerCodeAssessment | None | Unset): The code assessment this review recorded, apart from
             its environment
-             assessments. Null when the review recorded none. It never completes an
-             environment assessment, and no environment count includes its findings.
+             checks. Null when the review recorded none. It never completes an
+             environment check, and no environment count includes its findings.
         compare_url (None | str | Unset): The GitHub comparison of the base and head commits. Null unless both
              are pinned and the repository is known, and for a patch review, whose
              head GitHub does not have.
@@ -118,8 +118,9 @@ class CustomerReviewDetail:
             funding
              records, and the own-key equivalent beside it. Present exactly when
              `cost_microcredits` is.
-        cost_microcredits (int | None | Unset): The credits this run was charged so far, in microcredits, whoever
-             paid: the plan, the free review month or the organization's credits.
+        cost_microcredits (int | None | Unset): The credits charged for this run so far, in microcredits. The total
+             includes charges covered by the plan, Proofline-hosted trial funding,
+             and the organization's shared credit balance.
              Null for a caller who is not a member of the organization.
         counted_incomplete_causes (list[IncompleteCauseType0 | Literal['CHANGED_LINES_UNREAD'] |
             Literal['GITHUB_REFUSED'] | Literal['OUT_OF_CREDITS'] | Literal['SPEND_LIMIT_REACHED'] | Literal['UNKNOWN'] |
@@ -187,8 +188,8 @@ class CustomerReviewDetail:
              Proofline has read the group's members.
         open_items (None | OpenItemsView | Unset): What Proofline still has open for the reviewed head, counted from the
              current finding decisions. Absent while the review is `PENDING` or
-             `RUNNING`, and for a repository audit, whose findings are in its
-             report.
+             `RUNNING`, and for a whole-repository review, whose findings are in
+             its report.
         open_items_observation (None | ReviewOpenItems | Unset): Dated PR counts with head, evaluated-scope and bounded
             thread proof.
              Absent when that observation is unavailable; scalar counts remain separate.
@@ -283,8 +284,10 @@ class CustomerReviewDetail:
              it. Absent when it counts no such cause or none recorded a bound; no
              bound is inferred from status prose.
         review_posture (None | ReviewPosture | Unset): The depth the run's code assessment recorded on its allocation:
-             `QUICK`, `STANDARD` (the Normal depth) or `DEEP`, the deepest where
-             the run allocated more than once. An Ultra Deep run reports `DEEP`.
+            Standard
+             (`STANDARD`) or Deep (`DEEP`). `QUICK` is a legacy recorded value.
+             If the run allocated more than once, this field reports the deepest
+             recorded depth. An Ultra Deep run reports `DEEP`.
              Absent when the run recorded no allocation, such as a run that has
              not allocated yet or one without a code assessment.
         comment_guidance (list[RecordedCommentGuidance] | Unset): The same-repository review comments the code
@@ -295,8 +298,18 @@ class CustomerReviewDetail:
              Absent when the code assessment recorded none.
         environment_coverage (Literal['CHECKED'] | Literal['NOT_CHECKED'] | Literal['UNKNOWN'] | None | Unset): Review-
             wide environment coverage, from the review's recorded selection
-             and qualified customer-visible Kian assessments. Older servers may omit it.
+             and qualified customer-visible environment checks. Older servers may omit it.
         line_counts (None | ReviewDiffStats | Unset): Line totals from the listed review's complete pinned comparison.
+        canonical_run_address_matches (bool | None | Unset): Whether the review's numbered run address
+            (`repository_name`,
+             `pull_request_number` and `run_number`) names this review, as the run
+             read resolves it. A client that read the review by its identifier can
+             then open the run's address without reading the run to compare. False
+             when the address names another review, several or none. Null on every
+             read but the one by review identifier, and for a review with no
+             numbered run address.
+        has_step_walkthrough (bool | None | Unset): Whether this pull request review has a saved step walkthrough at its
+             pinned head. The tab reads its contents separately.
     """
 
     actions: ReviewActions
@@ -396,6 +409,8 @@ class CustomerReviewDetail:
         Literal["CHECKED"] | Literal["NOT_CHECKED"] | Literal["UNKNOWN"] | None | Unset
     ) = UNSET
     line_counts: None | ReviewDiffStats | Unset = UNSET
+    canonical_run_address_matches: bool | None | Unset = UNSET
+    has_step_walkthrough: bool | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -943,6 +958,18 @@ class CustomerReviewDetail:
         else:
             line_counts = self.line_counts
 
+        canonical_run_address_matches: bool | None | Unset
+        if isinstance(self.canonical_run_address_matches, Unset):
+            canonical_run_address_matches = UNSET
+        else:
+            canonical_run_address_matches = self.canonical_run_address_matches
+
+        has_step_walkthrough: bool | None | Unset
+        if isinstance(self.has_step_walkthrough, Unset):
+            has_step_walkthrough = UNSET
+        else:
+            has_step_walkthrough = self.has_step_walkthrough
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -1102,6 +1129,10 @@ class CustomerReviewDetail:
             field_dict["environment_coverage"] = environment_coverage
         if line_counts is not UNSET:
             field_dict["line_counts"] = line_counts
+        if canonical_run_address_matches is not UNSET:
+            field_dict["canonical_run_address_matches"] = canonical_run_address_matches
+        if has_step_walkthrough is not UNSET:
+            field_dict["has_step_walkthrough"] = has_step_walkthrough
 
         return field_dict
 
@@ -2182,6 +2213,26 @@ class CustomerReviewDetail:
 
         line_counts = _parse_line_counts(d.pop("line_counts", UNSET))
 
+        def _parse_canonical_run_address_matches(data: object) -> bool | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(bool | None | Unset, data)
+
+        canonical_run_address_matches = _parse_canonical_run_address_matches(
+            d.pop("canonical_run_address_matches", UNSET)
+        )
+
+        def _parse_has_step_walkthrough(data: object) -> bool | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(bool | None | Unset, data)
+
+        has_step_walkthrough = _parse_has_step_walkthrough(d.pop("has_step_walkthrough", UNSET))
+
         customer_review_detail = cls(
             actions=actions,
             assessment_count=assessment_count,
@@ -2267,6 +2318,8 @@ class CustomerReviewDetail:
             comment_guidance=comment_guidance,
             environment_coverage=environment_coverage,
             line_counts=line_counts,
+            canonical_run_address_matches=canonical_run_address_matches,
+            has_step_walkthrough=has_step_walkthrough,
         )
 
         customer_review_detail.additional_properties = d

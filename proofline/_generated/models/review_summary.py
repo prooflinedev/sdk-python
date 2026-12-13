@@ -25,18 +25,18 @@ T = TypeVar("T", bound="ReviewSummary")
 class ReviewSummary:
     """
     Attributes:
-        assessment_count (int): How many environment assessments this review has.
+        assessment_count (int): How many environment checks this review has.
         created_at (datetime.datetime): When the review was created.
         environment_display_names (list[str]): Display names of this review's assessed environments, not current
             repository links.
         finding_count (int): How many findings this review's assessments recorded, across all of
-             them, with the supported findings its KIAN assessments published.
+             them, with the supported findings its environment checks published.
         id (UUID): The review's identifier.
         kind (str): `PULL_REQUEST`, `DEPLOYMENT`, `PATCH`, a review of local changes
              sent as a patch, `COMMIT`, a review of pushed commits, `FILES`,
              complete selected files at one pushed commit, `MERGE_GROUP`, the
              commit GitHub's merge queue built for a group of pull requests, or
-             `REVISION_SCAN`, a scan of one captured commit.
+             `REVISION_SCAN`, a whole-repository review of one captured commit.
         public_key (str): The review's stable public address: `rev_` followed by its identifier without hyphens.
         publication (str): Whether the review reached the pull request: `PUBLISHED`, `WITHHELD`,
              `PUBLICATION_REQUESTED` or `PUBLICATION_REFUSED`. A review run from
@@ -45,9 +45,9 @@ class ReviewSummary:
             `SUPERSEDED`, `STOPPED` or `EXCLUDED`.
         trigger_origin (str): Who asked for this review: `AUTOMATIC`, `COMMAND`, `RERUN`, `MANUAL`,
              or `UNKNOWN` for a trigger key this build does not recognise.
-        audit_mode (None | str | Unset): The repository audit's mode, `CODE_ONLY` or `INFRASTRUCTURE_AWARE`,
-             when this `REVISION_SCAN` is an audit. An audit's findings are in its
-             audit report, not in `finding_count` or the review's assessments.
+        audit_mode (None | str | Unset): The whole-repository review's mode, `CODE_ONLY` or `INFRASTRUCTURE_AWARE`,
+             when this whole-repository review writes a report. Its findings
+             are in that report, not in `finding_count` or the review's assessments.
              Null for every other review.
         completed_at (datetime.datetime | None | Unset): When the review reached a terminal status. Absent while it is
             still pending or running.

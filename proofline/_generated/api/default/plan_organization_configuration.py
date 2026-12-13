@@ -8,6 +8,7 @@ import httpx2
 from ...client import AuthenticatedClient, Client
 from ...models.configuration_plan import ConfigurationPlan
 from ...models.configuration_plan_request import ConfigurationPlanRequest
+from ...models.invalid_plan_request_problem import InvalidPlanRequestProblem
 from ...models.problem import Problem
 from ...types import Response
 
@@ -36,11 +37,21 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> ConfigurationPlan | Problem:
+) -> ConfigurationPlan | InvalidPlanRequestProblem | Problem:
     if response.status_code == 200:
         response_200 = ConfigurationPlan.from_dict(response.json())
 
         return response_200
+
+    if response.status_code == 400:
+        response_400 = InvalidPlanRequestProblem.from_dict(response.json())
+
+        return response_400
+
+    if response.status_code == 404:
+        response_404 = Problem.from_dict(response.json())
+
+        return response_404
 
     response_default = Problem.from_dict(response.json())
 
@@ -49,7 +60,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[ConfigurationPlan | Problem]:
+) -> Response[ConfigurationPlan | InvalidPlanRequestProblem | Problem]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -63,12 +74,14 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
     body: ConfigurationPlanRequest,
-) -> Response[ConfigurationPlan | Problem]:
+) -> Response[ConfigurationPlan | InvalidPlanRequestProblem | Problem]:
     """Preview a change to organization configuration
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal.
+    proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, and
+    setting `delivery_stall_threshold_minutes` requires admission to the Verify private beta: an
+    organization that is not admitted gets 403 with the problem code `private_beta_required`.
 
     Args:
         org_id (UUID):
@@ -79,7 +92,7 @@ def sync_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[ConfigurationPlan | Problem]
+        Response[ConfigurationPlan | InvalidPlanRequestProblem | Problem]
     """
 
     kwargs = _get_kwargs(
@@ -99,12 +112,14 @@ def sync(
     *,
     client: AuthenticatedClient,
     body: ConfigurationPlanRequest,
-) -> ConfigurationPlan | Problem | None:
+) -> ConfigurationPlan | InvalidPlanRequestProblem | Problem | None:
     """Preview a change to organization configuration
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal.
+    proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, and
+    setting `delivery_stall_threshold_minutes` requires admission to the Verify private beta: an
+    organization that is not admitted gets 403 with the problem code `private_beta_required`.
 
     Args:
         org_id (UUID):
@@ -115,7 +130,7 @@ def sync(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        ConfigurationPlan | Problem
+        ConfigurationPlan | InvalidPlanRequestProblem | Problem
     """
 
     return sync_detailed(
@@ -130,12 +145,14 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
     body: ConfigurationPlanRequest,
-) -> Response[ConfigurationPlan | Problem]:
+) -> Response[ConfigurationPlan | InvalidPlanRequestProblem | Problem]:
     """Preview a change to organization configuration
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal.
+    proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, and
+    setting `delivery_stall_threshold_minutes` requires admission to the Verify private beta: an
+    organization that is not admitted gets 403 with the problem code `private_beta_required`.
 
     Args:
         org_id (UUID):
@@ -146,7 +163,7 @@ async def asyncio_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[ConfigurationPlan | Problem]
+        Response[ConfigurationPlan | InvalidPlanRequestProblem | Problem]
     """
 
     kwargs = _get_kwargs(
@@ -164,12 +181,14 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
     body: ConfigurationPlanRequest,
-) -> ConfigurationPlan | Problem | None:
+) -> ConfigurationPlan | InvalidPlanRequestProblem | Problem | None:
     """Preview a change to organization configuration
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal.
+    proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, and
+    setting `delivery_stall_threshold_minutes` requires admission to the Verify private beta: an
+    organization that is not admitted gets 403 with the problem code `private_beta_required`.
 
     Args:
         org_id (UUID):
@@ -180,7 +199,7 @@ async def asyncio(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        ConfigurationPlan | Problem
+        ConfigurationPlan | InvalidPlanRequestProblem | Problem
     """
 
     return (

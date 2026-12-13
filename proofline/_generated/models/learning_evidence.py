@@ -7,17 +7,20 @@ from uuid import UUID
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import UNSET, Unset
+
 T = TypeVar("T", bound="LearningEvidence")
 
 
 @_attrs_define
 class LearningEvidence:
-    """One cited identity.
-
+    """
     Attributes:
         kind (Literal['dismissal'] | Literal['finding'] | Literal['incident'] | Literal['reaction'] | Literal['reply'] |
             Literal['review_comment']): What a cited identity names.
         source_id (UUID):
+        label (None | str | Unset): Display text for the source link. Present together with url.
+        url (None | str | Unset): Canonical URL of the cited feedback, when the caller can open its source.
     """
 
     kind: (
@@ -29,6 +32,8 @@ class LearningEvidence:
         | Literal["review_comment"]
     )
     source_id: UUID
+    label: None | str | Unset = UNSET
+    url: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -44,6 +49,18 @@ class LearningEvidence:
 
         source_id = str(self.source_id)
 
+        label: None | str | Unset
+        if isinstance(self.label, Unset):
+            label = UNSET
+        else:
+            label = self.label
+
+        url: None | str | Unset
+        if isinstance(self.url, Unset):
+            url = UNSET
+        else:
+            url = self.url
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -52,6 +69,10 @@ class LearningEvidence:
                 "source_id": source_id,
             }
         )
+        if label is not UNSET:
+            field_dict["label"] = label
+        if url is not UNSET:
+            field_dict["url"] = url
 
         return field_dict
 
@@ -139,9 +160,29 @@ class LearningEvidence:
 
         source_id = UUID(d.pop("source_id"))
 
+        def _parse_label(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        label = _parse_label(d.pop("label", UNSET))
+
+        def _parse_url(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        url = _parse_url(d.pop("url", UNSET))
+
         learning_evidence = cls(
             kind=kind,
             source_id=source_id,
+            label=label,
+            url=url,
         )
 
         learning_evidence.additional_properties = d

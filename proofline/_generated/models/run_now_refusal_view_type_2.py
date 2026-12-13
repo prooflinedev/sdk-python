@@ -11,10 +11,12 @@ T = TypeVar("T", bound="RunNowRefusalViewType2")
 
 @_attrs_define
 class RunNowRefusalViewType2:
-    """No environment links this repository: the repository's setup.
+    """No environment links this repository and code review is off for it,
+    so no review can run: the repository's code review settings, or its
+    setup to link an environment.
 
-    Attributes:
-        reason (Literal['NO_LINKED_ENVIRONMENT']):
+       Attributes:
+           reason (Literal['NO_LINKED_ENVIRONMENT']):
     """
 
     reason: Literal["NO_LINKED_ENVIRONMENT"]

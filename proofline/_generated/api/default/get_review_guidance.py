@@ -59,8 +59,10 @@ def sync_detailed(
 ) -> Response[Problem | RepositoryGuidance]:
     """Get repository review guidance
 
-     Returns the review guidance configured for a repository, for tools and coding agents that read it
-    before writing code.
+     Returns the enterprise and organization rules that apply to reviews of the repository, in review
+    precedence order, for tools and coding agents that read them before writing code. Repository rules
+    live in the repository's own `REVIEW.md` and rule files; read them from the repository.
+    `additional_prompt` is null once console guidance has retired.
 
     Args:
         org_id (UUID):
@@ -94,8 +96,10 @@ def sync(
 ) -> Problem | RepositoryGuidance | None:
     """Get repository review guidance
 
-     Returns the review guidance configured for a repository, for tools and coding agents that read it
-    before writing code.
+     Returns the enterprise and organization rules that apply to reviews of the repository, in review
+    precedence order, for tools and coding agents that read them before writing code. Repository rules
+    live in the repository's own `REVIEW.md` and rule files; read them from the repository.
+    `additional_prompt` is null once console guidance has retired.
 
     Args:
         org_id (UUID):
@@ -124,8 +128,10 @@ async def asyncio_detailed(
 ) -> Response[Problem | RepositoryGuidance]:
     """Get repository review guidance
 
-     Returns the review guidance configured for a repository, for tools and coding agents that read it
-    before writing code.
+     Returns the enterprise and organization rules that apply to reviews of the repository, in review
+    precedence order, for tools and coding agents that read them before writing code. Repository rules
+    live in the repository's own `REVIEW.md` and rule files; read them from the repository.
+    `additional_prompt` is null once console guidance has retired.
 
     Args:
         org_id (UUID):
@@ -157,8 +163,10 @@ async def asyncio(
 ) -> Problem | RepositoryGuidance | None:
     """Get repository review guidance
 
-     Returns the review guidance configured for a repository, for tools and coding agents that read it
-    before writing code.
+     Returns the enterprise and organization rules that apply to reviews of the repository, in review
+    precedence order, for tools and coding agents that read them before writing code. Repository rules
+    live in the repository's own `REVIEW.md` and rule files; read them from the repository.
+    `additional_prompt` is null once console guidance has retired.
 
     Args:
         org_id (UUID):

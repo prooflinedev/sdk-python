@@ -13,13 +13,13 @@ T = TypeVar("T", bound="ScanRequestBody")
 
 @_attrs_define
 class ScanRequestBody:
-    """One request to scan a ref or an exact commit of the repository.
+    """One request for a whole-repository review of a ref or an exact commit.
 
     Attributes:
-        budget_credits (int): The credits the whole scan may spend, at most the organization's
-             on-demand ceiling.
+        budget_credits (int): The credits the whole-repository review may spend, at most the
+             organization's whole-repository review limit.
         request_id (UUID): The caller's identity for this request. Sending it again returns the
-             first resolution instead of scanning again.
+             first resolution instead of reviewing again.
         commit_sha (None | str | Unset): An exact commit. Name it or `ref`.
         ref (None | str | Unset): A ref, resolved once when the request arrives. Name it or `commit_sha`.
     """

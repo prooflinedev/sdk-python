@@ -27,8 +27,9 @@ class SpendExportRow:
            microcredits (int): Exact integer charge units; one credit contains one million microcredits.
            organization_id (UUID): The organization charged.
            account (None | str | Unset): Recorded attribution, not a current credential label or inferred account.
-           free_review_microcredits (int | Unset): The part the free review month paid: this organization's
-                `free-review:{debit}` grants for the row's debits. Default: 0.
+           free_review_microcredits (int | Unset): The part paid by the Proofline-hosted trial, as recorded by this
+                organization's `free-review:{debit_id}` grants for the row's debits.
+                Trials with a review cap use the same grant key format as earlier enrollments. Default: 0.
            organization_microcredits (int | Unset): The part the organization's shared credit balance paid. Default: 0.
            own_key_microcredits (int | Unset): The part run on this organization's own provider key: a tariff
                 equivalent its provider bills, not credit spend. The four funding

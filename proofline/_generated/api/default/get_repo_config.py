@@ -44,6 +44,21 @@ def _parse_response(
 
         return response_200
 
+    if response.status_code == 400:
+        response_400 = Problem.from_dict(response.json())
+
+        return response_400
+
+    if response.status_code == 404:
+        response_404 = Problem.from_dict(response.json())
+
+        return response_404
+
+    if response.status_code == 503:
+        response_503 = Problem.from_dict(response.json())
+
+        return response_503
+
     response_default = Problem.from_dict(response.json())
 
     return response_default
@@ -73,8 +88,8 @@ def sync_detailed(
     its `.proofline.yaml` sets at the pinned default-branch commit, and the opaque `revision` of the
     read, which is also the strong `ETag`. With `explain=true` the response adds each value's source (a
     layer, revision and author, or the file, commit and line) and carries no `ETag`; send the quoted
-    `revision` as `If-Match` instead. The token's creator needs GitHub read access to the repository.
-    The read answers 503 until the default branch's file has been read.
+    `revision` as `If-Match` instead. The token's creator needs read access to the repository on its
+    provider. The read answers 503 until the default branch's file has been read.
 
     Args:
         org_id (UUID):
@@ -115,8 +130,8 @@ def sync(
     its `.proofline.yaml` sets at the pinned default-branch commit, and the opaque `revision` of the
     read, which is also the strong `ETag`. With `explain=true` the response adds each value's source (a
     layer, revision and author, or the file, commit and line) and carries no `ETag`; send the quoted
-    `revision` as `If-Match` instead. The token's creator needs GitHub read access to the repository.
-    The read answers 503 until the default branch's file has been read.
+    `revision` as `If-Match` instead. The token's creator needs read access to the repository on its
+    provider. The read answers 503 until the default branch's file has been read.
 
     Args:
         org_id (UUID):
@@ -152,8 +167,8 @@ async def asyncio_detailed(
     its `.proofline.yaml` sets at the pinned default-branch commit, and the opaque `revision` of the
     read, which is also the strong `ETag`. With `explain=true` the response adds each value's source (a
     layer, revision and author, or the file, commit and line) and carries no `ETag`; send the quoted
-    `revision` as `If-Match` instead. The token's creator needs GitHub read access to the repository.
-    The read answers 503 until the default branch's file has been read.
+    `revision` as `If-Match` instead. The token's creator needs read access to the repository on its
+    provider. The read answers 503 until the default branch's file has been read.
 
     Args:
         org_id (UUID):
@@ -192,8 +207,8 @@ async def asyncio(
     its `.proofline.yaml` sets at the pinned default-branch commit, and the opaque `revision` of the
     read, which is also the strong `ETag`. With `explain=true` the response adds each value's source (a
     layer, revision and author, or the file, commit and line) and carries no `ETag`; send the quoted
-    `revision` as `If-Match` instead. The token's creator needs GitHub read access to the repository.
-    The read answers 503 until the default branch's file has been read.
+    `revision` as `If-Match` instead. The token's creator needs read access to the repository on its
+    provider. The read answers 503 until the default branch's file has been read.
 
     Args:
         org_id (UUID):

@@ -13,15 +13,15 @@ T = TypeVar("T", bound="FindingOutcomesFixedEvidence")
 class FindingOutcomesFixedEvidence:
     """A `FIXED` count split by the strongest evidence that the code changed.
     Each series is in exactly one field, so the fields sum to the
-    count. Derived on each read from the latest re-verification, the latest
+    count. Derived on each read from the latest re-check, the latest
     merge evaluation and the pull request's state; nothing is rewritten.
 
        Attributes:
-           code_changed (int): Not re-verified as resolved, but the merge evaluation recorded that the pull request's
-                own commits changed the finding's anchored line.
+           code_changed (int): The re-check evidence does not establish resolution. The merge evaluation
+                recorded that the pull request's own commits changed the finding's anchored line.
            reply_only (int): Only a person's word: the pull request closed without merge, the latest conclusive
-                re-verification found the finding still present, or no record shows the code changed.
-           verified (int): The latest conclusive re-verification found the finding resolved.
+                re-check found the finding still present, or no record shows the code changed.
+           verified (int): The latest conclusive re-check showed that the finding was resolved.
     """
 
     code_changed: int

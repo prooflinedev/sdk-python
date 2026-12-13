@@ -1,0 +1,14 @@
+from enum import StrEnum
+
+
+class NotificationKindType0(StrEnum):
+    DEPLOYMENT_GATE = "DEPLOYMENT_GATE"
+    DEPLOYMENT_OUTCOME = "DEPLOYMENT_OUTCOME"
+    REVIEW_PUBLISHED = "REVIEW_PUBLISHED"
+    REVIEW_UPDATED = "REVIEW_UPDATED"
+    TERRAFORM_OUTCOME = "TERRAFORM_OUTCOME"
+    TERRAFORM_REQUEST = "TERRAFORM_REQUEST"
+    TERRAFORM_RETRY = "TERRAFORM_RETRY"
+
+    def __str__(self) -> str:
+        return str(self.value)

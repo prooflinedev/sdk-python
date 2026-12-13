@@ -7,12 +7,58 @@ import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from uuid import UUID
+
+import httpx2
+import pytest
 
 from proofline import models
+from proofline._generated.api.default import validate_named_repo_config, validate_repo_config
+from proofline._generated.client import AuthenticatedClient
 
 from .http_server import Reply, Request, Server
 
 SDK = Path(__file__).resolve().parents[1]
+
+
+@pytest.mark.parametrize(
+    ("status", "kind", "title", "detail"),
+    [
+        (403, "not_authorized", "forbidden", "this needs your GitLab project write access"),
+        (404, "not_found", "Not Found", "Not found."),
+    ],
+)
+def test_generated_validation_decodes_access_refusals(
+    status: int, kind: str, title: str, detail: str
+) -> None:
+    problem_type = f"urn:proofline:api:v2:{kind}"
+
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
+            status,
+            json={"type": problem_type, "status": status, "title": title, "detail": detail},
+            headers={"Content-Type": "application/problem+json"},
+            request=request,
+        )
+
+    origin = "https://proofline.test"
+    with httpx2.Client(base_url=origin, transport=httpx2.MockTransport(respond)) as http:
+        client = AuthenticatedClient(
+            base_url=origin, token="fixture", raise_on_unexpected_status=True
+        )
+        client.set_httpx_client(http)
+        org_id = UUID("00000000-0000-4000-8000-000000000001")
+        repo_id = UUID("00000000-0000-4000-8000-000000000002")
+        body = models.ValidateRepositoryConfiguration(yaml="version: 2")
+        for reply in (
+            validate_repo_config.sync_detailed(org_id, repo_id, client=client, body=body),
+            validate_named_repo_config.sync_detailed(
+                org_id, full_name="acme/project", client=client, body=body
+            ),
+        ):
+            assert reply.status_code == status
+            assert isinstance(reply.parsed, models.Problem)
+            assert (reply.parsed.type_, reply.parsed.detail) == (problem_type, detail)
 
 
 def test_checkpoint_keeps_its_positional_result() -> None:

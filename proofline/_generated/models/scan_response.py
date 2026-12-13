@@ -14,14 +14,14 @@ T = TypeVar("T", bound="ScanResponse")
 
 @_attrs_define
 class ScanResponse:
-    """What a scan request resolved to.
+    """What a whole-repository review request resolved to.
 
     Attributes:
         outcome (str): `CREATED`, `EXISTING` when this request id was already resolved, or
              `REPOSITORY_UNAVAILABLE` when GitHub could not resolve it.
         resolution_id (UUID): The request's one resolution receipt.
-        review_id (None | Unset | UUID): The scan review, readable through the review routes. Absent when
-             GitHub could not resolve the request.
+        review_id (None | Unset | UUID): The whole-repository review, readable through the review routes.
+             Absent when GitHub could not resolve the request.
     """
 
     outcome: str

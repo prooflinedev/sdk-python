@@ -60,18 +60,22 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[CommitDeployVerifications | Problem]:
-    """Get a commit's deploy verifications
+    """Get Verify results for a commit
 
-     Returns each deploy of one exact commit in the repository that Proofline recorded, across the
-    organization's environments: its environment ID, where its verification stands, whether a check
-    regressed, each check's result and due time, the gaps that leave it unproven and its console page. A
-    GitHub deploy is selected by `github_environment`, `deployment_task`, `github_deployment_ids`,
-    `workflow_run_id` and `workflow_run_attempts`. An AWS deploy omits those fields and is selected by
-    `aws_provider` and `aws_run_id`: a `CodePipeline` execution ID when `aws_provider` is
-    `AWS_CODEPIPELINE`, or an Amplify job ID, always a string, when it is `AWS_AMPLIFY`. `commit_sha`
-    must be a full 40-character lowercase commit SHA; a branch, tag or abbreviated SHA gets 400. A
-    commit with no recorded deploy returns `recorded: false` and no deploys, which is never a result
-    about a deploy. A repository outside the token's repository restriction or organization returns 404.
+     Returns recorded deployments of one exact commit in the repository across the organization's
+    environments. Each entry gives its environment ID and console page, plus any recorded verification
+    state, regression, check results, due times and evidence gaps. A GitHub deploy is selected by
+    `github_environment`, `deployment_task`, `github_deployment_ids`, `workflow_run_id` and
+    `workflow_run_attempts`. An AWS deploy omits those fields and is selected by `aws_provider` and
+    `aws_run_id`: a `CodePipeline` execution ID when `aws_provider` is `AWS_CODEPIPELINE`, or an Amplify
+    job ID, always a string, when it is `AWS_AMPLIFY`. `commit_sha` must be a full 40-character
+    lowercase commit SHA; a branch, tag or abbreviated SHA gets 400. Verify is in private beta. An
+    organization outside the beta starts no new verification, but this read can still return provider
+    deployment observations and previously recorded verifications within the caller's access. An
+    unverified entry records a deployment without qualifying verification. `recorded: false` or an
+    absent entry means this read returned no matching deployment record. It does not show that no
+    deployment happened. A repository outside the token's repository restriction or organization returns
+    404.
 
     Args:
         org_id (UUID):
@@ -107,18 +111,22 @@ def sync(
     *,
     client: AuthenticatedClient,
 ) -> CommitDeployVerifications | Problem | None:
-    """Get a commit's deploy verifications
+    """Get Verify results for a commit
 
-     Returns each deploy of one exact commit in the repository that Proofline recorded, across the
-    organization's environments: its environment ID, where its verification stands, whether a check
-    regressed, each check's result and due time, the gaps that leave it unproven and its console page. A
-    GitHub deploy is selected by `github_environment`, `deployment_task`, `github_deployment_ids`,
-    `workflow_run_id` and `workflow_run_attempts`. An AWS deploy omits those fields and is selected by
-    `aws_provider` and `aws_run_id`: a `CodePipeline` execution ID when `aws_provider` is
-    `AWS_CODEPIPELINE`, or an Amplify job ID, always a string, when it is `AWS_AMPLIFY`. `commit_sha`
-    must be a full 40-character lowercase commit SHA; a branch, tag or abbreviated SHA gets 400. A
-    commit with no recorded deploy returns `recorded: false` and no deploys, which is never a result
-    about a deploy. A repository outside the token's repository restriction or organization returns 404.
+     Returns recorded deployments of one exact commit in the repository across the organization's
+    environments. Each entry gives its environment ID and console page, plus any recorded verification
+    state, regression, check results, due times and evidence gaps. A GitHub deploy is selected by
+    `github_environment`, `deployment_task`, `github_deployment_ids`, `workflow_run_id` and
+    `workflow_run_attempts`. An AWS deploy omits those fields and is selected by `aws_provider` and
+    `aws_run_id`: a `CodePipeline` execution ID when `aws_provider` is `AWS_CODEPIPELINE`, or an Amplify
+    job ID, always a string, when it is `AWS_AMPLIFY`. `commit_sha` must be a full 40-character
+    lowercase commit SHA; a branch, tag or abbreviated SHA gets 400. Verify is in private beta. An
+    organization outside the beta starts no new verification, but this read can still return provider
+    deployment observations and previously recorded verifications within the caller's access. An
+    unverified entry records a deployment without qualifying verification. `recorded: false` or an
+    absent entry means this read returned no matching deployment record. It does not show that no
+    deployment happened. A repository outside the token's repository restriction or organization returns
+    404.
 
     Args:
         org_id (UUID):
@@ -149,18 +157,22 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[CommitDeployVerifications | Problem]:
-    """Get a commit's deploy verifications
+    """Get Verify results for a commit
 
-     Returns each deploy of one exact commit in the repository that Proofline recorded, across the
-    organization's environments: its environment ID, where its verification stands, whether a check
-    regressed, each check's result and due time, the gaps that leave it unproven and its console page. A
-    GitHub deploy is selected by `github_environment`, `deployment_task`, `github_deployment_ids`,
-    `workflow_run_id` and `workflow_run_attempts`. An AWS deploy omits those fields and is selected by
-    `aws_provider` and `aws_run_id`: a `CodePipeline` execution ID when `aws_provider` is
-    `AWS_CODEPIPELINE`, or an Amplify job ID, always a string, when it is `AWS_AMPLIFY`. `commit_sha`
-    must be a full 40-character lowercase commit SHA; a branch, tag or abbreviated SHA gets 400. A
-    commit with no recorded deploy returns `recorded: false` and no deploys, which is never a result
-    about a deploy. A repository outside the token's repository restriction or organization returns 404.
+     Returns recorded deployments of one exact commit in the repository across the organization's
+    environments. Each entry gives its environment ID and console page, plus any recorded verification
+    state, regression, check results, due times and evidence gaps. A GitHub deploy is selected by
+    `github_environment`, `deployment_task`, `github_deployment_ids`, `workflow_run_id` and
+    `workflow_run_attempts`. An AWS deploy omits those fields and is selected by `aws_provider` and
+    `aws_run_id`: a `CodePipeline` execution ID when `aws_provider` is `AWS_CODEPIPELINE`, or an Amplify
+    job ID, always a string, when it is `AWS_AMPLIFY`. `commit_sha` must be a full 40-character
+    lowercase commit SHA; a branch, tag or abbreviated SHA gets 400. Verify is in private beta. An
+    organization outside the beta starts no new verification, but this read can still return provider
+    deployment observations and previously recorded verifications within the caller's access. An
+    unverified entry records a deployment without qualifying verification. `recorded: false` or an
+    absent entry means this read returned no matching deployment record. It does not show that no
+    deployment happened. A repository outside the token's repository restriction or organization returns
+    404.
 
     Args:
         org_id (UUID):
@@ -194,18 +206,22 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
 ) -> CommitDeployVerifications | Problem | None:
-    """Get a commit's deploy verifications
+    """Get Verify results for a commit
 
-     Returns each deploy of one exact commit in the repository that Proofline recorded, across the
-    organization's environments: its environment ID, where its verification stands, whether a check
-    regressed, each check's result and due time, the gaps that leave it unproven and its console page. A
-    GitHub deploy is selected by `github_environment`, `deployment_task`, `github_deployment_ids`,
-    `workflow_run_id` and `workflow_run_attempts`. An AWS deploy omits those fields and is selected by
-    `aws_provider` and `aws_run_id`: a `CodePipeline` execution ID when `aws_provider` is
-    `AWS_CODEPIPELINE`, or an Amplify job ID, always a string, when it is `AWS_AMPLIFY`. `commit_sha`
-    must be a full 40-character lowercase commit SHA; a branch, tag or abbreviated SHA gets 400. A
-    commit with no recorded deploy returns `recorded: false` and no deploys, which is never a result
-    about a deploy. A repository outside the token's repository restriction or organization returns 404.
+     Returns recorded deployments of one exact commit in the repository across the organization's
+    environments. Each entry gives its environment ID and console page, plus any recorded verification
+    state, regression, check results, due times and evidence gaps. A GitHub deploy is selected by
+    `github_environment`, `deployment_task`, `github_deployment_ids`, `workflow_run_id` and
+    `workflow_run_attempts`. An AWS deploy omits those fields and is selected by `aws_provider` and
+    `aws_run_id`: a `CodePipeline` execution ID when `aws_provider` is `AWS_CODEPIPELINE`, or an Amplify
+    job ID, always a string, when it is `AWS_AMPLIFY`. `commit_sha` must be a full 40-character
+    lowercase commit SHA; a branch, tag or abbreviated SHA gets 400. Verify is in private beta. An
+    organization outside the beta starts no new verification, but this read can still return provider
+    deployment observations and previously recorded verifications within the caller's access. An
+    unverified entry records a deployment without qualifying verification. `recorded: false` or an
+    absent entry means this read returned no matching deployment record. It does not show that no
+    deployment happened. A repository outside the token's repository restriction or organization returns
+    404.
 
     Args:
         org_id (UUID):

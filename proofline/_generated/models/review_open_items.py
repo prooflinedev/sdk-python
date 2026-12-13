@@ -28,10 +28,9 @@ class ReviewOpenItems:
     """
     Attributes:
         accepted_risk_count (int): Finding series whose current decision is an unexpired `ACCEPTED_RISK`.
-        environments (list[OpenItemEnvironment]): This review's environment assessments that are not `COMPLETED`,
-            ordered
+        environments (list[OpenItemEnvironment]): This review's environment checks that are not `COMPLETED`, ordered
              by environment key.
-        evaluated_scope_known (bool): Whether the review recorded at least one environment assessment. False
+        evaluated_scope_known (bool): Whether the review recorded at least one environment check. False
              means the evaluated scope is unknown, so an empty `environments` proves
              nothing.
         head_state (OpenItemsHeadState):

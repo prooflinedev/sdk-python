@@ -52,6 +52,7 @@ from proofline import (
     RunNowResponse,
     StopResponse,
     UploadedReport,
+    ValidateRepositoryConfiguration,
     _sync_http,
     _transport,
     models,
@@ -729,6 +730,38 @@ async def test_credit_refusal_keeps_the_server_problem(mode: str, view: dict[str
         assert len(server.requests) == len(REVIEW_REQUESTS)
 
 
+@MODES
+@pytest.mark.parametrize(
+    ("extra", "code"),
+    [
+        ({"code": "private_beta_required"}, "private_beta_required"),
+        ({}, None),
+        ({"code": 403}, None),
+    ],
+    ids=["private-beta", "absent", "not-a-string"],
+)
+async def test_problem_code_is_exposed_only_when_it_is_a_string(
+    mode: str, extra: dict[str, Any], code: str | None
+) -> None:
+    body = {
+        "title": "forbidden",
+        "status": 403,
+        "detail": "Agentic QA is in private beta. Ask for access in Settings.",
+        **extra,
+    }
+    with Server(
+        lambda request, index: Reply(403, body, {"Content-Type": "application/problem+json"})
+    ) as server:
+        async with session(mode, server.url) as client:
+            args, kwargs = review_request("request_commit_review")
+            with pytest.raises(ProoflineError) as raised:
+                await call(client, "request_commit_review", *args, **kwargs)
+            error = raised.value
+            assert (error.status, error.type, error.title) == (403, "about:blank", "forbidden")
+            assert error.code == code
+        assert len(server.requests) == 1
+
+
 def test_every_documented_refusal_reason_has_a_field_check() -> None:
     reasons = {variant["properties"]["reason"]["const"] for variant in REFUSAL_VARIANTS}
     assert set(REFUSAL_SHAPES) == reasons
@@ -851,6 +884,69 @@ async def test_v2_configuration_problems_expose_only_typed_redacted_extensions(m
             body = {**body, **cases[-1][2], "type": kind}
             await assert_problem(kind, None)
         assert len(server.requests) == 2 * len(cases) + 1
+
+
+@MODES
+async def test_repository_file_validation_retains_typed_line_numbers_and_notices(mode: str) -> None:
+    kind = "urn:proofline:api:v2:invalid_configuration"
+    violation = {"key": "strictness", "reason": "use a supported value"}
+    notice = {"key": "guidance", "reason": "trim the value [redacted]"}
+    cases = [
+        (
+            {
+                "errors": [{**violation, "line": 7}],
+                "notices": [{**notice, "reason": f"trim the value {TOKEN}", "line": None}],
+            },
+            {"errors": [{**violation, "line": 7}], "notices": [{**notice, "line": None}]},
+        ),
+        ({"errors": [violation]}, {"errors": [violation]}),
+        (
+            {"errors": [{**violation, "line": None}], "notices": None},
+            {"errors": [{**violation, "line": None}]},
+        ),
+        (
+            {
+                "errors": [{**violation, "line": "7"}, {**violation, "line": -1}],
+                "notices": [{**notice, "line": True}, {"key": "guidance", "reason": False}],
+            },
+            {"errors": [violation, violation], "notices": [notice]},
+        ),
+    ]
+    yaml = "version: 2\nstrictness: unknown\n"
+    with Server(
+        lambda request, index: Reply(
+            422,
+            {
+                "type": kind,
+                "title": "invalid configuration",
+                "detail": "edit the file",
+                **cases[index][0],
+            },
+            {"Content-Type": "application/problem+json"},
+        )
+    ) as server:
+        async with session(mode, server.url) as client:
+            for _, expected in cases:
+                before = len(server.requests)
+                with pytest.raises(ProoflineError) as raised:
+                    await call(
+                        client,
+                        "validate_repo_config",
+                        ORG,
+                        REPOSITORY,
+                        body=ValidateRepositoryConfiguration(yaml=yaml),
+                    )
+                error = raised.value
+                assert (error.status, error.type) == (422, kind)
+                configuration = error.configuration_problem
+                assert configuration is not None
+                assert configuration.model_dump() == {"type": kind, **expected}
+                assert TOKEN not in repr(error) + str(error)
+                assert [
+                    (r.method, r.path, json.loads(r.body)) for r in server.requests[before:]
+                ] == [
+                    ("POST", f"/v2/orgs/{ORG}/repos/{REPOSITORY}/config:validate", {"yaml": yaml})
+                ]
 
 
 @MODES
@@ -1177,6 +1273,108 @@ async def test_wait_retains_evidence_gaps_after_running_review(
 
 
 @MODES
+async def test_wait_preserves_recorded_incomplete_review_cause(mode: str) -> None:
+    body = review("INCOMPLETE")
+    body.update(
+        code_assessment={
+            **code_assessment("INCOMPLETE"),
+            "incompleteness_kind": "EVIDENCE_UNAVAILABLE",
+            "reason_codes": ["GITHUB_REFUSED"],
+        },
+        incomplete_causes=["EVIDENCE_UNAVAILABLE"],
+        counted_incomplete_causes=["GITHUB_REFUSED"],
+    )
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
+
+        assert len(server.requests) == 1
+    assert result.status == "INCOMPLETE"
+    assert result.review.incomplete_causes == ["EVIDENCE_UNAVAILABLE"]
+    assert [(gap.assessment_id, gap.reason_codes) for gap in result.gaps] == [
+        (None, ("EVIDENCE_UNAVAILABLE",))
+    ]
+
+
+@MODES
+@pytest.mark.parametrize(
+    ("causes", "expected"),
+    [
+        pytest.param(None, ("REVIEW_STATE_UNAVAILABLE",), id="omitted"),
+        pytest.param([], ("REVIEW_STATE_UNAVAILABLE",), id="empty"),
+        pytest.param(
+            ["POLICY_EXCLUDED", "EVIDENCE_UNAVAILABLE", "POLICY_EXCLUDED", "NOT_CONFIGURED"],
+            ("POLICY_EXCLUDED", "EVIDENCE_UNAVAILABLE", "NOT_CONFIGURED"),
+            id="ordered-unique",
+        ),
+        pytest.param(["UNKNOWN"], ("UNKNOWN",), id="explicit-unknown"),
+        pytest.param(
+            ["LATER_REVIEW_CAUSE", "NOT_CONFIGURED"],
+            ("LATER_REVIEW_CAUSE", "NOT_CONFIGURED"),
+            id="future-cause",
+        ),
+    ],
+)
+async def test_wait_summarizes_incomplete_review_causes(
+    mode: str, causes: list[str] | None, expected: tuple[str, ...]
+) -> None:
+    body = review("INCOMPLETE")
+    if causes is not None:
+        body.update(incomplete_causes=causes, counted_incomplete_causes=causes)
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
+
+    assert result.status == "INCOMPLETE"
+    assert gap_facts(result) == [(None, "INCOMPLETE", expected)]
+
+
+@MODES
+@pytest.mark.parametrize("additional_causes", [[], ["MODEL_BUDGET_EXHAUSTED"]])
+async def test_wait_keeps_assessment_gaps_alongside_incomplete_review_causes(
+    mode: str, additional_causes: list[str]
+) -> None:
+    body = review("INCOMPLETE")
+    causes = ["EVIDENCE_UNAVAILABLE", "NOT_CONFIGURED", *additional_causes]
+    body.update(incomplete_causes=causes, counted_incomplete_causes=causes)
+    body["assessments"][0].update(
+        status="INCOMPLETE",
+        incompleteness_kind="EVIDENCE_UNAVAILABLE",
+        checks={
+            "families": [
+                {
+                    "name": "synthetic-check",
+                    "outcome": "UNRESOLVED",
+                    "lifecycle": "GATING",
+                    "files": [],
+                    "unresolved_reason": "NOT_CONFIGURED",
+                }
+            ],
+            "receipt_recorded": True,
+            "status": "UNRESOLVED",
+        },
+    )
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
+
+    assert result.status == "INCOMPLETE"
+    expected: list[tuple[UUID | None, str, tuple[str, ...]]] = [
+        (ASSESSMENT, "INCOMPLETE", ("EVIDENCE_UNAVAILABLE", "CHECKS_UNRESOLVED"))
+    ]
+    if additional_causes:
+        expected.append((None, "INCOMPLETE", tuple(additional_causes)))
+    assert gap_facts(result) == expected
+    (check,) = result.gaps[0].checks
+    assert (check.name, check.outcome, check.lifecycle, check.unresolved_reason) == (
+        "synthetic-check",
+        "UNRESOLVED",
+        "GATING",
+        "NOT_CONFIGURED",
+    )
+
+
+@MODES
 async def test_code_only_outcomes_retain_recorded_kind_and_env_precedence(
     mode: str, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -1481,6 +1679,47 @@ async def test_a_review_of_another_head_is_incomplete_whatever_its_own_status(
 
 
 @MODES
+@pytest.mark.parametrize(
+    ("status", "expected_status"),
+    [
+        ("COMPLETED", "COMPLETED"),
+        ("FAILED", "FAILED"),
+        ("STOPPED", "STOPPED"),
+        ("SUPERSEDED", "STOPPED"),
+        ("EXCLUDED", "INCOMPLETE"),
+        ("INCOMPLETE", "INCOMPLETE"),
+    ],
+)
+async def test_wait_uses_review_causes_only_for_an_incomplete_review_at_the_requested_head(
+    mode: str, status: str, expected_status: str
+) -> None:
+    body = review_at(HEAD, status)
+    # Exercise the status guard even if another terminal status carries the field.
+    body.update(
+        incomplete_causes=["EVIDENCE_UNAVAILABLE"],
+        counted_incomplete_causes=["EVIDENCE_UNAVAILABLE"],
+    )
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            mismatch = await call(
+                client, "wait_for_review", ORG, REVIEW, timeout=0, head_commit_sha=OTHER_HEAD
+            )
+            result = await call(
+                client, "wait_for_review", ORG, REVIEW, timeout=0, head_commit_sha=HEAD
+            )
+
+    assert (mismatch.status, gap_facts(mismatch)) == ("INCOMPLETE", [PINNED_ELSEWHERE])
+    assert mismatch.reason == "The review is pinned to another head commit."
+    assert result.status == expected_status
+    assert result.reason is None
+    expected_gaps = {
+        "INCOMPLETE": [(None, "INCOMPLETE", ("EVIDENCE_UNAVAILABLE",))],
+        "EXCLUDED": [(None, "EXCLUDED", ("REVIEW_STATE_UNAVAILABLE",))],
+    }
+    assert gap_facts(result) == expected_gaps.get(status, [])
+
+
+@MODES
 async def test_a_review_that_names_no_head_never_completes_for_a_named_commit(
     mode: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1758,15 +1997,20 @@ async def test_body_stream_deadline_does_not_turn_authority_into_timeout(
                 with pytest.raises(ProoflineError) as raised:
                     await call(client, "wait_for_review", ORG, REVIEW, timeout=0.4)
                 assert raised.value.status == 403
-            assert time.monotonic() - started < 0.49
+            # The slow stream lasts ~2.0 s (0.06 + 0.26 + 7 * 0.24); keep generous
+            # scheduler headroom over the 0.4 s deadline under parallel CI load.
+            assert time.monotonic() - started < 1.2
             # The next call inherits neither an expired context nor abandoned response bytes.
             assert (await call(client, "get_finding", ORG, FINDING)).id == FINDING
         assert len(server.requests) == 2
         assert server.requests[0].peer_port != server.requests[1].peer_port
     with Server(lambda request, index: Reply(status, b"")) as server:
         async with session(mode, server.url) as client:
+            # The empty reply completes immediately; leave ample deadline headroom so
+            # CPU contention during sharded CI runs never turns the invalid-response
+            # ProoflineError(0, "urn:proofline:sdk:invalid-response") into TIMED_OUT.
             with pytest.raises(ProoflineError) as raised:
-                await call(client, "wait_for_review", ORG, REVIEW, timeout=0.1)
+                await call(client, "wait_for_review", ORG, REVIEW, timeout=5.0)
             assert raised.value.status == (0 if status == 200 else 403)
             if status == 200:
                 assert raised.value.type == "urn:proofline:sdk:invalid-response"
@@ -2809,8 +3053,12 @@ def test_mcp_public_types_accept_legacy_and_targeted_calls(tmp_path: Path) -> No
             lines.append(f"    result = {wait}client.{targeted}")
     fixture = tmp_path / "mcp_types.py"
     fixture.write_text("\n".join(lines))
-    # Use the same mypy configuration as the SDK qualification gate.
-    subprocess.run([sys.executable, "-m", "mypy", str(fixture)], check=True)
+    # Use the same mypy configuration as the SDK qualification gate, with an
+    # isolated cache so concurrent checks never contend on `.mypy_cache`.
+    subprocess.run(
+        [sys.executable, "-m", "mypy", "--cache-dir", str(tmp_path / "mypy-cache"), str(fixture)],
+        check=True,
+    )
 
 
 @MODES

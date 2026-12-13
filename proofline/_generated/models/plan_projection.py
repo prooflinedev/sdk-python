@@ -19,7 +19,7 @@ T = TypeVar("T", bound="PlanProjection")
 class PlanProjection:
     """
     Attributes:
-        assessments (list[AssessmentProjection]): Environment assessment bindings recorded in the plan.
+        assessments (list[AssessmentProjection]): Environment check bindings recorded in the plan.
         base_sha (str): Base commit pinned by the change digest.
         change_digest_sha256 (str): Digest of the exact retained change input.
         fallback_causes (list[str]): Safe codes for fallback causes. Unrecognized values are never echoed.
