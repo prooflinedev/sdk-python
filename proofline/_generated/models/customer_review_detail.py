@@ -308,6 +308,8 @@ class CustomerReviewDetail:
              when the address names another review, several or none. Null on every
              read but the one by review identifier, and for a review with no
              numbered run address.
+        has_step_walkthrough (bool | None | Unset): Whether this pull request review has a saved step walkthrough at its
+             pinned head. The tab reads its contents separately.
     """
 
     actions: ReviewActions
@@ -408,6 +410,7 @@ class CustomerReviewDetail:
     ) = UNSET
     line_counts: None | ReviewDiffStats | Unset = UNSET
     canonical_run_address_matches: bool | None | Unset = UNSET
+    has_step_walkthrough: bool | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -961,6 +964,12 @@ class CustomerReviewDetail:
         else:
             canonical_run_address_matches = self.canonical_run_address_matches
 
+        has_step_walkthrough: bool | None | Unset
+        if isinstance(self.has_step_walkthrough, Unset):
+            has_step_walkthrough = UNSET
+        else:
+            has_step_walkthrough = self.has_step_walkthrough
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -1122,6 +1131,8 @@ class CustomerReviewDetail:
             field_dict["line_counts"] = line_counts
         if canonical_run_address_matches is not UNSET:
             field_dict["canonical_run_address_matches"] = canonical_run_address_matches
+        if has_step_walkthrough is not UNSET:
+            field_dict["has_step_walkthrough"] = has_step_walkthrough
 
         return field_dict
 
@@ -2213,6 +2224,15 @@ class CustomerReviewDetail:
             d.pop("canonical_run_address_matches", UNSET)
         )
 
+        def _parse_has_step_walkthrough(data: object) -> bool | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(bool | None | Unset, data)
+
+        has_step_walkthrough = _parse_has_step_walkthrough(d.pop("has_step_walkthrough", UNSET))
+
         customer_review_detail = cls(
             actions=actions,
             assessment_count=assessment_count,
@@ -2299,6 +2319,7 @@ class CustomerReviewDetail:
             environment_coverage=environment_coverage,
             line_counts=line_counts,
             canonical_run_address_matches=canonical_run_address_matches,
+            has_step_walkthrough=has_step_walkthrough,
         )
 
         customer_review_detail.additional_properties = d
