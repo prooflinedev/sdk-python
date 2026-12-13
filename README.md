@@ -102,6 +102,30 @@ the wait returns `TIMED_OUT` immediately.
 
 `head_commit_sha` is a full SHA of 40 or 64 hexadecimal characters; any other value raises `ValueError` before a request. A review pinned to another head ends the wait on the read that names it. Its outcome is `INCOMPLETE` whatever the review's own status, its last gap has the reason code `HEAD_COMMIT_MISMATCH`, and `reason` says that the review is pinned to another head commit. A settled review that names no head has `HEAD_COMMIT_UNAVAILABLE` instead and is not `COMPLETED` either. `outcome.review.head_commit_sha` is the commit the review is pinned to. A patch review's head is a derived revision ID, so no commit matches it. In a GitHub Actions `pull_request` job, `GITHUB_SHA` is the merge commit; pass the pull request's head.
 
+## Waiting for a re-check
+
+After calling `request_recheck(organization_id, body=RecheckRequest(...))`, use `wait_for_recheck` to poll `list_rechecks` until the re-check settles (`"found"`, `"not_found"`, or `"not_established"`) or returns `"timed_out"`.
+
+```python
+from proofline import ProoflineClient, models
+
+with ProoflineClient() as client:
+    started = client.request_recheck(
+        organization_id,
+        body=models.RecheckRequest(id=finding_id, subject="finding", commit_sha=head_commit_sha),
+    )
+    outcome = client.wait_for_recheck(
+        organization_id,
+        "finding",
+        finding_id,
+        commit_sha=started.commit_sha,
+    )
+    if outcome.status != "not_found":
+        print(outcome.status, outcome.reason)
+```
+
+Pass `commit_sha` to match a specific pushed commit (full 40- or 64-character hex SHA; case-insensitive). Set `timeout=0` for a single read without retries. `AsyncProoflineClient.wait_for_recheck` provides the same interface with `await`.
+
 ## Review exports
 
 Analytics exports are in private beta (`beta-pr-automation`). An unadmitted organization raises `ProoflineError` with status `403` and `code` `"private_beta_required"`; an organization administrator can request access in Settings → Organization → Private beta in the Proofline console.
