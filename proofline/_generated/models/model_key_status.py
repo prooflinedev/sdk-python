@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import datetime
 from collections.abc import Mapping
 from typing import Any, Literal, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
+
+from ..types import UNSET, Unset
 
 T = TypeVar("T", bound="ModelKeyStatus")
 
@@ -15,10 +18,16 @@ class ModelKeyStatus:
     Attributes:
         configured (bool):
         source (Literal['deployment'] | Literal['organization_credentials']):
+        provider_rejected_at (datetime.datetime | None | Unset): When the newest code assessment that used the active
+            organization key
+             ended because the provider refused it (`PROVIDER_UNUSABLE`), and no
+             later assessment with that key completed. A replaced key has a new
+             identity, so its status starts without one.
     """
 
     configured: bool
     source: Literal["deployment"] | Literal["organization_credentials"]
+    provider_rejected_at: datetime.datetime | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -26,6 +35,14 @@ class ModelKeyStatus:
 
         source: Literal["deployment"] | Literal["organization_credentials"]
         source = self.source
+
+        provider_rejected_at: None | str | Unset
+        if isinstance(self.provider_rejected_at, Unset):
+            provider_rejected_at = UNSET
+        elif isinstance(self.provider_rejected_at, datetime.datetime):
+            provider_rejected_at = self.provider_rejected_at.isoformat()
+        else:
+            provider_rejected_at = self.provider_rejected_at
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -35,6 +52,8 @@ class ModelKeyStatus:
                 "source": source,
             }
         )
+        if provider_rejected_at is not UNSET:
+            field_dict["provider_rejected_at"] = provider_rejected_at
 
         return field_dict
 
@@ -70,9 +89,27 @@ class ModelKeyStatus:
 
         source = _parse_source(d.pop("source"))
 
+        def _parse_provider_rejected_at(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                provider_rejected_at_type_0 = datetime.datetime.fromisoformat(data)
+
+                return provider_rejected_at_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        provider_rejected_at = _parse_provider_rejected_at(d.pop("provider_rejected_at", UNSET))
+
         model_key_status = cls(
             configured=configured,
             source=source,
+            provider_rejected_at=provider_rejected_at,
         )
 
         model_key_status.additional_properties = d
