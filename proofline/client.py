@@ -11,13 +11,13 @@ from time import sleep
 from types import TracebackType
 from typing import Any, Self, TypedDict, TypeVar, Unpack, cast
 from urllib.parse import quote
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx2
 from anyio import sleep as async_sleep
 from pydantic import SecretStr
 
-from . import _transport
+from . import _transport, notifications
 from ._generated.api.default import (
     get_agent_session,
     get_agent_session_prompt,
@@ -77,6 +77,7 @@ from ._transport import ProoflineError
 from .exports import ExportDataset, ExportFormat, ExportPage, decode_export
 from .fixes import AsyncFixesClient, FixesClient
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
+from .notifications import NotificationDefaultUpdate, NotificationKind
 from .outcomes import ReviewOutcome, outcome
 
 T = TypeVar("T")
@@ -637,6 +638,65 @@ class ProoflineClient(Operations):
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
 
+    def update_notification_default(
+        self,
+        organization_id: UUID,
+        kind: NotificationKind,
+        enabled: bool | None,
+        *,
+        max_conflicts: int = 3,
+        max_retries: int = 2,
+    ) -> NotificationDefaultUpdate:
+        """Converge one organization inbox notification default on ``enabled``.
+
+        Reads the current defaults and their strong ETag, skipping the write
+        when ``kind`` already has ``enabled`` saved (or is already cleared when
+        ``enabled`` is None). Otherwise sends ``PATCH`` with ``If-Match`` and a
+        fresh UUIDv4 ``Idempotency-Key``.
+
+        A 412 means another writer changed the defaults first: the defaults are
+        re-read and checked again, up to ``max_conflicts`` times. A write whose
+        outcome is undecided (429, 502, 503, 504, or a transport/timeout error)
+        is resent with the identical ``Idempotency-Key`` and ``If-Match``, up
+        to ``max_retries`` times.
+        """
+
+        canonical_kind, desired, patch, conflict_limit, retry_limit = (
+            notifications.validate_request(
+                organization_id, kind, enabled, max_conflicts, max_retries
+            )
+        )
+        conflicts = 0
+        while True:
+            current = self.get_notification_defaults(organization_id)
+            unchanged, if_match = notifications.converged_result(
+                current, canonical_kind, desired, conflicts
+            )
+            if unchanged is not None:
+                return unchanged
+            key = str(uuid4())
+            retry = 0
+            while True:
+                try:
+                    updated = self.patch_notification_defaults(
+                        organization_id,
+                        body=patch,
+                        if_match=if_match,
+                        idempotency_key=key,
+                    )
+                except _transport.RetryDeadlineExceeded:
+                    raise
+                except ProoflineError as error:
+                    if notifications.undecided(error) and retry < retry_limit:
+                        sleep(notifications.retry_delay(retry))
+                        retry += 1
+                        continue
+                    if notifications.revision_mismatch(error) and conflicts < conflict_limit:
+                        conflicts += 1
+                        break
+                    raise
+                return notifications.written_result(updated, canonical_kind, desired, conflicts)
+
 
 class AsyncProoflineClient(AsyncOperations):
     def __init__(
@@ -1025,3 +1085,53 @@ class AsyncProoflineClient(AsyncOperations):
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
+
+    async def update_notification_default(
+        self,
+        organization_id: UUID,
+        kind: NotificationKind,
+        enabled: bool | None,
+        *,
+        max_conflicts: int = 3,
+        max_retries: int = 2,
+    ) -> NotificationDefaultUpdate:
+        """Converge one organization inbox notification default on ``enabled``.
+
+        Behaves asynchronously as ``ProoflineClient.update_notification_default``.
+        """
+
+        canonical_kind, desired, patch, conflict_limit, retry_limit = (
+            notifications.validate_request(
+                organization_id, kind, enabled, max_conflicts, max_retries
+            )
+        )
+        conflicts = 0
+        while True:
+            current = await self.get_notification_defaults(organization_id)
+            unchanged, if_match = notifications.converged_result(
+                current, canonical_kind, desired, conflicts
+            )
+            if unchanged is not None:
+                return unchanged
+            key = str(uuid4())
+            retry = 0
+            while True:
+                try:
+                    updated = await self.patch_notification_defaults(
+                        organization_id,
+                        body=patch,
+                        if_match=if_match,
+                        idempotency_key=key,
+                    )
+                except _transport.RetryDeadlineExceeded:
+                    raise
+                except ProoflineError as error:
+                    if notifications.undecided(error) and retry < retry_limit:
+                        await async_sleep(notifications.retry_delay(retry))
+                        retry += 1
+                        continue
+                    if notifications.revision_mismatch(error) and conflicts < conflict_limit:
+                        conflicts += 1
+                        break
+                    raise
+                return notifications.written_result(updated, canonical_kind, desired, conflicts)
