@@ -236,12 +236,9 @@ def _export_window(from_time: str, to_time: str) -> None:
     end, end_nanos = _export_instant(to_time, "to")
     if end < start or (end == start and end_nanos <= start_nanos):
         raise ValueError("Export windows must end after they start.")
-    if start_nanos or end_nanos:
-        # A timestamp finer than a microsecond is compared by the API, which
-        # keeps nanosecond precision; the span check here would be off by the
-        # truncated fraction, so leave the length of the window to the service.
-        return
-    if end - start > timedelta(days=31):
+    span = end - start
+    limit = timedelta(days=31)
+    if span > limit or (span == limit and end_nanos > start_nanos):
         raise ValueError("Export windows cover at most 31 days.")
 
 
