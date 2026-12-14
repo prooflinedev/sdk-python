@@ -390,7 +390,7 @@ class ProoflineClient(Operations):
         before_review_id: UUID,
         after_review_id: UUID,
     ) -> ReviewComparison:
-        """Compare findings between two completed reviews."""
+        """Compare findings, regressions and severity-weighted risk between two reviews."""
         before = self.get_review(organization_id, before_review_id)
         after = self.get_review(organization_id, after_review_id)
         return compare_review_details(before, after)
@@ -775,6 +775,17 @@ class AsyncProoflineClient(AsyncOperations):
         return await self._call(
             get_review.asyncio_detailed, CustomerReviewDetail, organization_id, review_id
         )
+
+    async def compare_reviews(
+        self,
+        organization_id: UUID,
+        before_review_id: UUID,
+        after_review_id: UUID,
+    ) -> ReviewComparison:
+        """Compare findings between two completed reviews."""
+        before = await self.get_review(organization_id, before_review_id)
+        after = await self.get_review(organization_id, after_review_id)
+        return compare_review_details(before, after)
 
     async def get_review_routing(self, organization_id: UUID, review_id: UUID) -> ReviewRoutingView:
         return await self._call(
