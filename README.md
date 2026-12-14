@@ -22,10 +22,11 @@ When no token is passed, the clients read `PROOFLINE_TOKEN` from the environment
 
 To collect every review run for one pull request, use the PR iterator. For example,
 a CI job can record the review IDs without scanning the entire organization.
+Pass the repository name without its owner.
 
 ```python
 with ProoflineClient() as client:
-    for run in client.iter_pull_request_reviews(organization_id, "owner/repo", 42, page_size=25):
+    for run in client.iter_pull_request_reviews(organization_id, "repo", 42, page_size=25):
         print(run.id)
 ```
 
