@@ -94,7 +94,8 @@ def sync_detailed(
     Args:
         org_id (UUID):
         repo_id (UUID):
-        explain (bool | Unset): Also return the source of each effective value. Default: False.
+        explain (bool | Unset): Also return each effective value’s source and the ignored file
+            settings. Default: False.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -136,7 +137,8 @@ def sync(
     Args:
         org_id (UUID):
         repo_id (UUID):
-        explain (bool | Unset): Also return the source of each effective value. Default: False.
+        explain (bool | Unset): Also return each effective value’s source and the ignored file
+            settings. Default: False.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -173,7 +175,8 @@ async def asyncio_detailed(
     Args:
         org_id (UUID):
         repo_id (UUID):
-        explain (bool | Unset): Also return the source of each effective value. Default: False.
+        explain (bool | Unset): Also return each effective value’s source and the ignored file
+            settings. Default: False.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -213,7 +216,8 @@ async def asyncio(
     Args:
         org_id (UUID):
         repo_id (UUID):
-        explain (bool | Unset): Also return the source of each effective value. Default: False.
+        explain (bool | Unset): Also return each effective value’s source and the ignored file
+            settings. Default: False.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

@@ -9,6 +9,7 @@ from attrs import field as _attrs_field
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.ignored_file_setting import IgnoredFileSetting
     from ..models.model_key_status import ModelKeyStatus
 
 
@@ -46,6 +47,9 @@ class Configuration:
         model_key_status (ModelKeyStatus | None | Unset): With an explained organization read and model settings access,
             key presence
              for the effective proof provider.
+        ignored (list[IgnoredFileSetting] | None | Unset): With `explain=true`, settings ignored in the pinned
+            repository file.
+             Empty for an organization or a commit with no file.
     """
 
     effective: Any
@@ -53,6 +57,7 @@ class Configuration:
     revision: str
     explain: Any | Unset = UNSET
     model_key_status: ModelKeyStatus | None | Unset = UNSET
+    ignored: list[IgnoredFileSetting] | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -74,6 +79,18 @@ class Configuration:
         else:
             model_key_status = self.model_key_status
 
+        ignored: list[dict[str, Any]] | None | Unset
+        if isinstance(self.ignored, Unset):
+            ignored = UNSET
+        elif isinstance(self.ignored, list):
+            ignored = []
+            for ignored_type_0_item_data in self.ignored:
+                ignored_type_0_item = ignored_type_0_item_data.to_dict()
+                ignored.append(ignored_type_0_item)
+
+        else:
+            ignored = self.ignored
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -87,11 +104,14 @@ class Configuration:
             field_dict["explain"] = explain
         if model_key_status is not UNSET:
             field_dict["model_key_status"] = model_key_status
+        if ignored is not UNSET:
+            field_dict["ignored"] = ignored
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.ignored_file_setting import IgnoredFileSetting  # noqa: PLC0415
         from ..models.model_key_status import ModelKeyStatus  # noqa: PLC0415
 
         d = dict(src_dict)
@@ -120,12 +140,35 @@ class Configuration:
 
         model_key_status = _parse_model_key_status(d.pop("model_key_status", UNSET))
 
+        def _parse_ignored(data: object) -> list[IgnoredFileSetting] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                ignored_type_0 = []
+                _ignored_type_0 = data
+                for ignored_type_0_item_data in _ignored_type_0:
+                    ignored_type_0_item = IgnoredFileSetting.from_dict(ignored_type_0_item_data)
+
+                    ignored_type_0.append(ignored_type_0_item)
+
+                return ignored_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[IgnoredFileSetting] | None | Unset, data)
+
+        ignored = _parse_ignored(d.pop("ignored", UNSET))
+
         configuration = cls(
             effective=effective,
             overrides=overrides,
             revision=revision,
             explain=explain,
             model_key_status=model_key_status,
+            ignored=ignored,
         )
 
         configuration.additional_properties = d

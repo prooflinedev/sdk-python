@@ -11,6 +11,7 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.effective_configuration_settings import EffectiveConfigurationSettings
+    from ..models.ignored_file_setting import IgnoredFileSetting
 
 
 T = TypeVar("T", bound="EffectiveConfiguration")
@@ -33,12 +34,15 @@ class EffectiveConfiguration:
              is refused. `member_sources`, `inherited_from` and `redacted` are as the
              explained configuration read defines them.
         repository_id (None | Unset | UUID): The repository this view resolves, absent for the organization's view.
+        ignored (list[IgnoredFileSetting] | Unset): Settings ignored in the pinned repository file. Empty for an
+             organization or a commit with no file. Older servers omit this field.
     """
 
     registry_revision: str
     revision: str
     settings: EffectiveConfigurationSettings
     repository_id: None | Unset | UUID = UNSET
+    ignored: list[IgnoredFileSetting] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -56,6 +60,13 @@ class EffectiveConfiguration:
         else:
             repository_id = self.repository_id
 
+        ignored: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.ignored, Unset):
+            ignored = []
+            for ignored_item_data in self.ignored:
+                ignored_item = ignored_item_data.to_dict()
+                ignored.append(ignored_item)
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -67,12 +78,15 @@ class EffectiveConfiguration:
         )
         if repository_id is not UNSET:
             field_dict["repository_id"] = repository_id
+        if ignored is not UNSET:
+            field_dict["ignored"] = ignored
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.effective_configuration_settings import EffectiveConfigurationSettings  # noqa: PLC0415
+        from ..models.ignored_file_setting import IgnoredFileSetting  # noqa: PLC0415
 
         d = dict(src_dict)
         registry_revision = d.pop("registry_revision")
@@ -98,11 +112,21 @@ class EffectiveConfiguration:
 
         repository_id = _parse_repository_id(d.pop("repository_id", UNSET))
 
+        _ignored = d.pop("ignored", UNSET)
+        ignored: list[IgnoredFileSetting] | Unset = UNSET
+        if _ignored is not UNSET:
+            ignored = []
+            for ignored_item_data in _ignored:
+                ignored_item = IgnoredFileSetting.from_dict(ignored_item_data)
+
+                ignored.append(ignored_item)
+
         effective_configuration = cls(
             registry_revision=registry_revision,
             revision=revision,
             settings=settings,
             repository_id=repository_id,
+            ignored=ignored,
         )
 
         effective_configuration.additional_properties = d

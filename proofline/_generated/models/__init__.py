@@ -211,6 +211,7 @@ from .gate_status import GateStatus
 from .grantee_kind import GranteeKind
 from .handoff_learning_state_type_0 import HandoffLearningStateType0
 from .handoff_status import HandoffStatus
+from .ignored_file_setting import IgnoredFileSetting
 from .incomplete_cause_type_0 import IncompleteCauseType0
 from .inherited_rule_page import InheritedRulePage
 from .invalid_configuration_problem_type_0 import InvalidConfigurationProblemType0
@@ -637,6 +638,7 @@ __all__ = (
     "GranteeKind",
     "HandoffLearningStateType0",
     "HandoffStatus",
+    "IgnoredFileSetting",
     "IncompleteCauseType0",
     "InheritedRulePage",
     "InvalidConfigurationProblemType0",

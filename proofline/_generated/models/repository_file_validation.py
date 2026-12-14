@@ -19,7 +19,8 @@ T = TypeVar("T", bound="RepositoryFileValidation")
 class RepositoryFileValidation:
     """
     Attributes:
-        notices (list[RepositoryFileDiagnostic]):
+        notices (list[RepositoryFileDiagnostic]): Nonblocking notices include the key, line and locking layer for each
+             submitted setting that an organization or enterprise lock overrides.
         status (ConfigurationStatus):
     """
 
