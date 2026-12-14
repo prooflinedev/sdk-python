@@ -288,6 +288,22 @@ Call `client.read_organization_status(organization_id)` with an organization-wid
 
 Run `proofline init` with the [Proofline CLI](https://github.com/prooflinedev/cli) to sign in and check setup. Install the GitHub App for a GitHub organization, or connect a GitLab group and select its projects in the Proofline console. Follow the setup instructions to configure cloud trust.
 
+## Inbox notification defaults
+
+`update_notification_default` converges one organization-level inbox notification default (`True`, `False`, or `None` to clear the organization override so `catalog_default` applies again) over `GET` and `PATCH /v2/orgs/{org_id}/notification-defaults`:
+
+```python
+with ProoflineClient() as client:
+    update = client.update_notification_default(
+        UUID(os.environ["PROOFLINE_ORGANIZATION_ID"]),
+        "DEPLOY_REGRESSION",
+        True,
+    )
+    print(update.written, update.effective_enabled, update.revision)
+```
+
+With `AsyncProoflineClient`, await the same method. It accepts every `NotificationKind` as a string literal or `models.NotificationKindType0` member, validates inputs before making a request, skips the `PATCH` when the organization override already matches, resends undecided writes (`429`, `502`, `503`, `504`, or a transport timeout) with the identical `Idempotency-Key` and `If-Match`, and re-reads with a fresh `Idempotency-Key` on `412` (`revision_mismatch`) up to `max_conflicts`. Writing defaults requires `org:configure` and GitHub organization ownership.
+
 ## Fix context and re-verification
 
 Fix context and re-verification (`get_fix_context`, `request_reverification`, and `get_reverification`) are in private beta. When the organization selected for the call is not admitted, the MCP tool result has `isError: True` with the MCP error code `PRIVATE_BETA_REQUIRED`, not an HTTP `403`.

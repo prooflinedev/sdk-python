@@ -60,6 +60,7 @@ from ._transport import ConfigurationProblem, ProoflineError, RevisionResponse, 
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
 from .exports import ExportDataset, ExportFormat, ExportGroupBy, ExportPage
 from .knowledge import KnowledgeResult, WalkthroughResult
+from .notifications import NotificationDefaultUpdate, NotificationKind
 from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
 
 __all__ = [
@@ -95,6 +96,8 @@ __all__ = [
     "LearningDecisionAction",
     "LearningDecisionRequest",
     "NotificationDefaultPatch",
+    "NotificationDefaultUpdate",
+    "NotificationKind",
     "PatchReviewRequest",
     "PatchReviewResponse",
     "PatchTriggerSource",
