@@ -568,6 +568,45 @@ class ProoflineClient(Operations):
         max_items: int = 10_000,
         filters: ReviewFilters | None = None,
     ) -> Iterator[ReviewSummary]:
+        return self._iter_reviews(
+            lambda params: self.list_reviews(organization_id, **params),
+            page_size=page_size,
+            max_pages=max_pages,
+            max_items=max_items,
+            filters=filters,
+        )
+
+    def iter_pull_request_reviews(
+        self,
+        organization_id: UUID,
+        repository: str,
+        pull_request_number: int,
+        *,
+        page_size: int = 100,
+        max_pages: int = 100,
+        max_items: int = 10_000,
+        filters: ReviewFilters | None = None,
+    ) -> Iterator[ReviewSummary]:
+        """Stream review runs for one pull request, following continuation cursors."""
+        return self._iter_reviews(
+            lambda params: self.list_pull_request_reviews(
+                organization_id, repository, pull_request_number, filters=params
+            ),
+            page_size=page_size,
+            max_pages=max_pages,
+            max_items=max_items,
+            filters=filters,
+        )
+
+    def _iter_reviews(
+        self,
+        fetch: Callable[[ReviewFilters], ReviewPage],
+        *,
+        page_size: int,
+        max_pages: int,
+        max_items: int,
+        filters: ReviewFilters | None,
+    ) -> Iterator[ReviewSummary]:
         _page_limits(page_size, max_pages, max_items)
         params: ReviewFilters = {}
         if filters:
@@ -579,7 +618,7 @@ class ProoflineClient(Operations):
             seen.add(cursor)
         count = 0
         for _ in range(max_pages):
-            page = self.list_reviews(organization_id, **params)
+            page = fetch(params)
             for item in page.items:
                 if count == max_items:
                     raise _pagination_limit()
@@ -957,7 +996,7 @@ class AsyncProoflineClient(AsyncOperations):
             rerun_review.asyncio_detailed, RerunResponse, organization_id, review_id
         )
 
-    async def iter_reviews(
+    def iter_reviews(
         self,
         organization_id: UUID,
         *,
@@ -965,6 +1004,45 @@ class AsyncProoflineClient(AsyncOperations):
         max_pages: int = 100,
         max_items: int = 10_000,
         filters: ReviewFilters | None = None,
+    ) -> AsyncIterator[ReviewSummary]:
+        return self._iter_reviews(
+            lambda params: self.list_reviews(organization_id, **params),
+            page_size=page_size,
+            max_pages=max_pages,
+            max_items=max_items,
+            filters=filters,
+        )
+
+    def iter_pull_request_reviews(
+        self,
+        organization_id: UUID,
+        repository: str,
+        pull_request_number: int,
+        *,
+        page_size: int = 100,
+        max_pages: int = 100,
+        max_items: int = 10_000,
+        filters: ReviewFilters | None = None,
+    ) -> AsyncIterator[ReviewSummary]:
+        """Stream review runs for one pull request, following continuation cursors."""
+        return self._iter_reviews(
+            lambda params: self.list_pull_request_reviews(
+                organization_id, repository, pull_request_number, filters=params
+            ),
+            page_size=page_size,
+            max_pages=max_pages,
+            max_items=max_items,
+            filters=filters,
+        )
+
+    async def _iter_reviews(
+        self,
+        fetch: Callable[[ReviewFilters], Awaitable[ReviewPage]],
+        *,
+        page_size: int,
+        max_pages: int,
+        max_items: int,
+        filters: ReviewFilters | None,
     ) -> AsyncIterator[ReviewSummary]:
         _page_limits(page_size, max_pages, max_items)
         params: ReviewFilters = {}
@@ -977,7 +1055,7 @@ class AsyncProoflineClient(AsyncOperations):
             seen.add(cursor)
         count = 0
         for _ in range(max_pages):
-            page = await self.list_reviews(organization_id, **params)
+            page = await fetch(params)
             for item in page.items:
                 if count == max_items:
                     raise _pagination_limit()
