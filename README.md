@@ -102,6 +102,21 @@ the wait returns `TIMED_OUT` immediately.
 
 `head_commit_sha` is a full SHA of 40 or 64 hexadecimal characters; any other value raises `ValueError` before a request. A review pinned to another head ends the wait on the read that names it. Its outcome is `INCOMPLETE` whatever the review's own status, its last gap has the reason code `HEAD_COMMIT_MISMATCH`, and `reason` says that the review is pinned to another head commit. A settled review that names no head has `HEAD_COMMIT_UNAVAILABLE` instead and is not `COMPLETED` either. `outcome.review.head_commit_sha` is the commit the review is pinned to. A patch review's head is a derived revision ID, so no commit matches it. In a GitHub Actions `pull_request` job, `GITHUB_SHA` is the merge commit; pass the pull request's head.
 
+When you hold a commit but no review ID, as a CI job that pushed one does, call `wait_for_commit_review`. It looks up the repository's reviews of that commit, follows the newest one, and holds the wait to that commit as above. Looking and waiting share one `timeout`.
+
+```python
+outcome = client.wait_for_commit_review(
+    organization_id,
+    repository_id,
+    head_commit_sha,
+    timeout=600,
+)
+if outcome.review is None:
+    print(outcome.status, outcome.reason)
+```
+
+Until a review of the commit appears, the lookup repeats with the same backoff as the wait. If none appears by the deadline, the outcome is `TIMED_OUT` with no `review` and an empty `review_url`. A review found as the deadline passes names `review_url` without a result. `pull_request_number` keeps the lookup to one pull request's runs. `head_commit_sha` is required and checked as above, and `pull_request_number` must be a positive integer; either mistake raises `ValueError` before a request.
+
 ## Review exports
 
 Analytics exports are in private beta (`beta-pr-automation`). An unadmitted organization raises `ProoflineError` with status `403` and `code` `"private_beta_required"`; an organization administrator can request access in Settings → Organization → Private beta in the Proofline console.

@@ -57,6 +57,7 @@ from ._generated.models.file_review_request import FileReviewRequest
 from ._generated.models.file_review_response import FileReviewResponse
 from ._generated.models.finding_fix_prompt_type_0 import FindingFixPromptType0
 from ._generated.models.finding_fix_prompt_type_1 import FindingFixPromptType1
+from ._generated.models.found_reviews import FoundReviews
 from ._generated.models.patch_review_request import PatchReviewRequest
 from ._generated.models.patch_review_response import PatchReviewResponse
 from ._generated.models.repository_guidance import RepositoryGuidance
@@ -166,6 +167,30 @@ def _head_commit(value: str | None) -> None:
         or any(character not in hexdigits for character in value)
     ):
         raise ValueError("The head commit must be a full 40 or 64 character hexadecimal SHA.")
+
+
+def _commit_wait_checks(
+    timeout: float, head_commit_sha: str, pull_request_number: int | None
+) -> None:
+    # Unlike the pin in wait_for_review, the commit names the review here, so it is required.
+    if not math.isfinite(timeout) or timeout < 0:
+        raise ValueError("The review timeout must be a finite nonnegative number of seconds.")
+    if not isinstance(head_commit_sha, str):
+        raise ValueError("The head commit must be a full 40 or 64 character hexadecimal SHA.")
+    _head_commit(head_commit_sha)
+    if pull_request_number is not None and (
+        isinstance(pull_request_number, bool)
+        or not isinstance(pull_request_number, int)
+        or pull_request_number < 1
+    ):
+        raise ValueError("The pull request number must be a positive integer.")
+
+
+def _newest_commit_review(found: FoundReviews) -> UUID | None:
+    # The lookup lists the newest review first, so the newest is the one to follow.
+    if not isinstance(found.items, list) or not isinstance(found.truncated, bool):
+        raise _transport.invalid_response()
+    return found.items[0].id if found.items else None
 
 
 def _next_cursor(page: ReviewPage, seen: set[str]) -> str | None:
@@ -637,6 +662,61 @@ class ProoflineClient(Operations):
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
 
+    def wait_for_commit_review(
+        self,
+        organization_id: UUID,
+        repository_id: UUID,
+        head_commit_sha: str,
+        *,
+        timeout: float = 300,
+        pull_request_number: int | None = None,
+    ) -> ReviewOutcome:
+        """Wait for the newest review of one exact commit or return TIMED_OUT.
+
+        Finding the review and waiting for it share one deadline. Until a review
+        of the commit appears, the lookup repeats with the wait's backoff, so a
+        commit whose review never starts returns TIMED_OUT naming no review.
+        pull_request_number keeps the lookup to one pull request's runs.
+        """
+
+        _commit_wait_checks(timeout, head_commit_sha, pull_request_number)
+        interval = 5.0
+        with _transport.review_wait_budget(timeout):
+            while timeout == 0 or (_transport.remaining() or 0) > 0:
+                try:
+                    found = self.find_repository_reviews(
+                        organization_id,
+                        repository_id,
+                        head_sha=head_commit_sha,
+                        pull_request_number=pull_request_number,
+                    )
+                except _transport.RetryDeadlineExceeded:
+                    break
+                except ProoflineError as error:
+                    if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
+                        break
+                    raise
+                review_id = _newest_commit_review(found)
+                budget = _transport.remaining() or 0.0
+                if review_id is not None:
+                    if timeout > 0 and budget <= 0:
+                        # Found exactly as the wait expired: name it, do not read it.
+                        url = _review_url(self._base_url, organization_id, review_id)
+                        return ReviewOutcome(
+                            "TIMED_OUT", url, reason="No review result is available."
+                        )
+                    return self.wait_for_review(
+                        organization_id,
+                        review_id,
+                        timeout=0 if budget is None else budget,
+                        head_commit_sha=head_commit_sha,
+                    )
+                if timeout == 0 or not budget:
+                    break
+                sleep(min(interval, budget))
+                interval = min(60, interval * 2)
+        return ReviewOutcome("TIMED_OUT", "", reason="No review of the commit was found.")
+
 
 class AsyncProoflineClient(AsyncOperations):
     def __init__(
@@ -1025,3 +1105,58 @@ class AsyncProoflineClient(AsyncOperations):
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
+
+    async def wait_for_commit_review(
+        self,
+        organization_id: UUID,
+        repository_id: UUID,
+        head_commit_sha: str,
+        *,
+        timeout: float = 300,
+        pull_request_number: int | None = None,
+    ) -> ReviewOutcome:
+        """Wait for the newest review of one exact commit or return TIMED_OUT.
+
+        Finding the review and waiting for it share one deadline. Until a review
+        of the commit appears, the lookup repeats with the wait's backoff, so a
+        commit whose review never starts returns TIMED_OUT naming no review.
+        pull_request_number keeps the lookup to one pull request's runs.
+        """
+
+        _commit_wait_checks(timeout, head_commit_sha, pull_request_number)
+        interval = 5.0
+        with _transport.review_wait_budget(timeout):
+            while timeout == 0 or (_transport.remaining() or 0) > 0:
+                try:
+                    found = await self.find_repository_reviews(
+                        organization_id,
+                        repository_id,
+                        head_sha=head_commit_sha,
+                        pull_request_number=pull_request_number,
+                    )
+                except _transport.RetryDeadlineExceeded:
+                    break
+                except ProoflineError as error:
+                    if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
+                        break
+                    raise
+                review_id = _newest_commit_review(found)
+                budget = _transport.remaining() or 0.0
+                if review_id is not None:
+                    if timeout > 0 and budget <= 0:
+                        # Found exactly as the wait expired: name it, do not read it.
+                        url = _review_url(self._base_url, organization_id, review_id)
+                        return ReviewOutcome(
+                            "TIMED_OUT", url, reason="No review result is available."
+                        )
+                    return await self.wait_for_review(
+                        organization_id,
+                        review_id,
+                        timeout=0 if budget is None else budget,
+                        head_commit_sha=head_commit_sha,
+                    )
+                if timeout == 0 or not budget:
+                    break
+                await async_sleep(min(interval, budget))
+                interval = min(60, interval * 2)
+        return ReviewOutcome("TIMED_OUT", "", reason="No review of the commit was found.")
