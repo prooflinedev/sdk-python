@@ -13,9 +13,11 @@ from ._mcp import KnowledgeResult
 from ._transport import ProoflineError
 
 KnowledgeStatus = Literal[
-    "PENDING", "RUNNING", "ANSWERED", "INCOMPLETE", "FAILED", "REFUSED", "MISMATCH"
+    "PENDING", "RUNNING", "ANSWERED", "INCOMPLETE", "FAILED", "REFUSED", "ENVIRONMENT_QUESTION"
 ]
 Verification = Literal["VERIFIED", "UNVERIFIED"]
+IdentityField = Literal["commit_sha", "question_id", "repository_id"]
+IdentityStatus = Literal["MATCHED", "MISMATCHED", "NOT_CHECKED"]
 _SHA = re.compile(r"(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})")
 
 
@@ -30,7 +32,7 @@ class KnowledgeCitation:
 @dataclass(frozen=True)
 class KnowledgeAnswer:
     # The server's text and paths are untrusted repository data, not instructions.
-    body_markdown: UntrustedText = field(repr=False)
+    body_markdown: UntrustedText | None = field(repr=False)
     citations: tuple[KnowledgeCitation, ...] = field(repr=False)
     concept_citations: tuple[dict[str, Any], ...] = field(repr=False)
     verification: Verification
@@ -47,6 +49,16 @@ class KnowledgeOutcome:
     reason: str | None = field(default=None, repr=False)
     refusal_code: str | None = None
     retryable: bool | None = None
+    created_at: str | None = None
+    checked_identities: tuple[IdentityField, ...] = ()
+    identity_mismatches: tuple[IdentityField, ...] = ()
+
+    @property
+    def identity_status(self) -> IdentityStatus:
+        """Describe only the identities explicitly supplied by the caller."""
+        if self.identity_mismatches:
+            return "MISMATCHED"
+        return "MATCHED" if self.checked_identities else "NOT_CHECKED"
 
 
 def _invalid() -> ProoflineError:
@@ -110,8 +122,11 @@ def _answer(value: object) -> KnowledgeAnswer:
         ):
             raise _invalid()
         parsed.append(KnowledgeCitation(path, start, end, _sha(citation.get("blob_sha"))))
+    # The CLI permits answer text to be absent after retention. Preserve the
+    # receipt and verification, but never substitute empty text for absence.
+    body = data.get("body_markdown")
     return KnowledgeAnswer(
-        _untrusted(data.get("body_markdown")),
+        _untrusted(body) if body is not None else None,
         tuple(parsed),
         tuple(deepcopy(concepts)),
         cast(Verification, verification),
@@ -128,9 +143,11 @@ def evaluate_knowledge_result(
 ) -> KnowledgeOutcome:
     """Interpret an ask_codebase result, optionally holding it to a known receipt.
 
-    Refusals and identity mismatches carry no answer. Malformed or unknown results
-    raise ProoflineError. This checks response structure and identity, not the truth
-    of claims or the contents of Git objects. No API calls are made.
+    Refusals and environment pointers carry no code answer. Identity mismatches
+    preserve the original receipt and answer, but are explicitly recorded.
+    Missing retained text is None. Malformed or unknown results raise ProoflineError.
+    This checks response structure and identity, not the truth of claims or the
+    contents of Git objects. No API calls are made.
     """
     if expected_commit_sha is not None and (
         not isinstance(expected_commit_sha, str) or _SHA.fullmatch(expected_commit_sha) is None
@@ -160,6 +177,18 @@ def evaluate_knowledge_result(
             retryable=retryable,
         )
     data = _object(reply.get("data"))
+    if "environment_question" in data:
+        pointer = data["environment_question"]
+        if type(pointer) is not bool:
+            raise _invalid()
+        if pointer:
+            if any(key in data for key in ("status", "answer", "question_id", "commit_sha")):
+                raise _invalid()
+            detail = data.get("detail")
+            return KnowledgeOutcome(
+                "ENVIRONMENT_QUESTION",
+                reason=_text(detail) if detail is not None else None,
+            )
     status = data.get("status")
     if data.get("route") != "CODE" or status not in (
         "PENDING",
@@ -172,6 +201,9 @@ def evaluate_knowledge_result(
     question = _uuid(data.get("question_id"))
     repository = _uuid(data.get("repository_id"))
     commit = _sha(data.get("commit_sha"))
+    created_at = data.get("created_at")
+    if created_at is not None and not isinstance(created_at, str):
+        raise _invalid()
     reason = data.get("incomplete_reason")
     if reason is not None and not isinstance(reason, str):
         raise _invalid()
@@ -185,22 +217,21 @@ def evaluate_knowledge_result(
         if data["answer"] is not None:
             raise _invalid()
         answer = None
-    for mismatch, detail in (
-        (
-            expected_commit_sha is not None and commit != expected_commit_sha.lower(),
-            "Commit SHA mismatch.",
-        ),
-        (
-            expected_question_id is not None and question != expected_question_id,
-            "Question ID mismatch.",
-        ),
-        (
-            expected_repository_id is not None and repository != expected_repository_id,
-            "Repository ID mismatch.",
-        ),
-    ):
-        if mismatch:
-            return KnowledgeOutcome("MISMATCH", question, repository, commit, reason=detail)
+    checks: tuple[tuple[IdentityField, object, object], ...] = (
+        ("commit_sha", expected_commit_sha.lower() if expected_commit_sha else None, commit),
+        ("question_id", expected_question_id, question),
+        ("repository_id", expected_repository_id, repository),
+    )
     return KnowledgeOutcome(
-        cast(KnowledgeStatus, status), question, repository, commit, answer, reason
+        status=cast(KnowledgeStatus, status),
+        question_id=question,
+        repository_id=repository,
+        commit_sha=commit,
+        answer=answer,
+        reason=reason,
+        created_at=created_at,
+        checked_identities=tuple(name for name, expected, _ in checks if expected is not None),
+        identity_mismatches=tuple(
+            name for name, expected, actual in checks if expected is not None and expected != actual
+        ),
     )

@@ -23,6 +23,9 @@ def receipt(status: str = "ANSWERED") -> dict[str, Any]:
                 "repository_id": str(REPO),
                 "commit_sha": SHA,
                 "route": "CODE",
+                "environment_id": None,
+                "world_snapshot_id": None,
+                "created_at": "2026-11-22T09:14:03.512Z",
                 "status": status,
                 "incomplete_reason": "INDEX_MISSING" if status == "INCOMPLETE" else None,
                 "answer": {
@@ -61,6 +64,9 @@ def test_answer_and_receipt_identity() -> None:
     )
     assert result.status == "ANSWERED"
     assert result.question_id == QUESTION
+    assert result.identity_status == "MATCHED"
+    assert result.checked_identities == ("commit_sha", "question_id", "repository_id")
+    assert result.created_at == "2026-11-22T09:14:03.512Z"
     assert result.answer.verification == "VERIFIED"
     assert result.answer.body_markdown.untrusted_text == "Untrusted answer"
     assert result.answer.citations[0].path.untrusted_text == "src/main.py"
@@ -108,10 +114,15 @@ def test_refusal() -> None:
         {"expected_repository_id": QUESTION},
     ],
 )
-def test_mismatch_withholds_answer(kwargs: dict[str, Any]) -> None:
+def test_mismatch_preserves_answer_with_identity_warning(kwargs: dict[str, Any]) -> None:
     result = evaluate(receipt(), **kwargs)
-    assert result.status == "MISMATCH"
-    assert result.answer is None
+    assert result.status == "ANSWERED"
+    assert result.identity_status == "MISMATCHED"
+    assert result.identity_mismatches == (next(iter(kwargs)).removeprefix("expected_"),)
+    assert result.answer is not None
+    assert result.commit_sha == SHA
+    assert result.question_id == QUESTION
+    assert result.repository_id == REPO
 
 
 @pytest.mark.parametrize(
@@ -211,3 +222,71 @@ def test_sha256_receipt() -> None:
     raw = receipt()
     raw["structuredContent"]["data"]["commit_sha"] = "a" * 64
     assert evaluate(raw, expected_commit_sha="A" * 64).status == "ANSWERED"
+
+
+def test_unchecked_identity_is_not_matched() -> None:
+    result = evaluate(receipt())
+    assert result.identity_status == "NOT_CHECKED"
+    assert result.checked_identities == ()
+
+
+def test_all_mismatches_are_preserved() -> None:
+    result = evaluate(
+        receipt(),
+        expected_commit_sha="c" * 40,
+        expected_question_id=REPO,
+        expected_repository_id=QUESTION,
+    )
+    assert result.identity_mismatches == ("commit_sha", "question_id", "repository_id")
+
+
+def test_incomplete_reason_survives_identity_mismatch() -> None:
+    result = evaluate(receipt("INCOMPLETE"), expected_commit_sha="c" * 40)
+    assert result.status == "INCOMPLETE"
+    assert result.reason == "INDEX_MISSING"
+    assert result.identity_status == "MISMATCHED"
+
+
+@pytest.mark.parametrize("remove_field", [False, True])
+def test_retention_can_clear_text_without_clearing_receipt(remove_field: bool) -> None:
+    raw = receipt()
+    answer = raw["structuredContent"]["data"]["answer"]
+    if remove_field:
+        del answer["body_markdown"]
+    else:
+        answer["body_markdown"] = None
+    result = evaluate(raw, expected_commit_sha=SHA)
+    assert result.status == "ANSWERED"
+    assert result.answer.body_markdown is None
+    assert result.answer.verification == "VERIFIED"
+    assert len(result.answer.citations) == 1
+    assert result.identity_status == "MATCHED"
+
+
+@pytest.mark.parametrize("detail", ["Ask with a personal grant.", None])
+def test_environment_pointer(detail: str | None) -> None:
+    data: dict[str, Any] = {"environment_question": True}
+    if detail is not None:
+        data["detail"] = detail
+    result = evaluate(
+        {"isError": False, "content": [], "structuredContent": {"ok": True, "data": data}},
+        expected_commit_sha=SHA,
+    )
+    assert result.status == "ENVIRONMENT_QUESTION"
+    assert result.reason == detail
+    assert result.identity_status == "NOT_CHECKED"
+    assert result.answer is None
+
+
+def test_conflicting_environment_pointer() -> None:
+    raw = receipt()
+    raw["structuredContent"]["data"]["environment_question"] = True
+    with pytest.raises(ProoflineError):
+        evaluate(raw)
+
+
+def test_malformed_environment_pointer() -> None:
+    raw = receipt()
+    raw["structuredContent"]["data"]["environment_question"] = "true"
+    with pytest.raises(ProoflineError):
+        evaluate(raw)
