@@ -24,7 +24,9 @@ class RepositoryOverrideItem:
         full_name (str):
         repository_id (UUID):
         source (RepositoryOverrideSource):
-        file_source (None | RepositoryOverrideFileSource | Unset): Present only when source is file.
+        file_source (None | RepositoryOverrideFileSource | Unset): Present only when source is file and one line
+            declares the override.
+             A file pre-merge check has none.
     """
 
     full_name: str

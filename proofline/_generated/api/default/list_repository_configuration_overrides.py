@@ -99,7 +99,9 @@ def sync_detailed(
         org_id (UUID):
         cursor (None | str | Unset): The preceding page’s next_cursor for the same organization
             and key.
-        key (None | str | Unset): Return the repositories overriding this organization key.
+        key (None | str | Unset): Return the repositories overriding this organization key, whose
+             agent_review_policy differs from the default, or with `premerge_checks`
+             those with an active pre-merge check of their own.
         limit (int | None | Unset): Candidate repositories to visit on this page, from 1 to 25.
             Defaults to 25.
 
@@ -145,7 +147,9 @@ def sync(
         org_id (UUID):
         cursor (None | str | Unset): The preceding page’s next_cursor for the same organization
             and key.
-        key (None | str | Unset): Return the repositories overriding this organization key.
+        key (None | str | Unset): Return the repositories overriding this organization key, whose
+             agent_review_policy differs from the default, or with `premerge_checks`
+             those with an active pre-merge check of their own.
         limit (int | None | Unset): Candidate repositories to visit on this page, from 1 to 25.
             Defaults to 25.
 
@@ -186,7 +190,9 @@ async def asyncio_detailed(
         org_id (UUID):
         cursor (None | str | Unset): The preceding page’s next_cursor for the same organization
             and key.
-        key (None | str | Unset): Return the repositories overriding this organization key.
+        key (None | str | Unset): Return the repositories overriding this organization key, whose
+             agent_review_policy differs from the default, or with `premerge_checks`
+             those with an active pre-merge check of their own.
         limit (int | None | Unset): Candidate repositories to visit on this page, from 1 to 25.
             Defaults to 25.
 
@@ -230,7 +236,9 @@ async def asyncio(
         org_id (UUID):
         cursor (None | str | Unset): The preceding page’s next_cursor for the same organization
             and key.
-        key (None | str | Unset): Return the repositories overriding this organization key.
+        key (None | str | Unset): Return the repositories overriding this organization key, whose
+             agent_review_policy differs from the default, or with `premerge_checks`
+             those with an active pre-merge check of their own.
         limit (int | None | Unset): Candidate repositories to visit on this page, from 1 to 25.
             Defaults to 25.
 
