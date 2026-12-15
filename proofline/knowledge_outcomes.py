@@ -54,6 +54,16 @@ class KnowledgeOutcome:
     identity_mismatches: tuple[IdentityField, ...] = ()
 
     @property
+    def has_answer(self) -> bool:
+        """Whether an answer record exists, regardless of its verification or identity."""
+        return self.answer is not None
+
+    @property
+    def has_answer_text(self) -> bool:
+        """Whether answer text is present (including an explicitly empty string)."""
+        return self.answer is not None and self.answer.body_markdown is not None
+
+    @property
     def identity_status(self) -> IdentityStatus:
         """Describe only the identities explicitly supplied by the caller."""
         if self.identity_mismatches:

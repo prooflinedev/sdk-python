@@ -101,6 +101,8 @@ def test_refusal() -> None:
     }
     result = evaluate(value)
     assert result.status == "REFUSED"
+    assert not result.has_answer
+    assert not result.has_answer_text
     assert result.refusal_code == "INVALID_INPUT"
     assert result.retryable is False
     assert result.answer is None
@@ -272,6 +274,8 @@ def test_environment_pointer(detail: str | None) -> None:
         {"isError": False, "content": [], "structuredContent": {"ok": True, "data": data}},
         expected_commit_sha=SHA,
     )
+    assert not result.has_answer
+    assert not result.has_answer_text
     assert result.status == "ENVIRONMENT_QUESTION"
     assert result.reason == detail
     assert result.identity_status == "NOT_CHECKED"
@@ -290,3 +294,32 @@ def test_malformed_environment_pointer() -> None:
     raw["structuredContent"]["data"]["environment_question"] = "true"
     with pytest.raises(ProoflineError):
         evaluate(raw)
+
+
+@pytest.mark.parametrize("status", ["ANSWERED", "PENDING", "RUNNING", "INCOMPLETE", "FAILED"])
+def test_answer_presence_is_independent_of_execution_policy(status: str) -> None:
+    result = evaluate(receipt(status))
+    assert result.has_answer is (status == "ANSWERED")
+    assert result.has_answer_text is (status == "ANSWERED")
+
+
+@pytest.mark.parametrize("verification", ["VERIFIED", "UNVERIFIED"])
+@pytest.mark.parametrize("expected", [None, SHA, "c" * 40])
+def test_presence_does_not_imply_verification_or_identity(
+    verification: str, expected: str | None
+) -> None:
+    raw = receipt()
+    raw["structuredContent"]["data"]["answer"]["verification"] = verification
+    result = evaluate(raw, expected_commit_sha=expected)
+    assert result.has_answer
+    assert result.has_answer_text
+    assert result.answer.verification == verification
+
+
+@pytest.mark.parametrize("body, present", [(None, False), ({"untrusted_text": ""}, True)])
+def test_presence_distinguishes_absent_and_empty_text(body: Any, present: bool) -> None:
+    raw = receipt()
+    raw["structuredContent"]["data"]["answer"]["body_markdown"] = body
+    result = evaluate(raw)
+    assert result.has_answer
+    assert result.has_answer_text is present
