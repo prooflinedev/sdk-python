@@ -47,9 +47,10 @@ class CustomerCodeAssessment:
                 when credits refused its model, `MODEL_ANSWER_WITHHELD` when the
                 credential mask withheld its model's answer after the source was read,
                 `SPEND_LIMIT_REACHED` when a monthly spend limit refused it,
-                `GITHUB_REFUSED` when GitHub refused its read of the repository, and
-                `MODEL_<cause>` when its model binding did not resolve. Absent
-                otherwise; other recorded details stay private.
+                `GITHUB_REFUSED` when GitHub refused its read of the repository,
+                `PROVIDER_UNUSABLE` when the model provider rejected the organization's
+                configured API key, and `MODEL_<cause>` when its model binding did not
+                resolve. Absent otherwise; other recorded details stay private.
            started_at (datetime.datetime | None | Unset): When the code assessment started. Null until it starts.
     """
 

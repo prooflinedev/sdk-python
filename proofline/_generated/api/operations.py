@@ -123,6 +123,9 @@ from .default import get_config as operation_get_config
 from .default import get_configuration_approval as operation_get_configuration_approval
 from .default import get_configuration_schema as operation_get_configuration_schema
 from .default import get_effective_configuration as operation_get_effective_configuration
+from .default import (
+    get_enterprise_configuration_schema as operation_get_enterprise_configuration_schema,
+)
 from .default import get_learning_review_md_move as operation_get_learning_review_md_move
 from .default import get_notification_defaults as operation_get_notification_defaults
 from .default import get_notification_google_link as operation_get_notification_google_link
@@ -423,6 +426,19 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(EffectiveConfiguration, response.parsed)
+
+    def get_enterprise_configuration_schema(
+        self,
+        enterprise: UUID,
+    ) -> ConfigurationSchema:
+        with _transport.operation_errors():
+            response = operation_get_enterprise_configuration_schema.sync_detailed(
+                client=self._api,
+                enterprise=enterprise,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ConfigurationSchema, response.parsed)
 
     def get_learning_review_md_move(
         self,
@@ -1927,6 +1943,19 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(EffectiveConfiguration, response.parsed)
+
+    async def get_enterprise_configuration_schema(
+        self,
+        enterprise: UUID,
+    ) -> ConfigurationSchema:
+        with _transport.operation_errors():
+            response = await operation_get_enterprise_configuration_schema.asyncio_detailed(
+                client=self._api,
+                enterprise=enterprise,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ConfigurationSchema, response.parsed)
 
     async def get_learning_review_md_move(
         self,
