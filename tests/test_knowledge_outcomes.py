@@ -1,0 +1,213 @@
+from copy import deepcopy
+from typing import Any, cast
+from uuid import UUID
+
+import pytest
+
+from proofline import ProoflineError, evaluate_knowledge_result
+from proofline._mcp import KnowledgeResult
+
+QUESTION = UUID("0196f3a2-5c1e-7b4d-9a02-3e8f1c6d2b47")
+REPO = UUID("8d3c2f10-4a6b-4e9c-b1d7-52f0a9e6c3b8")
+SHA = "a" * 40
+
+
+def receipt(status: str = "ANSWERED") -> dict[str, Any]:
+    return {
+        "isError": False,
+        "content": [],
+        "structuredContent": {
+            "ok": True,
+            "data": {
+                "question_id": str(QUESTION),
+                "repository_id": str(REPO),
+                "commit_sha": SHA,
+                "route": "CODE",
+                "status": status,
+                "incomplete_reason": "INDEX_MISSING" if status == "INCOMPLETE" else None,
+                "answer": {
+                    "body_markdown": {"untrusted_text": "Untrusted answer"},
+                    "citations": [
+                        {
+                            "path": {"untrusted_text": "src/main.py"},
+                            "start_line": 1,
+                            "end_line": 4,
+                            "blob_sha": "b" * 40,
+                        }
+                    ],
+                    "concept_citations": [],
+                    "verification": "VERIFIED",
+                    "removed_claims": 1,
+                }
+                if status == "ANSWERED"
+                else None,
+            },
+        },
+    }
+
+
+def evaluate(value: dict[str, Any], **kwargs: Any) -> Any:
+    return evaluate_knowledge_result(cast(KnowledgeResult, value), **kwargs)
+
+
+def test_answer_and_receipt_identity() -> None:
+    value = receipt()
+    original = deepcopy(value)
+    result = evaluate(
+        value,
+        expected_commit_sha=SHA.upper(),
+        expected_question_id=QUESTION,
+        expected_repository_id=REPO,
+    )
+    assert result.status == "ANSWERED"
+    assert result.question_id == QUESTION
+    assert result.answer.verification == "VERIFIED"
+    assert result.answer.body_markdown.untrusted_text == "Untrusted answer"
+    assert result.answer.citations[0].path.untrusted_text == "src/main.py"
+    assert result.answer.removed_claims == 1
+    assert "Untrusted answer" not in repr(result)
+    assert value == original
+
+
+@pytest.mark.parametrize("status", ["PENDING", "RUNNING", "INCOMPLETE", "FAILED"])
+def test_non_answer(status: str) -> None:
+    result = evaluate(receipt(status))
+    assert result.status == status
+    assert result.answer is None
+    if status == "INCOMPLETE":
+        assert result.reason == "INDEX_MISSING"
+
+
+def test_unverified_is_not_upgraded() -> None:
+    value = receipt()
+    value["structuredContent"]["data"]["answer"]["verification"] = "UNVERIFIED"
+    assert evaluate(value).answer.verification == "UNVERIFIED"
+
+
+def test_refusal() -> None:
+    value = {
+        "isError": True,
+        "content": [],
+        "structuredContent": {
+            "ok": False,
+            "error": {"code": "INVALID_INPUT", "message": "Try another commit", "retryable": False},
+        },
+    }
+    result = evaluate(value)
+    assert result.status == "REFUSED"
+    assert result.refusal_code == "INVALID_INPUT"
+    assert result.retryable is False
+    assert result.answer is None
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"expected_commit_sha": "c" * 40},
+        {"expected_question_id": REPO},
+        {"expected_repository_id": QUESTION},
+    ],
+)
+def test_mismatch_withholds_answer(kwargs: dict[str, Any]) -> None:
+    result = evaluate(receipt(), **kwargs)
+    assert result.status == "MISMATCH"
+    assert result.answer is None
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("status", "FUTURE"),
+        ("route", "ENVIRONMENT"),
+        ("commit_sha", "main"),
+        ("question_id", None),
+        ("repository_id", "invalid"),
+        ("answer", None),
+        ("incomplete_reason", "contradiction"),
+    ],
+)
+def test_invalid_receipt(field: str, value: Any) -> None:
+    raw = receipt()
+    raw["structuredContent"]["data"][field] = value
+    with pytest.raises(ProoflineError):
+        evaluate(raw)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("verification", "UNKNOWN"),
+        ("removed_claims", True),
+        ("removed_claims", -1),
+        ("body_markdown", "unwrapped"),
+        ("citations", None),
+        ("concept_citations", [False]),
+    ],
+)
+def test_invalid_answer(field: str, value: Any) -> None:
+    raw = receipt()
+    raw["structuredContent"]["data"]["answer"][field] = value
+    with pytest.raises(ProoflineError):
+        evaluate(raw)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("start_line", True),
+        ("start_line", 0),
+        ("end_line", -1),
+        ("blob_sha", "short"),
+        ("path", {"untrusted_text": ""}),
+    ],
+)
+def test_invalid_citation(field: str, value: Any) -> None:
+    raw = receipt()
+    raw["structuredContent"]["data"]["answer"]["citations"][0][field] = value
+    with pytest.raises(ProoflineError):
+        evaluate(raw)
+
+
+def test_conflicting_envelope() -> None:
+    raw = receipt()
+    raw["isError"] = True
+    with pytest.raises(ProoflineError):
+        evaluate(raw)
+
+
+def test_pending_cannot_carry_answer() -> None:
+    raw = receipt()
+    raw["structuredContent"]["data"]["status"] = "PENDING"
+    with pytest.raises(ProoflineError):
+        evaluate(raw)
+
+
+def test_caller_error() -> None:
+    with pytest.raises(ValueError):
+        evaluate(receipt(), expected_commit_sha="main")
+
+
+def test_missing_structured_content() -> None:
+    with pytest.raises(ProoflineError):
+        evaluate({"content": []})
+
+
+def test_opaque_concept_citations_are_copied() -> None:
+    raw = receipt()
+    concepts = raw["structuredContent"]["data"]["answer"]["concept_citations"]
+    concepts.append({"key": {"untrusted_text": "original"}})
+    answer = evaluate(raw).answer
+    concepts[0]["key"]["untrusted_text"] = "mutated"
+    assert answer.concept_citations[0]["key"]["untrusted_text"] == "original"
+
+
+def test_omitted_is_error_on_success() -> None:
+    raw = receipt()
+    del raw["isError"]
+    assert evaluate(raw).status == "ANSWERED"
+
+
+def test_sha256_receipt() -> None:
+    raw = receipt()
+    raw["structuredContent"]["data"]["commit_sha"] = "a" * 64
+    assert evaluate(raw, expected_commit_sha="A" * 64).status == "ANSWERED"
