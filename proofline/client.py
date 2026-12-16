@@ -156,8 +156,7 @@ def _review_url(base_url: str, organization_id: UUID, review_id: UUID) -> str:
 def _page_limits(page_size: int, max_pages: int, max_items: int) -> None:
     if (
         any(
-            isinstance(v, bool) or not isinstance(v, int)
-            for v in (page_size, max_pages, max_items)
+            isinstance(v, bool) or not isinstance(v, int) for v in (page_size, max_pages, max_items)
         )
         or not 1 <= page_size <= 100
         or not 1 <= max_pages <= 1_000
@@ -223,7 +222,12 @@ def _prepare_review_pagination(
 
 
 def _validate_timeout(timeout: float) -> None:
-    if not math.isfinite(timeout) or timeout < 0:
+    if (
+        isinstance(timeout, bool)
+        or not isinstance(timeout, (int, float))
+        or not math.isfinite(timeout)
+        or timeout < 0
+    ):
         raise ValueError("The review timeout must be a finite nonnegative number of seconds.")
 
 
@@ -801,7 +805,11 @@ class ProoflineClient(Operations):
                     if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
                         break
                     raise
-                if type(last.done) is not bool:
+                if (
+                    not isinstance(last.id, UUID)
+                    or last.id != session_id
+                    or type(last.done) is not bool
+                ):
                     raise _transport.invalid_response()
                 if last.done:
                     return last
@@ -1315,7 +1323,11 @@ class AsyncProoflineClient(AsyncOperations):
                     if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
                         break
                     raise
-                if type(last.done) is not bool:
+                if (
+                    not isinstance(last.id, UUID)
+                    or last.id != session_id
+                    or type(last.done) is not bool
+                ):
                     raise _transport.invalid_response()
                 if last.done:
                     return last

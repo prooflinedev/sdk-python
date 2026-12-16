@@ -225,9 +225,7 @@ async def test_iter_learnings_paginates_and_rejects_cursor_cycles(mode: str) -> 
     with Server(respond) as server:
         async with session(mode, server.url) as client:
             items = await collect_iter(
-                client.iter_learnings(
-                    ORG, repository_id=REPOSITORY, status="proposed", page_size=1
-                )
+                client.iter_learnings(ORG, repository_id=REPOSITORY, status="proposed", page_size=1)
             )
             assert [item.id for item in items] == [LEARNING_ID_1, LEARNING_ID_2]
 
@@ -239,6 +237,16 @@ async def test_iter_learnings_paginates_and_rejects_cursor_cycles(mode: str) -> 
             with pytest.raises(ProoflineError) as raised:
                 await collect_iter(client.iter_learnings(ORG, page_size=1))
             assert raised.value.type == "urn:proofline:sdk:invalid-pagination"
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await collect_iter(
+                    client.iter_learnings(
+                        ORG, repository_id=REPOSITORY, status="proposed", page_size=1, max_items=1
+                    )
+                )
+            assert raised.value.type == "urn:proofline:sdk:pagination-limit"
 
 
 @MODES
@@ -292,6 +300,39 @@ async def test_wait_for_agent_session_polls_until_done_and_handles_timeout(
                     )
             assert raised.value.type == "urn:proofline:sdk:invalid-response"
 
+    wrong_id = {**_agent_session(done=True), "id": str(REVIEW)}
+    with Server(lambda request, index: Reply(body=wrong_id)) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                if isinstance(client, AsyncProoflineClient):
+                    await client.wait_for_agent_session(ORG, SESSION_ID, timeout=5)
+                else:
+                    await asyncio.to_thread(
+                        client.wait_for_agent_session, ORG, SESSION_ID, timeout=5
+                    )
+            assert raised.value.type == "urn:proofline:sdk:invalid-response"
+
+    def raise_deadline(*args: Any, **kwargs: Any) -> Any:
+        raise _transport.RetryDeadlineExceeded(0, "urn:proofline:sdk:timeout", "deadline")
+
+    with Server(lambda request, index: Reply(body=_agent_session(done=False))) as server:
+        async with session(mode, server.url) as client:
+            monkeypatch.setattr(client, "get_agent_session", raise_deadline)
+            with pytest.raises(ProoflineError) as raised:
+                if isinstance(client, AsyncProoflineClient):
+                    await client.wait_for_agent_session(ORG, SESSION_ID, timeout=5)
+                else:
+                    await asyncio.to_thread(
+                        client.wait_for_agent_session, ORG, SESSION_ID, timeout=5
+                    )
+            assert raised.value.type == "urn:proofline:sdk:timeout"
+
+            with pytest.raises(ValueError, match="timeout"):
+                if isinstance(client, AsyncProoflineClient):
+                    await client.wait_for_agent_session(ORG, SESSION_ID, timeout=True)
+                else:
+                    client.wait_for_agent_session(ORG, SESSION_ID, timeout=True)
+
 
 @MODES
 @pytest.mark.parametrize("bad_limit", [True, 1.5])
@@ -300,9 +341,7 @@ async def test_pagination_rejects_non_int_limits(mode: str, bad_limit: Any) -> N
         async with session(mode, server.url) as client:
             with pytest.raises(ValueError, match="Pagination requires"):
                 await collect_iter(
-                    client.iter_pull_request_reviews(
-                        ORG, "owner/repo", 42, max_items=bad_limit
-                    )
+                    client.iter_pull_request_reviews(ORG, "owner/repo", 42, max_items=bad_limit)
                 )
             with pytest.raises(ValueError, match="Pagination requires"):
                 await collect_iter(client.iter_learnings(ORG, page_size=bad_limit))
