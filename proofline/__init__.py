@@ -52,6 +52,14 @@ from ._generated.models import (
 from ._transport import VERSION as __version__
 from ._transport import ConfigurationProblem, ProoflineError, RevisionResponse, RunNowRefusal
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
+from .evals import (
+    CaseResult,
+    EvalCase,
+    EvalReport,
+    FindingPattern,
+    evaluate,
+    evaluate_async,
+)
 from .exports import ExportDataset, ExportFormat, ExportPage
 from .knowledge import KnowledgeResult
 from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
@@ -61,6 +69,7 @@ __all__ = [
     "AgentVendor",
     "AssessmentGap",
     "AsyncProoflineClient",
+    "CaseResult",
     "CheckGap",
     "CommitReviewRequest",
     "CommitReviewResponse",
@@ -76,11 +85,14 @@ __all__ = [
     "CustomerReviewDetail",
     "EnterpriseConfigurationPlanRequest",
     "EnterpriseConfigurationPlanRequestInput",
+    "EvalCase",
+    "EvalReport",
     "ExportDataset",
     "ExportFormat",
     "ExportPage",
     "FileReviewRequest",
     "FileReviewResponse",
+    "FindingPattern",
     "KnowledgeResult",
     "LearningDecisionAction",
     "LearningDecisionRequest",
@@ -117,5 +129,8 @@ __all__ = [
     "VerificationProvider",
     "VerifyConnectionRequest",
     "__version__",
+    "evaluate",
+    "evaluate_async",
+    "load_cases",
     "models",
 ]

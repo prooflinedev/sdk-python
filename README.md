@@ -249,6 +249,40 @@ if result.get("isError"):
 
 Calls under `client.fixes` never retry. Results retain untrusted-text wrappers, availability, assessment gaps, and `isError`. `PENDING` and `NOT_VERIFIED` do not establish a fix, and a tool request never records a human disposition.
 
+## Review quality gate
+
+`proofline.evals` scores a review against expectations you keep in your repository: the findings a
+review must raise, the findings it must not, and whether every finding cites evidence. Scoring is
+plain rules with no model, so a CI gate is deterministic. `evaluate` and `evaluate_async` run a
+list of cases through either client.
+
+```python
+import os
+import sys
+from uuid import UUID
+
+from proofline import EvalCase, FindingPattern, ProoflineClient, evaluate
+
+cases = [
+    EvalCase(
+        "auth change raises the injection rule with evidence",
+        review_id=UUID(os.environ["PROOFLINE_REVIEW_ID"]),
+        required=[FindingPattern(rule="no-raw-sql", path="src/auth/*.py")],
+        forbidden=[FindingPattern(category="STYLE")],
+    )
+]
+with ProoflineClient() as client:
+    report = evaluate(client, cases, organization_id=UUID(os.environ["PROOFLINE_ORGANIZATION_ID"]))
+for result in report.results:
+    if not result.satisfied:
+        print(result.name, result.missing, result.forbidden_hits, result.unsupported)
+sys.exit(0 if report.satisfied else 1)
+```
+
+Each case names a review by id and lists `required` and `forbidden` finding patterns, matched by
+`rule`, `path` glob, `category` or `severity`. A case fails on a missing required finding, a
+present forbidden finding, or, when `require_evidence` holds, a finding that cites no evidence.
+
 ## Development
 
 The repository bundles its public API contract in `openapi.public.json`. New public operations generate typed methods on both `ProoflineClient` and `AsyncProoflineClient` along with the code in `proofline/_generated/`.
