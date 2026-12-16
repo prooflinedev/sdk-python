@@ -279,3 +279,30 @@ async def test_wait_for_agent_session_polls_until_done_and_handles_timeout(
                     await client.wait_for_agent_session(ORG, SESSION_ID, timeout=-1)
                 else:
                     client.wait_for_agent_session(ORG, SESSION_ID, timeout=-1)
+
+    malformed = {**_agent_session(done=False), "done": "false"}
+    with Server(lambda request, index: Reply(body=malformed)) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                if isinstance(client, AsyncProoflineClient):
+                    await client.wait_for_agent_session(ORG, SESSION_ID, timeout=5)
+                else:
+                    await asyncio.to_thread(
+                        client.wait_for_agent_session, ORG, SESSION_ID, timeout=5
+                    )
+            assert raised.value.type == "urn:proofline:sdk:invalid-response"
+
+
+@MODES
+@pytest.mark.parametrize("bad_limit", [True, 1.5])
+async def test_pagination_rejects_non_int_limits(mode: str, bad_limit: Any) -> None:
+    with Server(lambda request, index: Reply(body=page())) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ValueError, match="Pagination requires"):
+                await collect_iter(
+                    client.iter_pull_request_reviews(
+                        ORG, "owner/repo", 42, max_items=bad_limit
+                    )
+                )
+            with pytest.raises(ValueError, match="Pagination requires"):
+                await collect_iter(client.iter_learnings(ORG, page_size=bad_limit))

@@ -154,7 +154,15 @@ def _review_url(base_url: str, organization_id: UUID, review_id: UUID) -> str:
 
 
 def _page_limits(page_size: int, max_pages: int, max_items: int) -> None:
-    if not 1 <= page_size <= 100 or not 1 <= max_pages <= 1_000 or not 1 <= max_items <= 100_000:
+    if (
+        any(
+            isinstance(v, bool) or not isinstance(v, int)
+            for v in (page_size, max_pages, max_items)
+        )
+        or not 1 <= page_size <= 100
+        or not 1 <= max_pages <= 1_000
+        or not 1 <= max_items <= 100_000
+    ):
         raise ValueError(
             "Pagination requires page_size 1..100, max_pages 1..1000, max_items 1..100000."
         )
@@ -793,6 +801,8 @@ class ProoflineClient(Operations):
                     if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
                         break
                     raise
+                if type(last.done) is not bool:
+                    raise _transport.invalid_response()
                 if last.done:
                     return last
                 budget = _transport.remaining()
@@ -1305,6 +1315,8 @@ class AsyncProoflineClient(AsyncOperations):
                     if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
                         break
                     raise
+                if type(last.done) is not bool:
+                    raise _transport.invalid_response()
                 if last.done:
                     return last
                 budget = _transport.remaining()
