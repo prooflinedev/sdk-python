@@ -1891,7 +1891,7 @@ async def test_retry_after_is_bounded_by_wait_deadline(
             assert result.status == "TIMED_OUT"
             assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
         assert len(server.requests) == 1
-        assert clock.delays == [10]
+        assert clock.delays == []
 
 
 @MODES
