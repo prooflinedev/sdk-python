@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
-from datetime import datetime
 from typing import Any, Literal
 
 import httpx2
@@ -18,6 +18,39 @@ ExportFormat = Literal["csv", "ndjson"]
 # Version 2 of the finding datasets adds code-lane rows. Version 1 stays accepted from servers
 # that have not moved to version 2.
 _VERSIONS: dict[str, tuple[str, ...]] = {"findings": ("1", "2"), "finding_validations": ("1", "2")}
+
+# RFC3339 calendar-date form only: YYYY-MM-DDTHH:MM:SS[.fraction](Z|[+-]HH:MM).
+_SETTLED_HORIZON = re.compile(
+    r"(?P<year>[0-9]{4})-(?P<month>[0-9]{2})-(?P<day>[0-9]{2})[Tt]"
+    r"(?P<hour>[0-9]{2}):(?P<minute>[0-9]{2}):(?P<second>[0-9]{2})"
+    r"(?:\.[0-9]+)?"
+    r"(?:[Zz]|[+-](?P<offset_hour>[0-9]{2}):(?P<offset_minute>[0-9]{2}))"
+)
+
+
+def _validate_settled_horizon(value: str) -> None:
+    """Validate the supported RFC3339 calendar-date form for a settled horizon.
+
+    Leap seconds (second 60) remain unsupported by the existing parser. RFC3339 permits
+    them, but the API contract does not say whether this current cutoff can include one.
+    The original value is preserved unchanged.
+    """
+    match = _SETTLED_HORIZON.fullmatch(value)
+    if match is None:
+        raise ValueError("Invalid export settled horizon.")
+
+    year, month, day = (int(match[name]) for name in ("year", "month", "day"))
+    hour, minute, second = (int(match[name]) for name in ("hour", "minute", "second"))
+    leap_year = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+    month_days = (31, 29 if leap_year else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+    if not 1 <= month <= 12 or not 1 <= day <= month_days[month - 1]:
+        raise ValueError("Invalid export settled horizon.")
+    if hour > 23 or minute > 59 or second > 59:
+        raise ValueError("Invalid export settled horizon.")
+    offset_hour = match["offset_hour"]
+    offset_minute = match["offset_minute"]
+    if offset_hour is not None and (int(offset_hour) > 23 or int(offset_minute) > 59):
+        raise ValueError("Invalid export settled horizon.")
 
 
 @dataclass(frozen=True)
@@ -43,8 +76,7 @@ def decode_export(
         ):
             raise ValueError
         horizon = response.headers["x-proofline-export-settled-until"]
-        if datetime.fromisoformat(horizon.replace("Z", "+00:00")).tzinfo is None:
-            raise ValueError
+        _validate_settled_horizon(horizon)
         text = response.content.decode("utf-8")
         if format == "csv":
             records = parse_csv(text)

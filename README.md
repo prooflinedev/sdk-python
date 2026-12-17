@@ -125,6 +125,8 @@ with ProoflineClient() as client:
 
 Each response returns the original text, decoded rows, dataset version, settled horizon, and an optional next cursor. Each CSV page includes its own header and keeps cells as strings, including nested JSON cells. NDJSON pages retain JSON values. To read additional pages, repeat the call with the returned cursor and the same dataset, window, format, and grouping. A missing next cursor marks the last page.
 
+The settled horizon accepts the RFC3339 calendar-date form with an explicit UTC marker or numeric offset. Leap seconds (`:60`) are not supported by the current parser. RFC3339 permits them, but the API contract does not say whether this current cutoff can include one; the previous Python parser rejected them as well. This is a known limitation, not a claim of complete RFC3339 support.
+
 `iter_export_pages` follows continuation cursors lazily while keeping the same organization, dataset, window, format, and grouping on every request.
 
 ```python
