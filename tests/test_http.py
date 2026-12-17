@@ -3100,3 +3100,97 @@ async def test_export_ndjson_preserves_unicode_line_separators(mode: str) -> Non
                 assert len(exported.rows) == 1
                 assert exported.rows[0]["claim"] == row["claim"]
                 assert exported.next_cursor == "next-page"
+
+
+def test_redacted_walks_deep_containers_iteratively_and_scrubs_dict_keys() -> None:
+    depth = 5_000
+    leaf: Any = {f"Bearer {TOKEN}": [f"value {TOKEN}", 7]}
+    for index in range(depth):
+        leaf = [leaf] if index % 2 else {f"k-{index}-{TOKEN}": leaf}
+
+    scrubbed = _transport.redacted(leaf, TOKEN)
+    cursor: Any = scrubbed
+    for index in reversed(range(depth)):
+        if index % 2:
+            assert isinstance(cursor, list)
+            cursor = cursor[0]
+        else:
+            assert isinstance(cursor, dict)
+            assert f"k-{index}-[redacted]" in cursor
+            cursor = cursor[f"k-{index}-[redacted]"]
+    assert cursor == {"Bearer [redacted]": ["value [redacted]", 7]}
+    assert _transport.redacted({"keep": "abc"}, "") == {"keep": "abc"}
+
+
+@MODES
+async def test_problem_redacts_refusal_extension_keys_and_survives_deep_nesting(
+    mode: str,
+) -> None:
+    depth = 15_000
+    nested_obj = '{"child":' * depth + json.dumps(f"leaf {TOKEN}") + "}" * depth
+    nested_arr = "[" * depth + json.dumps(TOKEN) + "]" * depth
+    refusal_wire = (
+        '{"status":400,'
+        '"title":"invalid request",'
+        f'"detail":"refused {TOKEN}",'
+        '"repository_name":"api",'
+        '"refusal":{"reason":"NO_LINKED_ENVIRONMENT",'
+        f'"header-{TOKEN}":"echoed-{TOKEN}",'
+        f'"extension":{nested_obj}}}}}'
+    ).encode()
+    deep_429 = f'{{"title":"rate limited","extension":{nested_arr}}}'.encode()
+    deep_403 = (
+        f'{{"title":"forbidden","detail":"denied {TOKEN}",'
+        f'"code":"private_beta_required","extension":{nested_arr}}}'
+    ).encode()
+
+    def respond(request: Request, index: int) -> Reply:
+        if index == 0:
+            return Reply(
+                status=400,
+                body=refusal_wire,
+                headers={"Content-Type": "application/problem+json"},
+            )
+        if index == 1:
+            return Reply(
+                status=429,
+                body=deep_429,
+                headers={"Content-Type": "application/problem+json", "Retry-After": "0"},
+            )
+        if index == 2:
+            return Reply(body=review())
+        return Reply(
+            status=403,
+            body=deep_403,
+            headers={"Content-Type": "application/problem+json"},
+        )
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as refused:
+                await call(client, "request_review", ORG, REPOSITORY, 12)
+            error = refused.value
+            assert error.status == 400
+            assert error.title == "invalid request"
+            assert error.detail == "refused [redacted]"
+            assert error.repository_name == "api"
+            assert error.refusal is not None
+            assert error.refusal.reason == "NO_LINKED_ENVIRONMENT"
+            assert error.refusal.additional_properties["header-[redacted]"] == "echoed-[redacted]"
+            assert all(TOKEN not in key for key in error.refusal.additional_keys)
+            assert TOKEN not in repr(error)
+            leaf: Any = error.refusal.additional_properties["extension"]
+            for _ in range(depth):
+                leaf = leaf["child"]
+            assert leaf == "leaf [redacted]"
+
+            fetched = await call(client, "get_review", ORG, REVIEW)
+            assert fetched.id == REVIEW
+
+            with pytest.raises(ProoflineError) as forbidden:
+                await call(client, "get_review", ORG, REVIEW)
+            assert forbidden.value.status == 403
+            assert forbidden.value.title == "forbidden"
+            assert forbidden.value.detail == "denied [redacted]"
+            assert forbidden.value.code == "private_beta_required"
+        assert len(server.requests) == 4
