@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import math
-from asyncio import sleep as async_sleep
+from anyio import sleep as async_sleep
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from string import hexdigits
-from time import monotonic, sleep
+from time import sleep
 from types import TracebackType
 from typing import Any, Self, TypedDict, TypeVar, Unpack, cast
 from urllib.parse import quote
@@ -105,16 +105,20 @@ _REVIEW_ROUTING_MODELS: _ReviewRoutingModels = (
 
 class ReviewFilters(TypedDict, total=False):
     attention: str | None
+    audits: str | None
     author: str | None
     cursor: str | None
     environment: UUID | None
+    exclude_status: str | None
     findings: str | None
+    include_filters: bool | None
     kind: str | None
     limit: int | None
     query: str | None
     repository: UUID | None
     search: str | None
     status: str | None
+    weekly_runs: bool | None
 
 
 def _decoded(
@@ -570,18 +574,17 @@ class ProoflineClient(Operations):
         _required_environment_key(required_environment_key)
         url = _review_url(self._base_url, organization_id, review_id)
         last: CustomerReviewDetail | None = None
-        deadline = _transport.DEADLINE.set(monotonic() + timeout)
         interval = 5.0
-        try:
-            while (_transport.remaining() or 0) > 0:
+        with _transport.review_wait_budget(timeout):
+            while timeout == 0 or (_transport.remaining() or 0) > 0:
                 try:
                     last = self.get_review(organization_id, review_id)
+                except _transport.RetryDeadlineExceeded:
+                    break
                 except ProoflineError as error:
-                    if error.status == 0 and (_transport.remaining() or 0) <= 0:
+                    if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
                         break
                     raise
-                if (_transport.remaining() or 0) <= 0:
-                    break
                 result = outcome(
                     last,
                     url,
@@ -591,7 +594,10 @@ class ProoflineClient(Operations):
                 )
                 if result is not None:
                     return result
-                sleep(min(interval, _transport.remaining() or 0))
+                budget = _transport.remaining()
+                if timeout == 0 or not budget:
+                    break
+                sleep(min(interval, budget))
                 interval = min(60, interval * 2)
             timed_out = outcome(
                 last,
@@ -602,8 +608,6 @@ class ProoflineClient(Operations):
                 required_environment_key=required_environment_key,
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
-        finally:
-            _transport.DEADLINE.reset(deadline)
 
 
 class AsyncProoflineClient(AsyncOperations):
@@ -971,18 +975,17 @@ class AsyncProoflineClient(AsyncOperations):
         _required_environment_key(required_environment_key)
         url = _review_url(self._base_url, organization_id, review_id)
         last: CustomerReviewDetail | None = None
-        deadline = _transport.DEADLINE.set(monotonic() + timeout)
         interval = 5.0
-        try:
-            while (_transport.remaining() or 0) > 0:
+        with _transport.review_wait_budget(timeout):
+            while timeout == 0 or (_transport.remaining() or 0) > 0:
                 try:
                     last = await self.get_review(organization_id, review_id)
+                except _transport.RetryDeadlineExceeded:
+                    break
                 except ProoflineError as error:
-                    if error.status == 0 and (_transport.remaining() or 0) <= 0:
+                    if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
                         break
                     raise
-                if (_transport.remaining() or 0) <= 0:
-                    break
                 result = outcome(
                     last,
                     url,
@@ -992,7 +995,10 @@ class AsyncProoflineClient(AsyncOperations):
                 )
                 if result is not None:
                     return result
-                await async_sleep(min(interval, _transport.remaining() or 0))
+                budget = _transport.remaining()
+                if timeout == 0 or not budget:
+                    break
+                await async_sleep(min(interval, budget))
                 interval = min(60, interval * 2)
             timed_out = outcome(
                 last,
@@ -1003,5 +1009,3 @@ class AsyncProoflineClient(AsyncOperations):
                 required_environment_key=required_environment_key,
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
-        finally:
-            _transport.DEADLINE.reset(deadline)
