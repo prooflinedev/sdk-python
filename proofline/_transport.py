@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+import json
 import math
 import os
 import re
@@ -13,6 +14,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from time import monotonic, sleep
+from types import TracebackType
 from typing import Any, Generic, Literal, TypeAlias, TypeVar, cast
 from urllib.parse import urlsplit
 
@@ -281,16 +283,51 @@ def network_error(error: httpx2.HTTPError) -> ProoflineError:
     )
 
 
-@contextmanager
-def operation_errors() -> Iterator[None]:
-    try:
-        yield
-    except ProoflineError:
-        raise
-    except httpx2.HTTPError as error:
-        raise network_error(error) from None
-    except Exception:
-        raise invalid_response() from None
+class OperationErrors:
+    """Raise only ProoflineError from an operation, with no frames or chained exceptions.
+
+    A frame in a raised error's traceback keeps its locals, such as the request
+    a secret write sent, and a chained exception can keep the request or the
+    response text. The error leaves with neither. A context manager class
+    clears the traceback in place; a generator-based one would have it restored.
+    """
+
+    def __enter__(self) -> None:
+        return None
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> Literal[False]:
+        if not isinstance(exc_value, Exception):
+            return False
+        error = exc_value
+        if not isinstance(error, ProoflineError):
+            error = (
+                network_error(exc_value)
+                if isinstance(exc_value, httpx2.HTTPError)
+                else invalid_response()
+            )
+            # The new error keeps the one it replaces as its context, so that one is emptied.
+            emptied = getattr(exc_value, "__dict__", None)
+            if emptied is not None:
+                emptied.clear()
+            exc_value.args = ()
+        for chained in (exc_value, error):
+            chained.__traceback__ = None
+            chained.__cause__ = None
+            chained.__context__ = None
+        if error is exc_value:
+            return False
+        # The arguments are frame locals, so drop the old traceback before raising.
+        del traceback
+        raise error from None
+
+
+def operation_errors() -> OperationErrors:
+    return OperationErrors()
 
 
 def timeout_error() -> ProoflineError:
@@ -369,13 +406,57 @@ def retry_delay(value: str | None, attempt: int) -> float | None:
     return delay if math.isfinite(delay) and delay <= 60 else None
 
 
-def redacted(value: object, raw: str) -> object:
+REDACTED = "[redacted]"
+# A sent value shorter than this is redacted only where it cannot garble other
+# text: as a whole string, or between quote characters. Longer values are
+# redacted wherever they appear.
+MIN_FREE_REDACTION = 8
+QUOTES = "\"'`"
+
+
+def sent_secret(request: httpx2.Request) -> str | None:
+    """The text value a request stores as an organization secret, if it is one."""
+    if request.method != "PUT" or request.url.path.rstrip("/").split("/")[-2:-1] != ["secrets"]:
+        return None
+    try:
+        body = json.loads(request.content)
+    except (ValueError, httpx2.StreamError):
+        return None
+    value = body.get("value") if isinstance(body, dict) else None
+    return value if isinstance(value, str) and value else None
+
+
+def spellings(value: str) -> set[str]:
+    """The value as sent, JSON-escaped (with and without ASCII escapes) and as a Python repr."""
+    return {
+        value,
+        json.dumps(value)[1:-1],
+        json.dumps(value, ensure_ascii=False)[1:-1],
+        repr(value)[1:-1],
+    }
+
+
+def redaction(token: str, sent: str | None) -> re.Pattern[str]:
+    anywhere = spellings(token)
+    guarded: set[str] = set()
+    if sent is not None:
+        (anywhere if len(sent) >= MIN_FREE_REDACTION else guarded).update(spellings(sent))
+    # One pass with the longest spelling first, so no spelling matches inside
+    # another's replacement or leaves the tail of a longer one behind.
+    patterns = [re.escape(form) for form in sorted(anywhere, key=len, reverse=True) if form]
+    for form in sorted(guarded, key=len, reverse=True):
+        escaped = re.escape(form)
+        patterns += [rf"\A{escaped}\Z", rf"(?<=[{QUOTES}]){escaped}(?=[{QUOTES}])"]
+    return re.compile("|".join(patterns))
+
+
+def redacted(value: object, pattern: re.Pattern[str]) -> object:
     if isinstance(value, str):
-        return value.replace(raw, "[redacted]")
+        return pattern.sub(REDACTED, value)
     if isinstance(value, list):
-        return [redacted(item, raw) for item in value]
+        return [redacted(item, pattern) for item in value]
     if isinstance(value, dict):
-        return {key: redacted(item, raw) for key, item in value.items()}
+        return {key: redacted(item, pattern) for key, item in value.items()}
     return value
 
 
@@ -413,7 +494,7 @@ REFUSAL_SHAPES: dict[str, Callable[[dict[str, Any]], bool]] = {
 }
 
 
-def problem(response: httpx2.Response, token: SecretStr) -> ProoflineError:
+def problem(response: httpx2.Response, token: SecretStr, sent: str | None = None) -> ProoflineError:
     try:
         body = response.json()
     except (ValueError, UnicodeError):
@@ -424,7 +505,7 @@ def problem(response: httpx2.Response, token: SecretStr) -> ProoflineError:
             "about:blank",
             "Proofline returned an HTTP error without a problem document.",
         )
-    body = cast(dict[str, Any], redacted(body, token.get_secret_value()))
+    body = cast(dict[str, Any], redacted(body, redaction(token.get_secret_value(), sent)))
     kind = body["type"] if isinstance(body.get("type"), str) else "about:blank"
     title = body["title"] if isinstance(body.get("title"), str) else None
     code = body["code"] if isinstance(body.get("code"), str) else None
@@ -627,7 +708,7 @@ class RetryTransport(httpx2.BaseTransport):
                 return response
             try:
                 response.read()
-                error = problem(response, self._token)
+                error = problem(response, self._token, sent_secret(request))
             except httpx2.HTTPError:
                 if response.status_code in (429, 503):
                     raise
@@ -680,7 +761,7 @@ class AsyncRetryTransport(httpx2.AsyncBaseTransport):
                 return response
             try:
                 await response.aread()
-                error = problem(response, self._token)
+                error = problem(response, self._token, sent_secret(request))
             except httpx2.HTTPError:
                 if response.status_code in (429, 503):
                     raise
