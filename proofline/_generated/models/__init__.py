@@ -57,6 +57,7 @@ from .capability_report import CapabilityReport
 from .change_diagram_kind_view import ChangeDiagramKindView
 from .change_diagram_outcome_type_0 import ChangeDiagramOutcomeType0
 from .change_diagram_view import ChangeDiagramView
+from .change_provider import ChangeProvider
 from .change_summary import ChangeSummary
 from .check_file import CheckFile
 from .ci_failure_attribution import CiFailureAttribution
@@ -246,6 +247,12 @@ from .local_reverification import LocalReverification
 from .local_reverification_outcome import LocalReverificationOutcome
 from .local_stored_check import LocalStoredCheck
 from .matched_local_finding import MatchedLocalFinding
+from .memory_change import MemoryChange
+from .memory_entry import MemoryEntry
+from .memory_file_view import MemoryFileView
+from .memory_groups import MemoryGroups
+from .memory_revision import MemoryRevision
+from .memory_tree import MemoryTree
 from .model_budget_bound import ModelBudgetBound
 from .model_key_status import ModelKeyStatus
 from .model_warning import ModelWarning
@@ -496,6 +503,7 @@ __all__ = (
     "ChangeDiagramKindView",
     "ChangeDiagramOutcomeType0",
     "ChangeDiagramView",
+    "ChangeProvider",
     "ChangeSummary",
     "CheckFile",
     "CiFailureAttribution",
@@ -683,6 +691,12 @@ __all__ = (
     "LocalReverificationOutcome",
     "LocalStoredCheck",
     "MatchedLocalFinding",
+    "MemoryChange",
+    "MemoryEntry",
+    "MemoryFileView",
+    "MemoryGroups",
+    "MemoryRevision",
+    "MemoryTree",
     "ModelBudgetBound",
     "ModelKeyStatus",
     "ModelWarning",

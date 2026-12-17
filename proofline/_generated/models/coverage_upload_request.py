@@ -14,14 +14,14 @@ T = TypeVar("T", bound="CoverageUploadRequest")
 
 @_attrs_define
 class CoverageUploadRequest:
-    """Coverage reports from a CI run for one commit in a GitHub repository.
+    """Coverage reports from a CI run for one commit in a connected repository.
 
     Attributes:
         reports (list[UploadedReport]): One to 50 reports, each LCOV, Cobertura XML, `JaCoCo` XML or a Go
              cover profile, in a JSON body of at most 30 MiB.
-        tested_sha (str): The full 40-character commit the tests ran on. GitHub must have it in
-             this repository. A merge commit counts for a pull request head that is
-             one of its two parents.
+        tested_sha (str): The full 40-character commit SHA the tests ran on. The repository must
+             contain this commit. A merge commit counts for a reviewed head that
+             is one of its two parents.
     """
 
     reports: list[UploadedReport]

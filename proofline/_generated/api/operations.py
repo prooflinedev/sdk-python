@@ -59,6 +59,8 @@ from ..models.learning_decision_handoff import LearningDecisionHandoff
 from ..models.learning_decision_request import LearningDecisionRequest
 from ..models.learning_page import LearningPage
 from ..models.learning_review_md_move import LearningReviewMdMove
+from ..models.memory_file_view import MemoryFileView
+from ..models.memory_tree import MemoryTree
 from ..models.notification_default_patch import NotificationDefaultPatch
 from ..models.notification_defaults import NotificationDefaults
 from ..models.notification_email_domain_page import NotificationEmailDomainPage
@@ -134,6 +136,7 @@ from .default import get_notification_defaults as operation_get_notification_def
 from .default import get_notification_google_link as operation_get_notification_google_link
 from .default import get_organization as operation_get_organization
 from .default import get_organization_billing as operation_get_organization_billing
+from .default import get_organization_memory_file as operation_get_organization_memory_file
 from .default import get_organization_sso_status as operation_get_organization_sso_status
 from .default import get_personal_notifications as operation_get_personal_notifications
 from .default import (
@@ -163,6 +166,7 @@ from .default import (
 )
 from .default import list_organization_connections as operation_list_organization_connections
 from .default import list_organization_members as operation_list_organization_members
+from .default import list_organization_memory as operation_list_organization_memory
 from .default import list_organization_roles as operation_list_organization_roles
 from .default import list_organization_rules as operation_list_organization_rules
 from .default import list_postgres_catalog_bindings as operation_list_postgres_catalog_bindings
@@ -529,6 +533,26 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationBilling, response.parsed)
+
+    def get_organization_memory_file(
+        self,
+        org_id: UUID,
+        *,
+        change_sha: None | str | Unset = UNSET,
+        history_cursor: None | str | Unset = UNSET,
+        path: str,
+    ) -> MemoryFileView:
+        with _transport.operation_errors():
+            response = operation_get_organization_memory_file.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                change_sha=change_sha,
+                history_cursor=history_cursor,
+                path=path,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(MemoryFileView, response.parsed)
 
     def get_organization_sso_status(
         self,
@@ -985,6 +1009,24 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationMemberPage, response.parsed)
+
+    def list_organization_memory(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        repository_id: None | Unset | UUID = UNSET,
+    ) -> MemoryTree:
+        with _transport.operation_errors():
+            response = operation_list_organization_memory.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                repository_id=repository_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(MemoryTree, response.parsed)
 
     def list_organization_roles(
         self,
@@ -2075,6 +2117,26 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(OrganizationBilling, response.parsed)
 
+    async def get_organization_memory_file(
+        self,
+        org_id: UUID,
+        *,
+        change_sha: None | str | Unset = UNSET,
+        history_cursor: None | str | Unset = UNSET,
+        path: str,
+    ) -> MemoryFileView:
+        with _transport.operation_errors():
+            response = await operation_get_organization_memory_file.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                change_sha=change_sha,
+                history_cursor=history_cursor,
+                path=path,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(MemoryFileView, response.parsed)
+
     async def get_organization_sso_status(
         self,
         org_id: UUID,
@@ -2532,6 +2594,24 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationMemberPage, response.parsed)
+
+    async def list_organization_memory(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        repository_id: None | Unset | UUID = UNSET,
+    ) -> MemoryTree:
+        with _transport.operation_errors():
+            response = await operation_list_organization_memory.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                repository_id=repository_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(MemoryTree, response.parsed)
 
     async def list_organization_roles(
         self,
