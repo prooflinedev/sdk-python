@@ -319,6 +319,25 @@ def remaining() -> float | None:
     return None if deadline is None else max(0.0, deadline - monotonic())
 
 
+# Some platforms (Windows) end a socket wait a fraction of a millisecond before
+# the timeout it was given. A transport timeout that fires this close to the
+# review deadline is the deadline expiring, not a separate failure.
+DEADLINE_SLACK = 0.005
+
+
+def deadline_reached(error: ProoflineError) -> bool:
+    """True when a status-0 error from a review read means the wait budget is spent.
+
+    An exhausted budget covers every status-0 error. The slack applies only to
+    transport timeouts, so a malformed response or an unreachable API near the
+    deadline still raises its own error.
+    """
+    budget = remaining()
+    if budget is None or budget <= 0:
+        return True
+    return error.type == "urn:proofline:sdk:timeout" and budget <= DEADLINE_SLACK
+
+
 def limit_timeout(request: httpx2.Request) -> None:
     budget = remaining()
     if budget is None:

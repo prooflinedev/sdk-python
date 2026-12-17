@@ -622,7 +622,7 @@ class ProoflineClient(Operations):
                 except _transport.RetryDeadlineExceeded:
                     break
                 except ProoflineError as error:
-                    if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
+                    if timeout > 0 and error.status == 0 and _transport.deadline_reached(error):
                         break
                     raise
                 result = outcome(last, url, review_id=review_id, head_commit_sha=head_commit_sha)
@@ -1011,7 +1011,7 @@ class AsyncProoflineClient(AsyncOperations):
                 except _transport.RetryDeadlineExceeded:
                     break
                 except ProoflineError as error:
-                    if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
+                    if timeout > 0 and error.status == 0 and _transport.deadline_reached(error):
                         break
                     raise
                 result = outcome(last, url, review_id=review_id, head_commit_sha=head_commit_sha)
