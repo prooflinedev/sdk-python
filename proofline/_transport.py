@@ -465,6 +465,8 @@ def problem(response: httpx2.Response, token: SecretStr) -> ProoflineError:
         if not shape or not shape(view):
             raise TypeError("refusal fields")
         refused = RunNowRefused.from_dict(body)
+        if refused.status != response.status_code:
+            raise TypeError("status")
         if title is None or not isinstance(body.get("detail"), str):
             raise TypeError("problem fields")
         if not isinstance(refused.repository_name, str):
