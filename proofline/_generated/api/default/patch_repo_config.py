@@ -192,7 +192,10 @@ def sync_detailed(
 
      Takes a set map and an unset list. Supply the exact quoted configuration revision in If-Match and a
     request UUID in Idempotency-Key. An authorized retry returns the original revision. A sensitive
-    change returns an approval link.
+    change returns an approval link. Changing `scheduled_reviews` requires a browser session as one of
+    the customer's own organization administrators. An otherwise authorized caller gets 403 with the
+    problem code `private_beta_required` if the organization lacks admission to the Scheduled scans
+    private beta.
 
     Args:
         org_id (UUID):
@@ -246,7 +249,10 @@ def sync(
 
      Takes a set map and an unset list. Supply the exact quoted configuration revision in If-Match and a
     request UUID in Idempotency-Key. An authorized retry returns the original revision. A sensitive
-    change returns an approval link.
+    change returns an approval link. Changing `scheduled_reviews` requires a browser session as one of
+    the customer's own organization administrators. An otherwise authorized caller gets 403 with the
+    problem code `private_beta_required` if the organization lacks admission to the Scheduled scans
+    private beta.
 
     Args:
         org_id (UUID):
@@ -294,7 +300,10 @@ async def asyncio_detailed(
 
      Takes a set map and an unset list. Supply the exact quoted configuration revision in If-Match and a
     request UUID in Idempotency-Key. An authorized retry returns the original revision. A sensitive
-    change returns an approval link.
+    change returns an approval link. Changing `scheduled_reviews` requires a browser session as one of
+    the customer's own organization administrators. An otherwise authorized caller gets 403 with the
+    problem code `private_beta_required` if the organization lacks admission to the Scheduled scans
+    private beta.
 
     Args:
         org_id (UUID):
@@ -346,7 +355,10 @@ async def asyncio(
 
      Takes a set map and an unset list. Supply the exact quoted configuration revision in If-Match and a
     request UUID in Idempotency-Key. An authorized retry returns the original revision. A sensitive
-    change returns an approval link.
+    change returns an approval link. Changing `scheduled_reviews` requires a browser session as one of
+    the customer's own organization administrators. An otherwise authorized caller gets 403 with the
+    problem code `private_beta_required` if the organization lacks admission to the Scheduled scans
+    private beta.
 
     Args:
         org_id (UUID):

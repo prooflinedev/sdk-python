@@ -25,7 +25,7 @@ class CustomerFindingValidation:
         actor_github_user_id (int | None | Unset): The actor's stable GitHub user ID. Null for the automatic decision.
         actor_login (None | str | Unset): The actor's GitHub login, a display label to render as text. Null for
              the automatic decision.
-        actor_name (None | str | Unset): The actor's GitHub profile name, when known. Lead with it; the login
+        actor_name (None | str | Unset): The actor's display name, when known. Lead with it; the login
              is the fallback. Null for the automatic decision.
         covering_author_kind (None | str | Unset): For `ALREADY_COVERED`, `HUMAN` or `BOT`. Null for every other
             decision.
@@ -37,6 +37,7 @@ class CustomerFindingValidation:
              every other decision.
         github_comment_url (None | str | Unset): The comment that carried a decision made on GitHub, or, for
              `ALREADY_COVERED`, the other reviewer's comment the decision rests on.
+        actor_profile_url (None | str | Unset): Profile of the source provider account that authorized the decision.
     """
 
     recorded_at: datetime.datetime
@@ -49,6 +50,7 @@ class CustomerFindingValidation:
     covering_author_login: None | str | Unset = UNSET
     covering_comment_created_at: datetime.datetime | None | Unset = UNSET
     github_comment_url: None | str | Unset = UNSET
+    actor_profile_url: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -102,6 +104,12 @@ class CustomerFindingValidation:
         else:
             github_comment_url = self.github_comment_url
 
+        actor_profile_url: None | str | Unset
+        if isinstance(self.actor_profile_url, Unset):
+            actor_profile_url = UNSET
+        else:
+            actor_profile_url = self.actor_profile_url
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -125,6 +133,8 @@ class CustomerFindingValidation:
             field_dict["covering_comment_created_at"] = covering_comment_created_at
         if github_comment_url is not UNSET:
             field_dict["github_comment_url"] = github_comment_url
+        if actor_profile_url is not UNSET:
+            field_dict["actor_profile_url"] = actor_profile_url
 
         return field_dict
 
@@ -210,6 +220,15 @@ class CustomerFindingValidation:
 
         github_comment_url = _parse_github_comment_url(d.pop("github_comment_url", UNSET))
 
+        def _parse_actor_profile_url(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        actor_profile_url = _parse_actor_profile_url(d.pop("actor_profile_url", UNSET))
+
         customer_finding_validation = cls(
             recorded_at=recorded_at,
             source=source,
@@ -221,6 +240,7 @@ class CustomerFindingValidation:
             covering_author_login=covering_author_login,
             covering_comment_created_at=covering_comment_created_at,
             github_comment_url=github_comment_url,
+            actor_profile_url=actor_profile_url,
         )
 
         customer_finding_validation.additional_properties = d

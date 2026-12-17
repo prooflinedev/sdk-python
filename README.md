@@ -104,7 +104,7 @@ the wait returns `TIMED_OUT` immediately.
 
 ## Review exports
 
-Analytics exports are in private beta (`beta-pr-automation`). An unadmitted organization raises `ProoflineError` with status `403` and `code` `"private_beta_required"`; an organization administrator can request access in Settings → Organization → Private beta in the Proofline console.
+Analytics exports are in private beta (`beta-pr-automation`). When the organization selected for the call is not admitted, the call raises `ProoflineError` with HTTP status `403` and `code` `"private_beta_required"`. To request access, an administrator of that organization opens Settings → Workspace → General & Notifications → Private beta in the Proofline console, selects Show features in private beta and chooses Request access for PR automation.
 
 `export_reviews` reads one CSV or NDJSON page over the bounded transport. Export tokens require `analytics:read`.
 
@@ -143,7 +143,7 @@ Use `async for` with `AsyncProoflineClient`. Each yielded page retains its raw t
 
 ## Coverage uploads
 
-Coverage uploads are in private beta (`beta-pr-automation`). An unadmitted organization raises `ProoflineError` with status `403` and `code` `"private_beta_required"`; an organization administrator can request access in Settings → Organization → Private beta in the Proofline console.
+Coverage uploads are in private beta (`beta-pr-automation`). When the organization selected for the call is not admitted, the call raises `ProoflineError` with HTTP status `403` and `code` `"private_beta_required"`. To request access, an administrator of that organization opens Settings → Workspace → General & Notifications → Private beta in the Proofline console, selects Show features in private beta and chooses Request access for PR automation.
 
 To upload coverage reports from CI, use a repository-restricted token with `coverage:write` and current repository write access. Name the full commit SHA that the tests ran on. Send 1 to 50 LCOV, Cobertura XML, JaCoCo XML, or Go cover reports in a JSON body of at most 30 MiB.
 
@@ -225,7 +225,7 @@ For sign-in, GitHub App installation, and cloud trust setup, run `proofline init
 
 ## Fix context and re-verification
 
-Fix context and re-verification (`get_fix_context`, `request_reverification`, and `get_reverification`) are in private beta (`beta-fixes`). An unadmitted organization receives `isError: True` with error code `PRIVATE_BETA_REQUIRED`; an organization administrator can request access in Settings → Organization → Private beta in the Proofline console.
+Fix context and re-verification (`get_fix_context`, `request_reverification`, and `get_reverification`) are in private beta (`beta-fixes`). When the organization selected for the call is not admitted, the MCP tool result has `isError: True` with the MCP error code `PRIVATE_BETA_REQUIRED`, not an HTTP `403`. To request access, an administrator of that organization opens Settings → Workspace → General & Notifications → Private beta in the Proofline console, selects Show features in private beta and chooses Request access for Fixes.
 
 Both clients expose finding and re-verification methods under `client.fixes` over the stateless MCP endpoint. Every method accepts the optional `organization_id` keyword described above:
 

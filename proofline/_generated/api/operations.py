@@ -51,6 +51,8 @@ from ..models.enterprise_configuration_plan_request import EnterpriseConfigurati
 from ..models.enterprise_organization_page import EnterpriseOrganizationPage
 from ..models.enterprise_rule import EnterpriseRule
 from ..models.enterprise_rule_page import EnterpriseRulePage
+from ..models.environment_list_response import EnvironmentListResponse
+from ..models.environment_sync_status_response import EnvironmentSyncStatusResponse
 from ..models.found_reviews import FoundReviews
 from ..models.inherited_rule_page import InheritedRulePage
 from ..models.learning_decision_handoff import LearningDecisionHandoff
@@ -126,6 +128,7 @@ from .default import get_effective_configuration as operation_get_effective_conf
 from .default import (
     get_enterprise_configuration_schema as operation_get_enterprise_configuration_schema,
 )
+from .default import get_environment_sync_status as operation_get_environment_sync_status
 from .default import get_learning_review_md_move as operation_get_learning_review_md_move
 from .default import get_notification_defaults as operation_get_notification_defaults
 from .default import get_notification_google_link as operation_get_notification_google_link
@@ -149,6 +152,7 @@ from .default import list_configuration_operations as operation_list_configurati
 from .default import list_customer_mcp_servers as operation_list_customer_mcp_servers
 from .default import list_enterprise_organizations as operation_list_enterprise_organizations
 from .default import list_enterprise_rules as operation_list_enterprise_rules
+from .default import list_environments as operation_list_environments
 from .default import list_inherited_enterprise_rules as operation_list_inherited_enterprise_rules
 from .default import list_learnings as operation_list_learnings
 from .default import list_my_subscriptions as operation_list_my_subscriptions
@@ -439,6 +443,21 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ConfigurationSchema, response.parsed)
+
+    def get_environment_sync_status(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+    ) -> EnvironmentSyncStatusResponse:
+        with _transport.operation_errors():
+            response = operation_get_environment_sync_status.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(EnvironmentSyncStatusResponse, response.parsed)
 
     def get_learning_review_md_move(
         self,
@@ -806,6 +825,19 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(EnterpriseRulePage, response.parsed)
+
+    def list_environments(
+        self,
+        org_id: UUID,
+    ) -> EnvironmentListResponse:
+        with _transport.operation_errors():
+            response = operation_list_environments.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(EnvironmentListResponse, response.parsed)
 
     def list_inherited_enterprise_rules(
         self,
@@ -1957,6 +1989,21 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(ConfigurationSchema, response.parsed)
 
+    async def get_environment_sync_status(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+    ) -> EnvironmentSyncStatusResponse:
+        with _transport.operation_errors():
+            response = await operation_get_environment_sync_status.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(EnvironmentSyncStatusResponse, response.parsed)
+
     async def get_learning_review_md_move(
         self,
         org_id: UUID,
@@ -2323,6 +2370,19 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(EnterpriseRulePage, response.parsed)
+
+    async def list_environments(
+        self,
+        org_id: UUID,
+    ) -> EnvironmentListResponse:
+        with _transport.operation_errors():
+            response = await operation_list_environments.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(EnvironmentListResponse, response.parsed)
 
     async def list_inherited_enterprise_rules(
         self,

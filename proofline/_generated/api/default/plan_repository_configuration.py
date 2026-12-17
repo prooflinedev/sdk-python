@@ -87,7 +87,9 @@ def sync_detailed(
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal.
+    proposal. Changing `scheduled_reviews` requires a browser session as one of the customer's own
+    organization administrators. An otherwise authorized caller gets 403 with the problem code
+    `private_beta_required` if the organization lacks admission to the Scheduled scans private beta.
 
     Args:
         org_id (UUID):
@@ -126,7 +128,9 @@ def sync(
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal.
+    proposal. Changing `scheduled_reviews` requires a browser session as one of the customer's own
+    organization administrators. An otherwise authorized caller gets 403 with the problem code
+    `private_beta_required` if the organization lacks admission to the Scheduled scans private beta.
 
     Args:
         org_id (UUID):
@@ -160,7 +164,9 @@ async def asyncio_detailed(
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal.
+    proposal. Changing `scheduled_reviews` requires a browser session as one of the customer's own
+    organization administrators. An otherwise authorized caller gets 403 with the problem code
+    `private_beta_required` if the organization lacks admission to the Scheduled scans private beta.
 
     Args:
         org_id (UUID):
@@ -197,7 +203,9 @@ async def asyncio(
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal.
+    proposal. Changing `scheduled_reviews` requires a browser session as one of the customer's own
+    organization administrators. An otherwise authorized caller gets 403 with the problem code
+    `private_beta_required` if the organization lacks admission to the Scheduled scans private beta.
 
     Args:
         org_id (UUID):

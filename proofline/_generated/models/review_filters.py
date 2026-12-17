@@ -18,7 +18,7 @@ T = TypeVar("T", bound="ReviewFilters")
 class ReviewFilters:
     """
     Attributes:
-        authors (list[AuthorChoice]): Authors of visible pull request reviews, one per GitHub user.
+        authors (list[AuthorChoice]): Authors of visible reviews, one per developer.
         environments (list[FilterChoice]): Environments assessed by at least one visible review, ordered by
              display name.
         repositories (list[FilterChoice]): Repositories that have at least one visible review, ordered by full

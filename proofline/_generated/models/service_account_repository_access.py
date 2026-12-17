@@ -17,7 +17,7 @@ class ServiceAccountRepositoryAccess:
     """
     Attributes:
         access (ServiceAccountGrantAccess): What a grant admits. `WRITE` also admits review requests and reruns, and
-             needs the granting administrator's own GitHub write access.
+             needs the granting administrator's own write access to the repository.
         id (UUID):
         repository_id (UUID):
     """

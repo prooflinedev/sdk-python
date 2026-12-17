@@ -14,24 +14,25 @@ T = TypeVar("T", bound="PatchReviewRequest")
 
 @_attrs_define
 class PatchReviewRequest:
-    """Local changes to review: a unified diff against a commit GitHub has.
+    """Local changes to review: a unified diff against a commit the
+    repository's source host has.
 
-    Attributes:
-        base_commit_sha (str): The full 40-character commit the patch applies to. GitHub must have
-             it in this repository.
-        patch (str): The changes as `git diff --no-ext-diff --no-color <base>` prints them,
-             at most 5 MiB and 3000 files. Text changes only: binary changes,
-             symbolic links and submodules are refused.
-        trigger_source (None | PatchTriggerSource | Unset): The git hook that sent this request, when one did. A review
-            recorded
-             by an earlier identical request keeps the source it recorded.
-        verify_finding_ids (list[UUID] | Unset): Up to 20 open findings of one pull request in this repository to list
-             in `local_reverifications`. The patch review runs no assessment.
-             Each outcome is `PENDING` while the review runs and `NOT_VERIFIED`
-             when it ends. If a finding has a kept check, `stored_check` gives
-             its command and last result. The field requires a personal API token.
-             Each finding series allows 3 requests per patch, and each pull request
-             allows 10 per hour, shared with re-checks on pushed heads.
+       Attributes:
+           base_commit_sha (str): The full 40-character commit the patch applies to. The source host
+                must have it in this repository.
+           patch (str): The changes as `git diff --no-ext-diff --no-color <base>` prints them,
+                at most 5 MiB and 3000 files. Text changes only: binary changes,
+                symbolic links and submodules are refused.
+           trigger_source (None | PatchTriggerSource | Unset): The git hook that sent this request, when one did. A review
+               recorded
+                by an earlier identical request keeps the source it recorded.
+           verify_finding_ids (list[UUID] | Unset): Up to 20 open findings of one pull request in this repository to list
+                in `local_reverifications`. The patch review runs no assessment.
+                Each outcome is `PENDING` while the review runs and `NOT_VERIFIED`
+                when it ends. If a finding has a kept check, `stored_check` gives
+                its command and last result. The field requires a personal API token.
+                Each finding series allows 3 requests per patch, and each pull request
+                allows 10 per hour, shared with re-checks on pushed heads.
     """
 
     base_commit_sha: str

@@ -14,10 +14,11 @@ class CommitReviewRequest:
     the exact head it ends at.
 
        Attributes:
-           base_commit_sha (str): The full 40-character commit the change is compared with. GitHub must
-                have it in this repository, and it must be an ancestor of the head.
-           head_commit_sha (str): The full 40-character commit the change ends at. GitHub must have it
-                in this repository.
+           base_commit_sha (str): The full 40-character commit the change is compared with. The source
+                host must have it in this repository, and it must be an ancestor of
+                the head.
+           head_commit_sha (str): The full 40-character commit the change ends at. The source host must
+                have it in this repository.
     """
 
     base_commit_sha: str

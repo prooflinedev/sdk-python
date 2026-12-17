@@ -24,6 +24,7 @@ def _get_kwargs(
     include_filters: bool | None | Unset = UNSET,
     kind: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
+    merge_request_title: None | str | Unset = UNSET,
     query: None | str | Unset = UNSET,
     repository: None | Unset | UUID = UNSET,
     search: None | str | Unset = UNSET,
@@ -104,6 +105,13 @@ def _get_kwargs(
     else:
         json_limit = limit
     params["limit"] = json_limit
+
+    json_merge_request_title: None | str | Unset
+    if isinstance(merge_request_title, Unset):
+        json_merge_request_title = UNSET
+    else:
+        json_merge_request_title = merge_request_title
+    params["merge_request_title"] = json_merge_request_title
 
     json_query: None | str | Unset
     if isinstance(query, Unset):
@@ -193,6 +201,7 @@ def sync_detailed(
     include_filters: bool | None | Unset = UNSET,
     kind: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
+    merge_request_title: None | str | Unset = UNSET,
     query: None | str | Unset = UNSET,
     repository: None | Unset | UUID = UNSET,
     search: None | str | Unset = UNSET,
@@ -214,9 +223,9 @@ def sync_detailed(
              including audits in progress. `audits=none` lists reviews without one.
              Use `kind=REVISION_SCAN&audits=none` for whole-repository reviews
              without an audit report entry.
-        author (None | str | Unset): `mine` for the caller's own pull requests, or a GitHub user
-            ID. `mine`
-             needs a person's sign-in or token.
+        author (None | str | Unset): A GitHub user ID or
+            `gitlab:<provider_host>:<provider_object_id>` from
+             the author choice. Use `mine` for the signed-in person's own reviews.
         cursor (None | str | Unset):
         environment (None | Unset | UUID):
         exclude_status (None | str | Unset): One review status to leave out of the page before
@@ -234,8 +243,13 @@ def sync_detailed(
              `FILES`, `MERGE_GROUP` or `REVISION_SCAN`. `REVISION_SCAN` selects
              whole-repository reviews.
         limit (int | None | Unset):
+        merge_request_title (None | str | Unset): For merge request organizations. With
+            kind=PULL_REQUEST, return up to eight latest reviews
+             by merge request update time. Matches a literal title substring without
+             regard to case. Accepts limit and include_filters, no pagination.
         query (None | str | Unset): Qualifiers, quoted values, AND/OR, groups and minus
             exclusions.
+             Search for `author:@me` or `author:"gitlab:<provider_host>:<provider_object_id>"`.
              Use `type:scan` in the query or set `kind=REVISION_SCAN` to list
              whole-repository reviews you can access, including retained reviews.
         repository (None | Unset | UUID):
@@ -270,6 +284,7 @@ def sync_detailed(
         include_filters=include_filters,
         kind=kind,
         limit=limit,
+        merge_request_title=merge_request_title,
         query=query,
         repository=repository,
         search=search,
@@ -298,6 +313,7 @@ def sync(
     include_filters: bool | None | Unset = UNSET,
     kind: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
+    merge_request_title: None | str | Unset = UNSET,
     query: None | str | Unset = UNSET,
     repository: None | Unset | UUID = UNSET,
     search: None | str | Unset = UNSET,
@@ -319,9 +335,9 @@ def sync(
              including audits in progress. `audits=none` lists reviews without one.
              Use `kind=REVISION_SCAN&audits=none` for whole-repository reviews
              without an audit report entry.
-        author (None | str | Unset): `mine` for the caller's own pull requests, or a GitHub user
-            ID. `mine`
-             needs a person's sign-in or token.
+        author (None | str | Unset): A GitHub user ID or
+            `gitlab:<provider_host>:<provider_object_id>` from
+             the author choice. Use `mine` for the signed-in person's own reviews.
         cursor (None | str | Unset):
         environment (None | Unset | UUID):
         exclude_status (None | str | Unset): One review status to leave out of the page before
@@ -339,8 +355,13 @@ def sync(
              `FILES`, `MERGE_GROUP` or `REVISION_SCAN`. `REVISION_SCAN` selects
              whole-repository reviews.
         limit (int | None | Unset):
+        merge_request_title (None | str | Unset): For merge request organizations. With
+            kind=PULL_REQUEST, return up to eight latest reviews
+             by merge request update time. Matches a literal title substring without
+             regard to case. Accepts limit and include_filters, no pagination.
         query (None | str | Unset): Qualifiers, quoted values, AND/OR, groups and minus
             exclusions.
+             Search for `author:@me` or `author:"gitlab:<provider_host>:<provider_object_id>"`.
              Use `type:scan` in the query or set `kind=REVISION_SCAN` to list
              whole-repository reviews you can access, including retained reviews.
         repository (None | Unset | UUID):
@@ -376,6 +397,7 @@ def sync(
         include_filters=include_filters,
         kind=kind,
         limit=limit,
+        merge_request_title=merge_request_title,
         query=query,
         repository=repository,
         search=search,
@@ -398,6 +420,7 @@ async def asyncio_detailed(
     include_filters: bool | None | Unset = UNSET,
     kind: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
+    merge_request_title: None | str | Unset = UNSET,
     query: None | str | Unset = UNSET,
     repository: None | Unset | UUID = UNSET,
     search: None | str | Unset = UNSET,
@@ -419,9 +442,9 @@ async def asyncio_detailed(
              including audits in progress. `audits=none` lists reviews without one.
              Use `kind=REVISION_SCAN&audits=none` for whole-repository reviews
              without an audit report entry.
-        author (None | str | Unset): `mine` for the caller's own pull requests, or a GitHub user
-            ID. `mine`
-             needs a person's sign-in or token.
+        author (None | str | Unset): A GitHub user ID or
+            `gitlab:<provider_host>:<provider_object_id>` from
+             the author choice. Use `mine` for the signed-in person's own reviews.
         cursor (None | str | Unset):
         environment (None | Unset | UUID):
         exclude_status (None | str | Unset): One review status to leave out of the page before
@@ -439,8 +462,13 @@ async def asyncio_detailed(
              `FILES`, `MERGE_GROUP` or `REVISION_SCAN`. `REVISION_SCAN` selects
              whole-repository reviews.
         limit (int | None | Unset):
+        merge_request_title (None | str | Unset): For merge request organizations. With
+            kind=PULL_REQUEST, return up to eight latest reviews
+             by merge request update time. Matches a literal title substring without
+             regard to case. Accepts limit and include_filters, no pagination.
         query (None | str | Unset): Qualifiers, quoted values, AND/OR, groups and minus
             exclusions.
+             Search for `author:@me` or `author:"gitlab:<provider_host>:<provider_object_id>"`.
              Use `type:scan` in the query or set `kind=REVISION_SCAN` to list
              whole-repository reviews you can access, including retained reviews.
         repository (None | Unset | UUID):
@@ -475,6 +503,7 @@ async def asyncio_detailed(
         include_filters=include_filters,
         kind=kind,
         limit=limit,
+        merge_request_title=merge_request_title,
         query=query,
         repository=repository,
         search=search,
@@ -501,6 +530,7 @@ async def asyncio(
     include_filters: bool | None | Unset = UNSET,
     kind: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
+    merge_request_title: None | str | Unset = UNSET,
     query: None | str | Unset = UNSET,
     repository: None | Unset | UUID = UNSET,
     search: None | str | Unset = UNSET,
@@ -522,9 +552,9 @@ async def asyncio(
              including audits in progress. `audits=none` lists reviews without one.
              Use `kind=REVISION_SCAN&audits=none` for whole-repository reviews
              without an audit report entry.
-        author (None | str | Unset): `mine` for the caller's own pull requests, or a GitHub user
-            ID. `mine`
-             needs a person's sign-in or token.
+        author (None | str | Unset): A GitHub user ID or
+            `gitlab:<provider_host>:<provider_object_id>` from
+             the author choice. Use `mine` for the signed-in person's own reviews.
         cursor (None | str | Unset):
         environment (None | Unset | UUID):
         exclude_status (None | str | Unset): One review status to leave out of the page before
@@ -542,8 +572,13 @@ async def asyncio(
              `FILES`, `MERGE_GROUP` or `REVISION_SCAN`. `REVISION_SCAN` selects
              whole-repository reviews.
         limit (int | None | Unset):
+        merge_request_title (None | str | Unset): For merge request organizations. With
+            kind=PULL_REQUEST, return up to eight latest reviews
+             by merge request update time. Matches a literal title substring without
+             regard to case. Accepts limit and include_filters, no pagination.
         query (None | str | Unset): Qualifiers, quoted values, AND/OR, groups and minus
             exclusions.
+             Search for `author:@me` or `author:"gitlab:<provider_host>:<provider_object_id>"`.
              Use `type:scan` in the query or set `kind=REVISION_SCAN` to list
              whole-repository reviews you can access, including retained reviews.
         repository (None | Unset | UUID):
@@ -580,6 +615,7 @@ async def asyncio(
             include_filters=include_filters,
             kind=kind,
             limit=limit,
+            merge_request_title=merge_request_title,
             query=query,
             repository=repository,
             search=search,

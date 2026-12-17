@@ -75,9 +75,10 @@ def sync_detailed(
 ) -> Response[FileReviewResponse | Problem | RunNowRefused]:
     """Review selected whole files
 
-     Reviews up to twenty exact file paths at one pushed commit. Requires live GitHub read access and
-    verifies every path at that commit. The retained selection is immutable; a repeat by the same person
-    returns its review. Results remain in Proofline and are never posted to GitHub.
+     Reviews up to twenty exact file paths at one pushed commit. Requires live repository read access (or
+    the Developer role or higher on a hosted project), and verifies every path at that commit. The
+    retained selection is immutable; a repeat by the same person returns its review. Results remain in
+    Proofline and are never posted to the source host.
 
     Args:
         org_id (UUID):
@@ -114,9 +115,10 @@ def sync(
 ) -> FileReviewResponse | Problem | RunNowRefused | None:
     """Review selected whole files
 
-     Reviews up to twenty exact file paths at one pushed commit. Requires live GitHub read access and
-    verifies every path at that commit. The retained selection is immutable; a repeat by the same person
-    returns its review. Results remain in Proofline and are never posted to GitHub.
+     Reviews up to twenty exact file paths at one pushed commit. Requires live repository read access (or
+    the Developer role or higher on a hosted project), and verifies every path at that commit. The
+    retained selection is immutable; a repeat by the same person returns its review. Results remain in
+    Proofline and are never posted to the source host.
 
     Args:
         org_id (UUID):
@@ -148,9 +150,10 @@ async def asyncio_detailed(
 ) -> Response[FileReviewResponse | Problem | RunNowRefused]:
     """Review selected whole files
 
-     Reviews up to twenty exact file paths at one pushed commit. Requires live GitHub read access and
-    verifies every path at that commit. The retained selection is immutable; a repeat by the same person
-    returns its review. Results remain in Proofline and are never posted to GitHub.
+     Reviews up to twenty exact file paths at one pushed commit. Requires live repository read access (or
+    the Developer role or higher on a hosted project), and verifies every path at that commit. The
+    retained selection is immutable; a repeat by the same person returns its review. Results remain in
+    Proofline and are never posted to the source host.
 
     Args:
         org_id (UUID):
@@ -185,9 +188,10 @@ async def asyncio(
 ) -> FileReviewResponse | Problem | RunNowRefused | None:
     """Review selected whole files
 
-     Reviews up to twenty exact file paths at one pushed commit. Requires live GitHub read access and
-    verifies every path at that commit. The retained selection is immutable; a repeat by the same person
-    returns its review. Results remain in Proofline and are never posted to GitHub.
+     Reviews up to twenty exact file paths at one pushed commit. Requires live repository read access (or
+    the Developer role or higher on a hosted project), and verifies every path at that commit. The
+    retained selection is immutable; a repeat by the same person returns its review. Results remain in
+    Proofline and are never posted to the source host.
 
     Args:
         org_id (UUID):

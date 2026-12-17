@@ -109,9 +109,9 @@ class CustomerReviewDetail:
             its environment
              checks. Null when the review recorded none. It never completes an
              environment check, and no environment count includes its findings.
-        compare_url (None | str | Unset): The GitHub comparison of the base and head commits. Null unless both
-             are pinned and the repository is known, and for a patch review, whose
-             head GitHub does not have.
+        compare_url (None | str | Unset): The recorded source host's comparison of the base and head
+             commits. Null unless both are exact pinned commits and the repository is
+             known, and for a patch review, whose head the provider does not have.
         completed_at (datetime.datetime | None | Unset): When the review reached a terminal status. Absent while it is
             still pending or running.
         cost_funding (None | ReviewCostFunding | Unset): What paid for `cost_microcredits`, read from each debit's own

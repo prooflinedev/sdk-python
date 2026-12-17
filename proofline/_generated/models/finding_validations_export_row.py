@@ -41,6 +41,8 @@ class FindingValidationsExportRow:
                 finding.
            expires_at (datetime.datetime | None | Unset): When the decision expires, null when it records no expiry.
            repository_id (None | Unset | UUID): The review's primary repository, null when the review records none.
+           actor_gitlab_host (None | str | Unset): The source host recorded with the actor, null when absent.
+           actor_gitlab_user_id (int | None | Unset): The actor's stable user ID on that source host, null when absent.
     """
 
     created_at: datetime.datetime
@@ -58,6 +60,8 @@ class FindingValidationsExportRow:
     environment_id: None | Unset | UUID = UNSET
     expires_at: datetime.datetime | None | Unset = UNSET
     repository_id: None | Unset | UUID = UNSET
+    actor_gitlab_host: None | str | Unset = UNSET
+    actor_gitlab_user_id: int | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -124,6 +128,18 @@ class FindingValidationsExportRow:
         else:
             repository_id = self.repository_id
 
+        actor_gitlab_host: None | str | Unset
+        if isinstance(self.actor_gitlab_host, Unset):
+            actor_gitlab_host = UNSET
+        else:
+            actor_gitlab_host = self.actor_gitlab_host
+
+        actor_gitlab_user_id: int | None | Unset
+        if isinstance(self.actor_gitlab_user_id, Unset):
+            actor_gitlab_user_id = UNSET
+        else:
+            actor_gitlab_user_id = self.actor_gitlab_user_id
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -151,6 +167,10 @@ class FindingValidationsExportRow:
             field_dict["expires_at"] = expires_at
         if repository_id is not UNSET:
             field_dict["repository_id"] = repository_id
+        if actor_gitlab_host is not UNSET:
+            field_dict["actor_gitlab_host"] = actor_gitlab_host
+        if actor_gitlab_user_id is not UNSET:
+            field_dict["actor_gitlab_user_id"] = actor_gitlab_user_id
 
         return field_dict
 
@@ -282,6 +302,24 @@ class FindingValidationsExportRow:
 
         repository_id = _parse_repository_id(d.pop("repository_id", UNSET))
 
+        def _parse_actor_gitlab_host(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        actor_gitlab_host = _parse_actor_gitlab_host(d.pop("actor_gitlab_host", UNSET))
+
+        def _parse_actor_gitlab_user_id(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        actor_gitlab_user_id = _parse_actor_gitlab_user_id(d.pop("actor_gitlab_user_id", UNSET))
+
         finding_validations_export_row = cls(
             created_at=created_at,
             dataset_version=dataset_version,
@@ -298,6 +336,8 @@ class FindingValidationsExportRow:
             environment_id=environment_id,
             expires_at=expires_at,
             repository_id=repository_id,
+            actor_gitlab_host=actor_gitlab_host,
+            actor_gitlab_user_id=actor_gitlab_user_id,
         )
 
         finding_validations_export_row.additional_properties = d

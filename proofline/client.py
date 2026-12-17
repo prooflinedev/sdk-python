@@ -116,6 +116,7 @@ class ReviewFilters(TypedDict, total=False):
     include_filters: bool | None
     kind: str | None
     limit: int | None
+    merge_request_title: str | None
     query: str | None
     repository: UUID | None
     search: str | None

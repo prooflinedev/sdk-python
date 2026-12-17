@@ -52,6 +52,7 @@ from .azure_monitor_intake_page import AzureMonitorIntakePage
 from .azure_monitor_refusal import AzureMonitorRefusal
 from .azure_verify_report import AzureVerifyReport
 from .azure_verify_state import AzureVerifyState
+from .bound_repository import BoundRepository
 from .capability_report import CapabilityReport
 from .change_diagram_kind_view import ChangeDiagramKindView
 from .change_diagram_outcome_type_0 import ChangeDiagramOutcomeType0
@@ -62,6 +63,7 @@ from .ci_failure_attribution import CiFailureAttribution
 from .ci_failure_line import CiFailureLine
 from .closed_proposal_problem_type_0 import ClosedProposalProblemType0
 from .closed_proposal_problem_type_1 import ClosedProposalProblemType1
+from .cloud_connection_provider import CloudConnectionProvider
 from .cloud_monitoring_intake import CloudMonitoringIntake
 from .cloud_monitoring_intake_page import CloudMonitoringIntakePage
 from .cloud_monitoring_refusal import CloudMonitoringRefusal
@@ -133,6 +135,8 @@ from .deploy_coverage_checkpoint import DeployCoverageCheckpoint
 from .describe_configuration_operation_map_of_string import (
     DescribeConfigurationOperationMapOfString,
 )
+from .developer_identity import DeveloperIdentity
+from .developer_provider import DeveloperProvider
 from .disconnect_connection_request_type_0 import DisconnectConnectionRequestType0
 from .disconnect_connection_request_type_1 import DisconnectConnectionRequestType1
 from .disconnect_connection_request_type_2 import DisconnectConnectionRequestType2
@@ -159,6 +163,9 @@ from .enterprise_organization_page import EnterpriseOrganizationPage
 from .enterprise_rule import EnterpriseRule
 from .enterprise_rule_page import EnterpriseRulePage
 from .environment_check import EnvironmentCheck
+from .environment_list_response import EnvironmentListResponse
+from .environment_summary_item import EnvironmentSummaryItem
+from .environment_sync_status_response import EnvironmentSyncStatusResponse
 from .existing_problem_channel_view import ExistingProblemChannelView
 from .export_evidence_kind import ExportEvidenceKind
 from .export_evidence_ref import ExportEvidenceRef
@@ -219,6 +226,8 @@ from .invalid_file_validation_request import InvalidFileValidationRequest
 from .invalid_plan_request_problem import InvalidPlanRequestProblem
 from .key_locked_problem_type_0 import KeyLockedProblemType0
 from .key_owned_by_file_problem_type_0 import KeyOwnedByFileProblemType0
+from .kian_inventory_sync_status import KianInventorySyncStatus
+from .kian_sync_state import KianSyncState
 from .learning_decision_action import LearningDecisionAction
 from .learning_decision_handoff import LearningDecisionHandoff
 from .learning_decision_request import LearningDecisionRequest
@@ -231,6 +240,7 @@ from .learning_review_md_move import LearningReviewMdMove
 from .learning_scope_type_0 import LearningScopeType0
 from .learning_scope_type_1 import LearningScopeType1
 from .learning_status import LearningStatus
+from .linked_cloud_connection import LinkedCloudConnection
 from .linked_issue_capture import LinkedIssueCapture
 from .local_reverification import LocalReverification
 from .local_reverification_outcome import LocalReverificationOutcome
@@ -481,6 +491,7 @@ __all__ = (
     "AzureMonitorRefusal",
     "AzureVerifyReport",
     "AzureVerifyState",
+    "BoundRepository",
     "CapabilityReport",
     "ChangeDiagramKindView",
     "ChangeDiagramOutcomeType0",
@@ -491,6 +502,7 @@ __all__ = (
     "CiFailureLine",
     "ClosedProposalProblemType0",
     "ClosedProposalProblemType1",
+    "CloudConnectionProvider",
     "CloudMonitoringIntake",
     "CloudMonitoringIntakePage",
     "CloudMonitoringRefusal",
@@ -560,6 +572,8 @@ __all__ = (
     "DeployCheckpoint",
     "DeployCoverageCheckpoint",
     "DescribeConfigurationOperationMapOfString",
+    "DeveloperIdentity",
+    "DeveloperProvider",
     "DisconnectConnectionRequestType0",
     "DisconnectConnectionRequestType1",
     "DisconnectConnectionRequestType2",
@@ -586,6 +600,9 @@ __all__ = (
     "EnterpriseRule",
     "EnterpriseRulePage",
     "EnvironmentCheck",
+    "EnvironmentListResponse",
+    "EnvironmentSummaryItem",
+    "EnvironmentSyncStatusResponse",
     "ExistingProblemChannelView",
     "ExportEvidenceKind",
     "ExportEvidenceRef",
@@ -646,6 +663,8 @@ __all__ = (
     "InvalidPlanRequestProblem",
     "KeyLockedProblemType0",
     "KeyOwnedByFileProblemType0",
+    "KianInventorySyncStatus",
+    "KianSyncState",
     "LearningDecisionAction",
     "LearningDecisionHandoff",
     "LearningDecisionRequest",
@@ -658,6 +677,7 @@ __all__ = (
     "LearningScopeType0",
     "LearningScopeType1",
     "LearningStatus",
+    "LinkedCloudConnection",
     "LinkedIssueCapture",
     "LocalReverification",
     "LocalReverificationOutcome",

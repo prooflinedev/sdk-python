@@ -75,10 +75,11 @@ def sync_detailed(
 ) -> Response[CommitReviewResponse | Problem | RunNowRefused]:
     """Review pushed commits
 
-     Reviews the change from an exact base commit to an exact head commit, both of which GitHub has in
-    the repository, and returns those commits' review when one exists. The base must be an ancestor of
-    the head. The review reads only those two commits, and is never posted to a pull request. Requires
-    live GitHub read access; the same commits always return the same review.
+     Reviews the change from an exact base commit to an exact head commit, both of which the source host
+    has in the repository, and returns those commits' review when one exists. The base must be an
+    ancestor of the head. The review reads only those two commits, and is never posted to a pull
+    request. Requires live repository read access (or the Developer role or higher on a hosted project);
+    the same commits always return the same review.
 
     Args:
         org_id (UUID):
@@ -117,10 +118,11 @@ def sync(
 ) -> CommitReviewResponse | Problem | RunNowRefused | None:
     """Review pushed commits
 
-     Reviews the change from an exact base commit to an exact head commit, both of which GitHub has in
-    the repository, and returns those commits' review when one exists. The base must be an ancestor of
-    the head. The review reads only those two commits, and is never posted to a pull request. Requires
-    live GitHub read access; the same commits always return the same review.
+     Reviews the change from an exact base commit to an exact head commit, both of which the source host
+    has in the repository, and returns those commits' review when one exists. The base must be an
+    ancestor of the head. The review reads only those two commits, and is never posted to a pull
+    request. Requires live repository read access (or the Developer role or higher on a hosted project);
+    the same commits always return the same review.
 
     Args:
         org_id (UUID):
@@ -154,10 +156,11 @@ async def asyncio_detailed(
 ) -> Response[CommitReviewResponse | Problem | RunNowRefused]:
     """Review pushed commits
 
-     Reviews the change from an exact base commit to an exact head commit, both of which GitHub has in
-    the repository, and returns those commits' review when one exists. The base must be an ancestor of
-    the head. The review reads only those two commits, and is never posted to a pull request. Requires
-    live GitHub read access; the same commits always return the same review.
+     Reviews the change from an exact base commit to an exact head commit, both of which the source host
+    has in the repository, and returns those commits' review when one exists. The base must be an
+    ancestor of the head. The review reads only those two commits, and is never posted to a pull
+    request. Requires live repository read access (or the Developer role or higher on a hosted project);
+    the same commits always return the same review.
 
     Args:
         org_id (UUID):
@@ -194,10 +197,11 @@ async def asyncio(
 ) -> CommitReviewResponse | Problem | RunNowRefused | None:
     """Review pushed commits
 
-     Reviews the change from an exact base commit to an exact head commit, both of which GitHub has in
-    the repository, and returns those commits' review when one exists. The base must be an ancestor of
-    the head. The review reads only those two commits, and is never posted to a pull request. Requires
-    live GitHub read access; the same commits always return the same review.
+     Reviews the change from an exact base commit to an exact head commit, both of which the source host
+    has in the repository, and returns those commits' review when one exists. The base must be an
+    ancestor of the head. The review reads only those two commits, and is never posted to a pull
+    request. Requires live repository read access (or the Developer role or higher on a hosted project);
+    the same commits always return the same review.
 
     Args:
         org_id (UUID):

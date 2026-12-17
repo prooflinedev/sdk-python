@@ -75,17 +75,18 @@ def sync_detailed(
 ) -> Response[PatchReviewResponse | Problem | RunNowRefused]:
     """Review local changes
 
-     Reviews a unified diff against a commit GitHub has in the repository. The review reads only that
-    commit and the patch, runs no assessment, and never posts to a pull request. With
+     Reviews a unified diff against a commit the source host has in the repository. The review reads only
+    that commit and the patch, runs no assessment, and never posts to a pull request. With
     `verify_finding_ids`, the review detail lists one outcome for each named finding series, `PENDING`
     and then `NOT_VERIFIED`. For a kept check, `stored_check` gives its command and last result.
-    Requires live GitHub read access. The same base, patch and set of findings return the same review.
+    Requires live repository read access (or the Developer role or higher on a hosted project). The same
+    base, patch and set of findings return the same review.
 
     Args:
         org_id (UUID):
         repo_id (UUID):
-        body (PatchReviewRequest): Local changes to review: a unified diff against a commit GitHub
-            has.
+        body (PatchReviewRequest): Local changes to review: a unified diff against a commit the
+             repository's source host has.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -117,17 +118,18 @@ def sync(
 ) -> PatchReviewResponse | Problem | RunNowRefused | None:
     """Review local changes
 
-     Reviews a unified diff against a commit GitHub has in the repository. The review reads only that
-    commit and the patch, runs no assessment, and never posts to a pull request. With
+     Reviews a unified diff against a commit the source host has in the repository. The review reads only
+    that commit and the patch, runs no assessment, and never posts to a pull request. With
     `verify_finding_ids`, the review detail lists one outcome for each named finding series, `PENDING`
     and then `NOT_VERIFIED`. For a kept check, `stored_check` gives its command and last result.
-    Requires live GitHub read access. The same base, patch and set of findings return the same review.
+    Requires live repository read access (or the Developer role or higher on a hosted project). The same
+    base, patch and set of findings return the same review.
 
     Args:
         org_id (UUID):
         repo_id (UUID):
-        body (PatchReviewRequest): Local changes to review: a unified diff against a commit GitHub
-            has.
+        body (PatchReviewRequest): Local changes to review: a unified diff against a commit the
+             repository's source host has.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -154,17 +156,18 @@ async def asyncio_detailed(
 ) -> Response[PatchReviewResponse | Problem | RunNowRefused]:
     """Review local changes
 
-     Reviews a unified diff against a commit GitHub has in the repository. The review reads only that
-    commit and the patch, runs no assessment, and never posts to a pull request. With
+     Reviews a unified diff against a commit the source host has in the repository. The review reads only
+    that commit and the patch, runs no assessment, and never posts to a pull request. With
     `verify_finding_ids`, the review detail lists one outcome for each named finding series, `PENDING`
     and then `NOT_VERIFIED`. For a kept check, `stored_check` gives its command and last result.
-    Requires live GitHub read access. The same base, patch and set of findings return the same review.
+    Requires live repository read access (or the Developer role or higher on a hosted project). The same
+    base, patch and set of findings return the same review.
 
     Args:
         org_id (UUID):
         repo_id (UUID):
-        body (PatchReviewRequest): Local changes to review: a unified diff against a commit GitHub
-            has.
+        body (PatchReviewRequest): Local changes to review: a unified diff against a commit the
+             repository's source host has.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -194,17 +197,18 @@ async def asyncio(
 ) -> PatchReviewResponse | Problem | RunNowRefused | None:
     """Review local changes
 
-     Reviews a unified diff against a commit GitHub has in the repository. The review reads only that
-    commit and the patch, runs no assessment, and never posts to a pull request. With
+     Reviews a unified diff against a commit the source host has in the repository. The review reads only
+    that commit and the patch, runs no assessment, and never posts to a pull request. With
     `verify_finding_ids`, the review detail lists one outcome for each named finding series, `PENDING`
     and then `NOT_VERIFIED`. For a kept check, `stored_check` gives its command and last result.
-    Requires live GitHub read access. The same base, patch and set of findings return the same review.
+    Requires live repository read access (or the Developer role or higher on a hosted project). The same
+    base, patch and set of findings return the same review.
 
     Args:
         org_id (UUID):
         repo_id (UUID):
-        body (PatchReviewRequest): Local changes to review: a unified diff against a commit GitHub
-            has.
+        body (PatchReviewRequest): Local changes to review: a unified diff against a commit the
+             repository's source host has.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
