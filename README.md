@@ -20,6 +20,21 @@ with ProoflineClient(os.environ["PROOFLINE_TOKEN"]) as client:
 
 When no token is passed, the clients read `PROOFLINE_TOKEN` from the environment, keep the token in memory, and redact it from diagnostic output.
 
+To collect every review run for one pull request, use the PR iterator. For example,
+a CI job can record the review IDs without scanning the entire organization.
+Pass the repository name without its owner.
+
+```python
+with ProoflineClient() as client:
+    for run in client.iter_pull_request_reviews(organization_id, "repo", 42, page_size=25):
+        print(run.id)
+```
+
+Use `async for` with the async client. Both versions fetch pages on demand.
+They accept the same filters and bounds as `iter_reviews`. If a cursor is invalid
+or a bound prevents completion, iteration raises `ProoflineError`. Treat results
+already yielded as partial. For manual checkpoints, use `list_pull_request_reviews`.
+
 With `AsyncProoflineClient`, use `await` for a single result, such as `await client.list_reviews(organization_id)` for one page. Use `async for` with `iter_reviews` to read individual reviews across pages, or with `iter_export_pages` to read export pages. The async client supports asyncio and Trio. For a Trio application, install Trio alongside the SDK.
 
 ```python

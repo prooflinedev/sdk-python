@@ -103,8 +103,12 @@ async def call(client: Client, name: str, *args: Any, **kwargs: Any) -> Any:
     return await result if inspect.isawaitable(result) else result
 
 
-async def collect(client: Client, **kwargs: Any) -> list[Any]:
-    iterator = client.iter_reviews(ORG, **kwargs)
+async def collect(client: Client, *, pr: bool = False, **kwargs: Any) -> list[Any]:
+    iterator = (
+        client.iter_pull_request_reviews(ORG, "repo/name", 42, **kwargs)
+        if pr
+        else client.iter_reviews(ORG, **kwargs)
+    )
     if hasattr(iterator, "__aiter__"):
         return [item async for item in iterator]
     return list(iterator)
@@ -2169,9 +2173,14 @@ def test_sync_transport_connects_to_each_resolved_address_under_the_original_hos
 
 
 @MODES
-async def test_cursor_pagination_preserves_filters_and_refuses_cycles_or_bounds(mode: str) -> None:
+@pytest.mark.parametrize("pr", [False, True], ids=["organization", "pull-request"])
+async def test_cursor_pagination_preserves_filters_and_refuses_cycles_or_bounds(
+    mode: str, pr: bool
+) -> None:
+    suffix = "/pr/repo%2Fname/42" if pr else ""
+
     def respond(request: Request, index: int) -> Reply:
-        assert urlsplit(request.path).path == f"/api/v1/organizations/{ORG}/reviews"
+        assert urlsplit(request.path).path == f"/api/v1/organizations/{ORG}/reviews{suffix}"
         assert request.headers["Authorization"] == f"Bearer {TOKEN}"
         query = parse_qs(urlsplit(request.path).query)
         assert query["repository"] == [str(REPOSITORY)]
@@ -2191,6 +2200,7 @@ async def test_cursor_pagination_preserves_filters_and_refuses_cycles_or_bounds(
         async with session(mode, server.url) as client:
             items = await collect(
                 client,
+                pr=pr,
                 page_size=2,
                 filters={
                     "repository": REPOSITORY,
@@ -2207,7 +2217,7 @@ async def test_cursor_pagination_preserves_filters_and_refuses_cycles_or_bounds(
         ) as server:
             async with session(mode, server.url) as client:
                 with pytest.raises(ProoflineError) as raised:
-                    await collect(client)
+                    await collect(client, pr=pr)
                 assert raised.value.type == "urn:proofline:sdk:invalid-pagination"
             assert len(server.requests) <= 2
     with Server(
@@ -2215,7 +2225,7 @@ async def test_cursor_pagination_preserves_filters_and_refuses_cycles_or_bounds(
     ) as server:
         async with session(mode, server.url) as client:
             with pytest.raises(ProoflineError) as raised:
-                await collect(client, max_pages=2)
+                await collect(client, pr=pr, max_pages=2)
             assert raised.value.type == "urn:proofline:sdk:pagination-limit"
         assert len(server.requests) == 2
     two_items = page()
@@ -2223,7 +2233,7 @@ async def test_cursor_pagination_preserves_filters_and_refuses_cycles_or_bounds(
     with Server(lambda request, index: Reply(body=two_items)) as server:
         async with session(mode, server.url) as client:
             with pytest.raises(ProoflineError) as raised:
-                await collect(client, max_items=1, filters={"cursor": "initial"})
+                await collect(client, pr=pr, max_items=1, filters={"cursor": "initial"})
             assert raised.value.type == "urn:proofline:sdk:pagination-limit"
 
 
@@ -3100,3 +3110,19 @@ async def test_export_ndjson_preserves_unicode_line_separators(mode: str) -> Non
                 assert len(exported.rows) == 1
                 assert exported.rows[0]["claim"] == row["claim"]
                 assert exported.next_cursor == "next-page"
+
+
+@MODES
+async def test_pr_iterator_resumes_lazily_without_mutating_filters(mode: str) -> None:
+    filters: client_module.ReviewFilters = {"cursor": "checkpoint", "limit": 4}
+    with Server(lambda req, i: Reply(body=page(cursor="next", truncated=True))) as server:
+        async with session(mode, server.url) as client:
+            runs = client.iter_pull_request_reviews(ORG, "repo/name", 42, filters=filters)
+            assert not server.requests
+            first = await anext(runs) if isinstance(runs, AsyncIterator) else next(runs)
+            assert first.id == REVIEW
+        assert len(server.requests) == 1
+        query = parse_qs(urlsplit(server.requests[0].path).query)
+        assert query["cursor"] == ["checkpoint"]
+        assert query["limit"] == ["100"]
+        assert filters == {"cursor": "checkpoint", "limit": 4}
