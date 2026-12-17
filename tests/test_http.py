@@ -22,6 +22,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
+import anyio
 import httpx2
 import pytest
 from pydantic import SecretStr
@@ -110,7 +111,6 @@ class Clock:
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.now = 100.0
         self.delays: list[float] = []
-        monkeypatch.setattr(client_module, "monotonic", lambda: self.now)
         monkeypatch.setattr(_transport, "monotonic", lambda: self.now)
         monkeypatch.setattr(_sync_http, "monotonic", lambda: self.now)
         monkeypatch.setattr(client_module, "sleep", self.sleep)
@@ -1690,6 +1690,112 @@ async def test_head_commit_must_be_a_full_sha_before_any_request(mode: str) -> N
             result = await call(client, "wait_for_review", ORG, REVIEW, head_commit_sha="D" * 64)
             assert (result.status, result.gaps, result.reason) == ("COMPLETED", (), None)
         assert len(server.requests) == 1
+
+
+@MODES
+@pytest.mark.parametrize(
+    ("status", "expected_status"),
+    [
+        ("COMPLETED", "COMPLETED"),
+        ("FAILED", "FAILED"),
+        ("STOPPED", "STOPPED"),
+        ("SUPERSEDED", "STOPPED"),
+        ("EXCLUDED", "INCOMPLETE"),
+        ("INCOMPLETE", "INCOMPLETE"),
+    ],
+)
+async def test_wait_preserves_deduplicated_review_incomplete_causes(
+    mode: str, status: str, expected_status: str
+) -> None:
+    body = review_at(HEAD, status)
+    body.update(
+        incomplete_causes=["EVIDENCE_UNAVAILABLE", "EVIDENCE_UNAVAILABLE", None, 7],
+        counted_incomplete_causes=["EVIDENCE_UNAVAILABLE"],
+    )
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            result = await call(
+                client, "wait_for_review", ORG, REVIEW, timeout=0, head_commit_sha=HEAD
+            )
+    assert result.status == expected_status
+    expected_gaps = {
+        "INCOMPLETE": [(None, "INCOMPLETE", ("EVIDENCE_UNAVAILABLE",))],
+        "EXCLUDED": [(None, "EXCLUDED", ("REVIEW_STATE_UNAVAILABLE",))],
+    }
+    assert gap_facts(result) == expected_gaps.get(status, [])
+
+
+@MODES
+@pytest.mark.parametrize(("status", "expected"), [("COMPLETED", "COMPLETED"), ("RUNNING", "TIMED_OUT")])
+async def test_wait_evaluates_a_decoded_review_at_the_deadline(
+    mode: str, status: str, expected: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    sync_get = ProoflineClient.get_review
+    async_get = AsyncProoflineClient.get_review
+
+    def finish_sync(client: ProoflineClient, org_id: UUID, review_id: UUID) -> CustomerReviewDetail:
+        decoded = sync_get(client, org_id, review_id)
+        clock.now += 10
+        return decoded
+
+    async def finish_async(
+        client: AsyncProoflineClient, org_id: UUID, review_id: UUID
+    ) -> CustomerReviewDetail:
+        decoded = await async_get(client, org_id, review_id)
+        clock.now += 10
+        return decoded
+
+    monkeypatch.setattr(ProoflineClient, "get_review", finish_sync)
+    monkeypatch.setattr(AsyncProoflineClient, "get_review", finish_async)
+    with Server(lambda request, index: Reply(body=review(status))) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=10)
+    assert result.status == expected
+    assert result.review.id == REVIEW
+    assert len(server.requests) == 1
+
+
+@MODES
+@pytest.mark.parametrize("status", ["COMPLETED", "RUNNING"])
+async def test_zero_timeout_still_performs_one_review_read(
+    mode: str, status: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    Clock(monkeypatch)
+    with Server(lambda request, index: Reply(body=review(status))) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
+    assert result.status == ("COMPLETED" if status == "COMPLETED" else "TIMED_OUT")
+    assert result.review.id == REVIEW
+    assert len(server.requests) == 1
+
+
+@pytest.mark.parametrize("backend", ["asyncio", "trio"])
+def test_async_wait_remains_portable_across_anyio_backends(
+    backend: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    poll_sleep = client_module.async_sleep
+
+    async def checkpoint(_delay: float) -> None:
+        await poll_sleep(0)
+
+    monkeypatch.setattr(client_module, "async_sleep", checkpoint)
+    replies = [
+        Reply(429, {"detail": "Rate limit."}, {"Retry-After": "0"}),
+        Reply(503, {"detail": "Unavailable."}, {"Retry-After": "0"}),
+        Reply(body=review("RUNNING")),
+        Reply(body=review()),
+    ]
+
+    async def wait(url: str) -> None:
+        async with AsyncProoflineClient(SecretStr(TOKEN), base_url=url) as client:
+            result = await client.wait_for_review(ORG, REVIEW)
+        assert result.status == "COMPLETED"
+        assert result.review.id == REVIEW
+
+    with Server(lambda request, index: replies[index]) as server:
+        anyio.run(wait, server.url, backend=backend)
+        assert len(server.requests) == len(replies)
 
 
 @MODES
