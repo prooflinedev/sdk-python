@@ -54,7 +54,7 @@ from ._transport import ConfigurationProblem, ProoflineError, RevisionResponse, 
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
 from .exports import ExportDataset, ExportFormat, ExportPage
 from .knowledge import KnowledgeResult
-from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
+from .outcomes import AssessmentGap, CheckGap, RecheckOutcome, RecheckStatus, ReviewOutcome
 
 __all__ = [
     "AgentSession",
@@ -93,7 +93,9 @@ __all__ = [
     "ProoflineClient",
     "ProoflineError",
     "ProposeChange",
+    "RecheckOutcome",
     "RecheckRequest",
+    "RecheckStatus",
     "RepositoryGuidance",
     "RepositoryNames",
     "RerunResponse",
