@@ -15,7 +15,7 @@ import time
 import tomllib
 import traceback
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -2710,8 +2710,9 @@ async def test_knowledge_negotiation_scope_and_no_retry(mode: str) -> None:
         async with session(mode, server.url) as client:
 
             async def invoke() -> Any:
-                result = client.knowledge.get_wiki_page("owner/name", "index", commit="a" * 40)
-                return await result if inspect.isawaitable(result) else result
+                with pytest.warns(DeprecationWarning, match=r"^get_wiki_page\b"):
+                    result = client.knowledge.get_wiki_page("owner/name", "index", commit="a" * 40)
+                    return await result if inspect.isawaitable(result) else result
 
             assert (await invoke())["isError"] is True
             wrong_id = True
@@ -2898,8 +2899,21 @@ async def test_mcp_per_call_organizations_and_refusals(mode: str) -> None:
         async with session(mode, server.url) as client:
 
             async def invoke(group: str, name: str, *args: Any, **kwargs: Any) -> Any:
-                result = getattr(getattr(client, group), name)(*args, **kwargs)
-                return await result if inspect.isawaitable(result) else result
+                deprecated = group == "knowledge" and name in {
+                    "list_wiki_pages",
+                    "get_wiki_page",
+                    "get_plan",
+                    "start_plan_implementation",
+                    "get_plan_implementation",
+                }
+                warning = (
+                    pytest.warns(DeprecationWarning, match=rf"^{name}\b")
+                    if deprecated
+                    else nullcontext()
+                )
+                with warning:
+                    result = getattr(getattr(client, group), name)(*args, **kwargs)
+                    return await result if inspect.isawaitable(result) else result
 
             discovery = await invoke("mcp", "list_organizations")
             assert discovery["structuredContent"]["data"]["organizations"] == [

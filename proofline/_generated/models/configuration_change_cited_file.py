@@ -14,7 +14,7 @@ class ConfigurationChangeCitedFile:
     """One repository file at an exact commit.
 
     Attributes:
-        commit_sha (str): The full 40-character commit SHA.
+        commit_sha (str): The full 40-character commit SHA on the repository's source host.
         path (str): The file's path, relative to the repository root.
         repository_id (UUID):
     """

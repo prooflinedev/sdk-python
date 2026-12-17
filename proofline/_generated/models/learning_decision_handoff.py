@@ -7,6 +7,7 @@ from uuid import UUID
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.change_provider import ChangeProvider
 from ..models.handoff_learning_state_type_0 import HandoffLearningStateType0
 from ..models.handoff_status import HandoffStatus
 from ..models.learning_decision_action import LearningDecisionAction
@@ -30,13 +31,15 @@ class LearningDecisionHandoff:
         repository_id (UUID):
         sentence (str):
         status (HandoffStatus):
-        returned (LearningReturn | None | Unset): Why this proposed learning is offered again: its latest REVIEW.md pull
-            request closed without merging or could not be opened. Absent otherwise.
+        returned (LearningReturn | None | Unset): Why the latest REVIEW.md pull request or merge request closed without
+            merging or could not open.
         learning_state (HandoffLearningStateType0 | Literal['APPROVED'] | Literal['EXPIRED'] | Literal['OPEN'] |
             Literal['RETIRED'] | Unset):  Default: 'OPEN'.
         reviews_read_review_md (bool | Unset): Whether this organization's reviews read `REVIEW.md`. False when
-             guideline files are set to `IGNORE`: an approval still opens its pull
-             request, but no review applies the rule until guideline reads are on. Default: False.
+             guideline files are set to `IGNORE`. An approval still requests a
+             change, but reviews apply the rule only once guideline reads are on. Default: False.
+        source_provider (ChangeProvider | Unset): Which provider the change opens on, so the console can name it.
+            Default: ChangeProvider.GITHUB.
     """
 
     confirmation_url: str
@@ -56,6 +59,7 @@ class LearningDecisionHandoff:
         | Unset
     ) = "OPEN"
     reviews_read_review_md: bool | Unset = False
+    source_provider: ChangeProvider | Unset = ChangeProvider.GITHUB
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -100,6 +104,10 @@ class LearningDecisionHandoff:
 
         reviews_read_review_md = self.reviews_read_review_md
 
+        source_provider: str | Unset = UNSET
+        if not isinstance(self.source_provider, Unset):
+            source_provider = self.source_provider.value
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -119,6 +127,8 @@ class LearningDecisionHandoff:
             field_dict["learning_state"] = learning_state
         if reviews_read_review_md is not UNSET:
             field_dict["reviews_read_review_md"] = reviews_read_review_md
+        if source_provider is not UNSET:
+            field_dict["source_provider"] = source_provider
 
         return field_dict
 
@@ -224,6 +234,13 @@ class LearningDecisionHandoff:
 
         reviews_read_review_md = d.pop("reviews_read_review_md", UNSET)
 
+        _source_provider = d.pop("source_provider", UNSET)
+        source_provider: ChangeProvider | Unset
+        if isinstance(_source_provider, Unset):
+            source_provider = UNSET
+        else:
+            source_provider = ChangeProvider(_source_provider)
+
         learning_decision_handoff = cls(
             confirmation_url=confirmation_url,
             decision=decision,
@@ -235,6 +252,7 @@ class LearningDecisionHandoff:
             returned=returned,
             learning_state=learning_state,
             reviews_read_review_md=reviews_read_review_md,
+            source_provider=source_provider,
         )
 
         learning_decision_handoff.additional_properties = d

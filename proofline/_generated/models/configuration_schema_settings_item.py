@@ -6,24 +6,42 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import UNSET, Unset
+
 T = TypeVar("T", bound="ConfigurationSchemaSettingsItem")
 
 
 @_attrs_define
 class ConfigurationSchemaSettingsItem:
+    """
+    Attributes:
+        private_beta (str | Unset): Feature key for changes that require private beta admission. The plan checks the
+            proposed change and the organization's current admission. The document property carries the same key in
+            `x-proofline-private-beta`.
+    """
+
+    private_beta: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        private_beta = self.private_beta
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
+        field_dict.update({})
+        if private_beta is not UNSET:
+            field_dict["private_beta"] = private_beta
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        configuration_schema_settings_item = cls()
+        private_beta = d.pop("private_beta", UNSET)
+
+        configuration_schema_settings_item = cls(
+            private_beta=private_beta,
+        )
 
         configuration_schema_settings_item.additional_properties = d
         return configuration_schema_settings_item

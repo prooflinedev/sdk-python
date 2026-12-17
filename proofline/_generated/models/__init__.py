@@ -243,6 +243,7 @@ from .learning_scope_type_1 import LearningScopeType1
 from .learning_status import LearningStatus
 from .linked_cloud_connection import LinkedCloudConnection
 from .linked_issue_capture import LinkedIssueCapture
+from .llm_provider import LlmProvider
 from .local_reverification import LocalReverification
 from .local_reverification_outcome import LocalReverificationOutcome
 from .local_stored_check import LocalStoredCheck
@@ -253,6 +254,7 @@ from .memory_file_view import MemoryFileView
 from .memory_groups import MemoryGroups
 from .memory_revision import MemoryRevision
 from .memory_tree import MemoryTree
+from .model_availability import ModelAvailability
 from .model_budget_bound import ModelBudgetBound
 from .model_key_status import ModelKeyStatus
 from .model_warning import ModelWarning
@@ -687,6 +689,7 @@ __all__ = (
     "LearningStatus",
     "LinkedCloudConnection",
     "LinkedIssueCapture",
+    "LlmProvider",
     "LocalReverification",
     "LocalReverificationOutcome",
     "LocalStoredCheck",
@@ -697,6 +700,7 @@ __all__ = (
     "MemoryGroups",
     "MemoryRevision",
     "MemoryTree",
+    "ModelAvailability",
     "ModelBudgetBound",
     "ModelKeyStatus",
     "ModelWarning",

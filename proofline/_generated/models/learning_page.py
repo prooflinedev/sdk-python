@@ -22,8 +22,8 @@ class LearningPage:
         items (list[LearningItem]):
         next_cursor (None | str | Unset): Pass as cursor for the next page. Null on the last page.
         reviews_read_review_md (bool | Unset): Whether this organization's reviews read `REVIEW.md`. False when
-             guideline files are set to `IGNORE`: approving a repository learning
-             still opens its pull request, but no review applies the rule. Default: False.
+             guideline files are set to `IGNORE`. An approval still requests a
+             change, but reviews apply the rule only once guideline reads are on. Default: False.
     """
 
     items: list[LearningItem]

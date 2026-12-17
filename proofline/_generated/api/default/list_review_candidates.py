@@ -71,10 +71,10 @@ def sync_detailed(
 ) -> Response[Problem | ReviewCandidates]:
     """List first review candidates
 
-     Returns the open pull requests a first review can run on, at most 20, with each one's repository,
-    number, title and head SHA. They are the most recently active first, or the closest matches to
-    `search`, which matches title, repository, author or number. `truncated` says that more match. Only
-    repositories the token can read are listed.
+     Returns up to 20 open pull requests or merge requests available for a first review, with the
+    repository, number or IID, title and head SHA. Results show the most recently active changes first
+    or the closest matches to `search`. Search by title, repository, number or author (GitHub login or
+    GitLab username). `truncated` says that more match. Only repositories the token can read are listed.
 
     Args:
         org_id (UUID):
@@ -110,10 +110,10 @@ def sync(
 ) -> Problem | ReviewCandidates | None:
     """List first review candidates
 
-     Returns the open pull requests a first review can run on, at most 20, with each one's repository,
-    number, title and head SHA. They are the most recently active first, or the closest matches to
-    `search`, which matches title, repository, author or number. `truncated` says that more match. Only
-    repositories the token can read are listed.
+     Returns up to 20 open pull requests or merge requests available for a first review, with the
+    repository, number or IID, title and head SHA. Results show the most recently active changes first
+    or the closest matches to `search`. Search by title, repository, number or author (GitHub login or
+    GitLab username). `truncated` says that more match. Only repositories the token can read are listed.
 
     Args:
         org_id (UUID):
@@ -144,10 +144,10 @@ async def asyncio_detailed(
 ) -> Response[Problem | ReviewCandidates]:
     """List first review candidates
 
-     Returns the open pull requests a first review can run on, at most 20, with each one's repository,
-    number, title and head SHA. They are the most recently active first, or the closest matches to
-    `search`, which matches title, repository, author or number. `truncated` says that more match. Only
-    repositories the token can read are listed.
+     Returns up to 20 open pull requests or merge requests available for a first review, with the
+    repository, number or IID, title and head SHA. Results show the most recently active changes first
+    or the closest matches to `search`. Search by title, repository, number or author (GitHub login or
+    GitLab username). `truncated` says that more match. Only repositories the token can read are listed.
 
     Args:
         org_id (UUID):
@@ -181,10 +181,10 @@ async def asyncio(
 ) -> Problem | ReviewCandidates | None:
     """List first review candidates
 
-     Returns the open pull requests a first review can run on, at most 20, with each one's repository,
-    number, title and head SHA. They are the most recently active first, or the closest matches to
-    `search`, which matches title, repository, author or number. `truncated` says that more match. Only
-    repositories the token can read are listed.
+     Returns up to 20 open pull requests or merge requests available for a first review, with the
+    repository, number or IID, title and head SHA. Results show the most recently active changes first
+    or the closest matches to `search`. Search by title, repository, number or author (GitHub login or
+    GitLab username). `truncated` says that more match. Only repositories the token can read are listed.
 
     Args:
         org_id (UUID):

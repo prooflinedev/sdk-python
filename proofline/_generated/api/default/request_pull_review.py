@@ -77,12 +77,12 @@ def sync_detailed(
     client: AuthenticatedClient,
     body: RunNowRequest | Unset = UNSET,
 ) -> Response[Problem | RunNowRefused | RunNowResponse]:
-    """Request a pull request review
+    """Request a review of a pull request or merge request
 
-     Returns the active or result-bearing review at the open pull request's live head, or creates a
-    withheld one, so a repeated `EXISTING_OR_NEW` request returns the same review. The `FULL` mode
-    creates a new review of the whole change unless one is pending or running. Requires live GitHub
-    write access.
+     Returns the active or result-bearing review at the live head of an open pull request or merge
+    request, or creates a withheld one, so a repeated `EXISTING_OR_NEW` request returns the same review.
+    The `FULL` mode creates a new review of the whole change unless one is pending or running. Requires
+    current GitHub write access or the GitLab Developer role or higher.
 
     Args:
         org_id (UUID):
@@ -121,12 +121,12 @@ def sync(
     client: AuthenticatedClient,
     body: RunNowRequest | Unset = UNSET,
 ) -> Problem | RunNowRefused | RunNowResponse | None:
-    """Request a pull request review
+    """Request a review of a pull request or merge request
 
-     Returns the active or result-bearing review at the open pull request's live head, or creates a
-    withheld one, so a repeated `EXISTING_OR_NEW` request returns the same review. The `FULL` mode
-    creates a new review of the whole change unless one is pending or running. Requires live GitHub
-    write access.
+     Returns the active or result-bearing review at the live head of an open pull request or merge
+    request, or creates a withheld one, so a repeated `EXISTING_OR_NEW` request returns the same review.
+    The `FULL` mode creates a new review of the whole change unless one is pending or running. Requires
+    current GitHub write access or the GitLab Developer role or higher.
 
     Args:
         org_id (UUID):
@@ -160,12 +160,12 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     body: RunNowRequest | Unset = UNSET,
 ) -> Response[Problem | RunNowRefused | RunNowResponse]:
-    """Request a pull request review
+    """Request a review of a pull request or merge request
 
-     Returns the active or result-bearing review at the open pull request's live head, or creates a
-    withheld one, so a repeated `EXISTING_OR_NEW` request returns the same review. The `FULL` mode
-    creates a new review of the whole change unless one is pending or running. Requires live GitHub
-    write access.
+     Returns the active or result-bearing review at the live head of an open pull request or merge
+    request, or creates a withheld one, so a repeated `EXISTING_OR_NEW` request returns the same review.
+    The `FULL` mode creates a new review of the whole change unless one is pending or running. Requires
+    current GitHub write access or the GitLab Developer role or higher.
 
     Args:
         org_id (UUID):
@@ -202,12 +202,12 @@ async def asyncio(
     client: AuthenticatedClient,
     body: RunNowRequest | Unset = UNSET,
 ) -> Problem | RunNowRefused | RunNowResponse | None:
-    """Request a pull request review
+    """Request a review of a pull request or merge request
 
-     Returns the active or result-bearing review at the open pull request's live head, or creates a
-    withheld one, so a repeated `EXISTING_OR_NEW` request returns the same review. The `FULL` mode
-    creates a new review of the whole change unless one is pending or running. Requires live GitHub
-    write access.
+     Returns the active or result-bearing review at the live head of an open pull request or merge
+    request, or creates a withheld one, so a repeated `EXISTING_OR_NEW` request returns the same review.
+    The `FULL` mode creates a new review of the whole change unless one is pending or running. Requires
+    current GitHub write access or the GitLab Developer role or higher.
 
     Args:
         org_id (UUID):

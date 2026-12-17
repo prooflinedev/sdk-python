@@ -33,8 +33,8 @@ class LearningItem:
         scope (LearningScopeType0 | LearningScopeType1):
         sentence (str):
         status (LearningStatus):
-        returned (LearningReturn | None | Unset): Why a proposed repository learning is offered again: its latest
-            REVIEW.md pull request closed without merging or could not be opened. Absent otherwise.
+        returned (LearningReturn | None | Unset): Why the latest REVIEW.md pull request or merge request closed without
+            merging or could not open.
         review_md_move (LearningMoveReference | None | Unset): Latest recorded REVIEW.md move for an approved repository
             learning, when the caller can read it.
     """

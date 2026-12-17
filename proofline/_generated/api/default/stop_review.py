@@ -59,12 +59,11 @@ def sync_detailed(
 ) -> Response[Problem | StopResponse]:
     """Stop your local review
 
-     Stops the holder's own pending or running withheld patch, commit or named-file review. Requires a
-    personal or CLI device token with live GitHub read access to the review's repository. Organization,
-    CI job and MCP OAuth tokens cannot stop reviews. A whole-repository review is refused on this route:
-    only a person with live GitHub write access stops it, through the whole-repository review stop, and
-    no token or platform authority does. The stopped review retains its findings and exact code
-    identity; requesting the same input returns that stopped review.
+     Stops the holder's own pending or running withheld patch, commit, named-file or revision scan
+    review. A personal or CLI device token must cover the repository, and the holder must still have
+    read access on GitHub or GitLab. Organization, CI job and MCP OAuth tokens cannot stop reviews.
+    Whole-repository audits have a separate stop route and cannot be stopped with a token. The stopped
+    review retains its findings and exact code identity.
 
     Args:
         org_id (UUID):
@@ -98,12 +97,11 @@ def sync(
 ) -> Problem | StopResponse | None:
     """Stop your local review
 
-     Stops the holder's own pending or running withheld patch, commit or named-file review. Requires a
-    personal or CLI device token with live GitHub read access to the review's repository. Organization,
-    CI job and MCP OAuth tokens cannot stop reviews. A whole-repository review is refused on this route:
-    only a person with live GitHub write access stops it, through the whole-repository review stop, and
-    no token or platform authority does. The stopped review retains its findings and exact code
-    identity; requesting the same input returns that stopped review.
+     Stops the holder's own pending or running withheld patch, commit, named-file or revision scan
+    review. A personal or CLI device token must cover the repository, and the holder must still have
+    read access on GitHub or GitLab. Organization, CI job and MCP OAuth tokens cannot stop reviews.
+    Whole-repository audits have a separate stop route and cannot be stopped with a token. The stopped
+    review retains its findings and exact code identity.
 
     Args:
         org_id (UUID):
@@ -132,12 +130,11 @@ async def asyncio_detailed(
 ) -> Response[Problem | StopResponse]:
     """Stop your local review
 
-     Stops the holder's own pending or running withheld patch, commit or named-file review. Requires a
-    personal or CLI device token with live GitHub read access to the review's repository. Organization,
-    CI job and MCP OAuth tokens cannot stop reviews. A whole-repository review is refused on this route:
-    only a person with live GitHub write access stops it, through the whole-repository review stop, and
-    no token or platform authority does. The stopped review retains its findings and exact code
-    identity; requesting the same input returns that stopped review.
+     Stops the holder's own pending or running withheld patch, commit, named-file or revision scan
+    review. A personal or CLI device token must cover the repository, and the holder must still have
+    read access on GitHub or GitLab. Organization, CI job and MCP OAuth tokens cannot stop reviews.
+    Whole-repository audits have a separate stop route and cannot be stopped with a token. The stopped
+    review retains its findings and exact code identity.
 
     Args:
         org_id (UUID):
@@ -169,12 +166,11 @@ async def asyncio(
 ) -> Problem | StopResponse | None:
     """Stop your local review
 
-     Stops the holder's own pending or running withheld patch, commit or named-file review. Requires a
-    personal or CLI device token with live GitHub read access to the review's repository. Organization,
-    CI job and MCP OAuth tokens cannot stop reviews. A whole-repository review is refused on this route:
-    only a person with live GitHub write access stops it, through the whole-repository review stop, and
-    no token or platform authority does. The stopped review retains its findings and exact code
-    identity; requesting the same input returns that stopped review.
+     Stops the holder's own pending or running withheld patch, commit, named-file or revision scan
+    review. A personal or CLI device token must cover the repository, and the holder must still have
+    read access on GitHub or GitLab. Organization, CI job and MCP OAuth tokens cannot stop reviews.
+    Whole-repository audits have a separate stop route and cannot be stopped with a token. The stopped
+    review retains its findings and exact code identity.
 
     Args:
         org_id (UUID):

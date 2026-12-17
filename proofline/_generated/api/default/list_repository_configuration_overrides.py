@@ -89,11 +89,14 @@ def sync_detailed(
 ) -> Response[Problem | RepositoryConfigurationOverrides]:
     """List repositories that override organization settings
 
-     Checks up to 25 candidates per page against current GitHub permissions. Returns a page-local count
-    and up to five visible examples per overridden organization key. Supply a key to list its matching
-    repositories and whether each override comes from the API or the recorded file. Follow next_cursor
-    even on an empty page. Combine counts and show a total after the final page. Each request reads
-    current settings and permissions.
+     Checks up to 25 candidate repositories per page against the caller's current repository permissions
+    on the source provider (GitHub or GitLab). Each group gives a count for this page and up to five
+    visible examples. Groups cover each overridden organization setting, `agent_review_policy` when the
+    repository policy differs from the default (OFF for AGENT_AUTHORED and UNDETERMINED), and
+    `premerge_checks` when the repository has at least one active pre-merge check in its settings or
+    recorded file. Supply `key` to list matching repositories and whether each override comes from the
+    API or the recorded file. Follow `next_cursor` even on an empty page. Add counts across pages and
+    report the total after the final page. Each request reads current settings and permissions.
 
     Args:
         org_id (UUID):
@@ -137,11 +140,14 @@ def sync(
 ) -> Problem | RepositoryConfigurationOverrides | None:
     """List repositories that override organization settings
 
-     Checks up to 25 candidates per page against current GitHub permissions. Returns a page-local count
-    and up to five visible examples per overridden organization key. Supply a key to list its matching
-    repositories and whether each override comes from the API or the recorded file. Follow next_cursor
-    even on an empty page. Combine counts and show a total after the final page. Each request reads
-    current settings and permissions.
+     Checks up to 25 candidate repositories per page against the caller's current repository permissions
+    on the source provider (GitHub or GitLab). Each group gives a count for this page and up to five
+    visible examples. Groups cover each overridden organization setting, `agent_review_policy` when the
+    repository policy differs from the default (OFF for AGENT_AUTHORED and UNDETERMINED), and
+    `premerge_checks` when the repository has at least one active pre-merge check in its settings or
+    recorded file. Supply `key` to list matching repositories and whether each override comes from the
+    API or the recorded file. Follow `next_cursor` even on an empty page. Add counts across pages and
+    report the total after the final page. Each request reads current settings and permissions.
 
     Args:
         org_id (UUID):
@@ -180,11 +186,14 @@ async def asyncio_detailed(
 ) -> Response[Problem | RepositoryConfigurationOverrides]:
     """List repositories that override organization settings
 
-     Checks up to 25 candidates per page against current GitHub permissions. Returns a page-local count
-    and up to five visible examples per overridden organization key. Supply a key to list its matching
-    repositories and whether each override comes from the API or the recorded file. Follow next_cursor
-    even on an empty page. Combine counts and show a total after the final page. Each request reads
-    current settings and permissions.
+     Checks up to 25 candidate repositories per page against the caller's current repository permissions
+    on the source provider (GitHub or GitLab). Each group gives a count for this page and up to five
+    visible examples. Groups cover each overridden organization setting, `agent_review_policy` when the
+    repository policy differs from the default (OFF for AGENT_AUTHORED and UNDETERMINED), and
+    `premerge_checks` when the repository has at least one active pre-merge check in its settings or
+    recorded file. Supply `key` to list matching repositories and whether each override comes from the
+    API or the recorded file. Follow `next_cursor` even on an empty page. Add counts across pages and
+    report the total after the final page. Each request reads current settings and permissions.
 
     Args:
         org_id (UUID):
@@ -226,11 +235,14 @@ async def asyncio(
 ) -> Problem | RepositoryConfigurationOverrides | None:
     """List repositories that override organization settings
 
-     Checks up to 25 candidates per page against current GitHub permissions. Returns a page-local count
-    and up to five visible examples per overridden organization key. Supply a key to list its matching
-    repositories and whether each override comes from the API or the recorded file. Follow next_cursor
-    even on an empty page. Combine counts and show a total after the final page. Each request reads
-    current settings and permissions.
+     Checks up to 25 candidate repositories per page against the caller's current repository permissions
+    on the source provider (GitHub or GitLab). Each group gives a count for this page and up to five
+    visible examples. Groups cover each overridden organization setting, `agent_review_policy` when the
+    repository policy differs from the default (OFF for AGENT_AUTHORED and UNDETERMINED), and
+    `premerge_checks` when the repository has at least one active pre-merge check in its settings or
+    recorded file. Supply `key` to list matching repositories and whether each override comes from the
+    API or the recorded file. Follow `next_cursor` even on an empty page. Add counts across pages and
+    report the total after the final page. Each request reads current settings and permissions.
 
     Args:
         org_id (UUID):

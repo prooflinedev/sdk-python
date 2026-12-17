@@ -10,6 +10,7 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.ignored_file_setting import IgnoredFileSetting
+    from ..models.model_availability import ModelAvailability
     from ..models.model_key_status import ModelKeyStatus
 
 
@@ -53,6 +54,9 @@ class Configuration:
         ignored (list[IgnoredFileSetting] | None | Unset): With `explain=true`, settings ignored in the pinned
             repository file.
              Empty for an organization or a commit with no file.
+        model_availability (ModelAvailability | None | Unset): With an explained repository read by a browser session
+            that may manage
+             models: what a repository model override may name now.
     """
 
     effective: Any
@@ -61,9 +65,11 @@ class Configuration:
     explain: Any | Unset = UNSET
     model_key_status: ModelKeyStatus | None | Unset = UNSET
     ignored: list[IgnoredFileSetting] | None | Unset = UNSET
+    model_availability: ModelAvailability | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.model_availability import ModelAvailability  # noqa: PLC0415
         from ..models.model_key_status import ModelKeyStatus  # noqa: PLC0415
 
         effective = self.effective
@@ -94,6 +100,14 @@ class Configuration:
         else:
             ignored = self.ignored
 
+        model_availability: dict[str, Any] | None | Unset
+        if isinstance(self.model_availability, Unset):
+            model_availability = UNSET
+        elif isinstance(self.model_availability, ModelAvailability):
+            model_availability = self.model_availability.to_dict()
+        else:
+            model_availability = self.model_availability
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -109,12 +123,15 @@ class Configuration:
             field_dict["model_key_status"] = model_key_status
         if ignored is not UNSET:
             field_dict["ignored"] = ignored
+        if model_availability is not UNSET:
+            field_dict["model_availability"] = model_availability
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.ignored_file_setting import IgnoredFileSetting  # noqa: PLC0415
+        from ..models.model_availability import ModelAvailability  # noqa: PLC0415
         from ..models.model_key_status import ModelKeyStatus  # noqa: PLC0415
 
         d = dict(src_dict)
@@ -165,6 +182,23 @@ class Configuration:
 
         ignored = _parse_ignored(d.pop("ignored", UNSET))
 
+        def _parse_model_availability(data: object) -> ModelAvailability | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                model_availability_type_0 = ModelAvailability.from_dict(data)
+
+                return model_availability_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(ModelAvailability | None | Unset, data)
+
+        model_availability = _parse_model_availability(d.pop("model_availability", UNSET))
+
         configuration = cls(
             effective=effective,
             overrides=overrides,
@@ -172,6 +206,7 @@ class Configuration:
             explain=explain,
             model_key_status=model_key_status,
             ignored=ignored,
+            model_availability=model_availability,
         )
 
         configuration.additional_properties = d
