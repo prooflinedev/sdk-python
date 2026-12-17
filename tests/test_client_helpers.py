@@ -234,9 +234,17 @@ async def test_iter_learnings_paginates_and_rejects_cursor_cycles(mode: str) -> 
 
     with Server(cyclic_respond) as server:
         async with session(mode, server.url) as client:
+            yielded: list[Any] = []
             with pytest.raises(ProoflineError) as raised:
-                await collect_iter(client.iter_learnings(ORG, page_size=1))
+                iterator = client.iter_learnings(ORG, page_size=1)
+                if hasattr(iterator, "__aiter__"):
+                    async for item in iterator:
+                        yielded.append(item)
+                else:
+                    for item in iterator:
+                        yielded.append(item)
             assert raised.value.type == "urn:proofline:sdk:invalid-pagination"
+            assert [item.id for item in yielded] == [LEARNING_ID_1]
 
     with Server(respond) as server:
         async with session(mode, server.url) as client:

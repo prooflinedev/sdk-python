@@ -693,12 +693,12 @@ class ProoflineClient(Operations):
             page = self.list_pull_request_reviews(
                 organization_id, repository, pull_request_number, filters=params
             )
+            cursor = _next_cursor(page, seen)
             for item in page.items:
                 if count == max_items:
                     raise _pagination_limit()
                 yield item
                 count += 1
-            cursor = _next_cursor(page, seen)
             if cursor is None:
                 return
             params["cursor"] = cursor
@@ -728,12 +728,12 @@ class ProoflineClient(Operations):
                 repository_id=repository_id,
                 status=status,
             )
+            resolved = _learning_next_cursor(page, seen)
             for item in page.items:
                 if count == max_items:
                     raise _pagination_limit("Learning")
                 yield item
                 count += 1
-            resolved = _learning_next_cursor(page, seen)
             if resolved is None:
                 return
             next_cursor = resolved
@@ -1230,12 +1230,12 @@ class AsyncProoflineClient(AsyncOperations):
             page = await self.list_pull_request_reviews(
                 organization_id, repository, pull_request_number, filters=params
             )
+            cursor = _next_cursor(page, seen)
             for item in page.items:
                 if count == max_items:
                     raise _pagination_limit()
                 yield item
                 count += 1
-            cursor = _next_cursor(page, seen)
             if cursor is None:
                 return
             params["cursor"] = cursor
@@ -1265,12 +1265,12 @@ class AsyncProoflineClient(AsyncOperations):
                 repository_id=repository_id,
                 status=status,
             )
+            resolved = _learning_next_cursor(page, seen)
             for item in page.items:
                 if count == max_items:
                     raise _pagination_limit("Learning")
                 yield item
                 count += 1
-            resolved = _learning_next_cursor(page, seen)
             if resolved is None:
                 return
             next_cursor = resolved
