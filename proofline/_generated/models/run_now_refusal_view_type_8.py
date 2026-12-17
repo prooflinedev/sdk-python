@@ -11,10 +11,13 @@ T = TypeVar("T", bound="RunNowRefusalViewType8")
 
 @_attrs_define
 class RunNowRefusalViewType8:
-    """The pull request's author holds no seat: seat settings.
+    """The pull request's author holds no seat: seat settings, or a review
+    model on the organization's active provider key for a human author
+    (the Free tier), unless zero retention is required or an administrator
+    removed the author's seat.
 
-    Attributes:
-        reason (Literal['AUTHOR_HAS_NO_SEAT']):
+       Attributes:
+           reason (Literal['AUTHOR_HAS_NO_SEAT']):
     """
 
     reason: Literal["AUTHOR_HAS_NO_SEAT"]
