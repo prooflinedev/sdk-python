@@ -1726,13 +1726,23 @@ async def test_wait_preserves_deduplicated_review_incomplete_causes(
 
 
 @MODES
-@pytest.mark.parametrize(("status", "expected"), [("COMPLETED", "COMPLETED"), ("RUNNING", "TIMED_OUT")])
+@pytest.mark.parametrize(
+    ("status", "wrong_id", "expected"),
+    [
+        ("COMPLETED", False, "COMPLETED"),
+        ("RUNNING", False, "TIMED_OUT"),
+        ("RUNNING", True, "INVALID"),
+    ],
+)
 async def test_wait_evaluates_a_decoded_review_at_the_deadline(
-    mode: str, status: str, expected: str, monkeypatch: pytest.MonkeyPatch
+    mode: str, status: str, wrong_id: bool, expected: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     clock = Clock(monkeypatch)
     sync_get = ProoflineClient.get_review
     async_get = AsyncProoflineClient.get_review
+    body = review(status)
+    if wrong_id:
+        body["id"] = str(FINDING)
 
     def finish_sync(client: ProoflineClient, org_id: UUID, review_id: UUID) -> CustomerReviewDetail:
         decoded = sync_get(client, org_id, review_id)
@@ -1748,11 +1758,16 @@ async def test_wait_evaluates_a_decoded_review_at_the_deadline(
 
     monkeypatch.setattr(ProoflineClient, "get_review", finish_sync)
     monkeypatch.setattr(AsyncProoflineClient, "get_review", finish_async)
-    with Server(lambda request, index: Reply(body=review(status))) as server:
+    with Server(lambda request, index: Reply(body=body)) as server:
         async with session(mode, server.url) as client:
-            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=10)
-    assert result.status == expected
-    assert result.review.id == REVIEW
+            if expected == "INVALID":
+                with pytest.raises(ProoflineError) as raised:
+                    await call(client, "wait_for_review", ORG, REVIEW, timeout=10)
+                assert raised.value.type == "urn:proofline:sdk:invalid-response"
+            else:
+                result = await call(client, "wait_for_review", ORG, REVIEW, timeout=10)
+                assert result.status == expected
+                assert result.review.id == REVIEW
     assert len(server.requests) == 1
 
 
@@ -1809,9 +1824,9 @@ async def test_polling_backoff_and_timeout_keep_review_url_and_last_record(
         async with session(mode, server.url) as client:
             result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
             assert result.status == "TIMED_OUT"
-            assert result.review is None
+            assert result.review.id == REVIEW
             assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
-            assert server.requests == []
+            assert len(server.requests) == 1
             result = await call(client, "wait_for_review", ORG, REVIEW, timeout=260)
             assert result.status == "TIMED_OUT"
             assert result.review.id == REVIEW
@@ -1819,7 +1834,7 @@ async def test_polling_backoff_and_timeout_keep_review_url_and_last_record(
             assert result.gaps[0].assessment_id == CODE_ASSESSMENT
             assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
         assert clock.delays == [5, 10, 20, 40, 60, 60, 60, 5]
-        assert len(server.requests) == 8
+        assert len(server.requests) == 9
 
 
 @MODES
