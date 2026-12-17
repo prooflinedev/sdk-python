@@ -110,6 +110,37 @@ the wait returns `TIMED_OUT` immediately.
 
 `head_commit_sha` is a full SHA of 40 or 64 hexadecimal characters; any other value raises `ValueError` before a request. A review pinned to another head ends the wait on the read that names it. Its outcome is `INCOMPLETE` whatever the review's own status, its last gap has the reason code `HEAD_COMMIT_MISMATCH`, and `reason` says that the review is pinned to another head commit. A settled review that names no head has `HEAD_COMMIT_UNAVAILABLE` instead and is not `COMPLETED` either. `outcome.review.head_commit_sha` is the commit the review is pinned to. A patch review's head is a derived revision ID, so no commit matches it. In a GitHub Actions `pull_request` job, `GITHUB_SHA` is the merge commit; pass the pull request's head.
 
+## Find a pull request's review in CI
+
+Pass the repository name without its owner and the pull request number to
+`iter_reviews`. Use the repository UUID as a second filter to disambiguate
+repositories with the same name. Pin the check to the commit that triggered
+the job, even if another commit arrives while the pages are being read.
+
+```python
+runs = client.iter_reviews(
+    organization_id,
+    pull_request=("project", 12),
+    filters={"repository": repository_id, "exclude_status": "SUPERSEDED"},
+)
+matches = [run for run in runs if run.head_commit_sha == target]
+```
+
+The [executable CI example](tests/test_ci_example.py) shows one conservative
+policy. It reads the current PR head from the source host after listing runs
+and again after reading the review. If the head moved, stop this job and let the new commit's job look it up.
+If no run matches, retry the lookup for the same commit within a deadline. If several match, require an explicit review ID.
+For one match, call `wait_for_review` with `head_commit_sha=target` and
+`timeout=0` for one read. Retry pending work within a bounded job deadline.
+Only pass a completed review for this repository and PR with no environment
+or code findings, no unfinished code assessment and no blocking gates.
+Publish the result on the exact target SHA. A branch can move even after
+the last head check. Treat SDK errors as failures, never as an empty result.
+
+With `AsyncProoflineClient`, use `async for`. The same `page_size`,
+`max_pages` and `max_items` bounds apply. Exceeding the traversal bounds
+raises `urn:proofline:sdk:pagination-limit`.
+
 ## Review exports
 
 Analytics exports are in private beta (`beta-pr-automation`). When the organization selected for the call is not admitted, the call raises `ProoflineError` with HTTP status `403` and `code` `"private_beta_required"`. To request access, an administrator of that organization opens Settings → Workspace → General & Notifications → Private beta in the Proofline console, selects Show features in private beta and chooses Request access for PR automation.
