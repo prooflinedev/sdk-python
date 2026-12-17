@@ -1737,7 +1737,7 @@ async def test_wait_preserves_deduplicated_review_incomplete_causes(
         ("RUNNING", True, "INVALID"),
     ],
 )
-async def test_wait_evaluates_a_decoded_review_at_the_deadline(
+async def test_wait_evaluates_review_decoded_at_the_deadline(
     mode: str, status: str, wrong_id: bool, expected: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     clock = Clock(monkeypatch)
@@ -1776,7 +1776,7 @@ async def test_wait_evaluates_a_decoded_review_at_the_deadline(
 
 @MODES
 @pytest.mark.parametrize("status", ["COMPLETED", "RUNNING"])
-async def test_zero_timeout_still_performs_one_review_read(
+async def test_zero_wait_reads_once(
     mode: str, status: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     Clock(monkeypatch)
@@ -1789,7 +1789,7 @@ async def test_zero_timeout_still_performs_one_review_read(
 
 
 @pytest.mark.parametrize("backend", ["asyncio", "trio"])
-def test_async_wait_remains_portable_across_anyio_backends(
+def test_async_wait_retries_and_polls_on_anyio_backends(
     backend: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     poll_sleep = client_module.async_sleep
