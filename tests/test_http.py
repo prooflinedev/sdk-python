@@ -23,6 +23,7 @@ from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
 import anyio
+import httpcore2
 import httpx2
 import pytest
 from pydantic import SecretStr
@@ -2166,6 +2167,135 @@ def test_sync_transport_connects_to_each_resolved_address_under_the_original_hos
             with pytest.raises(httpx2.TransportError):
                 client.get(f"http://127.0.0.1:{closed_port}/finding")
         assert len(server.requests) == 2
+
+
+def test_sync_dns_caps_abandoned_lookup_workers(monkeypatch: pytest.MonkeyPatch) -> None:
+    slots = threading.BoundedSemaphore(1)
+    monkeypatch.setattr(_sync_http, "_LOOKUP_SLOTS", slots)
+    started = threading.Event()
+    release = threading.Event()
+    result: list[BaseException | list[str]] = []
+
+    def resolve(host: str, port: int, *args: Any, **kwargs: Any) -> list[Any]:
+        started.set()
+        release.wait(5)
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", resolve)
+    worker = threading.Thread(
+        target=lambda: _capture_resolution(result),
+        daemon=True,
+    )
+    worker.start()
+    try:
+        assert started.wait(1)
+        with pytest.raises(httpcore2.ConnectError, match="Too many host name lookups"):
+            _sync_http.resolve("another.invalid", 443, 0.1)
+    finally:
+        release.set()
+        worker.join(1)
+    assert not worker.is_alive()
+    assert result == [["127.0.0.1"]]
+
+
+def test_sync_dns_resets_lookup_slots_after_fork(monkeypatch: pytest.MonkeyPatch) -> None:
+    slots = threading.BoundedSemaphore(_sync_http._MAX_IN_FLIGHT_LOOKUPS)
+    for _ in range(_sync_http._MAX_IN_FLIGHT_LOOKUPS):
+        assert slots.acquire(blocking=False)
+    monkeypatch.setattr(_sync_http, "_LOOKUP_SLOTS", slots)
+
+    _sync_http._reset_lookup_slots_after_fork()
+
+    assert _sync_http._LOOKUP_SLOTS is not slots
+    for _ in range(_sync_http._MAX_IN_FLIGHT_LOOKUPS):
+        assert _sync_http._LOOKUP_SLOTS.acquire(blocking=False)
+    assert not _sync_http._LOOKUP_SLOTS.acquire(blocking=False)
+
+
+@pytest.mark.parametrize("error", [RuntimeError, KeyboardInterrupt])
+def test_sync_dns_releases_lookup_slot_when_thread_never_starts(
+    error: type[BaseException], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    slots = threading.BoundedSemaphore(1)
+    monkeypatch.setattr(_sync_http, "_LOOKUP_SLOTS", slots)
+
+    def fail_start(thread: threading.Thread) -> None:
+        raise error("thread could not start")
+
+    monkeypatch.setattr(threading.Thread, "start", fail_start)
+    with pytest.raises(error, match="thread could not start"):
+        _sync_http.resolve("example.invalid", 443, 1)
+
+    assert slots.acquire(blocking=False)
+    slots.release()
+
+
+def test_sync_dns_keeps_slot_when_start_was_interrupted_after_worker_started(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    slots = threading.BoundedSemaphore(1)
+    monkeypatch.setattr(_sync_http, "_LOOKUP_SLOTS", slots)
+    worker_entered = threading.Event()
+    release_worker = threading.Event()
+    original_start = threading.Thread.start
+
+    def interrupt_after_start(thread: threading.Thread) -> None:
+        original_start(thread)
+        assert worker_entered.wait(1)
+        raise KeyboardInterrupt("interrupted while waiting for thread startup")
+
+    def resolve(host: str, port: int, **kwargs: Any) -> list[Any]:
+        worker_entered.set()
+        release_worker.wait(2)
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", resolve)
+    monkeypatch.setattr(threading.Thread, "start", interrupt_after_start)
+    with pytest.raises(KeyboardInterrupt, match="interrupted while waiting"):
+        _sync_http.resolve("example.invalid", 443, 1)
+
+    assert not slots.acquire(blocking=False)
+    release_worker.set()
+    deadline = time.monotonic() + 1
+    acquired = False
+    while time.monotonic() < deadline:
+        if slots.acquire(blocking=False):
+            acquired = True
+            break
+        time.sleep(0.01)
+    assert acquired
+    slots.release()
+
+
+def test_sync_dns_releases_slot_before_waking_lookup_waiters(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    lookup = _sync_http.Lookup("example.invalid", 443)
+
+    class CheckingSemaphore:
+        def release(self) -> None:
+            assert not lookup._finished.is_set()
+
+    monkeypatch.setattr(_sync_http, "_LOOKUP_SLOTS", CheckingSemaphore())
+    monkeypatch.setattr(
+        socket,
+        "getaddrinfo",
+        lambda host, port, **kwargs: [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port))
+        ],
+    )
+
+    lookup.run()
+
+    assert lookup._finished.is_set()
+    assert lookup.addresses(0) == ["127.0.0.1"]
+
+
+def _capture_resolution(result: list[BaseException | list[str]]) -> None:
+    try:
+        result.append(_sync_http.resolve("stalled.invalid", 443, 2))
+    except BaseException as error:
+        result.append(error)
 
 
 @MODES

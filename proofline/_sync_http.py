@@ -8,6 +8,7 @@ finishes on its own thread and its result is discarded.
 from __future__ import annotations
 
 import ipaddress
+import os
 import socket
 import ssl
 import threading
@@ -21,6 +22,18 @@ import httpcore2
 import httpx2
 
 IO_DEADLINE: ContextVar[float | None] = ContextVar("proofline_io_deadline", default=None)
+_MAX_IN_FLIGHT_LOOKUPS = 32
+_LOOKUP_SLOTS = threading.BoundedSemaphore(_MAX_IN_FLIGHT_LOOKUPS)
+
+
+def _reset_lookup_slots_after_fork() -> None:
+    """Forget lookup workers that do not survive in a forked child."""
+    global _LOOKUP_SLOTS
+    _LOOKUP_SLOTS = threading.BoundedSemaphore(_MAX_IN_FLIGHT_LOOKUPS)
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_reset_lookup_slots_after_fork)
 
 
 def bounded_timeout(timeout: float | None) -> float | None:
@@ -39,8 +52,20 @@ class Lookup:
         self._port = port
         self._finished = threading.Event()
         self._addresses: list[str] = []
+        self._slot_lock = threading.Lock()
+        self._slot_owner = "caller"
+
+    def abandon_if_unstarted(self) -> None:
+        with self._slot_lock:
+            if self._slot_owner == "caller":
+                self._slot_owner = "released"
+                _LOOKUP_SLOTS.release()
 
     def run(self) -> None:
+        with self._slot_lock:
+            if self._slot_owner != "caller":
+                return
+            self._slot_owner = "worker"
         try:
             for family, *_, sockaddr in socket.getaddrinfo(
                 self._host, self._port, type=socket.SOCK_STREAM
@@ -53,6 +78,9 @@ class Lookup:
         except (OSError, UnicodeError):
             self._addresses = []
         finally:
+            with self._slot_lock:
+                self._slot_owner = "released"
+            _LOOKUP_SLOTS.release()
             self._finished.set()
 
     def addresses(self, timeout: float | None) -> list[str]:
@@ -68,7 +96,15 @@ def resolve(host: str, port: int, timeout: float | None) -> list[str]:
         ipaddress.ip_address(host)
     except ValueError:
         lookup = Lookup(host, port)
-        threading.Thread(target=lookup.run, name="proofline-dns", daemon=True).start()
+        worker = threading.Thread(target=lookup.run, name="proofline-dns", daemon=True)
+        if not _LOOKUP_SLOTS.acquire(blocking=False):
+            raise httpcore2.ConnectError("Too many host name lookups are already in progress.")
+        try:
+            worker.start()
+        except BaseException:
+            # Startup may be interrupted before or after the worker claims the slot.
+            lookup.abandon_if_unstarted()
+            raise
         return lookup.addresses(timeout)
     return [host]
 
