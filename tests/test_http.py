@@ -1631,6 +1631,34 @@ async def test_wait_held_to_a_head_commit_never_completes_for_another(
 
 
 @MODES
+@pytest.mark.parametrize(
+    ("kind", "pinned", "recorded", "alignment"),
+    [
+        ("PULL_REQUEST", HEAD, HEAD.upper(), "MATCHES"),
+        ("PULL_REQUEST", "a" * 64, "B" * 64, "DIFFERS"),
+        ("PULL_REQUEST", HEAD, OTHER_HEAD, "DIFFERS"),
+        ("PULL_REQUEST", HEAD, None, "UNKNOWN"),
+        ("PULL_REQUEST", HEAD, "", "UNKNOWN"),
+        ("PULL_REQUEST", HEAD, OTHER_HEAD[:7], "UNKNOWN"),
+        ("PULL_REQUEST", "not a SHA", HEAD, "UNKNOWN"),
+        ("PULL_REQUEST", HEAD, "a" * 64, "UNKNOWN"),
+        ("PULL_REQUEST", None, HEAD, "UNKNOWN"),
+        ("PATCH", HEAD, HEAD, "UNKNOWN"),
+    ],
+)
+async def test_review_outcome_exposes_recorded_pull_request_head_alignment(
+    mode: str, kind: str, pinned: str | None, recorded: str | None, alignment: str
+) -> None:
+    body = {**review_at(pinned), "kind": kind, "current_head_commit_sha": recorded}
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            outcome = await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
+        assert len(server.requests) == 1
+    assert outcome.status == "COMPLETED"
+    assert outcome.pull_request_head_alignment == alignment
+
+
+@MODES
 async def test_wait_ends_on_the_read_that_names_another_head(
     mode: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:

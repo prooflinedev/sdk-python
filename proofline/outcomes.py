@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from string import hexdigits
 from typing import Literal
 from uuid import UUID
 
@@ -50,6 +51,28 @@ class ReviewOutcome:
     review: CustomerReviewDetail | None = field(default=None, repr=False)
     gaps: tuple[AssessmentGap, ...] = field(default=(), repr=False)
     reason: str | None = None
+
+    @property
+    def pull_request_head_alignment(self) -> Literal["MATCHES", "DIFFERS", "UNKNOWN"]:
+        """Compare the reviewed commit with the PR head recorded in this response."""
+        review = self.review
+        if review is None or review.kind != "PULL_REQUEST":
+            return "UNKNOWN"
+        reviewed = _full_git_sha(review.head_commit_sha)
+        current = _full_git_sha(review.current_head_commit_sha)
+        if reviewed is None or current is None or len(reviewed) != len(current):
+            return "UNKNOWN"
+        return "MATCHES" if reviewed == current else "DIFFERS"
+
+
+def _full_git_sha(value: object) -> str | None:
+    if (
+        isinstance(value, str)
+        and len(value) in (40, 64)
+        and all(character in hexdigits for character in value)
+    ):
+        return value.lower()
+    return None
 
 
 def text(value: object) -> str | None:
