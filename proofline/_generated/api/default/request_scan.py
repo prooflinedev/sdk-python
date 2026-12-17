@@ -77,10 +77,11 @@ def sync_detailed(
 
      Reviews the whole repository at one commit, resolved once from `ref` or named by `commit_sha`, and
     records that resolution. Whole-repository reviews are in private beta: an organization that is not
-    admitted gets 403 with the problem code `private_beta_required`. Requires live GitHub write access,
-    and `budget_credits` at most the organization's whole-repository review credit limit; a limit of 0
-    turns whole-repository reviews off. Sending the same `request_id` again returns the first
-    resolution. Results remain in Proofline and are never posted to GitHub.
+    admitted gets 403 with the problem code `private_beta_required`. GitHub requires current repository
+    write access. On GitLab, the connected root group's Owner must have project read access and name the
+    default branch as `ref`. The organization's on-demand limit caps `budget_credits`. A limit of 0
+    turns on-demand reviews off. Sending the same `request_id` again returns the first resolution.
+    Results remain in Proofline and are never posted to the source host.
 
     Args:
         org_id (UUID):
@@ -120,10 +121,11 @@ def sync(
 
      Reviews the whole repository at one commit, resolved once from `ref` or named by `commit_sha`, and
     records that resolution. Whole-repository reviews are in private beta: an organization that is not
-    admitted gets 403 with the problem code `private_beta_required`. Requires live GitHub write access,
-    and `budget_credits` at most the organization's whole-repository review credit limit; a limit of 0
-    turns whole-repository reviews off. Sending the same `request_id` again returns the first
-    resolution. Results remain in Proofline and are never posted to GitHub.
+    admitted gets 403 with the problem code `private_beta_required`. GitHub requires current repository
+    write access. On GitLab, the connected root group's Owner must have project read access and name the
+    default branch as `ref`. The organization's on-demand limit caps `budget_credits`. A limit of 0
+    turns on-demand reviews off. Sending the same `request_id` again returns the first resolution.
+    Results remain in Proofline and are never posted to the source host.
 
     Args:
         org_id (UUID):
@@ -158,10 +160,11 @@ async def asyncio_detailed(
 
      Reviews the whole repository at one commit, resolved once from `ref` or named by `commit_sha`, and
     records that resolution. Whole-repository reviews are in private beta: an organization that is not
-    admitted gets 403 with the problem code `private_beta_required`. Requires live GitHub write access,
-    and `budget_credits` at most the organization's whole-repository review credit limit; a limit of 0
-    turns whole-repository reviews off. Sending the same `request_id` again returns the first
-    resolution. Results remain in Proofline and are never posted to GitHub.
+    admitted gets 403 with the problem code `private_beta_required`. GitHub requires current repository
+    write access. On GitLab, the connected root group's Owner must have project read access and name the
+    default branch as `ref`. The organization's on-demand limit caps `budget_credits`. A limit of 0
+    turns on-demand reviews off. Sending the same `request_id` again returns the first resolution.
+    Results remain in Proofline and are never posted to the source host.
 
     Args:
         org_id (UUID):
@@ -199,10 +202,11 @@ async def asyncio(
 
      Reviews the whole repository at one commit, resolved once from `ref` or named by `commit_sha`, and
     records that resolution. Whole-repository reviews are in private beta: an organization that is not
-    admitted gets 403 with the problem code `private_beta_required`. Requires live GitHub write access,
-    and `budget_credits` at most the organization's whole-repository review credit limit; a limit of 0
-    turns whole-repository reviews off. Sending the same `request_id` again returns the first
-    resolution. Results remain in Proofline and are never posted to GitHub.
+    admitted gets 403 with the problem code `private_beta_required`. GitHub requires current repository
+    write access. On GitLab, the connected root group's Owner must have project read access and name the
+    default branch as `ref`. The organization's on-demand limit caps `budget_credits`. A limit of 0
+    turns on-demand reviews off. Sending the same `request_id` again returns the first resolution.
+    Results remain in Proofline and are never posted to the source host.
 
     Args:
         org_id (UUID):

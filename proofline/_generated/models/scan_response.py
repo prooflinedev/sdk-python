@@ -18,15 +18,17 @@ class ScanResponse:
 
     Attributes:
         outcome (str): `CREATED`, `EXISTING` when this request id was already resolved, or
-             `REPOSITORY_UNAVAILABLE` when GitHub could not resolve it.
+             `REPOSITORY_UNAVAILABLE` when the source provider could not resolve it.
         resolution_id (UUID): The request's one resolution receipt.
         review_id (None | Unset | UUID): The whole-repository review, readable through the review routes.
-             Absent when GitHub could not resolve the request.
+             Absent when the source provider could not resolve the request.
+        provider (None | str | Unset): The recorded source provider for GitLab projects. Omitted on GitHub.
     """
 
     outcome: str
     resolution_id: UUID
     review_id: None | Unset | UUID = UNSET
+    provider: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -42,6 +44,12 @@ class ScanResponse:
         else:
             review_id = self.review_id
 
+        provider: None | str | Unset
+        if isinstance(self.provider, Unset):
+            provider = UNSET
+        else:
+            provider = self.provider
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -52,6 +60,8 @@ class ScanResponse:
         )
         if review_id is not UNSET:
             field_dict["review_id"] = review_id
+        if provider is not UNSET:
+            field_dict["provider"] = provider
 
         return field_dict
 
@@ -79,10 +89,20 @@ class ScanResponse:
 
         review_id = _parse_review_id(d.pop("review_id", UNSET))
 
+        def _parse_provider(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        provider = _parse_provider(d.pop("provider", UNSET))
+
         scan_response = cls(
             outcome=outcome,
             resolution_id=resolution_id,
             review_id=review_id,
+            provider=provider,
         )
 
         scan_response.additional_properties = d
