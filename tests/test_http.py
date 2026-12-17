@@ -46,16 +46,19 @@ from proofline import (
     RepositoryNames,
     RerunResponse,
     ReviewPage,
+    RevisionResponse,
     RunNowMode,
     RunNowRequest,
     RunNowResponse,
     StopResponse,
     UploadedReport,
+    ValidateRepositoryConfiguration,
     _sync_http,
     _transport,
     models,
 )
 from proofline import client as client_module
+from proofline._generated.models.customer_code_assessment import CustomerCodeAssessment
 from proofline._generated.models.export_review_kind import ExportReviewKind
 from proofline._generated.models.finding_fix_prompt_type_0 import FindingFixPromptType0
 from proofline._generated.models.finding_fix_prompt_type_1 import FindingFixPromptType1
@@ -3050,3 +3053,394 @@ async def test_export_ndjson_preserves_unicode_line_separators(mode: str) -> Non
                 assert len(exported.rows) == 1
                 assert exported.rows[0]["claim"] == row["claim"]
                 assert exported.next_cursor == "next-page"
+
+
+@MODES
+@pytest.mark.parametrize(
+    ("extra", "code"),
+    [
+        ({"code": "private_beta_required"}, "private_beta_required"),
+        ({}, None),
+        ({"code": 403}, None),
+    ],
+    ids=["private-beta", "absent", "not-a-string"],
+)
+async def test_problem_code_is_exposed_only_when_it_is_a_string(
+    mode: str, extra: dict[str, Any], code: str | None
+) -> None:
+    body = {
+        "title": "forbidden",
+        "status": 403,
+        "detail": "Agentic QA is in private beta. Ask for access in Settings.",
+        **extra,
+    }
+    with Server(
+        lambda request, index: Reply(403, body, {"Content-Type": "application/problem+json"})
+    ) as server:
+        async with session(mode, server.url) as client:
+            args, kwargs = review_request("request_commit_review")
+            with pytest.raises(ProoflineError) as raised:
+                await call(client, "request_commit_review", *args, **kwargs)
+            error = raised.value
+            assert (error.status, error.type, error.title) == (403, "about:blank", "forbidden")
+            assert error.code == code
+        assert len(server.requests) == 1
+
+
+@MODES
+async def test_configuration_reads_keep_legacy_bodies_and_expose_revisions(mode: str) -> None:
+    canonical = {"revision": "body-revision", "overrides": {}, "effective": {}}
+    explained = {**canonical, "explain": {}}
+    etag = '"transport-revision"'
+
+    def respond(request: Request, _index: int) -> Reply:
+        if parse_qs(urlsplit(request.path).query).get("explain") == ["true"]:
+            return Reply(body=explained)
+        return Reply(body=canonical, headers={"ETag": etag})
+
+    operations = (
+        ("get_config", "get_config_with_revision", (ORG,), f"/v2/orgs/{ORG}/config"),
+        (
+            "get_repo_config",
+            "get_repo_config_with_revision",
+            (ORG, REPOSITORY),
+            f"/v2/orgs/{ORG}/repos/{REPOSITORY}/config",
+        ),
+    )
+    with Server(respond) as peer:
+        async with session(mode, peer.url) as client:
+            for legacy, companion, args, path in operations:
+                for explain in (False, True):
+                    body = explained if explain else canonical
+                    expected_request = [("GET", f"{path}?explain={str(explain).lower()}")]
+                    count = len(peer.requests)
+                    result = await call(client, legacy, *args, explain=explain)
+                    assert isinstance(result, models.Configuration)
+                    assert result.to_dict() == body
+                    assert [(r.method, r.path) for r in peer.requests[count:]] == expected_request
+                    revision = await call(client, companion, *args, explain=explain)
+                    assert isinstance(revision, RevisionResponse)
+                    assert isinstance(revision.body, models.Configuration)
+                    assert revision.body.to_dict() == body
+                    assert revision.etag == (None if explain else etag)
+                    assert [
+                        (r.method, r.path) for r in peer.requests[count + 1 :]
+                    ] == expected_request
+
+
+@MODES
+async def test_v2_configuration_problems_expose_only_typed_redacted_extensions(mode: str) -> None:
+    # The v2 conventions define these problems before the live OpenAPI does.
+    cases = [
+        (
+            409,
+            "key_owned_by_file",
+            {
+                "key": "review.mode",
+                "owner": {"path": f".proofline-{TOKEN}.yaml", "commit_sha": "a" * 40, "line": 12},
+            },
+            {"owner": {"path": ".proofline.yaml", "commit_sha": "a" * 40, "line": "12"}},
+        ),
+        (
+            409,
+            "key_locked",
+            {"key": "review.mode", "owner": {"layer": "organization", "resource_id": str(ORG)}},
+            {"owner": {"layer": "organization"}},
+        ),
+        (
+            422,
+            "invalid_configuration",
+            {"errors": [{"key": "review.mode", "reason": f"{PRIVATE} {TOKEN}"}]},
+            {"errors": [{"key": "review.mode", "reason": False}]},
+        ),
+        (
+            409,
+            "approval_required",
+            {
+                "approval_id": str(REVIEW),
+                "approval_url": f"https://proofline.example/approvals/{REVIEW}#{TOKEN}",
+                "approval_categories": ["automation_policy", "data_delivery"],
+            },
+            {"approval_categories": ["automation_policy", 7]},
+        ),
+    ]
+    with Server(
+        lambda request, index: Reply(status, body, {"Content-Type": "application/problem+json"})
+    ) as server:
+        async with session(mode, server.url) as client:
+
+            async def assert_problem(kind: str, expected: dict[str, Any] | None) -> None:
+                with pytest.raises(ProoflineError) as raised:
+                    await call(client, "get_finding", ORG, FINDING)
+                error = raised.value
+                assert (error.status, error.type, error.title) == (
+                    status,
+                    kind,
+                    "configuration refused",
+                )
+                assert error.detail == f"{PRIVATE} [redacted]"
+                configuration = error.configuration_problem
+                assert (configuration.model_dump() if configuration else None) == expected
+                assert (error.refusal, error.repository_name) == (None, None)
+                diagnostic = repr(error) + str(error) + "".join(traceback.format_exception(error))
+                assert PRIVATE not in diagnostic and TOKEN not in diagnostic
+
+            for status, name, extensions, malformed in cases:
+                kind = f"urn:proofline:api:v2:{name}"
+                body = {
+                    "type": kind,
+                    "title": "configuration refused",
+                    "detail": f"{PRIVATE} {TOKEN}",
+                    "extra": PRIVATE,
+                    **extensions,
+                }
+                expected = json.loads(
+                    json.dumps({"type": kind, **extensions}).replace(TOKEN, "[redacted]")
+                )
+                await assert_problem(kind, expected)
+                body = {**body, **malformed}
+                await assert_problem("urn:proofline:sdk:invalid-response", None)
+            kind = "urn:proofline:api:v2:future_problem"
+            body = {**body, **cases[-1][2], "type": kind}
+            await assert_problem(kind, None)
+        assert len(server.requests) == 2 * len(cases) + 1
+
+
+@MODES
+async def test_repository_file_validation_retains_typed_line_numbers_and_notices(mode: str) -> None:
+    kind = "urn:proofline:api:v2:invalid_configuration"
+    violation = {"key": "strictness", "reason": "use a supported value"}
+    notice = {"key": "guidance", "reason": "trim the value [redacted]"}
+    cases = [
+        (
+            {
+                "errors": [{**violation, "line": 7}],
+                "notices": [{**notice, "reason": f"trim the value {TOKEN}", "line": None}],
+            },
+            {"errors": [{**violation, "line": 7}], "notices": [{**notice, "line": None}]},
+        ),
+        ({"errors": [violation]}, {"errors": [violation]}),
+        (
+            {"errors": [{**violation, "line": None}], "notices": None},
+            {"errors": [{**violation, "line": None}]},
+        ),
+        (
+            {
+                "errors": [{**violation, "line": "7"}, {**violation, "line": -1}],
+                "notices": [{**notice, "line": True}, {"key": "guidance", "reason": False}],
+            },
+            {"errors": [violation, violation], "notices": [notice]},
+        ),
+    ]
+    yaml = "version: 2\nstrictness: unknown\n"
+    with Server(
+        lambda request, index: Reply(
+            422,
+            {
+                "type": kind,
+                "title": "invalid configuration",
+                "detail": "edit the file",
+                **cases[index][0],
+            },
+            {"Content-Type": "application/problem+json"},
+        )
+    ) as server:
+        async with session(mode, server.url) as client:
+            for _, expected in cases:
+                before = len(server.requests)
+                with pytest.raises(ProoflineError) as raised:
+                    await call(
+                        client,
+                        "validate_repo_config",
+                        ORG,
+                        REPOSITORY,
+                        body=ValidateRepositoryConfiguration(yaml=yaml),
+                    )
+                error = raised.value
+                assert (error.status, error.type) == (422, kind)
+                configuration = error.configuration_problem
+                assert configuration is not None
+                assert configuration.model_dump() == {"type": kind, **expected}
+                assert TOKEN not in repr(error) + str(error)
+                assert [
+                    (r.method, r.path, json.loads(r.body)) for r in server.requests[before:]
+                ] == [
+                    ("POST", f"/v2/orgs/{ORG}/repos/{REPOSITORY}/config:validate", {"yaml": yaml})
+                ]
+
+
+@MODES
+async def test_wait_preserves_recorded_incomplete_review_cause(mode: str) -> None:
+    body = review("INCOMPLETE")
+    body.update(
+        code_assessment={
+            **code_assessment("INCOMPLETE"),
+            "incompleteness_kind": "EVIDENCE_UNAVAILABLE",
+            "reason_codes": ["GITHUB_REFUSED"],
+        },
+        incomplete_causes=["EVIDENCE_UNAVAILABLE"],
+        counted_incomplete_causes=["GITHUB_REFUSED"],
+    )
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
+
+        assert len(server.requests) == 1
+    assert result.status == "INCOMPLETE"
+    assert result.review.incomplete_causes == ["EVIDENCE_UNAVAILABLE"]
+    assert [(gap.assessment_id, gap.reason_codes) for gap in result.gaps] == [
+        (None, ("EVIDENCE_UNAVAILABLE",))
+    ]
+
+
+@MODES
+@pytest.mark.parametrize(
+    ("causes", "expected"),
+    [
+        pytest.param(None, ("REVIEW_STATE_UNAVAILABLE",), id="omitted"),
+        pytest.param([], ("REVIEW_STATE_UNAVAILABLE",), id="empty"),
+        pytest.param(
+            ["POLICY_EXCLUDED", "EVIDENCE_UNAVAILABLE", "POLICY_EXCLUDED", "NOT_CONFIGURED"],
+            ("POLICY_EXCLUDED", "EVIDENCE_UNAVAILABLE", "NOT_CONFIGURED"),
+            id="ordered-unique",
+        ),
+        pytest.param(["UNKNOWN"], ("UNKNOWN",), id="explicit-unknown"),
+        pytest.param(
+            ["LATER_REVIEW_CAUSE", "NOT_CONFIGURED"],
+            ("LATER_REVIEW_CAUSE", "NOT_CONFIGURED"),
+            id="future-cause",
+        ),
+    ],
+)
+async def test_wait_summarizes_incomplete_review_causes(
+    mode: str, causes: list[str] | None, expected: tuple[str, ...]
+) -> None:
+    body = review("INCOMPLETE")
+    if causes is not None:
+        body.update(incomplete_causes=causes, counted_incomplete_causes=causes)
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
+
+    assert result.status == "INCOMPLETE"
+    assert gap_facts(result) == [(None, "INCOMPLETE", expected)]
+
+
+@MODES
+@pytest.mark.parametrize("additional_causes", [[], ["MODEL_BUDGET_EXHAUSTED"]])
+async def test_wait_keeps_assessment_gaps_alongside_incomplete_review_causes(
+    mode: str, additional_causes: list[str]
+) -> None:
+    body = review("INCOMPLETE")
+    causes = ["EVIDENCE_UNAVAILABLE", "NOT_CONFIGURED", *additional_causes]
+    body.update(incomplete_causes=causes, counted_incomplete_causes=causes)
+    body["assessments"][0].update(
+        status="INCOMPLETE",
+        incompleteness_kind="EVIDENCE_UNAVAILABLE",
+        checks={
+            "families": [
+                {
+                    "name": "synthetic-check",
+                    "outcome": "UNRESOLVED",
+                    "lifecycle": "GATING",
+                    "files": [],
+                    "unresolved_reason": "NOT_CONFIGURED",
+                }
+            ],
+            "receipt_recorded": True,
+            "status": "UNRESOLVED",
+        },
+    )
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
+
+    assert result.status == "INCOMPLETE"
+    expected: list[tuple[UUID | None, str, tuple[str, ...]]] = [
+        (ASSESSMENT, "INCOMPLETE", ("EVIDENCE_UNAVAILABLE", "CHECKS_UNRESOLVED"))
+    ]
+    if additional_causes:
+        expected.append((None, "INCOMPLETE", tuple(additional_causes)))
+    assert gap_facts(result) == expected
+    (check,) = result.gaps[0].checks
+    assert (check.name, check.outcome, check.lifecycle, check.unresolved_reason) == (
+        "synthetic-check",
+        "UNRESOLVED",
+        "GATING",
+        "NOT_CONFIGURED",
+    )
+
+
+@MODES
+@pytest.mark.parametrize(
+    ("status", "expected_status"),
+    [
+        ("COMPLETED", "COMPLETED"),
+        ("FAILED", "FAILED"),
+        ("STOPPED", "STOPPED"),
+        ("SUPERSEDED", "STOPPED"),
+        ("EXCLUDED", "INCOMPLETE"),
+        ("INCOMPLETE", "INCOMPLETE"),
+    ],
+)
+async def test_wait_uses_review_causes_only_for_an_incomplete_review_at_the_requested_head(
+    mode: str, status: str, expected_status: str
+) -> None:
+    body = review_at(HEAD, status)
+    # Exercise the status guard even if another terminal status carries the field.
+    body.update(
+        incomplete_causes=["EVIDENCE_UNAVAILABLE"],
+        counted_incomplete_causes=["EVIDENCE_UNAVAILABLE"],
+    )
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            mismatch = await call(
+                client, "wait_for_review", ORG, REVIEW, timeout=0, head_commit_sha=OTHER_HEAD
+            )
+            result = await call(
+                client, "wait_for_review", ORG, REVIEW, timeout=0, head_commit_sha=HEAD
+            )
+
+    assert (mismatch.status, gap_facts(mismatch)) == ("INCOMPLETE", [PINNED_ELSEWHERE])
+    assert mismatch.reason == "The review is pinned to another head commit."
+    assert result.status == expected_status
+    assert result.reason is None
+    expected_gaps = {
+        "INCOMPLETE": [(None, "INCOMPLETE", ("EVIDENCE_UNAVAILABLE",))],
+        "EXCLUDED": [(None, "EXCLUDED", ("REVIEW_STATE_UNAVAILABLE",))],
+    }
+    assert gap_facts(result) == expected_gaps.get(status, [])
+
+
+@MODES
+async def test_zero_wait_keeps_a_retryable_problem_without_a_second_read(mode: str) -> None:
+    with Server(
+        lambda request, index: Reply(503, {"detail": "Unavailable."}, {"Retry-After": "0"})
+    ) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
+        assert raised.value.status == 503
+        assert len(server.requests) == 1
+
+
+@MODES
+async def test_shared_finding_vocabulary_survives_review_decode(mode: str) -> None:
+    vocabulary = json.loads(
+        (Path(__file__).parent / "fixtures/finding-vocabulary.json").read_text()
+    )
+    pairs = [
+        (severity, domain)
+        for severity in vocabulary["severities"]
+        for domain in vocabulary["code_domains"]
+    ]
+    code = code_assessment()
+    code["findings"] = [
+        {**finding(), "severity": severity, "risk_domain": domain} for severity, domain in pairs
+    ]
+    body = {**review(), "code_assessment": code}
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "get_review", ORG, REVIEW)
+    assert isinstance(result.code_assessment, CustomerCodeAssessment)
+    assert [(item.severity, item.risk_domain) for item in result.code_assessment.findings] == pairs
