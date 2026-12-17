@@ -110,7 +110,7 @@ class ReviewOutcome:
         collected: list[RecordedFinding] = []
         if self.review.assessments:
             for item in self.review.assessments:
-                env_name = text(item.environment_display_name)
+                env_name = _environment(item.environment_display_name)
                 for found in item.findings:
                     if found.risk_domain == _WITHHELD_MARKER:
                         continue
