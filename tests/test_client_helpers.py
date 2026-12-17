@@ -333,6 +333,22 @@ async def test_wait_for_agent_session_polls_until_done_and_handles_timeout(
                 else:
                     client.wait_for_agent_session(ORG, SESSION_ID, timeout=True)
 
+    def raise_invalid_at_deadline(*args: Any, **kwargs: Any) -> Any:
+        clock.now += 10
+        raise _transport.invalid_response()
+
+    with Server(lambda request, index: Reply(body=_agent_session(done=False))) as server:
+        async with session(mode, server.url) as client:
+            monkeypatch.setattr(client, "get_agent_session", raise_invalid_at_deadline)
+            with pytest.raises(ProoflineError) as raised:
+                if isinstance(client, AsyncProoflineClient):
+                    await client.wait_for_agent_session(ORG, SESSION_ID, timeout=5)
+                else:
+                    await asyncio.to_thread(
+                        client.wait_for_agent_session, ORG, SESSION_ID, timeout=5
+                    )
+            assert raised.value.type == "urn:proofline:sdk:invalid-response"
+
 
 @MODES
 @pytest.mark.parametrize("bad_limit", [True, 1.5])
