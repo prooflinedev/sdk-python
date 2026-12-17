@@ -188,6 +188,17 @@ def test_conflicting_envelope() -> None:
         evaluate(raw)
 
 
+@pytest.mark.parametrize("is_error", [False, True])
+def test_envelope_cannot_carry_both_data_and_error(is_error: bool) -> None:
+    raw = receipt()
+    raw["isError"] = is_error
+    reply = raw["structuredContent"]
+    reply["ok"] = not is_error
+    reply["error"] = {"code": "INVALID_INPUT", "message": "Try another commit", "retryable": False}
+    with pytest.raises(ProoflineError):
+        evaluate(raw)
+
+
 def test_pending_cannot_carry_answer() -> None:
     raw = receipt()
     raw["structuredContent"]["data"]["status"] = "PENDING"

@@ -175,6 +175,8 @@ def evaluate_knowledge_result(
     is_error = result.get("isError", False)
     if type(is_error) is not bool or reply.get("ok") is not (not is_error):
         raise _invalid()
+    if reply.get("data" if is_error else "error") is not None:
+        raise _invalid()
     if is_error:
         error = _object(reply.get("error"))
         retryable = error.get("retryable")
