@@ -400,6 +400,28 @@ def test_withheld_environment_and_domains_are_not_exposed() -> None:
     assert [domain.domain for domain in gap.domains] == ["SECURITY"]
 
 
+def test_recorded_findings_never_expose_withheld_environment() -> None:
+    payload = review()
+    payload["assessment_count"] = 1
+    payload["assessments"] = [
+        {
+            **assessment(),
+            "environment_display_name": "[withheld: environment value]",
+            "findings": [finding()],
+        }
+    ]
+
+    parsed = outcome(
+        CustomerReviewDetail.from_dict(payload),
+        f"https://proofline.sh/orgs/by-id/{ORG}/reviews/{REVIEW}",
+    )
+    assert parsed is not None
+
+    items = parsed.recorded_findings()
+    assert len(items) == 1
+    assert items[0].environment_display_name is None
+
+
 @MODES
 @pytest.mark.parametrize(
     "assessment_override",
