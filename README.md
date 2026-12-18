@@ -62,6 +62,21 @@ with ProoflineClient() as client:
 
 A provider object ID can replace `full_name` on the same host. For later requests, use the returned Proofline `repository_id`, which also resolves on its own within the organization.
 
+To start from a checkout, pass its Git remote URL to `resolve_git_remote`. It reads HTTPS, SSH and scp-like remotes (`git@github.com:acme/api.git`), drops `.git` and page paths such as `/pull/7` or `/-/merge_requests/3`, and infers the provider for github.com and gitlab.com. For a self-managed host, pass `provider`. An HTTPS port is kept, since that is the registered host; an SSH port is not. When the remote uses an SSH config alias, pass the registered `host`. A remote URL that carries credentials, or names a local path, raises `ValueError` before any request. `parse_git_remote` returns the same parts without a request.
+
+```python
+import subprocess
+
+remote_url = subprocess.run(
+    ["git", "remote", "get-url", "origin"], capture_output=True, text=True, check=True
+).stdout
+with ProoflineClient() as client:
+    repository = client.resolve_git_remote(
+        UUID(os.environ["PROOFLINE_ORGANIZATION_ID"]), remote_url
+    )
+    print(repository.repository_id)
+```
+
 ## Errors and refusals
 
 A refused request raises `ProoflineError` with the server problem's `status`, `type`, `title` and `detail`. When the repository's setup prevents a review from starting, the error also carries `refusal`, whose `reason` names the setting to change, such as `NO_LINKED_ENVIRONMENT` or `ENVIRONMENT_NOT_READY`, and `repository_name`. `RunNowRefusal` names the type of `refusal`. A refusal that does not match the public contract keeps its status, `title` and `detail` with the type `urn:proofline:sdk:invalid-response` and no `refusal`.

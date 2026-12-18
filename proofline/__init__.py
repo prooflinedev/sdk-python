@@ -55,6 +55,7 @@ from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
 from .exports import ExportDataset, ExportFormat, ExportPage
 from .knowledge import KnowledgeResult, WalkthroughResult
 from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
+from .remotes import GitRemote, parse_git_remote
 
 __all__ = [
     "AgentSession",
@@ -81,6 +82,7 @@ __all__ = [
     "ExportPage",
     "FileReviewRequest",
     "FileReviewResponse",
+    "GitRemote",
     "KnowledgeResult",
     "LearningDecisionAction",
     "LearningDecisionRequest",
@@ -119,4 +121,5 @@ __all__ = [
     "WalkthroughResult",
     "__version__",
     "models",
+    "parse_git_remote",
 ]
