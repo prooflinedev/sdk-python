@@ -49,6 +49,11 @@ def _parse_response(
 
         return response_400
 
+    if response.status_code == 403:
+        response_403 = Problem.from_dict(response.json())
+
+        return response_403
+
     if response.status_code == 404:
         response_404 = Problem.from_dict(response.json())
 
@@ -99,8 +104,10 @@ def sync_detailed(
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, and
-    setting `delivery_stall_threshold_minutes` requires admission to the Verify private beta: an
+    proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, setting
+    `delivery_stall_threshold_minutes` requires admission to the Verify private beta, turning on
+    `fix_generation_enabled` requires admission to the Fixes private beta, and setting
+    `pull_request_description` to `PLACEHOLDER` requires admission to the PR automation private beta: an
     organization that is not admitted gets 403 with the problem code `private_beta_required`.
 
     Args:
@@ -143,8 +150,10 @@ def sync(
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, and
-    setting `delivery_stall_threshold_minutes` requires admission to the Verify private beta: an
+    proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, setting
+    `delivery_stall_threshold_minutes` requires admission to the Verify private beta, turning on
+    `fix_generation_enabled` requires admission to the Fixes private beta, and setting
+    `pull_request_description` to `PLACEHOLDER` requires admission to the PR automation private beta: an
     organization that is not admitted gets 403 with the problem code `private_beta_required`.
 
     Args:
@@ -178,8 +187,10 @@ async def asyncio_detailed(
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, and
-    setting `delivery_stall_threshold_minutes` requires admission to the Verify private beta: an
+    proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, setting
+    `delivery_stall_threshold_minutes` requires admission to the Verify private beta, turning on
+    `fix_generation_enabled` requires admission to the Fixes private beta, and setting
+    `pull_request_description` to `PLACEHOLDER` requires admission to the PR automation private beta: an
     organization that is not admitted gets 403 with the problem code `private_beta_required`.
 
     Args:
@@ -220,8 +231,10 @@ async def asyncio(
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, and
-    setting `delivery_stall_threshold_minutes` requires admission to the Verify private beta: an
+    proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, setting
+    `delivery_stall_threshold_minutes` requires admission to the Verify private beta, turning on
+    `fix_generation_enabled` requires admission to the Fixes private beta, and setting
+    `pull_request_description` to `PLACEHOLDER` requires admission to the PR automation private beta: an
     organization that is not admitted gets 403 with the problem code `private_beta_required`.
 
     Args:

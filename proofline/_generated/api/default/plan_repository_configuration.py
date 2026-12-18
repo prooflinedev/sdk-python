@@ -51,6 +51,11 @@ def _parse_response(
 
         return response_400
 
+    if response.status_code == 403:
+        response_403 = Problem.from_dict(response.json())
+
+        return response_403
+
     if response.status_code == 404:
         response_404 = Problem.from_dict(response.json())
 
@@ -109,7 +114,8 @@ def sync_detailed(
     and required approval categories. The preview hides protected values and saves no change or
     proposal. Changing `scheduled_reviews` requires a browser session as one of the customer's own
     organization administrators. An otherwise authorized caller gets 403 with the problem code
-    `private_beta_required` if the organization lacks admission to the Scheduled scans private beta.
+    `private_beta_required` if the organization lacks admission to the Scheduled scans private beta, or
+    to the PR automation private beta when the change sets `pull_request_description` to `PLACEHOLDER`.
 
     Args:
         org_id (UUID):
@@ -156,7 +162,8 @@ def sync(
     and required approval categories. The preview hides protected values and saves no change or
     proposal. Changing `scheduled_reviews` requires a browser session as one of the customer's own
     organization administrators. An otherwise authorized caller gets 403 with the problem code
-    `private_beta_required` if the organization lacks admission to the Scheduled scans private beta.
+    `private_beta_required` if the organization lacks admission to the Scheduled scans private beta, or
+    to the PR automation private beta when the change sets `pull_request_description` to `PLACEHOLDER`.
 
     Args:
         org_id (UUID):
@@ -194,7 +201,8 @@ async def asyncio_detailed(
     and required approval categories. The preview hides protected values and saves no change or
     proposal. Changing `scheduled_reviews` requires a browser session as one of the customer's own
     organization administrators. An otherwise authorized caller gets 403 with the problem code
-    `private_beta_required` if the organization lacks admission to the Scheduled scans private beta.
+    `private_beta_required` if the organization lacks admission to the Scheduled scans private beta, or
+    to the PR automation private beta when the change sets `pull_request_description` to `PLACEHOLDER`.
 
     Args:
         org_id (UUID):
@@ -239,7 +247,8 @@ async def asyncio(
     and required approval categories. The preview hides protected values and saves no change or
     proposal. Changing `scheduled_reviews` requires a browser session as one of the customer's own
     organization administrators. An otherwise authorized caller gets 403 with the problem code
-    `private_beta_required` if the organization lacks admission to the Scheduled scans private beta.
+    `private_beta_required` if the organization lacks admission to the Scheduled scans private beta, or
+    to the PR automation private beta when the change sets `pull_request_description` to `PLACEHOLDER`.
 
     Args:
         org_id (UUID):
