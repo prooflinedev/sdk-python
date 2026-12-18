@@ -69,6 +69,7 @@ from proofline._transport import REFUSAL_SHAPES
 from .fixtures import (
     ASSESSMENT,
     CODE_ASSESSMENT,
+    ENVIRONMENT_ID,
     FINDING,
     ORG,
     PRIVATE,
@@ -77,6 +78,7 @@ from .fixtures import (
     TOKEN,
     assessment,
     code_assessment,
+    environment_sync,
     finding,
     page,
     review,
@@ -85,6 +87,7 @@ from .http_server import Reply, Request, Server
 
 Client = ProoflineClient | AsyncProoflineClient
 MODES = pytest.mark.parametrize("mode", ["sync", "async"])
+SYNC_STATUS_PATH = f"/v2/orgs/{ORG}/environments/{ENVIRONMENT_ID}/sync-status"
 STRUCTURED_QUERY = '(status:COMPLETED OR status:FAILED) AND -author:"release bot"'
 
 
@@ -1863,6 +1866,199 @@ async def test_wait_evaluates_review_decoded_at_the_deadline(
                 result = await call(client, "wait_for_review", ORG, REVIEW, timeout=10)
                 assert result.status == "COMPLETED"
                 assert result.review.id == REVIEW
+        assert len(server.requests) == 1
+        assert clock.delays == []
+
+
+@MODES
+async def test_environment_sync_wait_completes_on_a_qualified_receipt(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    responses = [environment_sync("RUNNING"), environment_sync("RUNNING"), environment_sync()]
+    with Server(lambda request, index: Reply(body=responses[index])) as server:
+        async with session(mode, server.url) as client:
+            result = await call(
+                client, "wait_for_environment_sync", ORG, ENVIRONMENT_ID, timeout=100
+            )
+        assert (result.status, result.environment_id, result.reason) == (
+            "COMPLETE",
+            ENVIRONMENT_ID,
+            None,
+        )
+        assert result.sync.environment_id == ENVIRONMENT_ID
+        assert [request.path for request in server.requests] == [SYNC_STATUS_PATH] * 3
+        assert clock.delays == [5, 10]
+
+
+@MODES
+async def test_environment_sync_wait_never_completes_on_a_stale_receipt(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    with Server(lambda request, index: Reply(body=environment_sync(qualified=False))) as server:
+        async with session(mode, server.url) as client:
+            result = await call(
+                client, "wait_for_environment_sync", ORG, ENVIRONMENT_ID, timeout=30
+            )
+        assert result.status == "TIMED_OUT"
+        assert result.reason == (
+            "The latest COMPLETE receipt predates the environment's Kian authority record."
+        )
+        assert result.sync.sync_status.status == "COMPLETE"
+        assert result.sync.sync_status.qualified_for_authority is False
+        assert len(server.requests) == 3
+        assert clock.delays == [5, 10, 15]
+
+
+@MODES
+async def test_environment_sync_wait_completes_once_the_receipt_qualifies(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    responses = [environment_sync(qualified=False), environment_sync()]
+    with Server(lambda request, index: Reply(body=responses[index])) as server:
+        async with session(mode, server.url) as client:
+            result = await call(
+                client, "wait_for_environment_sync", ORG, ENVIRONMENT_ID, timeout=100
+            )
+        assert result.status == "COMPLETE"
+        assert result.sync.sync_status.qualified_for_authority is True
+        assert len(server.requests) == 2
+        assert clock.delays == [5]
+
+
+@MODES
+@pytest.mark.parametrize("receipt_outcome", ["AssumeRole was denied.", None])
+async def test_environment_sync_wait_returns_failed_on_that_read(
+    mode: str, receipt_outcome: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    body = environment_sync("FAILED", qualified=False)
+    body["sync_status"]["outcome"] = receipt_outcome
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            result = await call(
+                client, "wait_for_environment_sync", ORG, ENVIRONMENT_ID, timeout=100
+            )
+        assert (result.status, result.reason) == ("FAILED", receipt_outcome)
+        assert result.sync.sync_status.status == "FAILED"
+        assert len(server.requests) == 1
+        assert clock.delays == []
+
+
+@MODES
+@pytest.mark.parametrize(("state", "qualified"), [("NOT_STARTED", False), ("RUNNING", True)])
+async def test_environment_sync_wait_times_out_with_the_last_state(
+    mode: str, state: str, qualified: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    body = environment_sync(state, qualified=qualified)
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            result = await call(
+                client, "wait_for_environment_sync", ORG, ENVIRONMENT_ID, timeout=30
+            )
+        assert result.status == "TIMED_OUT"
+        assert result.reason == f"The last sync status read was {state}."
+        assert result.sync.sync_status.status == state
+        assert len(server.requests) == 3
+        assert clock.delays == [5, 10, 15]
+
+
+@MODES
+@pytest.mark.parametrize("state", ["COMPLETE", "RUNNING"])
+async def test_zero_environment_sync_wait_reads_once(
+    mode: str, state: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    with Server(lambda request, index: Reply(body=environment_sync(state))) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_environment_sync", ORG, ENVIRONMENT_ID, timeout=0)
+        assert result.status == ("COMPLETE" if state == "COMPLETE" else "TIMED_OUT")
+        assert result.sync.environment_id == ENVIRONMENT_ID
+        assert len(server.requests) == 1
+        assert clock.delays == []
+
+
+@MODES
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("environment_id", str(ORG)), ("qualified_for_authority", "true")],
+)
+async def test_environment_sync_wait_rejects_invalid_identity_or_authority(
+    mode: str, field: str, value: str
+) -> None:
+    body = environment_sync()
+    if field == "environment_id":
+        body[field] = value
+    else:
+        body["sync_status"][field] = value
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await call(client, "wait_for_environment_sync", ORG, ENVIRONMENT_ID, timeout=100)
+        assert raised.value.type == "urn:proofline:sdk:invalid-response"
+        assert "environment sync status" in raised.value.detail
+        assert len(server.requests) == 1
+
+
+@MODES
+async def test_environment_sync_wait_raises_an_access_problem(mode: str) -> None:
+    body = {"title": "forbidden", "status": 403, "detail": "Missing env:read."}
+    with Server(
+        lambda request, index: Reply(403, body, {"Content-Type": "application/problem+json"})
+    ) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await call(client, "wait_for_environment_sync", ORG, ENVIRONMENT_ID, timeout=100)
+        assert (raised.value.status, raised.value.title) == (403, "forbidden")
+        assert len(server.requests) == 1
+
+
+@MODES
+@pytest.mark.parametrize("timeout", [-1, float("inf"), float("nan")])
+async def test_environment_sync_wait_rejects_invalid_timeouts(mode: str, timeout: float) -> None:
+    with Server(lambda request, index: Reply(body=environment_sync())) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ValueError, match="finite nonnegative"):
+                await call(
+                    client, "wait_for_environment_sync", ORG, ENVIRONMENT_ID, timeout=timeout
+                )
+        assert server.requests == []
+
+
+@MODES
+async def test_environment_sync_wait_evaluates_a_receipt_decoded_at_the_deadline(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    sync_get = ProoflineClient.get_environment_sync_status
+    async_get = AsyncProoflineClient.get_environment_sync_status
+
+    def finish_sync(
+        client: ProoflineClient, org_id: UUID, env_id: UUID
+    ) -> models.EnvironmentSyncStatusResponse:
+        decoded = sync_get(client, org_id, env_id)
+        clock.now += 10
+        return decoded
+
+    async def finish_async(
+        client: AsyncProoflineClient, org_id: UUID, env_id: UUID
+    ) -> models.EnvironmentSyncStatusResponse:
+        decoded = await async_get(client, org_id, env_id)
+        clock.now += 10
+        return decoded
+
+    monkeypatch.setattr(ProoflineClient, "get_environment_sync_status", finish_sync)
+    monkeypatch.setattr(AsyncProoflineClient, "get_environment_sync_status", finish_async)
+    with Server(lambda request, index: Reply(body=environment_sync())) as server:
+        async with session(mode, server.url) as client:
+            result = await call(
+                client, "wait_for_environment_sync", ORG, ENVIRONMENT_ID, timeout=10
+            )
+        assert result.status == "COMPLETE"
+        assert result.sync.environment_id == ENVIRONMENT_ID
         assert len(server.requests) == 1
         assert clock.delays == []
 

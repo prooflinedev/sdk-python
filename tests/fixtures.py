@@ -11,6 +11,7 @@ REVIEW = UUID("00000000-0000-4000-8000-000000000003")
 ASSESSMENT = UUID("00000000-0000-4000-8000-000000000004")
 CODE_ASSESSMENT = UUID("00000000-0000-4000-8000-000000000006")
 FINDING = UUID("00000000-0000-4000-8000-000000000005")
+ENVIRONMENT_ID = UUID("00000000-0000-4000-8000-000000000007")
 TOKEN = "pln_test_sdk_credential_canary"
 PRIVATE = "synthetic-finding-body-canary"
 
@@ -86,6 +87,17 @@ def review(status: str = "COMPLETED") -> dict[str, Any]:
             "stop": False,
             "validate_findings": False,
         },
+    }
+
+
+def environment_sync(status: str = "COMPLETE", *, qualified: bool = True) -> dict[str, Any]:
+    return {
+        "environment_id": str(ENVIRONMENT_ID),
+        "display_name": "production",
+        "external_key": "production",
+        "cloud_connections": [],
+        "repositories": [],
+        "sync_status": {"status": status, "qualified_for_authority": qualified},
     }
 
 

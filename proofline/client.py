@@ -53,6 +53,7 @@ from ._generated.models.coverage_upload_response import CoverageUploadResponse
 from ._generated.models.customer_assessment_detail import CustomerAssessmentDetail
 from ._generated.models.customer_finding import CustomerFinding
 from ._generated.models.customer_review_detail import CustomerReviewDetail
+from ._generated.models.environment_sync_status_response import EnvironmentSyncStatusResponse
 from ._generated.models.file_review_request import FileReviewRequest
 from ._generated.models.file_review_response import FileReviewResponse
 from ._generated.models.finding_fix_prompt_type_0 import FindingFixPromptType0
@@ -77,7 +78,7 @@ from ._transport import ProoflineError
 from .exports import ExportDataset, ExportFormat, ExportPage, decode_export
 from .fixes import AsyncFixesClient, FixesClient
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
-from .outcomes import ReviewOutcome, outcome
+from .outcomes import EnvironmentSyncOutcome, ReviewOutcome, environment_sync_outcome, outcome
 
 T = TypeVar("T")
 AgentSessionPrompt = AgentSessionPromptType0 | AgentSessionPromptType1
@@ -638,6 +639,46 @@ class ProoflineClient(Operations):
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
 
+    def wait_for_environment_sync(
+        self,
+        organization_id: UUID,
+        environment_id: UUID,
+        *,
+        timeout: float = 300,
+    ) -> EnvironmentSyncOutcome:
+        """Wait for a qualified COMPLETE Kian inventory sync, FAILED, or TIMED_OUT.
+
+        A COMPLETE receipt that predates the environment's Kian authority record
+        is not qualified, so the wait goes on. This never starts a sync.
+        """
+
+        if not math.isfinite(timeout) or timeout < 0:
+            raise ValueError(
+                "The environment sync timeout must be a finite nonnegative number of seconds."
+            )
+        last: EnvironmentSyncStatusResponse | None = None
+        interval = 5.0
+        with _transport.review_wait_budget(timeout):
+            while timeout == 0 or (_transport.remaining() or 0) > 0:
+                try:
+                    last = self.get_environment_sync_status(organization_id, environment_id)
+                except _transport.RetryDeadlineExceeded:
+                    break
+                except ProoflineError as error:
+                    if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
+                        break
+                    raise
+                result = environment_sync_outcome(last, environment_id)
+                if result is not None:
+                    return result
+                budget = _transport.remaining()
+                if timeout == 0 or not budget:
+                    break
+                sleep(min(interval, budget))
+                interval = min(60, interval * 2)
+            timed_out = environment_sync_outcome(last, environment_id, "TIMED_OUT")
+            return timed_out or EnvironmentSyncOutcome("TIMED_OUT", environment_id)
+
 
 class AsyncProoflineClient(AsyncOperations):
     def __init__(
@@ -1026,3 +1067,37 @@ class AsyncProoflineClient(AsyncOperations):
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
+
+    async def wait_for_environment_sync(
+        self,
+        organization_id: UUID,
+        environment_id: UUID,
+        *,
+        timeout: float = 300,
+    ) -> EnvironmentSyncOutcome:
+        if not math.isfinite(timeout) or timeout < 0:
+            raise ValueError(
+                "The environment sync timeout must be a finite nonnegative number of seconds."
+            )
+        last: EnvironmentSyncStatusResponse | None = None
+        interval = 5.0
+        with _transport.review_wait_budget(timeout):
+            while timeout == 0 or (_transport.remaining() or 0) > 0:
+                try:
+                    last = await self.get_environment_sync_status(organization_id, environment_id)
+                except _transport.RetryDeadlineExceeded:
+                    break
+                except ProoflineError as error:
+                    if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
+                        break
+                    raise
+                result = environment_sync_outcome(last, environment_id)
+                if result is not None:
+                    return result
+                budget = _transport.remaining()
+                if timeout == 0 or not budget:
+                    break
+                await async_sleep(min(interval, budget))
+                interval = min(60, interval * 2)
+            timed_out = environment_sync_outcome(last, environment_id, "TIMED_OUT")
+            return timed_out or EnvironmentSyncOutcome("TIMED_OUT", environment_id)

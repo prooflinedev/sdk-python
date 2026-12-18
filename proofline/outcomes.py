@@ -8,10 +8,12 @@ from uuid import UUID
 
 from ._generated.models.customer_code_assessment import CustomerCodeAssessment
 from ._generated.models.customer_review_detail import CustomerReviewDetail
+from ._generated.models.environment_sync_status_response import EnvironmentSyncStatusResponse
 from ._generated.types import Unset
 from ._transport import ProoflineError
 
 OutcomeStatus = Literal["COMPLETED", "INCOMPLETE", "FAILED", "STOPPED", "TIMED_OUT"]
+EnvironmentSyncStatus = Literal["COMPLETE", "FAILED", "TIMED_OUT"]
 COMPLETE_CHECKS = frozenset(("READY", "BLOCKED", "NOT_APPLICABLE"))
 COMPLETE_LIFECYCLES = frozenset(("GATING", "SHADOW", "QUARANTINED", "RETIRED"))
 _KNOWN_ASSESSMENTS = frozenset(
@@ -52,6 +54,14 @@ class ReviewOutcome:
     reason: str | None = None
 
 
+@dataclass(frozen=True)
+class EnvironmentSyncOutcome:
+    status: EnvironmentSyncStatus
+    environment_id: UUID
+    sync: EnvironmentSyncStatusResponse | None = field(default=None, repr=False)
+    reason: str | None = None
+
+
 def text(value: object) -> str | None:
     return value if isinstance(value, str) and value else None
 
@@ -61,6 +71,14 @@ def _invalid() -> ProoflineError:
         0,
         "urn:proofline:sdk:invalid-response",
         "The review has invalid identity or check metadata.",
+    )
+
+
+def _invalid_environment() -> ProoflineError:
+    return ProoflineError(
+        0,
+        "urn:proofline:sdk:invalid-response",
+        "The environment sync status has invalid identity or authority metadata.",
     )
 
 
@@ -258,3 +276,35 @@ def outcome(
         return ReviewOutcome(status, review_url, review, tuple(gaps))
     gaps.append(AssessmentGap(None, "UNKNOWN", (head_gap,)))
     return ReviewOutcome(status, review_url, review, tuple(gaps), _HEAD_REASONS[head_gap])
+
+
+def environment_sync_outcome(
+    response: EnvironmentSyncStatusResponse | None,
+    environment_id: UUID,
+    forced: EnvironmentSyncStatus | None = None,
+) -> EnvironmentSyncOutcome | None:
+    if response is None:
+        return EnvironmentSyncOutcome(
+            forced or "TIMED_OUT",
+            environment_id,
+            reason="No sync status read finished before the deadline.",
+        )
+    sync = response.sync_status
+    if response.environment_id != environment_id or type(sync.qualified_for_authority) is not bool:
+        raise _invalid_environment()
+    status: EnvironmentSyncStatus | None = None
+    reason: str | None = None
+    if sync.status == "COMPLETE" and sync.qualified_for_authority:
+        status = "COMPLETE"
+    elif sync.status == "FAILED":
+        status, reason = "FAILED", text(sync.outcome)
+    elif sync.status == "COMPLETE":
+        # A receipt recorded before the authority record does not cover the
+        # environment as it is bound now, so the wait goes on.
+        reason = "The latest COMPLETE receipt predates the environment's Kian authority record."
+    else:
+        reason = f"The last sync status read was {sync.status}."
+    status = forced or status
+    if status is None:
+        return None
+    return EnvironmentSyncOutcome(status, environment_id, response, reason)
