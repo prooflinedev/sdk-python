@@ -1781,6 +1781,238 @@ async def test_head_commit_must_be_a_full_sha_before_any_request(mode: str) -> N
         assert len(server.requests) == 1
 
 
+OLDER_REVIEW = UUID("00000000-0000-4000-8000-000000000007")
+LOOKUP = f"/v2/orgs/{ORG}/repos/{REPOSITORY}/reviews"
+
+
+def found(*review_ids: UUID, truncated: bool = False) -> dict[str, Any]:
+    return {
+        "items": [
+            {
+                "id": str(review_id),
+                "kind": "PULL_REQUEST",
+                "status": "RUNNING",
+                "head_commit_sha": HEAD,
+                "pull_request_number": 12,
+            }
+            for review_id in review_ids
+        ],
+        "truncated": truncated,
+    }
+
+
+def commit_server(lookups: list[dict[str, Any]], reviews: list[dict[str, Any]]) -> Server:
+    """Answer lookups and review reads from their own queues; the last entry repeats."""
+
+    counts = {"lookup": 0, "review": 0}
+
+    def respond(request: Request, index: int) -> Reply:
+        kind = "lookup" if urlsplit(request.path).path == LOOKUP else "review"
+        bodies = lookups if kind == "lookup" else reviews
+        body = bodies[min(counts[kind], len(bodies) - 1)]
+        counts[kind] += 1
+        return Reply(body=body)
+
+    return Server(respond)
+
+
+def paths(server: Server) -> list[str]:
+    return [urlsplit(request.path).path for request in server.requests]
+
+
+REVIEW_READ = f"/api/v1/organizations/{ORG}/reviews/{REVIEW}"
+
+
+@MODES
+async def test_commit_wait_reads_the_review_already_recorded_for_the_commit(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    with commit_server([found(REVIEW)], [review_at(HEAD)]) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_commit_review", ORG, REPOSITORY, HEAD)
+        assert (result.status, result.gaps, result.reason) == ("COMPLETED", (), None)
+        assert result.review.id == REVIEW
+        assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
+        assert paths(server) == [LOOKUP, REVIEW_READ]
+        assert parse_qs(urlsplit(server.requests[0].path).query) == {"head_sha": [HEAD]}
+        assert clock.delays == []
+
+
+@MODES
+async def test_commit_wait_looks_again_until_a_review_of_the_commit_appears(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    lookups = [found(), found(), found(REVIEW)]
+    reviews = [review_at(HEAD, "RUNNING"), review_at(HEAD)]
+    with commit_server(lookups, reviews) as server:
+        async with session(mode, server.url) as client:
+            result = await call(
+                client, "wait_for_commit_review", ORG, REPOSITORY, HEAD, timeout=100
+            )
+        assert (result.status, result.gaps, result.reason) == ("COMPLETED", (), None)
+        assert paths(server) == [LOOKUP, LOOKUP, LOOKUP, REVIEW_READ, REVIEW_READ]
+        # The lookup backs off as the wait does, and the wait starts its own backoff.
+        assert clock.delays == [5, 10, 5]
+
+
+@MODES
+async def test_commit_wait_times_out_naming_no_review_when_none_appears(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    with commit_server([found()], [review_at(HEAD)]) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_commit_review", ORG, REPOSITORY, HEAD, timeout=12)
+        assert result.status == "TIMED_OUT"
+        assert (result.review, result.review_url, result.gaps) == (None, "", ())
+        assert result.reason == "No review of the commit was found."
+        assert paths(server) == [LOOKUP, LOOKUP]
+        assert clock.delays == [5, 7]
+
+
+@MODES
+async def test_commit_wait_holds_the_lookup_and_the_wait_to_one_deadline(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    lookups = [found(), found(REVIEW)]
+    with commit_server(lookups, [review_at(HEAD, "RUNNING")]) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_commit_review", ORG, REPOSITORY, HEAD, timeout=12)
+        assert result.status == "TIMED_OUT"
+        assert result.review.id == REVIEW
+        assert paths(server) == [LOOKUP, LOOKUP, REVIEW_READ, REVIEW_READ]
+        # Five seconds went to finding the review, so the wait has seven left.
+        assert clock.delays == [5, 5, 2]
+        assert clock.now == 112
+
+
+@MODES
+async def test_commit_wait_found_at_the_deadline_names_the_review_without_reading_it(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    sync_find = ProoflineClient.find_repository_reviews
+    async_find = AsyncProoflineClient.find_repository_reviews
+
+    def finish_sync(client: ProoflineClient, *args: Any, **kwargs: Any) -> Any:
+        decoded = sync_find(client, *args, **kwargs)
+        clock.now += 10
+        return decoded
+
+    async def finish_async(client: AsyncProoflineClient, *args: Any, **kwargs: Any) -> Any:
+        decoded = await async_find(client, *args, **kwargs)
+        clock.now += 10
+        return decoded
+
+    monkeypatch.setattr(ProoflineClient, "find_repository_reviews", finish_sync)
+    monkeypatch.setattr(AsyncProoflineClient, "find_repository_reviews", finish_async)
+    with commit_server([found(REVIEW)], [review_at(HEAD)]) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_commit_review", ORG, REPOSITORY, HEAD, timeout=10)
+        assert (result.status, result.review) == ("TIMED_OUT", None)
+        assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
+        assert result.reason == "No review result is available."
+        assert paths(server) == [LOOKUP]
+        assert clock.delays == []
+
+
+@MODES
+async def test_commit_wait_follows_the_newest_of_several_reviews(mode: str) -> None:
+    lookups = [found(REVIEW, OLDER_REVIEW, truncated=True)]
+    with commit_server(lookups, [review_at(HEAD)]) as server:
+        async with session(mode, server.url) as client:
+            result = await call(
+                client,
+                "wait_for_commit_review",
+                ORG,
+                REPOSITORY,
+                HEAD,
+                pull_request_number=12,
+            )
+        assert (result.status, result.review.id) == ("COMPLETED", REVIEW)
+        assert paths(server) == [LOOKUP, REVIEW_READ]
+        query = parse_qs(urlsplit(server.requests[0].path).query)
+        assert query == {"head_sha": [HEAD], "pull_request_number": ["12"]}
+
+
+@MODES
+async def test_commit_wait_holds_a_review_of_another_head_to_the_named_commit(
+    mode: str,
+) -> None:
+    with commit_server([found(REVIEW)], [review_at(OTHER_HEAD)]) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_commit_review", ORG, REPOSITORY, HEAD)
+        assert (result.status, gap_facts(result)) == ("INCOMPLETE", [PINNED_ELSEWHERE])
+        assert result.reason == "The review is pinned to another head commit."
+
+
+@MODES
+@pytest.mark.parametrize("lookups", [[found()], [found(REVIEW)]])
+async def test_zero_commit_wait_looks_and_reads_once(
+    mode: str, lookups: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    with commit_server(lookups, [review_at(HEAD, "RUNNING")]) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_commit_review", ORG, REPOSITORY, HEAD, timeout=0)
+        assert result.status == "TIMED_OUT"
+        assert paths(server) == ([LOOKUP, REVIEW_READ] if lookups[0]["items"] else [LOOKUP])
+        assert clock.delays == []
+
+
+@MODES
+@pytest.mark.parametrize(
+    "body",
+    [
+        {
+            "items": [{"id": "not-a-review", "kind": "PULL_REQUEST", "status": "RUNNING"}],
+            "truncated": False,
+        },
+        {"items": [], "truncated": "no"},
+        {"truncated": False},
+    ],
+)
+async def test_commit_wait_refuses_a_malformed_lookup(mode: str, body: dict[str, Any]) -> None:
+    with commit_server([body], [review_at(HEAD)]) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await call(client, "wait_for_commit_review", ORG, REPOSITORY, HEAD)
+        assert raised.value.type == "urn:proofline:sdk:invalid-response"
+        assert paths(server) == [LOOKUP]
+
+
+@MODES
+async def test_commit_wait_checks_its_arguments_before_any_request(mode: str) -> None:
+    refused_heads: list[Any] = ["main", "a" * 7, "a" * 41, "g" * 40, HEAD + "\n", "", None, 7]
+    with commit_server([found(REVIEW)], [review_at("d" * 64)]) as server:
+        async with session(mode, server.url) as client:
+            for value in refused_heads:
+                with pytest.raises(ValueError, match="full 40 or 64 character"):
+                    await call(client, "wait_for_commit_review", ORG, REPOSITORY, value)
+            for number in [0, -1, True, "12", 1.0]:
+                with pytest.raises(ValueError, match="positive integer"):
+                    await call(
+                        client,
+                        "wait_for_commit_review",
+                        ORG,
+                        REPOSITORY,
+                        HEAD,
+                        pull_request_number=number,
+                    )
+            for timeout in [-1, float("nan"), float("inf")]:
+                with pytest.raises(ValueError, match="finite nonnegative"):
+                    await call(
+                        client, "wait_for_commit_review", ORG, REPOSITORY, HEAD, timeout=timeout
+                    )
+            assert server.requests == []
+            result = await call(client, "wait_for_commit_review", ORG, REPOSITORY, "D" * 64)
+            assert result.status == "COMPLETED"
+        assert len(server.requests) == 2
+
+
 @MODES
 async def test_polling_backoff_and_timeout_keep_review_url_and_last_record(
     mode: str, monkeypatch: pytest.MonkeyPatch
