@@ -191,6 +191,23 @@ async def test_problem_text_never_returns_the_value_in_any_encoding(
 
 
 @MODES
+@pytest.mark.parametrize("method", METHODS)
+async def test_an_empty_name_still_redacts_the_value(mode: str, method: str) -> None:
+    # An empty name sends a path ending in "/secrets/".
+    def respond(request: Request, index: int) -> Reply:
+        sent = json.loads(request.body)["value"]
+        return Reply(400, {"type": INVALID, "detail": f"rejected {sent}"})
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await write(client, method, VALUE, name="")
+            assert raised.value.detail == "rejected [redacted]"
+            assert_clean(raised.value)
+        assert server.requests[0].path.endswith("/secrets/")
+
+
+@MODES
 @pytest.mark.parametrize(
     ("value", "text", "expected"),
     [

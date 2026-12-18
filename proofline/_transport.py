@@ -416,7 +416,9 @@ QUOTES = "\"'`"
 
 def sent_secret(request: httpx2.Request) -> str | None:
     """The text value a request stores as an organization secret, if it is one."""
-    if request.method != "PUT" or request.url.path.rstrip("/").split("/")[-2:-1] != ["secrets"]:
+    # No rstrip("/"): an empty name ends the path in "/secrets/", and its empty last
+    # segment keeps "secrets" second to last.
+    if request.method != "PUT" or request.url.path.split("/")[-2:-1] != ["secrets"]:
         return None
     try:
         body = json.loads(request.content)
