@@ -1,0 +1,536 @@
+from __future__ import annotations
+
+import json
+import tomllib
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qs, urlsplit
+from uuid import UUID
+
+import pytest
+
+from proofline import (
+    CommitReviewRequest,
+    CommitReviewResponse,
+    CoverageUploadRequest,
+    CoverageUploadResponse,
+    CustomerAssessmentDetail,
+    CustomerFinding,
+    CustomerReviewDetail,
+    FileReviewRequest,
+    FileReviewResponse,
+    PatchReviewRequest,
+    PatchReviewResponse,
+    ProoflineError,
+    RepositoryGuidance,
+    RepositoryNames,
+    RerunResponse,
+    ReviewPage,
+    RunNowMode,
+    RunNowRequest,
+    RunNowResponse,
+    StopResponse,
+    UploadedReport,
+    models,
+)
+from proofline._generated.models.customer_code_assessment import CustomerCodeAssessment
+from proofline._generated.models.finding_fix_prompt_type_0 import FindingFixPromptType0
+from proofline._generated.models.finding_fix_prompt_type_1 import FindingFixPromptType1
+from proofline._generated.types import UNSET
+
+from .client_session import MODES, STRUCTURED_QUERY, Clock, call, session
+from .fixtures import (
+    ASSESSMENT,
+    FINDING,
+    ORG,
+    PRIVATE,
+    REPOSITORY,
+    REVIEW,
+    TOKEN,
+    assessment,
+    code_assessment,
+    finding,
+    page,
+    review,
+)
+from .http_server import Reply, Request, Server
+
+
+@MODES
+async def test_all_public_operations_use_generated_models_and_scoped_paths(mode: str) -> None:
+    metadata = Path(__file__).resolve().parents[1] / "pyproject.toml"
+    package_version = tomllib.loads(metadata.read_text())["project"]["version"]
+    prefix = f"/api/v1/organizations/{ORG}"
+    paths = [
+        ("GET", f"{prefix}/reviews", page(), ReviewPage),
+        ("GET", f"{prefix}/reviews/pr/repo%2Fname/42", page(), ReviewPage),
+        (
+            "GET",
+            f"{prefix}/reviews/pr/repo%2Fname/42/runs/3",
+            review(),
+            CustomerReviewDetail,
+        ),
+        (
+            "GET",
+            f"{prefix}/reviews/deployments/key%2Fwith%3Fquery",
+            review(),
+            CustomerReviewDetail,
+        ),
+        ("GET", f"{prefix}/reviews/{REVIEW}", review(), CustomerReviewDetail),
+        (
+            "GET",
+            f"{prefix}/reviews/{REVIEW}/assessments/{ASSESSMENT}",
+            {**assessment(), "review_id": str(REVIEW), "subjects": []},
+            CustomerAssessmentDetail,
+        ),
+        ("GET", f"{prefix}/findings/{FINDING}", finding(), CustomerFinding),
+        (
+            "GET",
+            f"{prefix}/findings/{FINDING}/fix-prompt",
+            {"status": "AVAILABLE", "untrusted_text": PRIVATE},
+            FindingFixPromptType0,
+        ),
+        (
+            "GET",
+            f"{prefix}/findings/{FINDING}/fix-prompt",
+            {"status": "UNAVAILABLE", "reason": "The recorded finding cannot supply a prompt."},
+            FindingFixPromptType1,
+        ),
+        (
+            "GET",
+            f"{prefix}/repositories/{REPOSITORY}/review-guidance",
+            {"repository_id": str(REPOSITORY), "additional_prompt": PRIVATE},
+            RepositoryGuidance,
+        ),
+        (
+            "GET",
+            f"{prefix}/repository-names",
+            {"repositories": [{"id": str(REPOSITORY), "full_name": "repo/name"}]},
+            RepositoryNames,
+        ),
+        (
+            "GET",
+            f"{prefix}/repositories/source",
+            {
+                "repository_id": str(REPOSITORY),
+                "provider": "gitlab",
+                "host": "git.example.org:8443",
+                "object_id": "17",
+                "full_name": "group/subgroup/project",
+                "permalink": f"{prefix}/repositories/source?repository_id={REPOSITORY}",
+            },
+            models.RepositoryAddress,
+        ),
+        (
+            "POST",
+            f"{prefix}/repositories/{REPOSITORY}/pull-requests/42/review",
+            {
+                "review_id": str(REVIEW),
+                "run_number": 1,
+                "existing": False,
+                "automatic_reviews_paused": False,
+            },
+            RunNowResponse,
+        ),
+        (
+            "POST",
+            f"{prefix}/reviews/{REVIEW}/stop",
+            {
+                "review_id": str(REVIEW),
+                "status": "STOPPED",
+                "stopped_by": {"github_user_id": 42, "login": "synthetic-user"},
+                "stopped_at": "2026-01-01T00:00:00Z",
+            },
+            StopResponse,
+        ),
+        (
+            "POST",
+            f"{prefix}/reviews/{REVIEW}/rerun",
+            {"review_id": str(REVIEW), "public_key": "synthetic-review"},
+            RerunResponse,
+        ),
+    ]
+
+    def respond(request: Request, index: int) -> Reply:
+        method, path, body, _ = paths[index]
+        assert request.method == method
+        url = urlsplit(request.path)
+        assert url.path == path
+        if path.endswith("/repositories/source"):
+            assert parse_qs(url.query) == {
+                "full_name": [body["full_name"]],
+                "host": [body["host"]],
+                "provider": [body["provider"]],
+            }
+        return Reply(body=body, headers={"Set-Cookie": "session=must-not-replay; Path=/"})
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            calls = [
+                (
+                    "list_reviews",
+                    (ORG,),
+                    {"limit": 7, "repository": REPOSITORY, "query": STRUCTURED_QUERY},
+                ),
+                (
+                    "list_pull_request_reviews",
+                    (ORG, "repo/name", 42),
+                    {
+                        "filters": {
+                            "repository": REPOSITORY,
+                            "search": "text & space",
+                            "query": STRUCTURED_QUERY,
+                        }
+                    },
+                ),
+                ("get_pull_request_review", (ORG, "repo/name", 42, 3), {}),
+                ("get_deployment_review", (ORG, "key/with?query"), {}),
+                ("get_review", (ORG, REVIEW), {}),
+                ("get_assessment", (ORG, REVIEW, ASSESSMENT), {}),
+                ("get_finding", (ORG, FINDING), {}),
+                ("get_finding_fix_prompt", (ORG, FINDING), {}),
+                ("get_finding_fix_prompt", (ORG, FINDING), {}),
+                ("get_review_guidance", (ORG, REPOSITORY), {}),
+                ("list_repositories", (ORG,), {}),
+                (
+                    "resolve_source_repository",
+                    (ORG,),
+                    {
+                        "full_name": "group/subgroup/project",
+                        "host": "git.example.org:8443",
+                        "provider": models.SourceProvider.GITLAB,
+                    },
+                ),
+                ("request_review", (ORG, REPOSITORY, 42), {}),
+                ("stop_review", (ORG, REVIEW), {}),
+                ("rerun_review", (ORG, REVIEW), {}),
+            ]
+            for index, (name, args, kwargs) in enumerate(calls):
+                result = await call(client, name, *args, **kwargs)
+                assert isinstance(result, paths[index][3])
+                if isinstance(result, CustomerFinding):
+                    assert result.rule_refs[0].key == "no-sync-io-in-handlers"
+                    revision = result.rule_refs[0].revisions[0]
+                    assert (revision.scope, revision.source.value, revision.revision) == (
+                        "ORGANIZATION",
+                        "CONSOLE",
+                        1,
+                    )
+                elif isinstance(result, models.RepositoryAddress):
+                    assert (result.repository_id, result.object_id) == (REPOSITORY, "17")
+                elif isinstance(result, StopResponse):
+                    assert result.review_id == REVIEW
+                    assert result.status == "STOPPED"
+                    assert result.stopped_by.github_user_id == 42
+                elif isinstance(result, FindingFixPromptType0):
+                    assert result.untrusted_text == PRIVATE
+                elif isinstance(result, FindingFixPromptType1):
+                    assert result.reason == paths[index][2]["reason"]
+            assert TOKEN not in repr(client)
+            assert TOKEN not in repr(client._api)
+        assert len(server.requests) == len(paths)
+        assert len({request.peer_port for request in server.requests}) == 1
+        for request in server.requests:
+            assert request.headers["Authorization"] == f"Bearer {TOKEN}"
+            assert request.headers["User-Agent"] == f"proofline-python/{package_version}"
+            assert request.headers["Accept-Encoding"] == "identity"
+            assert "Cookie" not in request.headers
+            assert "Content-Type" not in request.headers
+            assert request.body == b""
+        assert parse_qs(urlsplit(server.requests[0].path).query) == {
+            "limit": ["7"],
+            "repository": [str(REPOSITORY)],
+            "query": [STRUCTURED_QUERY],
+        }
+        assert parse_qs(urlsplit(server.requests[1].path).query) == {
+            "repository": [str(REPOSITORY)],
+            "search": ["text & space"],
+            "query": [STRUCTURED_QUERY],
+        }
+
+    bodies = [
+        RunNowRequest(mode=UNSET),
+        RunNowRequest(mode=RunNowMode.EXISTING_OR_NEW),
+        RunNowRequest(mode=RunNowMode.FULL),
+        None,
+    ]
+    expected = [{}, {"mode": "EXISTING_OR_NEW"}, {"mode": "FULL"}, None]
+
+    def respond_run_now(request: Request, index: int) -> Reply:
+        assert request.method == "POST"
+        assert request.path == f"{prefix}/repositories/{REPOSITORY}/pull-requests/42/review"
+        assert request.headers["Authorization"] == f"Bearer {TOKEN}"
+        assert "Cookie" not in request.headers
+        if expected[index] is None:
+            assert request.body == b""
+            assert "Content-Type" not in request.headers
+        else:
+            assert request.headers["Content-Type"] == "application/json"
+            assert json.loads(request.body) == expected[index]
+        return Reply(
+            body={
+                "review_id": str(REVIEW),
+                "run_number": 7,
+                "existing": True,
+                "automatic_reviews_paused": True,
+            },
+            headers={"Set-Cookie": "session=must-not-replay; Path=/"},
+        )
+
+    with Server(respond_run_now) as server:
+        async with session(mode, server.url) as client:
+            for body in bodies:
+                kwargs = {} if body is None else {"body": body}
+                result = await call(client, "request_review", ORG, REPOSITORY, 42, **kwargs)
+                assert isinstance(result, RunNowResponse)
+                assert result.review_id == REVIEW
+                assert result.run_number == 7
+                assert result.existing is True
+                assert result.automatic_reviews_paused is True
+        assert len(server.requests) == len(bodies)
+        assert len({request.peer_port for request in server.requests}) == 1
+
+
+@MODES
+@pytest.mark.parametrize(
+    ("operation", "route", "sent", "request_model", "response_model", "extra"),
+    [
+        (
+            "request_patch_review",
+            "patch-reviews",
+            {"base_commit_sha": "a" * 40, "patch": "diff --git a/x b/x\n"},
+            PatchReviewRequest,
+            PatchReviewResponse,
+            {"patch_digest": "b" * 64, "verify": []},
+        ),
+        (
+            "request_file_review",
+            "file-reviews",
+            {"commit_sha": "a" * 40, "paths": ["src/main.py"]},
+            FileReviewRequest,
+            FileReviewResponse,
+            {},
+        ),
+        (
+            "request_commit_review",
+            "commit-reviews",
+            {"base_commit_sha": "a" * 40, "head_commit_sha": "c" * 40},
+            CommitReviewRequest,
+            CommitReviewResponse,
+            {},
+        ),
+    ],
+)
+async def test_local_and_commit_reviews_post_their_subject_and_decode_the_review(
+    mode: str,
+    operation: str,
+    route: str,
+    sent: dict[str, Any],
+    request_model: Any,
+    response_model: Any,
+    extra: dict[str, Any],
+) -> None:
+    body = request_model(**sent)
+
+    def respond(request: Request, index: int) -> Reply:
+        assert request.method == "POST"
+        assert request.path == f"/api/v1/organizations/{ORG}/repositories/{REPOSITORY}/{route}"
+        assert request.headers["Content-Type"] == "application/json"
+        assert json.loads(request.body) == sent
+        return Reply(body={"review_id": str(REVIEW), "existing": True, **extra})
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, operation, ORG, REPOSITORY, body=body)
+            assert isinstance(result, response_model)
+            assert (result.review_id, result.existing) == (REVIEW, True)
+        assert len(server.requests) == 1
+
+
+@MODES
+async def test_coverage_upload_preserves_reports_commit_and_server_refusal(mode: str) -> None:
+    content = "SF:src/main.py\nDA:1,1\nDA:2,0\nend_of_record\n"
+    body = CoverageUploadRequest(
+        tested_sha="a" * 40,
+        reports=[UploadedReport(name="python/lcov.info", content=content)],
+    )
+
+    def respond(request: Request, index: int) -> Reply:
+        assert request.method == "POST"
+        assert request.path == (
+            f"/api/v1/organizations/{ORG}/repositories/{REPOSITORY}/coverage-reports"
+        )
+        assert request.headers["Authorization"] == f"Bearer {TOKEN}"
+        assert request.headers["Content-Type"] == "application/json"
+        assert json.loads(request.body) == {
+            "tested_sha": "a" * 40,
+            "reports": [{"name": "python/lcov.info", "content": content}],
+        }
+        if index == 2:
+            return Reply(
+                status=422,
+                body={
+                    "title": "unprocessable coverage upload",
+                    "status": 422,
+                    "detail": "The coverage upload was refused.",
+                },
+            )
+        return Reply(
+            status=201 if index == 0 else 200,
+            body={
+                "report_id": str(REVIEW),
+                "tested_sha": "a" * 40,
+                "created": index == 0,
+                "formats": ["LCOV"],
+                "instrumented_lines": 2,
+                "covered_lines": 1,
+            },
+        )
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            for created in (True, False):
+                result = await call(client, "upload_coverage_reports", ORG, REPOSITORY, body=body)
+                assert isinstance(result, CoverageUploadResponse)
+                assert result.report_id == REVIEW
+                assert result.tested_sha == "a" * 40
+                assert result.created is created
+                assert result.formats == ["LCOV"]
+                assert (result.covered_lines, result.instrumented_lines) == (1, 2)
+            with pytest.raises(ProoflineError) as refused:
+                await call(client, "upload_coverage_reports", ORG, REPOSITORY, body=body)
+            error = refused.value
+            assert (error.status, error.type) == (422, "about:blank")
+            assert error.title == "unprocessable coverage upload"
+            assert error.detail == "The coverage upload was refused."
+            assert (error.refusal, error.repository_name) == (None, None)
+        assert len(server.requests) == 3
+
+
+@MODES
+@pytest.mark.parametrize("summary_state", ["absent", "null", "published", "withheld"])
+async def test_review_reads_preserve_summary_and_exact_code_identity(
+    mode: str, summary_state: str
+) -> None:
+    body = review()
+    body.update(head_commit_sha="a" * 40, base_commit_sha="b" * 40)
+    if summary_state != "absent":
+        body["change_summary"] = (
+            None
+            if summary_state == "null"
+            else {
+                "head_sha": "a" * 40,
+                "base_sha": "b" * 40,
+                "files": [
+                    {
+                        "path": "src/new.py",
+                        "previous_path": "src/old.py",
+                        "status": "renamed",
+                        "additions": 3,
+                        "deletions": 1,
+                        "depth": "STANDARD",
+                    }
+                ],
+                "route": "SHORT",
+                "prose_outcome": "PUBLISHED",
+                "prose": None
+                if summary_state == "withheld"
+                else {
+                    "headline": "[withheld] <script>literal text</script>",
+                    "paragraphs": ["Moves the request handler."],
+                    "notable_paths": ["src/new.py"],
+                },
+            }
+        )
+
+    def respond(request: Request, index: int) -> Reply:
+        assert request.method == "GET"
+        assert request.headers["Authorization"] == f"Bearer {TOKEN}"
+        return Reply(body=body)
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            for operation, args in [
+                ("get_review", (ORG, REVIEW)),
+                ("get_pull_request_review", (ORG, "repo/name", 42, 3)),
+                ("get_deployment_review", (ORG, "deployment")),
+            ]:
+                result = await call(client, operation, *args)
+                assert result.publication == "WITHHELD"
+                assert result.head_commit_sha == "a" * 40
+                assert result.base_commit_sha == "b" * 40
+                summary = result.change_summary
+                if summary_state in {"absent", "null"}:
+                    assert summary is (UNSET if summary_state == "absent" else None)
+                    continue
+                assert isinstance(summary, models.ChangeSummary)
+                assert (summary.head_sha, summary.base_sha) == ("a" * 40, "b" * 40)
+                assert summary.route is models.SummaryRoute.SHORT
+                assert summary.prose_outcome == "PUBLISHED"
+                assert len(summary.files) == 1
+                file = summary.files[0]
+                assert (file.path, file.previous_path, file.status) == (
+                    "src/new.py",
+                    "src/old.py",
+                    "renamed",
+                )
+                assert (file.additions, file.deletions, file.depth) == (
+                    3,
+                    1,
+                    models.ReviewDepth.STANDARD,
+                )
+                if summary_state == "withheld":
+                    assert summary.prose is None
+                else:
+                    assert isinstance(summary.prose, models.Prose)
+                    assert summary.prose.headline == "[withheld] <script>literal text</script>"
+                    assert summary.prose.paragraphs == ["Moves the request handler."]
+                    assert summary.prose.notable_paths == ["src/new.py"]
+
+
+@MODES
+async def test_shared_finding_vocabulary_survives_review_decode(mode: str) -> None:
+    vocabulary = json.loads(
+        (Path(__file__).parent / "fixtures/finding-vocabulary.json").read_text()
+    )
+    pairs = [
+        (severity, domain)
+        for severity in vocabulary["severities"]
+        for domain in vocabulary["code_domains"]
+    ]
+    code = code_assessment()
+    code["findings"] = [
+        {**finding(), "severity": severity, "risk_domain": domain} for severity, domain in pairs
+    ]
+    body = {**review(), "code_assessment": code}
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "get_review", ORG, REVIEW)
+    assert isinstance(result.code_assessment, CustomerCodeAssessment)
+    assert [(item.severity, item.risk_domain) for item in result.code_assessment.findings] == pairs
+
+
+@MODES
+async def test_shared_review_outcome_contract(mode: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    Clock(monkeypatch)
+    fixture = json.loads((Path(__file__).parent / "fixtures/review-outcomes.json").read_text())
+    for case in fixture["cases"]:
+        body = case["review"]
+        pending = case["outcome"] is None
+        settled = next(
+            item["review"] for item in fixture["cases"] if item["name"] == "review-completed"
+        )
+        with Server(
+            lambda request, index: Reply(body=settled if pending and index else body)
+        ) as server:
+            async with session(mode, server.url) as client:
+                result = await call(client, "wait_for_review", ORG, UUID(body["id"]))
+            assert result.status == ("COMPLETED" if pending else case["outcome"]), case["name"]
+            assert len(server.requests) == (2 if pending else 1), case["name"]
+            assert [
+                {
+                    "assessment_id": str(gap.assessment_id) if gap.assessment_id else None,
+                    "reason_codes": list(gap.reason_codes),
+                }
+                for gap in result.gaps
+            ] == case["gaps"], case["name"]

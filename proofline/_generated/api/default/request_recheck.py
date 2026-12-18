@@ -67,13 +67,14 @@ def sync_detailed(
     """Re-check a finding or a fix
 
      Checks a finding or a fix pull request again and returns one result linked to the record that
-    decides it. A finding takes the full `commit_sha` its fix was pushed as, which must be the pull
-    request's live head; the review of that head re-checks it, and a push of the same head converges on
-    the same review. A fix is re-checked at its pull request's projected head, through the same
-    admission as a push, so a repeated request returns the same attempt; a request never retries a
+    decides it. A finding takes the full `commit_sha` its fix was pushed as, which must be the pull or
+    merge request's live head; the review of that head re-checks it, and a push of the same head
+    converges on the same review. A fix is re-checked at its pull request's projected head, through the
+    same admission as a push, so a repeated request returns the same attempt; a request never retries a
     decided attempt. `outcome` is `pending`, `found`, `not_found` (no counterexample, which does not
-    establish safety) or `not_established` with its `reason`. Requires live GitHub write access to the
-    repository. Evidence is re-checked from a console session; a token gets 403.
+    establish safety) or `not_established` with its `reason`. Requires GitHub write access, or the
+    Developer role or higher on the GitLab project. Evidence is re-checked from a console session; a
+    token gets 403.
 
     Args:
         org_id (UUID):
@@ -108,13 +109,14 @@ def sync(
     """Re-check a finding or a fix
 
      Checks a finding or a fix pull request again and returns one result linked to the record that
-    decides it. A finding takes the full `commit_sha` its fix was pushed as, which must be the pull
-    request's live head; the review of that head re-checks it, and a push of the same head converges on
-    the same review. A fix is re-checked at its pull request's projected head, through the same
-    admission as a push, so a repeated request returns the same attempt; a request never retries a
+    decides it. A finding takes the full `commit_sha` its fix was pushed as, which must be the pull or
+    merge request's live head; the review of that head re-checks it, and a push of the same head
+    converges on the same review. A fix is re-checked at its pull request's projected head, through the
+    same admission as a push, so a repeated request returns the same attempt; a request never retries a
     decided attempt. `outcome` is `pending`, `found`, `not_found` (no counterexample, which does not
-    establish safety) or `not_established` with its `reason`. Requires live GitHub write access to the
-    repository. Evidence is re-checked from a console session; a token gets 403.
+    establish safety) or `not_established` with its `reason`. Requires GitHub write access, or the
+    Developer role or higher on the GitLab project. Evidence is re-checked from a console session; a
+    token gets 403.
 
     Args:
         org_id (UUID):
@@ -144,13 +146,14 @@ async def asyncio_detailed(
     """Re-check a finding or a fix
 
      Checks a finding or a fix pull request again and returns one result linked to the record that
-    decides it. A finding takes the full `commit_sha` its fix was pushed as, which must be the pull
-    request's live head; the review of that head re-checks it, and a push of the same head converges on
-    the same review. A fix is re-checked at its pull request's projected head, through the same
-    admission as a push, so a repeated request returns the same attempt; a request never retries a
+    decides it. A finding takes the full `commit_sha` its fix was pushed as, which must be the pull or
+    merge request's live head; the review of that head re-checks it, and a push of the same head
+    converges on the same review. A fix is re-checked at its pull request's projected head, through the
+    same admission as a push, so a repeated request returns the same attempt; a request never retries a
     decided attempt. `outcome` is `pending`, `found`, `not_found` (no counterexample, which does not
-    establish safety) or `not_established` with its `reason`. Requires live GitHub write access to the
-    repository. Evidence is re-checked from a console session; a token gets 403.
+    establish safety) or `not_established` with its `reason`. Requires GitHub write access, or the
+    Developer role or higher on the GitLab project. Evidence is re-checked from a console session; a
+    token gets 403.
 
     Args:
         org_id (UUID):
@@ -183,13 +186,14 @@ async def asyncio(
     """Re-check a finding or a fix
 
      Checks a finding or a fix pull request again and returns one result linked to the record that
-    decides it. A finding takes the full `commit_sha` its fix was pushed as, which must be the pull
-    request's live head; the review of that head re-checks it, and a push of the same head converges on
-    the same review. A fix is re-checked at its pull request's projected head, through the same
-    admission as a push, so a repeated request returns the same attempt; a request never retries a
+    decides it. A finding takes the full `commit_sha` its fix was pushed as, which must be the pull or
+    merge request's live head; the review of that head re-checks it, and a push of the same head
+    converges on the same review. A fix is re-checked at its pull request's projected head, through the
+    same admission as a push, so a repeated request returns the same attempt; a request never retries a
     decided attempt. `outcome` is `pending`, `found`, `not_found` (no counterexample, which does not
-    establish safety) or `not_established` with its `reason`. Requires live GitHub write access to the
-    repository. Evidence is re-checked from a console session; a token gets 403.
+    establish safety) or `not_established` with its `reason`. Requires GitHub write access, or the
+    Developer role or higher on the GitLab project. Evidence is re-checked from a console session; a
+    token gets 403.
 
     Args:
         org_id (UUID):

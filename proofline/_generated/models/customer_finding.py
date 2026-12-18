@@ -86,6 +86,12 @@ class CustomerFinding:
              finding: its diff discussion, or the note that replaced a refused one.
              A grouped finding links its group's note. Absent when this review
              confirmed none; earlier runs are never used as a fallback.
+        walkthrough_part_anchor (None | str | Unset): The anchor of the part of the review's walkthrough that explains
+            the
+             finding's lines, on the run's Walkthrough path: `part-N` for a
+             walkthrough the review wrote, `step-N` for a requested one. The same
+             match chooses the inline comment's walkthrough link. Absent when no
+             single part explains them.
     """
 
     claim: str
@@ -117,6 +123,7 @@ class CustomerFinding:
     thread_observation: None | ThreadObservationView | Unset = UNSET
     validation: None | str | Unset = UNSET
     gitlab_note_url: None | str | Unset = UNSET
+    walkthrough_part_anchor: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -251,6 +258,12 @@ class CustomerFinding:
         else:
             gitlab_note_url = self.gitlab_note_url
 
+        walkthrough_part_anchor: None | str | Unset
+        if isinstance(self.walkthrough_part_anchor, Unset):
+            walkthrough_part_anchor = UNSET
+        else:
+            walkthrough_part_anchor = self.walkthrough_part_anchor
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -293,6 +306,8 @@ class CustomerFinding:
             field_dict["validation"] = validation
         if gitlab_note_url is not UNSET:
             field_dict["gitlab_note_url"] = gitlab_note_url
+        if walkthrough_part_anchor is not UNSET:
+            field_dict["walkthrough_part_anchor"] = walkthrough_part_anchor
 
         return field_dict
 
@@ -559,6 +574,17 @@ class CustomerFinding:
 
         gitlab_note_url = _parse_gitlab_note_url(d.pop("gitlab_note_url", UNSET))
 
+        def _parse_walkthrough_part_anchor(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        walkthrough_part_anchor = _parse_walkthrough_part_anchor(
+            d.pop("walkthrough_part_anchor", UNSET)
+        )
+
         customer_finding = cls(
             claim=claim,
             comment_reactions=comment_reactions,
@@ -583,6 +609,7 @@ class CustomerFinding:
             thread_observation=thread_observation,
             validation=validation,
             gitlab_note_url=gitlab_note_url,
+            walkthrough_part_anchor=walkthrough_part_anchor,
         )
 
         customer_finding.additional_properties = d

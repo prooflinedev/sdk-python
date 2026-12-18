@@ -19,7 +19,7 @@ class RecheckRequest:
         id (UUID): The finding, fix application or evidence re-check ID.
         subject (Literal['evidence'] | Literal['finding'] | Literal['fix']): What a re-check checks again.
         commit_sha (None | str | Unset): For a finding, the full commit the fix was pushed as, which must be
-             the pull request's live head. For a fix, the head the caller expects;
+             the pull or merge request's live head. For a fix, the head the caller expects;
              a different projected head is refused. Evidence takes none.
     """
 

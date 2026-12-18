@@ -7,6 +7,8 @@ from uuid import UUID
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import UNSET, Unset
+
 T = TypeVar("T", bound="BoundRepository")
 
 
@@ -20,6 +22,8 @@ class BoundRepository:
         provider (str): Recorded source provider (`github`, `gitlab`, etc.).
         provider_host (str): Recorded source host (`github.com`, `gitlab.com`, or an enterprise host).
         repository_id (UUID):
+        workflow_only (bool | Unset): An empty `environment_names` is this repository's declared answer, not a gap.
+             Always present; optional in the schema so existing clients stay compatible. Default: False.
     """
 
     environment_names: list[str]
@@ -28,6 +32,7 @@ class BoundRepository:
     provider: str
     provider_host: str
     repository_id: UUID
+    workflow_only: bool | Unset = False
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -43,6 +48,8 @@ class BoundRepository:
 
         repository_id = str(self.repository_id)
 
+        workflow_only = self.workflow_only
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -55,6 +62,8 @@ class BoundRepository:
                 "repository_id": repository_id,
             }
         )
+        if workflow_only is not UNSET:
+            field_dict["workflow_only"] = workflow_only
 
         return field_dict
 
@@ -73,6 +82,8 @@ class BoundRepository:
 
         repository_id = UUID(d.pop("repository_id"))
 
+        workflow_only = d.pop("workflow_only", UNSET)
+
         bound_repository = cls(
             environment_names=environment_names,
             full_name=full_name,
@@ -80,6 +91,7 @@ class BoundRepository:
             provider=provider,
             provider_host=provider_host,
             repository_id=repository_id,
+            workflow_only=workflow_only,
         )
 
         bound_repository.additional_properties = d
