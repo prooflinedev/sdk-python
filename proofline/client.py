@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 from string import hexdigits
 from time import sleep
 from types import TracebackType
-from typing import Any, Self, TypedDict, TypeVar, Unpack, cast
+from typing import Any, Literal, Self, TypedDict, TypeVar, Unpack, cast
 from urllib.parse import quote
 from uuid import UUID
 
@@ -57,6 +57,8 @@ from ._generated.models.file_review_request import FileReviewRequest
 from ._generated.models.file_review_response import FileReviewResponse
 from ._generated.models.finding_fix_prompt_type_0 import FindingFixPromptType0
 from ._generated.models.finding_fix_prompt_type_1 import FindingFixPromptType1
+from ._generated.models.learning_item import LearningItem
+from ._generated.models.learning_page import LearningPage
 from ._generated.models.patch_review_request import PatchReviewRequest
 from ._generated.models.patch_review_response import PatchReviewResponse
 from ._generated.models.repository_guidance import RepositoryGuidance
@@ -153,7 +155,14 @@ def _review_url(base_url: str, organization_id: UUID, review_id: UUID) -> str:
 
 
 def _page_limits(page_size: int, max_pages: int, max_items: int) -> None:
-    if not 1 <= page_size <= 100 or not 1 <= max_pages <= 1_000 or not 1 <= max_items <= 100_000:
+    if (
+        any(
+            isinstance(v, bool) or not isinstance(v, int) for v in (page_size, max_pages, max_items)
+        )
+        or not 1 <= page_size <= 100
+        or not 1 <= max_pages <= 1_000
+        or not 1 <= max_items <= 100_000
+    ):
         raise ValueError(
             "Pagination requires page_size 1..100, max_pages 1..1000, max_items 1..100000."
         )
@@ -193,6 +202,57 @@ def _pagination_limit(resource: str = "Review") -> ProoflineError:
         "urn:proofline:sdk:pagination-limit",
         f"{resource} pagination reached the configured bound.",
     )
+
+
+def _prepare_review_pagination(
+    page_size: int,
+    max_pages: int,
+    max_items: int,
+    filters: ReviewFilters | None,
+) -> tuple[ReviewFilters, set[str]]:
+    _page_limits(page_size, max_pages, max_items)
+    params: ReviewFilters = {}
+    if filters:
+        params.update(filters)
+    params["limit"] = page_size
+    seen: set[str] = set()
+    cursor = params.get("cursor")
+    if cursor:
+        seen.add(cursor)
+    return params, seen
+
+
+def _validate_timeout(timeout: float) -> None:
+    if (
+        isinstance(timeout, bool)
+        or not isinstance(timeout, (int, float))
+        or not math.isfinite(timeout)
+        or timeout < 0
+    ):
+        raise ValueError("The review timeout must be a finite nonnegative number of seconds.")
+
+
+def _validate_export_max_items(max_items: int) -> None:
+    if (
+        isinstance(max_items, bool)
+        or not isinstance(max_items, int)
+        or not 1 <= max_items <= 100_000
+    ):
+        raise ValueError("Export pagination requires max_items 1..100000.")
+
+
+def _learning_next_cursor(page: LearningPage, seen: set[str]) -> str | None:
+    cursor = page.next_cursor
+    if cursor is None or isinstance(cursor, Unset):
+        return None
+    if not isinstance(cursor, str) or not cursor or cursor in seen:
+        raise ProoflineError(
+            0,
+            "urn:proofline:sdk:invalid-pagination",
+            "The learning page has no new continuation cursor.",
+        )
+    seen.add(cursor)
+    return cursor
 
 
 def _export_page_limit(max_pages: int) -> None:
@@ -389,6 +449,38 @@ class ProoflineClient(Operations):
                 return
         raise _pagination_limit("Export")
 
+    def iter_export_rows(
+        self,
+        organization_id: UUID,
+        dataset: ExportDataset,
+        *,
+        from_time: str,
+        to_time: str,
+        format: ExportFormat = "ndjson",
+        cursor: str | None = None,
+        group_by: str | None = None,
+        max_pages: int = 100,
+        max_items: int = 100_000,
+    ) -> Iterator[dict[str, Any]]:
+        """Stream individual export rows across bounded pages."""
+        _validate_export_max_items(max_items)
+        count = 0
+        for page in self.iter_export_pages(
+            organization_id,
+            dataset,
+            from_time=from_time,
+            to_time=to_time,
+            format=format,
+            cursor=cursor,
+            group_by=group_by,
+            max_pages=max_pages,
+        ):
+            for row in page.rows:
+                if count == max_items:
+                    raise _pagination_limit("Export")
+                yield row
+                count += 1
+
     def list_reviews(self, organization_id: UUID, **filters: Unpack[ReviewFilters]) -> ReviewPage:
         return self._call(list_reviews.sync_detailed, ReviewPage, organization_id, **filters)
 
@@ -569,15 +661,7 @@ class ProoflineClient(Operations):
         max_items: int = 10_000,
         filters: ReviewFilters | None = None,
     ) -> Iterator[ReviewSummary]:
-        _page_limits(page_size, max_pages, max_items)
-        params: ReviewFilters = {}
-        if filters:
-            params.update(filters)
-        params["limit"] = page_size
-        seen: set[str] = set()
-        cursor = params.get("cursor")
-        if cursor:
-            seen.add(cursor)
+        params, seen = _prepare_review_pagination(page_size, max_pages, max_items, filters)
         count = 0
         for _ in range(max_pages):
             page = self.list_reviews(organization_id, **params)
@@ -591,6 +675,70 @@ class ProoflineClient(Operations):
                 return
             params["cursor"] = cursor
         raise _pagination_limit()
+
+    def iter_pull_request_reviews(
+        self,
+        organization_id: UUID,
+        repository: str,
+        pull_request_number: int,
+        *,
+        page_size: int = 100,
+        max_pages: int = 100,
+        max_items: int = 10_000,
+        filters: ReviewFilters | None = None,
+    ) -> Iterator[ReviewSummary]:
+        """Stream pull request review summaries across bounded pages."""
+        params, seen = _prepare_review_pagination(page_size, max_pages, max_items, filters)
+        count = 0
+        for _ in range(max_pages):
+            page = self.list_pull_request_reviews(
+                organization_id, repository, pull_request_number, filters=params
+            )
+            cursor = _next_cursor(page, seen)
+            for item in page.items:
+                if count == max_items:
+                    raise _pagination_limit()
+                yield item
+                count += 1
+            if cursor is None:
+                return
+            params["cursor"] = cursor
+        raise _pagination_limit()
+
+    def iter_learnings(
+        self,
+        organization_id: UUID,
+        *,
+        repository_id: UUID | None | Unset = UNSET,
+        status: Literal["proposed"] | None | Unset = UNSET,
+        cursor: str | None = None,
+        page_size: int = 100,
+        max_pages: int = 100,
+        max_items: int = 10_000,
+    ) -> Iterator[LearningItem]:
+        """Stream organization learnings across bounded pages."""
+        _page_limits(page_size, max_pages, max_items)
+        seen = {cursor} if cursor else set()
+        next_cursor: str | Unset = cursor if cursor is not None else UNSET
+        count = 0
+        for _ in range(max_pages):
+            page = self.list_learnings(
+                organization_id,
+                cursor=next_cursor,
+                limit=page_size,
+                repository_id=repository_id,
+                status=status,
+            )
+            resolved = _learning_next_cursor(page, seen)
+            for item in page.items:
+                if count == max_items:
+                    raise _pagination_limit("Learning")
+                yield item
+                count += 1
+            if resolved is None:
+                return
+            next_cursor = resolved
+        raise _pagination_limit("Learning")
 
     def wait_for_review(
         self,
@@ -609,8 +757,7 @@ class ProoflineClient(Operations):
         another head ends the wait on that read and is never COMPLETED.
         """
 
-        if not math.isfinite(timeout) or timeout < 0:
-            raise ValueError("The review timeout must be a finite nonnegative number of seconds.")
+        _validate_timeout(timeout)
         _head_commit(head_commit_sha)
         url = _review_url(self._base_url, organization_id, review_id)
         last: CustomerReviewDetail | None = None
@@ -622,7 +769,12 @@ class ProoflineClient(Operations):
                 except _transport.RetryDeadlineExceeded:
                     break
                 except ProoflineError as error:
-                    if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
+                    if (
+                        timeout > 0
+                        and error.status == 0
+                        and error.type != "urn:proofline:sdk:invalid-response"
+                        and (_transport.remaining() or 0) <= 0
+                    ):
                         break
                     raise
                 result = outcome(last, url, review_id=review_id, head_commit_sha=head_commit_sha)
@@ -637,6 +789,53 @@ class ProoflineClient(Operations):
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
+
+    def wait_for_agent_session(
+        self,
+        organization_id: UUID,
+        session_id: UUID,
+        *,
+        timeout: float = 300,
+    ) -> AgentSession:
+        """Poll an agent session until done or return the latest snapshot on timeout."""
+        _validate_timeout(timeout)
+        last: AgentSession | None = None
+        interval = 5.0
+        with _transport.review_wait_budget(timeout):
+            while timeout == 0 or (_transport.remaining() or 0) > 0:
+                try:
+                    last = self.get_agent_session(organization_id, session_id)
+                except _transport.RetryDeadlineExceeded:
+                    break
+                except ProoflineError as error:
+                    if (
+                        timeout > 0
+                        and error.status == 0
+                        and error.type != "urn:proofline:sdk:invalid-response"
+                        and (_transport.remaining() or 0) <= 0
+                    ):
+                        break
+                    raise
+                if (
+                    not isinstance(last.id, UUID)
+                    or last.id != session_id
+                    or type(last.done) is not bool
+                ):
+                    raise _transport.invalid_response()
+                if last.done:
+                    return last
+                budget = _transport.remaining()
+                if timeout == 0 or not budget:
+                    break
+                sleep(min(interval, budget))
+                interval = min(60, interval * 2)
+        if last is not None:
+            return last
+        raise ProoflineError(
+            0,
+            "urn:proofline:sdk:timeout",
+            "Timed out waiting for agent session.",
+        )
 
 
 class AsyncProoflineClient(AsyncOperations):
@@ -761,6 +960,38 @@ class AsyncProoflineClient(AsyncOperations):
             if cursor is None:
                 return
         raise _pagination_limit("Export")
+
+    async def iter_export_rows(
+        self,
+        organization_id: UUID,
+        dataset: ExportDataset,
+        *,
+        from_time: str,
+        to_time: str,
+        format: ExportFormat = "ndjson",
+        cursor: str | None = None,
+        group_by: str | None = None,
+        max_pages: int = 100,
+        max_items: int = 100_000,
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Stream individual export rows across bounded pages."""
+        _validate_export_max_items(max_items)
+        count = 0
+        async for page in self.iter_export_pages(
+            organization_id,
+            dataset,
+            from_time=from_time,
+            to_time=to_time,
+            format=format,
+            cursor=cursor,
+            group_by=group_by,
+            max_pages=max_pages,
+        ):
+            for row in page.rows:
+                if count == max_items:
+                    raise _pagination_limit("Export")
+                yield row
+                count += 1
 
     async def list_reviews(
         self, organization_id: UUID, **filters: Unpack[ReviewFilters]
@@ -967,15 +1198,7 @@ class AsyncProoflineClient(AsyncOperations):
         max_items: int = 10_000,
         filters: ReviewFilters | None = None,
     ) -> AsyncIterator[ReviewSummary]:
-        _page_limits(page_size, max_pages, max_items)
-        params: ReviewFilters = {}
-        if filters:
-            params.update(filters)
-        params["limit"] = page_size
-        seen: set[str] = set()
-        cursor = params.get("cursor")
-        if cursor:
-            seen.add(cursor)
+        params, seen = _prepare_review_pagination(page_size, max_pages, max_items, filters)
         count = 0
         for _ in range(max_pages):
             page = await self.list_reviews(organization_id, **params)
@@ -990,6 +1213,70 @@ class AsyncProoflineClient(AsyncOperations):
             params["cursor"] = cursor
         raise _pagination_limit()
 
+    async def iter_pull_request_reviews(
+        self,
+        organization_id: UUID,
+        repository: str,
+        pull_request_number: int,
+        *,
+        page_size: int = 100,
+        max_pages: int = 100,
+        max_items: int = 10_000,
+        filters: ReviewFilters | None = None,
+    ) -> AsyncIterator[ReviewSummary]:
+        """Stream pull request review summaries across bounded pages."""
+        params, seen = _prepare_review_pagination(page_size, max_pages, max_items, filters)
+        count = 0
+        for _ in range(max_pages):
+            page = await self.list_pull_request_reviews(
+                organization_id, repository, pull_request_number, filters=params
+            )
+            cursor = _next_cursor(page, seen)
+            for item in page.items:
+                if count == max_items:
+                    raise _pagination_limit()
+                yield item
+                count += 1
+            if cursor is None:
+                return
+            params["cursor"] = cursor
+        raise _pagination_limit()
+
+    async def iter_learnings(
+        self,
+        organization_id: UUID,
+        *,
+        repository_id: UUID | None | Unset = UNSET,
+        status: Literal["proposed"] | None | Unset = UNSET,
+        cursor: str | None = None,
+        page_size: int = 100,
+        max_pages: int = 100,
+        max_items: int = 10_000,
+    ) -> AsyncIterator[LearningItem]:
+        """Stream organization learnings across bounded pages."""
+        _page_limits(page_size, max_pages, max_items)
+        seen = {cursor} if cursor else set()
+        next_cursor: str | Unset = cursor if cursor is not None else UNSET
+        count = 0
+        for _ in range(max_pages):
+            page = await self.list_learnings(
+                organization_id,
+                cursor=next_cursor,
+                limit=page_size,
+                repository_id=repository_id,
+                status=status,
+            )
+            resolved = _learning_next_cursor(page, seen)
+            for item in page.items:
+                if count == max_items:
+                    raise _pagination_limit("Learning")
+                yield item
+                count += 1
+            if resolved is None:
+                return
+            next_cursor = resolved
+        raise _pagination_limit("Learning")
+
     async def wait_for_review(
         self,
         organization_id: UUID,
@@ -998,8 +1285,7 @@ class AsyncProoflineClient(AsyncOperations):
         timeout: float = 300,
         head_commit_sha: str | None = None,
     ) -> ReviewOutcome:
-        if not math.isfinite(timeout) or timeout < 0:
-            raise ValueError("The review timeout must be a finite nonnegative number of seconds.")
+        _validate_timeout(timeout)
         _head_commit(head_commit_sha)
         url = _review_url(self._base_url, organization_id, review_id)
         last: CustomerReviewDetail | None = None
@@ -1011,7 +1297,12 @@ class AsyncProoflineClient(AsyncOperations):
                 except _transport.RetryDeadlineExceeded:
                     break
                 except ProoflineError as error:
-                    if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
+                    if (
+                        timeout > 0
+                        and error.status == 0
+                        and error.type != "urn:proofline:sdk:invalid-response"
+                        and (_transport.remaining() or 0) <= 0
+                    ):
                         break
                     raise
                 result = outcome(last, url, review_id=review_id, head_commit_sha=head_commit_sha)
@@ -1026,3 +1317,50 @@ class AsyncProoflineClient(AsyncOperations):
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
+
+    async def wait_for_agent_session(
+        self,
+        organization_id: UUID,
+        session_id: UUID,
+        *,
+        timeout: float = 300,
+    ) -> AgentSession:
+        """Poll an agent session until done or return the latest snapshot on timeout."""
+        _validate_timeout(timeout)
+        last: AgentSession | None = None
+        interval = 5.0
+        with _transport.review_wait_budget(timeout):
+            while timeout == 0 or (_transport.remaining() or 0) > 0:
+                try:
+                    last = await self.get_agent_session(organization_id, session_id)
+                except _transport.RetryDeadlineExceeded:
+                    break
+                except ProoflineError as error:
+                    if (
+                        timeout > 0
+                        and error.status == 0
+                        and error.type != "urn:proofline:sdk:invalid-response"
+                        and (_transport.remaining() or 0) <= 0
+                    ):
+                        break
+                    raise
+                if (
+                    not isinstance(last.id, UUID)
+                    or last.id != session_id
+                    or type(last.done) is not bool
+                ):
+                    raise _transport.invalid_response()
+                if last.done:
+                    return last
+                budget = _transport.remaining()
+                if timeout == 0 or not budget:
+                    break
+                await async_sleep(min(interval, budget))
+                interval = min(60, interval * 2)
+        if last is not None:
+            return last
+        raise ProoflineError(
+            0,
+            "urn:proofline:sdk:timeout",
+            "Timed out waiting for agent session.",
+        )
