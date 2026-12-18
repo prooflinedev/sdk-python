@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import socket
 import threading
 import time
 from collections.abc import Callable
@@ -31,6 +32,8 @@ class Reply:
     chunk_size: int | None = None
     header_pause: float = 0
     first_pause: float = 0
+    # Send only this many body bytes, then close: the body ends before Content-Length.
+    disconnect_after: int | None = None
 
 
 class Server(AbstractContextManager["Server"]):
@@ -79,7 +82,12 @@ class Server(AbstractContextManager["Server"]):
                 self.end_headers()
                 try:
                     time.sleep(reply.first_pause)
-                    if reply.chunk_size:
+                    if reply.disconnect_after is not None:
+                        self.wfile.write(payload[: reply.disconnect_after])
+                        self.wfile.flush()
+                        self.close_connection = True
+                        self.connection.shutdown(socket.SHUT_RDWR)
+                    elif reply.chunk_size:
                         for start in range(0, len(payload), reply.chunk_size):
                             self.wfile.write(payload[start : start + reply.chunk_size])
                             self.wfile.flush()

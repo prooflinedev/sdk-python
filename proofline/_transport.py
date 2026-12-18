@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import ipaddress
-import math
 import os
 import re
 from collections.abc import AsyncIterator, Callable, Generator, Iterator
@@ -301,6 +300,23 @@ class RetryDeadlineExceeded(ProoflineError):
     """The review wait expires before another read can start."""
 
 
+class RetryableBodyLost(ProoflineError):
+    """A 429 or 503 lost its body; retry_after keeps the seconds its Retry-After asked for."""
+
+    def __init__(self, retry_after: float | None) -> None:
+        super().__init__(
+            0, "urn:proofline:sdk:transport-unavailable", "Could not reach the Proofline API."
+        )
+        self.retry_after = retry_after
+
+
+def retryable_body_lost(response: httpx2.Response, failure: httpx2.HTTPError) -> Exception:
+    # A read that ran out of time stays a timeout; a lost body keeps the Retry-After.
+    if isinstance(failure, httpx2.TimeoutException):
+        return failure
+    return RetryableBodyLost(retry_after(response.headers.get("Retry-After")))
+
+
 @contextmanager
 def review_wait_budget(timeout: float) -> Iterator[None]:
     deadline = DEADLINE.set(monotonic() + timeout) if timeout else None
@@ -336,12 +352,17 @@ def retry_delay(value: str | None, attempt: int) -> float | None:
     """An invalid or longer Retry-After returns the problem without an early retry."""
     if value is None:
         return float(2**attempt)
+    delay = retry_after(value)
+    return delay if delay is not None and delay <= 60 else None
+
+
+def retry_after(value: str | None) -> float | None:
+    """The seconds a valid Retry-After asks for, or None. More digits than a float holds are inf."""
+    if value is None:
+        return None
     value = value.strip()
     if value.isascii() and value.isdigit():
-        try:
-            delay = float(value)
-        except (ValueError, OverflowError):
-            return None
+        delay = float(value)
     else:
         if not any(pattern.fullmatch(value) for pattern in HTTP_DATES):
             return None
@@ -366,7 +387,7 @@ def retry_delay(value: str | None, attempt: int) -> float | None:
             delay = max(0.0, (date - now).total_seconds())
         except (ValueError, TypeError, OverflowError):
             return None
-    return delay if math.isfinite(delay) and delay <= 60 else None
+    return delay
 
 
 def redacted(value: object, raw: str) -> object:
@@ -628,9 +649,9 @@ class RetryTransport(httpx2.BaseTransport):
             try:
                 response.read()
                 error = problem(response, self._token)
-            except httpx2.HTTPError:
+            except httpx2.HTTPError as failure:
                 if response.status_code in (429, 503):
-                    raise
+                    raise retryable_body_lost(response, failure) from None
                 error = unreadable_problem(response.status_code)
             finally:
                 response.close()
@@ -681,9 +702,9 @@ class AsyncRetryTransport(httpx2.AsyncBaseTransport):
             try:
                 await response.aread()
                 error = problem(response, self._token)
-            except httpx2.HTTPError:
+            except httpx2.HTTPError as failure:
                 if response.status_code in (429, 503):
-                    raise
+                    raise retryable_body_lost(response, failure) from None
                 error = unreadable_problem(response.status_code)
             finally:
                 await response.aclose()
