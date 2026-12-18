@@ -112,6 +112,20 @@ the wait returns `TIMED_OUT` immediately.
 
 `head_commit_sha` is a full SHA of 40 or 64 hexadecimal characters; any other value raises `ValueError` before a request. A review pinned to another head ends the wait on the read that names it. Its outcome is `INCOMPLETE` whatever the review's own status, its last gap has the reason code `HEAD_COMMIT_MISMATCH`, and `reason` says that the review is pinned to another head commit. A settled review that names no head has `HEAD_COMMIT_UNAVAILABLE` instead and is not `COMPLETED` either. `outcome.review.head_commit_sha` is the commit the review is pinned to. A patch review's head is a derived revision ID, so no commit matches it. In a GitHub Actions `pull_request` job, `GITHUB_SHA` is the merge commit; pass the pull request's head.
 
+## Waiting for environment sync
+
+After you connect a cloud account and bind an environment, Proofline's Kian inventory sync records the environment's resources. Infrastructure-aware reviews need that inventory, so wait for it before you request one. `wait_for_environment_sync` reads the environment's sync status until the sync completes, fails or the wait times out, like `proofline env status ENVIRONMENT_ID --wait`. It never starts a sync.
+
+```python
+outcome = client.wait_for_environment_sync(organization_id, environment_id, timeout=300)
+if outcome.status != "COMPLETE":
+    print(outcome.status, outcome.reason)
+```
+
+The outcome is `COMPLETE` only when the sync status is `COMPLETE` and `qualified_for_authority` is true. A `COMPLETE` receipt recorded before the environment's Kian authority record does not qualify, so the wait goes on; if no qualified receipt arrives by the deadline, the outcome is `TIMED_OUT` and `reason` says the receipt predates the authority record. A `FAILED` sync ends the wait on the read that reports it, with the receipt's `outcome` text as `reason` when there is one; it is returned, not raised. Any other `TIMED_OUT` names the last state read, or says no read finished. `outcome.sync` is the last response read.
+
+Set `timeout=0` for one read. A response for another environment raises `ProoflineError` with the type `urn:proofline:sdk:invalid-response`. Access and other request errors raise as they do from `get_environment_sync_status`.
+
 ## Review exports
 
 Analytics exports are in private beta (`beta-pr-automation`). When the organization selected for the call is not admitted, the call raises `ProoflineError` with HTTP status `403` and `code` `"private_beta_required"`. To request access, an administrator of that organization opens Settings → Workspace → General & Notifications → Private beta in the Proofline console, selects Show features in private beta and chooses Request access for PR automation.
