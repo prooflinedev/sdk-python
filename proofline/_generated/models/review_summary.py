@@ -31,16 +31,18 @@ class ReviewSummary:
             repository links.
         finding_count (int): How many findings this review's assessments recorded, across all of
              them, with the supported findings its environment checks published.
-        id (UUID): The review's identifier.
-        kind (str): `PULL_REQUEST`, `DEPLOYMENT`, `PATCH`, a review of local changes
+        id (UUID): Unique identifier of this review run. Match this value between the summary and run detail,
+             including when the same commit was reviewed more than once.
+        kind (str): `PULL_REQUEST` for a GitHub pull request or GitLab merge request,
+             `DEPLOYMENT`, `PATCH`, a review of local changes
              sent as a patch, `COMMIT`, a review of pushed commits, `FILES`,
              complete selected files at one pushed commit, `MERGE_GROUP`, the
              commit GitHub's merge queue built for a group of pull requests, or
              `REVISION_SCAN`, a whole-repository review of one captured commit.
         public_key (str): The review's stable public address: `rev_` followed by its identifier without hyphens.
-        publication (str): Whether the review reached the pull request: `PUBLISHED`, `WITHHELD`,
-             `PUBLICATION_REQUESTED` or `PUBLICATION_REFUSED`. A review run from
-             Proofline is withheld until somebody publishes it.
+        publication (str): Publication status for the pull request or merge request. Values are `PUBLISHED`,
+             `WITHHELD`, `PUBLICATION_REQUESTED` and `PUBLICATION_REFUSED`.
+             A private first review of a closed GitLab merge request stays `WITHHELD`.
         status (str): The review's lifecycle status: `PENDING`, `RUNNING`, `COMPLETED`, `INCOMPLETE`, `FAILED`,
             `SUPERSEDED`, `STOPPED` or `EXCLUDED`.
         trigger_origin (str): Who asked for this review: `AUTOMATIC`, `COMMAND`, `RERUN`, `MANUAL`,
@@ -61,14 +63,15 @@ class ReviewSummary:
              GitHub refused its source read or it left changed lines unread.
              Present exactly when
              `incomplete_causes` is.
-        current_head_commit_sha (None | str | Unset): The pull request's head commit as the latest provider projection
-            reports it, which can differ from `head_commit_sha`. Set only on a single-review read, and absent for a
-            deployment review or a pull request with no projection.
+        current_head_commit_sha (None | str | Unset): Latest recorded head of the pull request or merge request. It can
+            differ from the reviewed
+             `head_commit_sha`. Null without a current change record.
         head_commit_sha (None | str | Unset): The head commit this review is pinned to. For a patch review, the
              revision ID Proofline derives from its base commit and patch digest,
              which is not a commit. Absent when the review recorded none.
-        head_commit_url (None | str | Unset): The exact revision reviewed. A commit URL, never a branch URL: the
-             branch moves, the reviewed input does not. Absent for a patch review.
+        head_commit_url (None | str | Unset): Link to the exact reviewed commit on the recorded host, even if the branch
+            has moved. Null
+             for a patch or when the commit cannot be linked.
         incomplete_causes (list[IncompleteCauseType0 | Literal['UNKNOWN'] | str] | Unset): Why an `INCOMPLETE` review
             ended incomplete, as its incomplete
              assessments recorded it, in name order. `UNKNOWN` alone when none
@@ -79,49 +82,65 @@ class ReviewSummary:
              group, in number order. Absent for every other kind, and until
              Proofline has read the group's members.
         publication_detail (None | str | Unset): Why a publication was refused, or how one failed. Server text.
-        pull_request_author_avatar_url (None | str | Unset): Provider-supplied avatar URL. Login-derived `.png` URLs do
-            not work for
-             GitHub App bot accounts and are not portable across GitHub hosts.
-        pull_request_author_github_user_id (int | None | Unset): The author's stable GitHub user id: identity for
-            profile lookups,
-             never display text. Absent when GitHub named no author.
-        pull_request_author_login (None | str | Unset): Provider display metadata for the pull request author, not the
-            rerun requester.
-        pull_request_author_name (None | str | Unset): The author's GitHub profile name, when known. Lead with it; the
-            login
-             is the fallback. Display metadata, never identity.
-        pull_request_author_url (None | str | Unset): The author's profile on the deployment's GitHub host. Absent when
-            no author login is known.
-        pull_request_draft (bool | None | Unset): Whether the pull request is a draft, as provider state last reported
-             it. Display state only: an open draft keeps `pull_request_state` `OPEN`.
-             Absent when `pull_request_state` is.
-        pull_request_number (int | None | Unset): The pull request number. Absent for a deployment or patch review.
-        pull_request_state (None | str | Unset): Current provider state of the pull request: `OPEN`, `CLOSED`, or
-             `MERGED`. Absent for deployment reviews or a missing projection.
-        pull_request_title (None | str | Unset): The pull request's title as provider state last reported it, so it
-             names the change rather than only numbering it. Untrusted text:
-             renderers must treat it as text, never markup.
-        pull_request_url (None | str | Unset): The pull request on GitHub. Absent for a deployment review or when the
-            repository is unknown.
+        pull_request_author_avatar_url (None | str | Unset): Avatar URL from the GitHub pull request record. Null for
+            GitLab and when GitHub supplied no
+             avatar. Use the returned URL because a login-derived URL may not work for bots or enterprise
+             hosts.
+        pull_request_author_github_user_id (int | None | Unset): Stable GitHub user ID of the author. Null for GitLab
+            and when GitHub identified no author.
+        pull_request_author_login (None | str | Unset): Recorded login of the change author. It can be missing or out of
+            date after a rename. The
+             person who requested the run can be different.
+        pull_request_author_name (None | str | Unset): Author's display name when known. Fall back to the recorded login
+            if available. Neither
+             value identifies an account.
+        pull_request_author_url (None | str | Unset): Author's profile on the recorded host. GitLab uses the author's
+            user ID on that host, even
+             after a rename. GitHub uses the login. Null when the required account or link is
+             unavailable.
+        pull_request_draft (bool | None | Unset): Whether the provider last reported a draft pull request or merge
+            request. An open draft
+             still has state `OPEN`. Null when draft status is unknown.
+        pull_request_number (int | None | Unset): GitHub pull request number or GitLab merge request IID within the
+            target project. Pair it
+             with `repository_id`. Null for unnumbered reviews, including private first reviews of closed
+             GitLab merge requests.
+        pull_request_state (None | str | Unset): Latest recorded pull request or merge request state, `OPEN`, `CLOSED`
+            or `MERGED`. Null
+             without a current change record.
+        pull_request_title (None | str | Unset): GitHub pull request title or, in GitLab title search results, the
+            matching merge request
+             title. Null when unavailable. Render as untrusted text, never markup.
+        pull_request_url (None | str | Unset): GitHub pull request link. Null for GitLab or when no GitHub link is
+            available. Use
+             `change_url` for either provider.
         refresh (None | RefreshView | Unset): How this review decided what it reviews after a push or a full-review
              request. Absent for a review that refreshes nothing, and while a
              refresh has not decided yet.
-        repository_full_name (None | str | Unset): The repository's `owner/name`. Absent when the review names no
+        repository_full_name (None | str | Unset): GitHub `owner/name` or the GitLab project's full path including any
+            subgroups. Null without
+             a repository.
+        repository_id (None | Unset | UUID): Proofline's identifier for the repository or GitLab project. Null when the
+            review names no
+             repository.
+        repository_name (None | str | Unset): Repository or GitLab project name without the namespace. Null without a
             repository.
-        repository_id (None | Unset | UUID): The review's repository. Set only on a single-review read, and absent there
-            when the review names no repository.
-        repository_name (None | str | Unset): The repository's name within its owner. Absent when the review names no
-            repository.
-        repository_url (None | str | Unset): The repository on its recorded source host, when it has a web destination.
+        repository_url (None | str | Unset): Repository or project link on its recorded host, including self-managed
+            GitLab. Null when no
+             web destination is available.
         requested_by (ActorView | None | Unset): Who asked for this review, for the reviews a person asked for: the
              run-now button, a rerun, a pull request `review` command, or local
              changes and pushed commits sent from the CLI or an editor. Absent on
              automatic reviews, and on reviews recorded before requesters were.
-        run_number (int | None | Unset): One-based, append-only ordinal within one repository pull request.
-        change_url (None | str | Unset): The native change on the repository's recorded host, when this review names
-            one.
-        source_provider (None | str | Unset): The repository's source provider. Legacy GitHub repositories report
-            `github`.
+        run_number (int | None | Unset): One-based run number for this pull request or merge request in its repository.
+             A rerun gets a new number. Null for an unnumbered review.
+        change_url (None | str | Unset): Link to the pull request or merge request on the recorded host. Use this link
+            for either
+             provider. Null when the review has no linkable change.
+        source_provider (None | str | Unset): Source provider of the repository. For `PULL_REQUEST`, `github` means a
+            pull request and
+             `gitlab` a merge request. Legacy GitHub repositories report `github`. Null without a
+             recorded repository.
         model_budget_bounds (list[ModelBudgetBound] | Unset): The distinct bounds the review's `MODEL_BUDGET_EXHAUSTED`
             causes
              recorded, in name order: who controls the model limit that stopped

@@ -6,8 +6,13 @@ from typing import TYPE_CHECKING, Any, Literal, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import UNSET, Unset
+
 if TYPE_CHECKING:
     from ..models.repository_file_diagnostic import RepositoryFileDiagnostic
+    from ..models.repository_file_validation_problem_settings import (
+        RepositoryFileValidationProblemSettings,
+    )
 
 
 T = TypeVar("T", bound="RepositoryFileValidationProblem")
@@ -24,6 +29,9 @@ class RepositoryFileValidationProblem:
         status (int):
         title (str):
         type_ (Literal['urn:proofline:api:v2:invalid_configuration']):
+        settings (RepositoryFileValidationProblemSettings | Unset): Effective file-ownable settings after dropping
+            invalid keys, as on
+             success. Absent when the whole file was rejected or on older servers.
     """
 
     detail: str
@@ -32,6 +40,7 @@ class RepositoryFileValidationProblem:
     status: int
     title: str
     type_: Literal["urn:proofline:api:v2:invalid_configuration"]
+    settings: RepositoryFileValidationProblemSettings | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -53,6 +62,10 @@ class RepositoryFileValidationProblem:
 
         type_ = self.type_
 
+        settings: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.settings, Unset):
+            settings = self.settings.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -65,12 +78,17 @@ class RepositoryFileValidationProblem:
                 "type": type_,
             }
         )
+        if settings is not UNSET:
+            field_dict["settings"] = settings
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.repository_file_diagnostic import RepositoryFileDiagnostic  # noqa: PLC0415
+        from ..models.repository_file_validation_problem_settings import (
+            RepositoryFileValidationProblemSettings,  # noqa: PLC0415
+        )
 
         d = dict(src_dict)
         detail = d.pop("detail")
@@ -99,6 +117,13 @@ class RepositoryFileValidationProblem:
                 f"type must match const 'urn:proofline:api:v2:invalid_configuration', got '{type_}'"
             )
 
+        _settings = d.pop("settings", UNSET)
+        settings: RepositoryFileValidationProblemSettings | Unset
+        if isinstance(_settings, Unset):
+            settings = UNSET
+        else:
+            settings = RepositoryFileValidationProblemSettings.from_dict(_settings)
+
         repository_file_validation_problem = cls(
             detail=detail,
             errors=errors,
@@ -106,6 +131,7 @@ class RepositoryFileValidationProblem:
             status=status,
             title=title,
             type_=type_,
+            settings=settings,
         )
 
         repository_file_validation_problem.additional_properties = d

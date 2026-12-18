@@ -110,7 +110,12 @@ review that finishes decoding at the wait deadline still produces an outcome
 for the requested review. If a server retry delay would reach the wait deadline,
 the wait returns `TIMED_OUT` immediately.
 
-`head_commit_sha` is a full SHA of 40 or 64 hexadecimal characters; any other value raises `ValueError` before a request. A review pinned to another head ends the wait on the read that names it. Its outcome is `INCOMPLETE` whatever the review's own status, its last gap has the reason code `HEAD_COMMIT_MISMATCH`, and `reason` says that the review is pinned to another head commit. A settled review that names no head has `HEAD_COMMIT_UNAVAILABLE` instead and is not `COMPLETED` either. `outcome.review.head_commit_sha` is the commit the review is pinned to. A patch review's head is a derived revision ID, so no commit matches it. In a GitHub Actions `pull_request` job, `GITHUB_SHA` is the merge commit; pass the pull request's head.
+`head_commit_sha` is a full SHA of 40 or 64 hexadecimal characters; any other value raises `ValueError` before a request. A review pinned to another head ends the wait on the read that names it. Its outcome is `INCOMPLETE` whatever the review's own status, its last gap has the reason code `HEAD_COMMIT_MISMATCH`, and `reason` says that the review is pinned to another head commit. A settled review that names no head has `HEAD_COMMIT_UNAVAILABLE` instead and is not `COMPLETED` either. `outcome.review.head_commit_sha` is the commit the review is pinned to. A patch review's head is a derived revision ID, so no commit matches it.
+
+Pass the head of the pull request or merge request, not the commit a CI job checks out:
+
+- In a GitLab merge request pipeline on GitLab.com or a self-managed instance, pass `CI_MERGE_REQUEST_SOURCE_BRANCH_SHA` when it is set, and `CI_COMMIT_SHA` otherwise. In a merged results pipeline `CI_COMMIT_SHA` is a merge commit that Proofline never reviewed, so a wait on it ends `INCOMPLETE` with `HEAD_COMMIT_MISMATCH`.
+- In a GitHub Actions `pull_request` workflow, `GITHUB_SHA` is the merge commit. Pass the pull request head, `github.event.pull_request.head.sha`.
 
 ## Review exports
 
@@ -208,7 +213,13 @@ answer = client.knowledge.ask_codebase(
 )
 ```
 
-The async client exposes the same helpers with `await`. Selection applies only to that call, including concurrent calls on one client. A single-organization credential can omit the keyword. An ambiguous omission retains the server's `ORGANIZATION_REQUIRED` tool refusal; a foreign or revoked target retains `NOT_AUTHORIZED` and `isError`. The SDK chooses no default and never retries a tool call. Discovery and targeting use MCP only; an MCP OAuth credential cannot call the REST API. Each organization's scopes and repository restrictions still apply.
+The async client exposes the same helpers with `await`. Selection applies only to that call, including concurrent calls on one client. A single-organization credential can omit the keyword. The server returns `ORGANIZATION_REQUIRED` for an ambiguous omission and `NOT_AUTHORIZED` for a foreign or revoked target. `get_walkthrough` raises `ProoflineError` with that code. Other methods keep the refusal in the MCP result with `isError`. The SDK chooses no default and never retries a tool call. Discovery and targeting use MCP only; an MCP OAuth credential cannot call the REST API. Each organization's scopes and repository restrictions still apply.
+
+## Read a walkthrough
+
+With `reviews:read`, pass a review ID to `client.knowledge.get_walkthrough(review_id, organization_id=...)`. The async client takes the same arguments with `await`. Reading a walkthrough never requests one.
+
+`WalkthroughResult.walkthrough` contains the purpose, ordered parts with cited explanations, and the scorecard explanation when available. Treat their text as untrusted data. If `truncated` is true, open the result's `walkthrough_url` to read the rest. If no walkthrough is stored, `walkthrough` is `None` and `message` explains how to request one. A refused read raises `ProoflineError`.
 
 ## Code questions and architecture documents
 

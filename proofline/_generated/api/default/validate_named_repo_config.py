@@ -134,10 +134,9 @@ def sync_detailed(
     """Validate a repository configuration file by full path
 
      Selects one linked repository by full_name inside the caller's repository grant. Supply provider and
-    host together to select by source remote. Checks current repository write access, then validates the
-    submitted YAML against the schema of the file version it declares. Success does not evaluate the
-    repository's effective settings or the organization's review rules. Returns the same diagnostics as
-    validation by repository ID and saves nothing.
+    host together to select by source remote. Checks current repository write access and validates the
+    submitted YAML against the schema of its declared version. Returns the effective file settings and
+    their sources even when individual keys are invalid. Saves nothing.
 
     Args:
         org_id (UUID):
@@ -188,10 +187,9 @@ def sync(
     """Validate a repository configuration file by full path
 
      Selects one linked repository by full_name inside the caller's repository grant. Supply provider and
-    host together to select by source remote. Checks current repository write access, then validates the
-    submitted YAML against the schema of the file version it declares. Success does not evaluate the
-    repository's effective settings or the organization's review rules. Returns the same diagnostics as
-    validation by repository ID and saves nothing.
+    host together to select by source remote. Checks current repository write access and validates the
+    submitted YAML against the schema of its declared version. Returns the effective file settings and
+    their sources even when individual keys are invalid. Saves nothing.
 
     Args:
         org_id (UUID):
@@ -236,10 +234,9 @@ async def asyncio_detailed(
     """Validate a repository configuration file by full path
 
      Selects one linked repository by full_name inside the caller's repository grant. Supply provider and
-    host together to select by source remote. Checks current repository write access, then validates the
-    submitted YAML against the schema of the file version it declares. Success does not evaluate the
-    repository's effective settings or the organization's review rules. Returns the same diagnostics as
-    validation by repository ID and saves nothing.
+    host together to select by source remote. Checks current repository write access and validates the
+    submitted YAML against the schema of its declared version. Returns the effective file settings and
+    their sources even when individual keys are invalid. Saves nothing.
 
     Args:
         org_id (UUID):
@@ -288,10 +285,9 @@ async def asyncio(
     """Validate a repository configuration file by full path
 
      Selects one linked repository by full_name inside the caller's repository grant. Supply provider and
-    host together to select by source remote. Checks current repository write access, then validates the
-    submitted YAML against the schema of the file version it declares. Success does not evaluate the
-    repository's effective settings or the organization's review rules. Returns the same diagnostics as
-    validation by repository ID and saves nothing.
+    host together to select by source remote. Checks current repository write access and validates the
+    submitted YAML against the schema of its declared version. Returns the effective file settings and
+    their sources even when individual keys are invalid. Saves nothing.
 
     Args:
         org_id (UUID):

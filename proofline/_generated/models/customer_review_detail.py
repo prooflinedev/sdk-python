@@ -57,18 +57,21 @@ class CustomerReviewDetail:
             repository links.
         finding_count (int): How many findings this review's assessments recorded, across all of
              them, with the supported findings its environment checks published.
-        id (UUID): The review's identifier.
-        kind (str): `PULL_REQUEST`, `DEPLOYMENT`, `PATCH`, a review of local changes
+        id (UUID): Unique identifier of this review run. Match this value between the summary and run detail,
+             including when the same commit was reviewed more than once.
+        kind (str): `PULL_REQUEST` for a GitHub pull request or GitLab merge request,
+             `DEPLOYMENT`, `PATCH`, a review of local changes
              sent as a patch, `COMMIT`, a review of pushed commits, `FILES`,
              complete selected files at one pushed commit, `MERGE_GROUP`, the
              commit GitHub's merge queue built for a group of pull requests, or
              `REVISION_SCAN`, a whole-repository review of one captured commit.
         public_key (str): The review's stable public address: `rev_` followed by its identifier without hyphens.
-        publication (str): Whether the review reached the pull request: `PUBLISHED`, `WITHHELD`,
-             `PUBLICATION_REQUESTED` or `PUBLICATION_REFUSED`. A review run from
-             Proofline is withheld until somebody publishes it.
-        related_reviews (list[RelatedReview]): Every other run for this pull request the caller can see, plus reviews
-             joined to this one by supersession or rerun.
+        publication (str): Publication status for the pull request or merge request. Values are `PUBLISHED`,
+             `WITHHELD`, `PUBLICATION_REQUESTED` and `PUBLICATION_REFUSED`.
+             A private first review of a closed GitLab merge request stays `WITHHELD`.
+        related_reviews (list[RelatedReview]): Other visible runs for this pull request or merge request and reviews
+            linked by supersession
+             or rerun.
         status (str): The review's lifecycle status: `PENDING`, `RUNNING`, `COMPLETED`, `INCOMPLETE`, `FAILED`,
             `SUPERSEDED`, `STOPPED` or `EXCLUDED`.
         stoppable (bool): Whether the stop action applies: the review is `PENDING` or `RUNNING`
@@ -82,16 +85,18 @@ class CustomerReviewDetail:
              when this whole-repository review writes a report. Its findings
              are in that report, not in `finding_count` or the review's assessments.
              Null for every other review.
-        base_branch_commit_sha (None | str | Unset): The base branch tip GitHub reported when the review was triggered,
-             display metadata that differs from `base_commit_sha` when the base
-             branch moved after the branch point.
-        base_commit_sha (None | str | Unset): The base revision the review compares against; for a pull request, the
-             merge base of its head and base branch. Null until pinned, and for a
-             first deployment.
-        base_commit_url (None | str | Unset): The GitHub page for `base_commit_sha`. Null when that commit or the
-             repository is unknown.
-        base_ref (None | str | Unset): The pull request's base branch name as last recorded from GitHub, for
-             orientation only. Null when no pull request state is recorded.
+        base_branch_commit_sha (None | str | Unset): GitHub base branch tip at the trigger or the GitLab diff version's
+            target commit
+             (`start_sha`). It can differ from the merge base in `base_commit_sha`.
+        base_commit_sha (None | str | Unset): Base revision of the comparison. For a pull request or merge request this
+            is the merge base.
+             Null until pinned and for a first deployment.
+        base_commit_url (None | str | Unset): Link to `base_commit_sha` on the recorded GitHub or GitLab host. Null when
+            the commit cannot
+             be linked.
+        base_ref (None | str | Unset): Last recorded GitHub pull request base branch. Null for GitLab or without a
+            GitHub pull
+             request record.
         change_diagram (ChangeDiagramView | None | Unset): The change-level diagram: the changed call path from the
             pinned code
              index. A diagram recorded by the check evaluator Proofline retired on
@@ -132,9 +137,9 @@ class CustomerReviewDetail:
              GitHub refused its source read or it left changed lines unread.
              Present exactly when
              `incomplete_causes` is.
-        current_head_commit_sha (None | str | Unset): The pull request's head commit as the latest provider projection
-            reports it, which can differ from `head_commit_sha`. Set only on a single-review read, and absent for a
-            deployment review or a pull request with no projection.
+        current_head_commit_sha (None | str | Unset): Latest recorded head of the pull request or merge request. It can
+            differ from the reviewed
+             `head_commit_sha`. Null without a current change record.
         deep_review_escalation (DeepReviewEscalation | None | Unset): Automatic Deep Review outcome for this exact
             pinned comparison. Absent
              when no sensitive-path evaluation receipt was recorded.
@@ -151,10 +156,12 @@ class CustomerReviewDetail:
         head_commit_sha (None | str | Unset): The head commit this review is pinned to. For a patch review, the
              revision ID Proofline derives from its base commit and patch digest,
              which is not a commit. Absent when the review recorded none.
-        head_commit_url (None | str | Unset): The exact revision reviewed. A commit URL, never a branch URL: the
-             branch moves, the reviewed input does not. Absent for a patch review.
-        head_ref (None | str | Unset): The pull request's head branch name as last recorded from GitHub, for
-             orientation only. Null when no pull request state is recorded.
+        head_commit_url (None | str | Unset): Link to the exact reviewed commit on the recorded host, even if the branch
+            has moved. Null
+             for a patch or when the commit cannot be linked.
+        head_ref (None | str | Unset): Last recorded GitHub pull request head branch. Null for GitLab or without a
+            GitHub pull
+             request record.
         incomplete_causes (list[IncompleteCauseType0 | Literal['UNKNOWN'] | str] | Unset): Why an `INCOMPLETE` review
             ended incomplete, as its incomplete
              assessments recorded it, in name order. `UNKNOWN` alone when none
@@ -197,30 +204,38 @@ class CustomerReviewDetail:
              Null unless one of the review's runs waits for it, and once the run
              continues.
         publication_detail (None | str | Unset): Why a publication was refused, or how one failed. Server text.
-        pull_request_author_avatar_url (None | str | Unset): Provider-supplied avatar URL. Login-derived `.png` URLs do
-            not work for
-             GitHub App bot accounts and are not portable across GitHub hosts.
-        pull_request_author_github_user_id (int | None | Unset): The author's stable GitHub user id: identity for
-            profile lookups,
-             never display text. Absent when GitHub named no author.
-        pull_request_author_login (None | str | Unset): Provider display metadata for the pull request author, not the
-            rerun requester.
-        pull_request_author_name (None | str | Unset): The author's GitHub profile name, when known. Lead with it; the
-            login
-             is the fallback. Display metadata, never identity.
-        pull_request_author_url (None | str | Unset): The author's profile on the deployment's GitHub host. Absent when
-            no author login is known.
-        pull_request_draft (bool | None | Unset): Whether the pull request is a draft, as provider state last reported
-             it. Display state only: an open draft keeps `pull_request_state` `OPEN`.
-             Absent when `pull_request_state` is.
-        pull_request_number (int | None | Unset): The pull request number. Absent for a deployment or patch review.
-        pull_request_state (None | str | Unset): Current provider state of the pull request: `OPEN`, `CLOSED`, or
-             `MERGED`. Absent for deployment reviews or a missing projection.
-        pull_request_title (None | str | Unset): The pull request's title as provider state last reported it, so it
-             names the change rather than only numbering it. Untrusted text:
-             renderers must treat it as text, never markup.
-        pull_request_url (None | str | Unset): The pull request on GitHub. Absent for a deployment review or when the
-            repository is unknown.
+        pull_request_author_avatar_url (None | str | Unset): Avatar URL from the GitHub pull request record. Null for
+            GitLab and when GitHub supplied no
+             avatar. Use the returned URL because a login-derived URL may not work for bots or enterprise
+             hosts.
+        pull_request_author_github_user_id (int | None | Unset): Stable GitHub user ID of the author. Null for GitLab
+            and when GitHub identified no author.
+        pull_request_author_login (None | str | Unset): Recorded login of the change author. It can be missing or out of
+            date after a rename. The
+             person who requested the run can be different.
+        pull_request_author_name (None | str | Unset): Author's display name when known. Fall back to the recorded login
+            if available. Neither
+             value identifies an account.
+        pull_request_author_url (None | str | Unset): Author's profile on the recorded host. GitLab uses the author's
+            user ID on that host, even
+             after a rename. GitHub uses the login. Null when the required account or link is
+             unavailable.
+        pull_request_draft (bool | None | Unset): Whether the provider last reported a draft pull request or merge
+            request. An open draft
+             still has state `OPEN`. Null when draft status is unknown.
+        pull_request_number (int | None | Unset): GitHub pull request number or GitLab merge request IID within the
+            target project. Pair it
+             with `repository_id`. Null for unnumbered reviews, including private first reviews of closed
+             GitLab merge requests.
+        pull_request_state (None | str | Unset): Latest recorded pull request or merge request state, `OPEN`, `CLOSED`
+            or `MERGED`. Null
+             without a current change record.
+        pull_request_title (None | str | Unset): GitHub pull request title or, in GitLab title search results, the
+            matching merge request
+             title. Null when unavailable. Render as untrusted text, never markup.
+        pull_request_url (None | str | Unset): GitHub pull request link. Null for GitLab or when no GitHub link is
+            available. Use
+             `change_url` for either provider.
         questions_unavailable_reason (None | QuestionsUnavailableReason | Unset): Why Proofline answers no question
             about this run: `FORK_PULL_REQUEST`
              when the pull request is recorded as coming from a fork, whose
@@ -230,26 +245,32 @@ class CustomerReviewDetail:
         refresh (None | RefreshView | Unset): How this review decided what it reviews after a push or a full-review
              request. Absent for a review that refreshes nothing, and while a
              refresh has not decided yet.
-        repository_full_name (None | str | Unset): The repository's `owner/name`. Absent when the review names no
+        repository_full_name (None | str | Unset): GitHub `owner/name` or the GitLab project's full path including any
+            subgroups. Null without
+             a repository.
+        repository_id (None | Unset | UUID): Proofline's identifier for the repository or GitLab project. Null when the
+            review names no
+             repository.
+        repository_name (None | str | Unset): Repository or GitLab project name without the namespace. Null without a
             repository.
-        repository_id (None | Unset | UUID): The review's repository. Set only on a single-review read, and absent there
-            when the review names no repository.
-        repository_name (None | str | Unset): The repository's name within its owner. Absent when the review names no
-            repository.
-        repository_url (None | str | Unset): The repository on its recorded source host, when it has a web destination.
+        repository_url (None | str | Unset): Repository or project link on its recorded host, including self-managed
+            GitLab. Null when no
+             web destination is available.
         requested_by (ActorView | None | Unset): Who asked for this review, for the reviews a person asked for: the
              run-now button, a rerun, a pull request `review` command, or local
              changes and pushed commits sent from the CLI or an editor. Absent on
              automatic reviews, and on reviews recorded before requesters were.
-        review_comment_url (None | str | Unset): The pull request review Proofline submitted for this review. Null when
-             it submitted none.
+        review_comment_url (None | str | Unset): Link to the pull request review Proofline submitted on GitHub. Null for
+            GitLab or when no
+             GitHub review link is available.
         review_cost_microcredits (int | None | Unset): The review work within the total, excluding the separately billed
             PR
              walkthrough. Visible to the same callers as the total.
         review_retracted_at (datetime.datetime | None | Unset): When a submitted pull request review was marked
             retracted, a marker
              only older versions set. Null otherwise.
-        run_number (int | None | Unset): One-based, append-only ordinal within one repository pull request.
+        run_number (int | None | Unset): One-based run number for this pull request or merge request in its repository.
+             A rerun gets a new number. Null for an unnumbered review.
         run_progress (None | RunProgress | Unset): Where an unfinished review's runs stand: running, queued for a
             worker,
              waiting for a scheduled step, or due again after an attempt that did
@@ -259,8 +280,8 @@ class CustomerReviewDetail:
              actor. Null otherwise.
         stopped_from (None | str | Unset): Where the review was stopped: `PROOFLINE` or `PULL_REQUEST`. Null unless
              the stop recorded it.
-        submitted_reviews (list[SubmittedReview] | Unset): Every distinct review Proofline submitted on the pull request
-            for this
+        submitted_reviews (list[SubmittedReview] | Unset): Every distinct review Proofline submitted on the GitHub pull
+            request for this
              run, including the early code publisher's, oldest first. Absent when it
              submitted none.
         superseded_by_review_id (None | Unset | UUID): The newer review that superseded this one. Null when none did or
@@ -270,14 +291,18 @@ class CustomerReviewDetail:
             `HOOK_PRE_COMMIT` or
              `HOOK_PRE_PUSH`. Null for any other review, and for a patch review
              requested without naming a hook.
-        walkthrough (None | Unset | WalkthroughView): The reviewed head's changed files in reading groups, with a line
-            per
-             file. Absent until the walkthrough is stored, and for a review that
-             has none.
-        change_url (None | str | Unset): The native change on the repository's recorded host, when this review names
-            one.
-        source_provider (None | str | Unset): The repository's source provider. Legacy GitHub repositories report
-            `github`.
+        walkthrough (None | Unset | WalkthroughView): The reviewed head's changed files grouped for reading, with a line
+             per file. These are not the walkthrough's parts: `has_walkthrough`
+             says whether the review has a walkthrough, and `get_walkthrough`
+             reads its parts. Absent until the groups are stored, and for a review
+             that has none.
+        change_url (None | str | Unset): Link to the pull request or merge request on the recorded host. Use this link
+            for either
+             provider. Null when the review has no linkable change.
+        source_provider (None | str | Unset): Source provider of the repository. For `PULL_REQUEST`, `github` means a
+            pull request and
+             `gitlab` a merge request. Legacy GitHub repositories report `github`. Null without a
+             recorded repository.
         model_budget_bounds (list[ModelBudgetBound] | Unset): The distinct bounds the review's `MODEL_BUDGET_EXHAUSTED`
             causes
              recorded, in name order: who controls the model limit that stopped
@@ -308,8 +333,13 @@ class CustomerReviewDetail:
              when the address names another review, several or none. Null on every
              read but the one by review identifier, and for a review with no
              numbered run address.
-        has_step_walkthrough (bool | None | Unset): Whether this pull request review has a saved step walkthrough at its
-             pinned head. The tab reads its contents separately.
+        has_step_walkthrough (bool | None | Unset): Whether this pull request review recorded a walkthrough attempt at
+             its pinned head, in either the older stepped form or the form the
+             review writes, including an attempt that wrote none. Use
+             `has_walkthrough` to learn whether a walkthrough is stored.
+        has_walkthrough (bool | None | Unset): Whether this pull request review has a stored walkthrough at its
+             pinned head, written by the review itself or in the older stepped
+             form. `get_walkthrough` reads it. Absent for other review kinds.
     """
 
     actions: ReviewActions
@@ -411,6 +441,7 @@ class CustomerReviewDetail:
     line_counts: None | ReviewDiffStats | Unset = UNSET
     canonical_run_address_matches: bool | None | Unset = UNSET
     has_step_walkthrough: bool | None | Unset = UNSET
+    has_walkthrough: bool | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -970,6 +1001,12 @@ class CustomerReviewDetail:
         else:
             has_step_walkthrough = self.has_step_walkthrough
 
+        has_walkthrough: bool | None | Unset
+        if isinstance(self.has_walkthrough, Unset):
+            has_walkthrough = UNSET
+        else:
+            has_walkthrough = self.has_walkthrough
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -1133,6 +1170,8 @@ class CustomerReviewDetail:
             field_dict["canonical_run_address_matches"] = canonical_run_address_matches
         if has_step_walkthrough is not UNSET:
             field_dict["has_step_walkthrough"] = has_step_walkthrough
+        if has_walkthrough is not UNSET:
+            field_dict["has_walkthrough"] = has_walkthrough
 
         return field_dict
 
@@ -2233,6 +2272,15 @@ class CustomerReviewDetail:
 
         has_step_walkthrough = _parse_has_step_walkthrough(d.pop("has_step_walkthrough", UNSET))
 
+        def _parse_has_walkthrough(data: object) -> bool | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(bool | None | Unset, data)
+
+        has_walkthrough = _parse_has_walkthrough(d.pop("has_walkthrough", UNSET))
+
         customer_review_detail = cls(
             actions=actions,
             assessment_count=assessment_count,
@@ -2320,6 +2368,7 @@ class CustomerReviewDetail:
             line_counts=line_counts,
             canonical_run_address_matches=canonical_run_address_matches,
             has_step_walkthrough=has_step_walkthrough,
+            has_walkthrough=has_walkthrough,
         )
 
         customer_review_detail.additional_properties = d

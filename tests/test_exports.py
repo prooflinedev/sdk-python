@@ -5,6 +5,7 @@ import csv
 import io
 from concurrent.futures import ThreadPoolExecutor
 from itertools import product
+from typing import get_args
 from uuid import UUID
 
 import httpx2
@@ -12,7 +13,7 @@ import pytest
 
 from proofline import ProoflineError
 from proofline._transport import MAX_RESPONSE_BYTES
-from proofline.exports import decode_export
+from proofline.exports import ExportDataset, decode_export
 
 
 def response(text: str) -> httpx2.Response:
@@ -190,7 +191,9 @@ def export_page() -> httpx2.Response:
     )
 
 
-def run_sync_client(from_time: str, to_time: str, calls: list[object]) -> None:
+def run_sync_client(
+    from_time: str, to_time: str, calls: list[object], dataset: str = "reviews"
+) -> None:
     from proofline import ProoflineClient
 
     def get(url: str, **kwargs: object) -> httpx2.Response:
@@ -199,10 +202,12 @@ def run_sync_client(from_time: str, to_time: str, calls: list[object]) -> None:
 
     with ProoflineClient("test-token", base_url="http://127.0.0.1:9") as client:
         setattr(client._http, "get", get)
-        client.export_reviews(ORG, "reviews", from_time=from_time, to_time=to_time)
+        client.export_reviews(ORG, dataset, from_time=from_time, to_time=to_time)
 
 
-def run_async_client(from_time: str, to_time: str, calls: list[object]) -> None:
+def run_async_client(
+    from_time: str, to_time: str, calls: list[object], dataset: str = "reviews"
+) -> None:
     from proofline import AsyncProoflineClient
 
     async def get(url: str, **kwargs: object) -> httpx2.Response:
@@ -212,7 +217,7 @@ def run_async_client(from_time: str, to_time: str, calls: list[object]) -> None:
     async def run() -> None:
         async with AsyncProoflineClient("test-token", base_url="http://127.0.0.1:9") as client:
             setattr(client._http, "get", get)
-            await client.export_reviews(ORG, "reviews", from_time=from_time, to_time=to_time)
+            await client.export_reviews(ORG, dataset, from_time=from_time, to_time=to_time)
 
     asyncio.run(run())
 
@@ -240,3 +245,27 @@ def test_an_unusable_window_fails_locally_in_both_clients(
     with pytest.raises(ValueError, match=message):
         run_async_client(from_time, to_time, async_calls)
     assert async_calls == []
+
+
+@pytest.mark.parametrize("dataset", ["review", "outcomes"])
+def test_an_unknown_dataset_names_the_accepted_ones_in_both_clients(dataset: str) -> None:
+    window = VALID_WINDOWS[0]
+    messages = []
+    for run in (run_sync_client, run_async_client):
+        calls: list[object] = []
+        with pytest.raises(ValueError) as error:
+            run(*window, calls, dataset)
+        assert calls == []
+        messages.append(str(error.value))
+    assert messages[0] == messages[1]
+    assert repr(dataset) in messages[0]
+    for accepted in get_args(ExportDataset):
+        assert accepted in messages[0]
+
+
+@pytest.mark.parametrize("dataset", get_args(ExportDataset))
+def test_each_accepted_dataset_sends_one_request_in_both_clients(dataset: str) -> None:
+    for run in (run_sync_client, run_async_client):
+        calls: list[object] = []
+        run(*VALID_WINDOWS[0], calls, dataset)
+        assert len(calls) == 1

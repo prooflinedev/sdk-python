@@ -23,8 +23,10 @@ class KnowledgeResult(TypedDict):
     isError: NotRequired[bool]
 
 
-def _refused() -> ProoflineError:
-    return ProoflineError(0, "urn:proofline:sdk:mcp", "Invalid or refused MCP response.")
+def _refused(
+    detail: str = "Invalid or refused MCP response.", *, code: str | None = None
+) -> ProoflineError:
+    return ProoflineError(0, "urn:proofline:sdk:mcp", detail, code=code)
 
 
 def _body(method: str, params: dict[str, Any] | None, identity: int | None) -> bytes:

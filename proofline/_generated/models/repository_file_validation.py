@@ -7,9 +7,11 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.configuration_status import ConfigurationStatus
+from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.repository_file_diagnostic import RepositoryFileDiagnostic
+    from ..models.repository_file_validation_settings import RepositoryFileValidationSettings
 
 
 T = TypeVar("T", bound="RepositoryFileValidation")
@@ -22,10 +24,16 @@ class RepositoryFileValidation:
         notices (list[RepositoryFileDiagnostic]): Nonblocking notices include the key, line and locking layer for each
              submitted setting that an organization or enterprise lock overrides.
         status (ConfigurationStatus):
+        settings (RepositoryFileValidationSettings | Unset): File-ownable settings by key, with the same value, source
+            and lock as
+             `/config/effective`. File sources use `submitted` for `commit_sha` and
+             the draft's one-based line. Automatic reviews must also pass the stored
+             branch and label filters. Older servers omit this field.
     """
 
     notices: list[RepositoryFileDiagnostic]
     status: ConfigurationStatus
+    settings: RepositoryFileValidationSettings | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -36,6 +44,10 @@ class RepositoryFileValidation:
 
         status = self.status.value
 
+        settings: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.settings, Unset):
+            settings = self.settings.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -44,12 +56,15 @@ class RepositoryFileValidation:
                 "status": status,
             }
         )
+        if settings is not UNSET:
+            field_dict["settings"] = settings
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.repository_file_diagnostic import RepositoryFileDiagnostic  # noqa: PLC0415
+        from ..models.repository_file_validation_settings import RepositoryFileValidationSettings  # noqa: PLC0415
 
         d = dict(src_dict)
         notices = []
@@ -61,9 +76,17 @@ class RepositoryFileValidation:
 
         status = ConfigurationStatus(d.pop("status"))
 
+        _settings = d.pop("settings", UNSET)
+        settings: RepositoryFileValidationSettings | Unset
+        if isinstance(_settings, Unset):
+            settings = UNSET
+        else:
+            settings = RepositoryFileValidationSettings.from_dict(_settings)
+
         repository_file_validation = cls(
             notices=notices,
             status=status,
+            settings=settings,
         )
 
         repository_file_validation.additional_properties = d

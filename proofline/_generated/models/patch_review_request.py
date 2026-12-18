@@ -26,13 +26,15 @@ class PatchReviewRequest:
            trigger_source (None | PatchTriggerSource | Unset): The git hook that sent this request, when one did. A review
                recorded
                 by an earlier identical request keeps the source it recorded.
-           verify_finding_ids (list[UUID] | Unset): Up to 20 open findings of one pull request in this repository to list
-                in `local_reverifications`. The patch review runs no assessment.
+           verify_finding_ids (list[UUID] | Unset): Up to 20 open findings from one pull or merge request in this
+               repository.
+                Local outcomes in `local_reverifications` leave the original findings
+                unchanged. The patch review runs no assessment.
                 Each outcome is `PENDING` while the review runs and `NOT_VERIFIED`
                 when it ends. If a finding has a kept check, `stored_check` gives
                 its command and last result. The field requires a personal API token.
-                Each finding series allows 3 requests per patch, and each pull request
-                allows 10 per hour, shared with re-checks on pushed heads.
+                Each finding series allows 3 requests per patch. Each pull or merge
+                request allows 10 per hour, shared with re-checks on pushed heads.
     """
 
     base_commit_sha: str

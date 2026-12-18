@@ -7,7 +7,10 @@ from uuid import UUID
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import UNSET, Unset
+
 if TYPE_CHECKING:
+    from ..models.aws_scope_view import AwsScopeView
     from ..models.bound_repository import BoundRepository
     from ..models.kian_inventory_sync_status import KianInventorySyncStatus
     from ..models.linked_cloud_connection import LinkedCloudConnection
@@ -26,6 +29,8 @@ class EnvironmentSyncStatusResponse:
         external_key (str):
         repositories (list[BoundRepository]):
         sync_status (KianInventorySyncStatus):
+        aws_connections (list[AwsScopeView] | Unset): Regions and resource selections for this environment's linked AWS
+            connections.
     """
 
     cloud_connections: list[LinkedCloudConnection]
@@ -34,6 +39,7 @@ class EnvironmentSyncStatusResponse:
     external_key: str
     repositories: list[BoundRepository]
     sync_status: KianInventorySyncStatus
+    aws_connections: list[AwsScopeView] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -55,6 +61,13 @@ class EnvironmentSyncStatusResponse:
 
         sync_status = self.sync_status.to_dict()
 
+        aws_connections: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.aws_connections, Unset):
+            aws_connections = []
+            for aws_connections_item_data in self.aws_connections:
+                aws_connections_item = aws_connections_item_data.to_dict()
+                aws_connections.append(aws_connections_item)
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -67,11 +80,14 @@ class EnvironmentSyncStatusResponse:
                 "sync_status": sync_status,
             }
         )
+        if aws_connections is not UNSET:
+            field_dict["aws_connections"] = aws_connections
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.aws_scope_view import AwsScopeView  # noqa: PLC0415
         from ..models.bound_repository import BoundRepository  # noqa: PLC0415
         from ..models.kian_inventory_sync_status import KianInventorySyncStatus  # noqa: PLC0415
         from ..models.linked_cloud_connection import LinkedCloudConnection  # noqa: PLC0415
@@ -99,6 +115,15 @@ class EnvironmentSyncStatusResponse:
 
         sync_status = KianInventorySyncStatus.from_dict(d.pop("sync_status"))
 
+        _aws_connections = d.pop("aws_connections", UNSET)
+        aws_connections: list[AwsScopeView] | Unset = UNSET
+        if _aws_connections is not UNSET:
+            aws_connections = []
+            for aws_connections_item_data in _aws_connections:
+                aws_connections_item = AwsScopeView.from_dict(aws_connections_item_data)
+
+                aws_connections.append(aws_connections_item)
+
         environment_sync_status_response = cls(
             cloud_connections=cloud_connections,
             display_name=display_name,
@@ -106,6 +131,7 @@ class EnvironmentSyncStatusResponse:
             external_key=external_key,
             repositories=repositories,
             sync_status=sync_status,
+            aws_connections=aws_connections,
         )
 
         environment_sync_status_response.additional_properties = d

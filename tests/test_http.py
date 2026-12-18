@@ -610,6 +610,92 @@ async def test_knowledge_negotiation_scope_and_no_retry(mode: str) -> None:
 
 
 @MODES
+async def test_get_walkthrough_keeps_order_and_distinguishes_absence_from_denial(mode: str) -> None:
+    citation = {
+        "repository_id": str(REPOSITORY),
+        "commit_sha": "a" * 40,
+        "side": "HEAD",
+        "path": {"untrusted_text": "src/cache.py"},
+        "start_line": 8,
+        "end_line": 10,
+    }
+    summary = {
+        "purpose": {"untrusted_text": "Reduce repeated reads."},
+        "purpose_quote": {"untrusted_text": "Keep searches fast."},
+        "parts": [
+            {
+                "number": 1,
+                "title": {"untrusted_text": "Read the cache"},
+                "explanation": [
+                    {"text": {"untrusted_text": "A hit skips the store."}, "citation": citation}
+                ],
+            },
+            {"number": 2, "title": {"untrusted_text": "Fill the cache"}, "explanation": []},
+        ],
+        "truncated": False,
+        "scorecard_explanation": {
+            "text": {"untrusted_text": "A stale entry can survive."},
+            "findings": [{"id": str(FINDING), "claim": {"untrusted_text": "No expiry."}}],
+        },
+    }
+    data: dict[str, Any] = {
+        "review_id": str(REVIEW),
+        "repository_id": str(REPOSITORY),
+        "provider": "gitlab",
+        "walkthrough_url": "https://proofline.example/walkthrough",
+        "walkthrough": summary,
+    }
+    payload: dict[str, Any] = {"ok": True, "data": data}
+    arguments = {"review_id": str(REVIEW), "organization_id": str(ORG)}
+
+    def respond(request: Request, index: int) -> Reply:
+        frame = json.loads(request.body)
+        assert request.path == "/mcp"
+        if frame["method"] == "initialize":
+            return Reply(
+                body={"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-11-25"}}
+            )
+        if frame["method"] == "notifications/initialized":
+            return Reply(status=202, body=b"")
+        assert frame["method"] == "tools/call"
+        assert frame["params"] == {"name": "get_walkthrough", "arguments": arguments}
+        result = {
+            "content": [{"type": "text", "text": json.dumps(payload)}],
+            "structuredContent": payload,
+            "isError": not payload["ok"],
+        }
+        return Reply(body={"jsonrpc": "2.0", "id": 2, "result": result})
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+
+            async def read() -> Any:
+                result = client.knowledge.get_walkthrough(
+                    REVIEW, organization_id=arguments.get("organization_id")
+                )
+                return await result if inspect.isawaitable(result) else result
+
+            found = await read()
+            assert found.walkthrough.model_dump(exclude_unset=True) == summary
+            assert found.message is None
+            del arguments["organization_id"]
+            data["walkthrough"] = None
+            missing = await read()
+            assert missing.walkthrough is None
+            assert missing.walkthrough_url == data["walkthrough_url"]
+            assert "Write a walkthrough" in missing.message
+            payload = {
+                "ok": False,
+                "error": {"code": "RESOURCE_NOT_FOUND", "message": "Review unavailable."},
+            }
+            with pytest.raises(ProoflineError) as denied:
+                await read()
+            assert denied.value.code == "RESOURCE_NOT_FOUND"
+            assert denied.value.detail == "Review unavailable."
+        assert len(server.requests) == 9
+
+
+@MODES
 async def test_fixes_preserve_unavailable_context_and_never_retry(mode: str) -> None:
     observed: list[dict[str, Any]] = []
     refuse = False
@@ -879,6 +965,7 @@ def test_mcp_public_types_accept_legacy_and_targeted_calls(tmp_path: Path) -> No
     # Compile consumer code through the public entry point; dynamic HTTP tests
     # cannot catch a missing keyword in just one sync/async method signature.
     lines = ["from proofline import ProoflineClient, AsyncProoflineClient, KnowledgeResult"]
+    lines.append("from proofline import WalkthroughResult")
     calls = [
         'knowledge.list_wiki_pages("owner/name", commit="a" * 40)',
         'knowledge.get_wiki_page("owner/name", "index")',
@@ -898,6 +985,12 @@ def test_mcp_public_types_accept_legacy_and_targeted_calls(tmp_path: Path) -> No
     ]:
         lines.append(f"{prefix}def use_{kind}(client: {kind}) -> None:")
         lines.append(f"    result: KnowledgeResult = {wait}client.mcp.list_organizations()")
+        lines.append(f'    read: WalkthroughResult = {wait}client.knowledge.get_walkthrough("id")')
+        lines.append(
+            f'    read = {wait}client.knowledge.get_walkthrough("id", organization_id="org")'
+        )
+        lines.append("    if read.walkthrough and read.walkthrough.purpose:")
+        lines.append("        purpose: str = read.walkthrough.purpose.untrusted_text")
         for expression in calls:
             lines.append(f"    result = {wait}client.{expression}")
             targeted = expression[:-1] + ', organization_id="00000000-0000-7000-8000-000000000001")'

@@ -90,6 +90,8 @@ class CommitDeploy:
              Absent on a deploy that is not regressed, one a later forward deploy
              replaced, and when the rollback is unrecorded. It changes neither
              `state` nor any count, and says nothing about recovery.
+        gitlab_deployment_id (int | None | Unset): The GitLab deployment ID within the requested project.
+        gitlab_environment (None | str | Unset): The environment name GitLab recorded for this deployment.
     """
 
     checkpoints: list[DeployCoverageCheckpoint]
@@ -156,6 +158,8 @@ class CommitDeploy:
     aws_provider: None | str | Unset = UNSET
     aws_run_id: None | str | Unset = UNSET
     rolled_back_by: CommitRollbackDeploy | None | Unset = UNSET
+    gitlab_deployment_id: int | None | Unset = UNSET
+    gitlab_environment: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -296,6 +300,18 @@ class CommitDeploy:
         else:
             rolled_back_by = self.rolled_back_by
 
+        gitlab_deployment_id: int | None | Unset
+        if isinstance(self.gitlab_deployment_id, Unset):
+            gitlab_deployment_id = UNSET
+        else:
+            gitlab_deployment_id = self.gitlab_deployment_id
+
+        gitlab_environment: None | str | Unset
+        if isinstance(self.gitlab_environment, Unset):
+            gitlab_environment = UNSET
+        else:
+            gitlab_environment = self.gitlab_environment
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -333,6 +349,10 @@ class CommitDeploy:
             field_dict["aws_run_id"] = aws_run_id
         if rolled_back_by is not UNSET:
             field_dict["rolled_back_by"] = rolled_back_by
+        if gitlab_deployment_id is not UNSET:
+            field_dict["gitlab_deployment_id"] = gitlab_deployment_id
+        if gitlab_environment is not UNSET:
+            field_dict["gitlab_environment"] = gitlab_environment
 
         return field_dict
 
@@ -1183,6 +1203,24 @@ class CommitDeploy:
 
         rolled_back_by = _parse_rolled_back_by(d.pop("rolled_back_by", UNSET))
 
+        def _parse_gitlab_deployment_id(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        gitlab_deployment_id = _parse_gitlab_deployment_id(d.pop("gitlab_deployment_id", UNSET))
+
+        def _parse_gitlab_environment(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        gitlab_environment = _parse_gitlab_environment(d.pop("gitlab_environment", UNSET))
+
         commit_deploy = cls(
             checkpoints=checkpoints,
             environment_id=environment_id,
@@ -1202,6 +1240,8 @@ class CommitDeploy:
             aws_provider=aws_provider,
             aws_run_id=aws_run_id,
             rolled_back_by=rolled_back_by,
+            gitlab_deployment_id=gitlab_deployment_id,
+            gitlab_environment=gitlab_environment,
         )
 
         commit_deploy.additional_properties = d

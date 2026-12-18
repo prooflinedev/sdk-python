@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 from string import hexdigits
 from time import sleep
 from types import TracebackType
-from typing import Any, Self, TypedDict, TypeVar, Unpack, cast
+from typing import Any, Self, TypedDict, TypeVar, Unpack, cast, get_args
 from urllib.parse import quote
 from uuid import UUID
 
@@ -232,6 +232,12 @@ def _export_instant(value: str, name: str) -> tuple[datetime, int]:
     return instant, extra
 
 
+def _export_dataset(dataset: str) -> None:
+    datasets = get_args(ExportDataset)
+    if dataset not in datasets:
+        raise ValueError(f"Unknown export dataset {dataset!r}. Use one of: {', '.join(datasets)}.")
+
+
 def _export_window(from_time: str, to_time: str) -> None:
     start, start_nanos = _export_instant(from_time, "from")
     end, end_nanos = _export_instant(to_time, "to")
@@ -332,14 +338,7 @@ class ProoflineClient(Operations):
         group_by: str | None = None,
     ) -> ExportPage:
         """Read one export page. Repeat with next_cursor and the same filters."""
-        if dataset not in (
-            "reviews",
-            "finding_outcomes",
-            "finding_validations",
-            "spend",
-            "findings",
-        ):
-            raise ValueError("Unknown export dataset.")
+        _export_dataset(dataset)
         if format not in ("csv", "ndjson"):
             raise ValueError("Export format must be csv or ndjson.")
         _export_window(from_time, to_time)
@@ -705,14 +704,7 @@ class AsyncProoflineClient(AsyncOperations):
         group_by: str | None = None,
     ) -> ExportPage:
         """Read one export page. Repeat with next_cursor and the same filters."""
-        if dataset not in (
-            "reviews",
-            "finding_outcomes",
-            "finding_validations",
-            "spend",
-            "findings",
-        ):
-            raise ValueError("Unknown export dataset.")
+        _export_dataset(dataset)
         if format not in ("csv", "ndjson"):
             raise ValueError("Export format must be csv or ndjson.")
         _export_window(from_time, to_time)

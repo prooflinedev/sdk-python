@@ -47,6 +47,7 @@ from .automatic_fix_rule import AutomaticFixRule
 from .automatic_fix_rule_page import AutomaticFixRulePage
 from .aws_connection_rename import AwsConnectionRename
 from .aws_connection_rename_receipt import AwsConnectionRenameReceipt
+from .aws_scope_view import AwsScopeView
 from .azure_monitor_intake import AzureMonitorIntake
 from .azure_monitor_intake_page import AzureMonitorIntakePage
 from .azure_monitor_refusal import AzureMonitorRefusal
@@ -147,6 +148,7 @@ from .disconnect_provider import DisconnectProvider
 from .disconnect_receipt_type_0 import DisconnectReceiptType0
 from .domain_view import DomainView
 from .earlier_open_finding import EarlierOpenFinding
+from .ecs_target import EcsTarget
 from .effective_configuration import EffectiveConfiguration
 from .effective_configuration_settings import EffectiveConfigurationSettings
 from .enterprise_configuration import EnterpriseConfiguration
@@ -353,6 +355,8 @@ from .repository_configuration_overrides import RepositoryConfigurationOverrides
 from .repository_file_diagnostic import RepositoryFileDiagnostic
 from .repository_file_validation import RepositoryFileValidation
 from .repository_file_validation_problem import RepositoryFileValidationProblem
+from .repository_file_validation_problem_settings import RepositoryFileValidationProblemSettings
+from .repository_file_validation_settings import RepositoryFileValidationSettings
 from .repository_guidance import RepositoryGuidance
 from .repository_list_item import RepositoryListItem
 from .repository_list_item_overrides import RepositoryListItemOverrides
@@ -497,6 +501,7 @@ __all__ = (
     "AutomaticFixRulePage",
     "AwsConnectionRename",
     "AwsConnectionRenameReceipt",
+    "AwsScopeView",
     "AzureMonitorIntake",
     "AzureMonitorIntakePage",
     "AzureMonitorRefusal",
@@ -595,6 +600,7 @@ __all__ = (
     "DisconnectReceiptType0",
     "DomainView",
     "EarlierOpenFinding",
+    "EcsTarget",
     "EffectiveConfiguration",
     "EffectiveConfigurationSettings",
     "EnterpriseConfiguration",
@@ -801,6 +807,8 @@ __all__ = (
     "RepositoryFileDiagnostic",
     "RepositoryFileValidation",
     "RepositoryFileValidationProblem",
+    "RepositoryFileValidationProblemSettings",
+    "RepositoryFileValidationSettings",
     "RepositoryGuidance",
     "RepositoryListItem",
     "RepositoryListItemOverrides",

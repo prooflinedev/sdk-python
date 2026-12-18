@@ -56,11 +56,13 @@ def sync_detailed(
 ) -> Response[OrganizationSetupStatus | Problem]:
     """Get the setup status
 
-     Returns the setup gaps that keep the organization from a reviewed pull request, each with its code,
-    its organization or repository scope, a sentence and the command that closes it. An empty list means
-    nothing is missing that a person can close; Proofline's own waits, such as a running repository
-    import, raise no gap. A token restricted to some repositories is refused, because the gaps cover
-    every repository. An organization outside the token is `not_found`. Reads only: it starts no work.
+     Lists the setup gaps that a person can close to get the organization's first GitHub pull request or
+    GitLab merge request reviewed. For GitLab, this read returns only the gaps. Each gap gives its code,
+    organization or repository scope, explanation and repair command. An empty list does not confirm a
+    completed review. Proofline's own waits, such as a running repository import, raise no gap. Use the
+    full onboarding snapshot for the GitLab connection and first-review progress. This read requires
+    organization-wide `org:read` access, refuses repository-restricted tokens and returns `not_found`
+    for an organization outside the token. It changes nothing and starts no work.
 
     Args:
         org_id (UUID):
@@ -91,11 +93,13 @@ def sync(
 ) -> OrganizationSetupStatus | Problem | None:
     """Get the setup status
 
-     Returns the setup gaps that keep the organization from a reviewed pull request, each with its code,
-    its organization or repository scope, a sentence and the command that closes it. An empty list means
-    nothing is missing that a person can close; Proofline's own waits, such as a running repository
-    import, raise no gap. A token restricted to some repositories is refused, because the gaps cover
-    every repository. An organization outside the token is `not_found`. Reads only: it starts no work.
+     Lists the setup gaps that a person can close to get the organization's first GitHub pull request or
+    GitLab merge request reviewed. For GitLab, this read returns only the gaps. Each gap gives its code,
+    organization or repository scope, explanation and repair command. An empty list does not confirm a
+    completed review. Proofline's own waits, such as a running repository import, raise no gap. Use the
+    full onboarding snapshot for the GitLab connection and first-review progress. This read requires
+    organization-wide `org:read` access, refuses repository-restricted tokens and returns `not_found`
+    for an organization outside the token. It changes nothing and starts no work.
 
     Args:
         org_id (UUID):
@@ -121,11 +125,13 @@ async def asyncio_detailed(
 ) -> Response[OrganizationSetupStatus | Problem]:
     """Get the setup status
 
-     Returns the setup gaps that keep the organization from a reviewed pull request, each with its code,
-    its organization or repository scope, a sentence and the command that closes it. An empty list means
-    nothing is missing that a person can close; Proofline's own waits, such as a running repository
-    import, raise no gap. A token restricted to some repositories is refused, because the gaps cover
-    every repository. An organization outside the token is `not_found`. Reads only: it starts no work.
+     Lists the setup gaps that a person can close to get the organization's first GitHub pull request or
+    GitLab merge request reviewed. For GitLab, this read returns only the gaps. Each gap gives its code,
+    organization or repository scope, explanation and repair command. An empty list does not confirm a
+    completed review. Proofline's own waits, such as a running repository import, raise no gap. Use the
+    full onboarding snapshot for the GitLab connection and first-review progress. This read requires
+    organization-wide `org:read` access, refuses repository-restricted tokens and returns `not_found`
+    for an organization outside the token. It changes nothing and starts no work.
 
     Args:
         org_id (UUID):
@@ -154,11 +160,13 @@ async def asyncio(
 ) -> OrganizationSetupStatus | Problem | None:
     """Get the setup status
 
-     Returns the setup gaps that keep the organization from a reviewed pull request, each with its code,
-    its organization or repository scope, a sentence and the command that closes it. An empty list means
-    nothing is missing that a person can close; Proofline's own waits, such as a running repository
-    import, raise no gap. A token restricted to some repositories is refused, because the gaps cover
-    every repository. An organization outside the token is `not_found`. Reads only: it starts no work.
+     Lists the setup gaps that a person can close to get the organization's first GitHub pull request or
+    GitLab merge request reviewed. For GitLab, this read returns only the gaps. Each gap gives its code,
+    organization or repository scope, explanation and repair command. An empty list does not confirm a
+    completed review. Proofline's own waits, such as a running repository import, raise no gap. Use the
+    full onboarding snapshot for the GitLab connection and first-review progress. This read requires
+    organization-wide `org:read` access, refuses repository-restricted tokens and returns `not_found`
+    for an organization outside the token. It changes nothing and starts no work.
 
     Args:
         org_id (UUID):

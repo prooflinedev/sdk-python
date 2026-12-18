@@ -60,10 +60,13 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[LearningReviewMdMove | Problem]:
-    """Read a learning’s REVIEW.md pull request status
+    """Read the status of a learning’s REVIEW.md change
 
-     Returns the recorded move for this learning, including the pull request URL when available. Requires
-    current read access to the repository and a grant that includes it.
+     Returns the recorded status of the change to `REVIEW.md`. When available, `pull_request_url` links
+    to the GitHub pull request or GitLab merge request identified by `source_provider`. Reading the
+    status requires current repository read access and a grant that includes the repository. For GitLab,
+    the caller needs a browser session with their own GitLab grant to read the selected project. Reading
+    the status never repeats the decision or opens another request.
 
     Args:
         org_id (UUID):
@@ -98,10 +101,13 @@ def sync(
     *,
     client: AuthenticatedClient,
 ) -> LearningReviewMdMove | Problem | None:
-    """Read a learning’s REVIEW.md pull request status
+    """Read the status of a learning’s REVIEW.md change
 
-     Returns the recorded move for this learning, including the pull request URL when available. Requires
-    current read access to the repository and a grant that includes it.
+     Returns the recorded status of the change to `REVIEW.md`. When available, `pull_request_url` links
+    to the GitHub pull request or GitLab merge request identified by `source_provider`. Reading the
+    status requires current repository read access and a grant that includes the repository. For GitLab,
+    the caller needs a browser session with their own GitLab grant to read the selected project. Reading
+    the status never repeats the decision or opens another request.
 
     Args:
         org_id (UUID):
@@ -131,10 +137,13 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[LearningReviewMdMove | Problem]:
-    """Read a learning’s REVIEW.md pull request status
+    """Read the status of a learning’s REVIEW.md change
 
-     Returns the recorded move for this learning, including the pull request URL when available. Requires
-    current read access to the repository and a grant that includes it.
+     Returns the recorded status of the change to `REVIEW.md`. When available, `pull_request_url` links
+    to the GitHub pull request or GitLab merge request identified by `source_provider`. Reading the
+    status requires current repository read access and a grant that includes the repository. For GitLab,
+    the caller needs a browser session with their own GitLab grant to read the selected project. Reading
+    the status never repeats the decision or opens another request.
 
     Args:
         org_id (UUID):
@@ -167,10 +176,13 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
 ) -> LearningReviewMdMove | Problem | None:
-    """Read a learning’s REVIEW.md pull request status
+    """Read the status of a learning’s REVIEW.md change
 
-     Returns the recorded move for this learning, including the pull request URL when available. Requires
-    current read access to the repository and a grant that includes it.
+     Returns the recorded status of the change to `REVIEW.md`. When available, `pull_request_url` links
+    to the GitHub pull request or GitLab merge request identified by `source_provider`. Reading the
+    status requires current repository read access and a grant that includes the repository. For GitLab,
+    the caller needs a browser session with their own GitLab grant to read the selected project. Reading
+    the status never repeats the decision or opens another request.
 
     Args:
         org_id (UUID):

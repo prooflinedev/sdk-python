@@ -69,10 +69,13 @@ def sync_detailed(
 ) -> Response[LearningDecisionHandoff | Problem]:
     """Request browser confirmation for a repository learning
 
-     Returns a confirmation URL, repository, sentence and requested decision after checking current
-    repository read access. Approval and decline require a browser session with repository write access
-    or platform authority over a repository the App can reach. Requesting the link records no decision
-    and opens no pull request.
+     Returns a confirmation URL, repository, sentence and requested decision. Requesting the link
+    requires current repository read access. For GitLab, the caller needs a browser session with their
+    own GitLab grant to read the selected project. The link records no decision and opens no pull
+    request or merge request. To approve or decline in the browser, the person needs Maintainer or
+    higher on the GitLab project, or write access on GitHub or GitHub Enterprise Server. On GitHub, a
+    recently signed-in Proofline platform administrator can also decide if the GitHub App has access to
+    the repository.
 
     Args:
         org_id (UUID):
@@ -109,10 +112,13 @@ def sync(
 ) -> LearningDecisionHandoff | Problem | None:
     """Request browser confirmation for a repository learning
 
-     Returns a confirmation URL, repository, sentence and requested decision after checking current
-    repository read access. Approval and decline require a browser session with repository write access
-    or platform authority over a repository the App can reach. Requesting the link records no decision
-    and opens no pull request.
+     Returns a confirmation URL, repository, sentence and requested decision. Requesting the link
+    requires current repository read access. For GitLab, the caller needs a browser session with their
+    own GitLab grant to read the selected project. The link records no decision and opens no pull
+    request or merge request. To approve or decline in the browser, the person needs Maintainer or
+    higher on the GitLab project, or write access on GitHub or GitHub Enterprise Server. On GitHub, a
+    recently signed-in Proofline platform administrator can also decide if the GitHub App has access to
+    the repository.
 
     Args:
         org_id (UUID):
@@ -144,10 +150,13 @@ async def asyncio_detailed(
 ) -> Response[LearningDecisionHandoff | Problem]:
     """Request browser confirmation for a repository learning
 
-     Returns a confirmation URL, repository, sentence and requested decision after checking current
-    repository read access. Approval and decline require a browser session with repository write access
-    or platform authority over a repository the App can reach. Requesting the link records no decision
-    and opens no pull request.
+     Returns a confirmation URL, repository, sentence and requested decision. Requesting the link
+    requires current repository read access. For GitLab, the caller needs a browser session with their
+    own GitLab grant to read the selected project. The link records no decision and opens no pull
+    request or merge request. To approve or decline in the browser, the person needs Maintainer or
+    higher on the GitLab project, or write access on GitHub or GitHub Enterprise Server. On GitHub, a
+    recently signed-in Proofline platform administrator can also decide if the GitHub App has access to
+    the repository.
 
     Args:
         org_id (UUID):
@@ -182,10 +191,13 @@ async def asyncio(
 ) -> LearningDecisionHandoff | Problem | None:
     """Request browser confirmation for a repository learning
 
-     Returns a confirmation URL, repository, sentence and requested decision after checking current
-    repository read access. Approval and decline require a browser session with repository write access
-    or platform authority over a repository the App can reach. Requesting the link records no decision
-    and opens no pull request.
+     Returns a confirmation URL, repository, sentence and requested decision. Requesting the link
+    requires current repository read access. For GitLab, the caller needs a browser session with their
+    own GitLab grant to read the selected project. The link records no decision and opens no pull
+    request or merge request. To approve or decline in the browser, the person needs Maintainer or
+    higher on the GitLab project, or write access on GitHub or GitHub Enterprise Server. On GitHub, a
+    recently signed-in Proofline platform administrator can also decide if the GitHub App has access to
+    the repository.
 
     Args:
         org_id (UUID):

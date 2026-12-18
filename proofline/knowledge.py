@@ -1,8 +1,98 @@
 """Published knowledge operations through the scoped MCP server."""
 
 import warnings
+from uuid import UUID
 
-from ._mcp import AsyncMcpTools, KnowledgeResult, McpTools, _repository
+from pydantic import BaseModel, Field, ValidationError
+
+from ._mcp import AsyncMcpTools, KnowledgeResult, McpTools, _refused, _repository
+
+
+class WalkthroughReference(BaseModel):
+    untrusted_text: str
+    url: str
+
+
+class WalkthroughText(BaseModel):
+    untrusted_text: str
+    references: list[WalkthroughReference] = Field(default_factory=list)
+
+
+class WalkthroughCitation(BaseModel):
+    repository_id: str
+    commit_sha: str
+    side: str
+    path: WalkthroughText
+    start_line: int
+    end_line: int
+
+
+class WalkthroughSentence(BaseModel):
+    text: WalkthroughText
+    citation: WalkthroughCitation
+
+
+class WalkthroughPart(BaseModel):
+    number: int
+    title: WalkthroughText | None = None
+    description: WalkthroughText | None = None
+    explanation: list[WalkthroughSentence]
+
+
+class WalkthroughFinding(BaseModel):
+    id: str
+    claim: WalkthroughText
+
+
+class WalkthroughScorecard(BaseModel):
+    text: WalkthroughText
+    findings: list[WalkthroughFinding]
+
+
+class Walkthrough(BaseModel):
+    purpose: WalkthroughText | None = None
+    purpose_quote: WalkthroughText | None = None
+    parts: list[WalkthroughPart]
+    truncated: bool
+    scorecard_explanation: WalkthroughScorecard | None = None
+
+
+class WalkthroughResult(BaseModel):
+    """A stored walkthrough or an authorized review with none available."""
+
+    review_id: str
+    repository_id: str
+    provider: str
+    repository_name: WalkthroughText | None = None
+    change_title: WalkthroughText | None = None
+    head_commit_sha: str | None = None
+    walkthrough_url: str | None = None
+    walkthrough: Walkthrough | None
+
+    @property
+    def message(self) -> str | None:
+        if self.walkthrough is None:
+            return (
+                "This review has no stored walkthrough. In the console, open the latest "
+                "review’s Walkthrough tab and choose Write a walkthrough."
+            )
+        return None
+
+
+def _walkthrough(result: KnowledgeResult) -> WalkthroughResult:
+    payload = result.get("structuredContent", {})
+    if result.get("isError") or payload.get("ok") is False:
+        error = payload.get("error")
+        if isinstance(error, dict) and isinstance(error.get("message"), str):
+            code = error.get("code")
+            raise _refused(error["message"], code=code if isinstance(code, str) else None)
+        raise _refused()
+    if payload.get("ok") is not True:
+        raise _refused()
+    try:
+        return WalkthroughResult.model_validate(payload.get("data"), strict=True)
+    except ValidationError:
+        raise _refused() from None
 
 
 def _parked(method: str) -> str:
@@ -57,6 +147,15 @@ class KnowledgeClient(McpTools):
             {**_repository(repository, commit), "question": question},
             organization_id=organization_id,
         )
+
+    def get_walkthrough(
+        self, review_id: str | UUID, *, organization_id: str | None = None
+    ) -> WalkthroughResult:
+        """Read a stored walkthrough without requesting one. Refusals raise ProoflineError."""
+        result = self._call(
+            "get_walkthrough", {"review_id": str(review_id)}, organization_id=organization_id
+        )
+        return _walkthrough(result)
 
     def get_architecture_document(
         self, environment_id: str, *, organization_id: str | None = None
@@ -147,6 +246,15 @@ class AsyncKnowledgeClient(AsyncMcpTools):
             {**_repository(repository, commit), "question": question},
             organization_id=organization_id,
         )
+
+    async def get_walkthrough(
+        self, review_id: str | UUID, *, organization_id: str | None = None
+    ) -> WalkthroughResult:
+        """Read a stored walkthrough without requesting one. Refusals raise ProoflineError."""
+        result = await self._call(
+            "get_walkthrough", {"review_id": str(review_id)}, organization_id=organization_id
+        )
+        return _walkthrough(result)
 
     async def get_architecture_document(
         self, environment_id: str, *, organization_id: str | None = None

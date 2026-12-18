@@ -100,11 +100,14 @@ def sync_detailed(
 ) -> Response[LearningPage | Problem]:
     """List evidence-backed learnings
 
-     Lists learnings the caller can read, in every status unless `status` filters them, with organization
-    scope first, then by repository ID. The unique normalized sentence key orders learnings within each
-    scope. Use next_cursor with the same repository and status filters to continue. Every page carries
-    `reviews_read_review_md`, which is false when the organization's reviews ignore `REVIEW.md`: an
-    approved repository learning still opens its pull request, but no review applies it.
+     Lists learnings the caller can read. GitHub and GitHub Enterprise Server repositories must be linked
+    and unarchived. GitLab projects require a browser session with the caller's own GitLab grant to read
+    a project the connected group still selects. The list includes every status unless `status` filters
+    them. Organization learnings come first, then repository learnings by repository ID. The unique
+    normalized sentence key orders learnings within each scope. Use `next_cursor` with the same
+    repository and status filters to continue. When `reviews_read_review_md` is false, approval can
+    still open a GitHub pull request or GitLab merge request to update `REVIEW.md`, but reviews ignore
+    the file.
 
     Args:
         org_id (UUID):
@@ -149,11 +152,14 @@ def sync(
 ) -> LearningPage | Problem | None:
     """List evidence-backed learnings
 
-     Lists learnings the caller can read, in every status unless `status` filters them, with organization
-    scope first, then by repository ID. The unique normalized sentence key orders learnings within each
-    scope. Use next_cursor with the same repository and status filters to continue. Every page carries
-    `reviews_read_review_md`, which is false when the organization's reviews ignore `REVIEW.md`: an
-    approved repository learning still opens its pull request, but no review applies it.
+     Lists learnings the caller can read. GitHub and GitHub Enterprise Server repositories must be linked
+    and unarchived. GitLab projects require a browser session with the caller's own GitLab grant to read
+    a project the connected group still selects. The list includes every status unless `status` filters
+    them. Organization learnings come first, then repository learnings by repository ID. The unique
+    normalized sentence key orders learnings within each scope. Use `next_cursor` with the same
+    repository and status filters to continue. When `reviews_read_review_md` is false, approval can
+    still open a GitHub pull request or GitLab merge request to update `REVIEW.md`, but reviews ignore
+    the file.
 
     Args:
         org_id (UUID):
@@ -193,11 +199,14 @@ async def asyncio_detailed(
 ) -> Response[LearningPage | Problem]:
     """List evidence-backed learnings
 
-     Lists learnings the caller can read, in every status unless `status` filters them, with organization
-    scope first, then by repository ID. The unique normalized sentence key orders learnings within each
-    scope. Use next_cursor with the same repository and status filters to continue. Every page carries
-    `reviews_read_review_md`, which is false when the organization's reviews ignore `REVIEW.md`: an
-    approved repository learning still opens its pull request, but no review applies it.
+     Lists learnings the caller can read. GitHub and GitHub Enterprise Server repositories must be linked
+    and unarchived. GitLab projects require a browser session with the caller's own GitLab grant to read
+    a project the connected group still selects. The list includes every status unless `status` filters
+    them. Organization learnings come first, then repository learnings by repository ID. The unique
+    normalized sentence key orders learnings within each scope. Use `next_cursor` with the same
+    repository and status filters to continue. When `reviews_read_review_md` is false, approval can
+    still open a GitHub pull request or GitLab merge request to update `REVIEW.md`, but reviews ignore
+    the file.
 
     Args:
         org_id (UUID):
@@ -240,11 +249,14 @@ async def asyncio(
 ) -> LearningPage | Problem | None:
     """List evidence-backed learnings
 
-     Lists learnings the caller can read, in every status unless `status` filters them, with organization
-    scope first, then by repository ID. The unique normalized sentence key orders learnings within each
-    scope. Use next_cursor with the same repository and status filters to continue. Every page carries
-    `reviews_read_review_md`, which is false when the organization's reviews ignore `REVIEW.md`: an
-    approved repository learning still opens its pull request, but no review applies it.
+     Lists learnings the caller can read. GitHub and GitHub Enterprise Server repositories must be linked
+    and unarchived. GitLab projects require a browser session with the caller's own GitLab grant to read
+    a project the connected group still selects. The list includes every status unless `status` filters
+    them. Organization learnings come first, then repository learnings by repository ID. The unique
+    normalized sentence key orders learnings within each scope. Use `next_cursor` with the same
+    repository and status filters to continue. When `reviews_read_review_md` is false, approval can
+    still open a GitHub pull request or GitLab merge request to update `REVIEW.md`, but reviews ignore
+    the file.
 
     Args:
         org_id (UUID):

@@ -53,7 +53,7 @@ from ._transport import VERSION as __version__
 from ._transport import ConfigurationProblem, ProoflineError, RevisionResponse, RunNowRefusal
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
 from .exports import ExportDataset, ExportFormat, ExportPage
-from .knowledge import KnowledgeResult
+from .knowledge import KnowledgeResult, WalkthroughResult
 from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
 
 __all__ = [
@@ -116,6 +116,7 @@ __all__ = [
     "ValidateRepositoryConfiguration",
     "VerificationProvider",
     "VerifyConnectionRequest",
+    "WalkthroughResult",
     "__version__",
     "models",
 ]

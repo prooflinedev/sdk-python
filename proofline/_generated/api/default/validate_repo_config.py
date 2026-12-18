@@ -106,10 +106,10 @@ def sync_detailed(
 ]:
     """Validate a repository configuration file
 
-     Validates submitted .proofline.yaml against the schema of the file version it declares. Success does
-    not evaluate the repository's effective settings or the organization's review rules. Requires
-    current write access to this repository on its source host. Returns notices for a valid file or a
-    422 invalid_configuration Problem with located errors. Saves nothing.
+     Validates the submitted .proofline.yaml against the schema of its declared version. Requires current
+    write access to this repository on its source host. Returns notices and the effective file settings
+    with their sources. A 422 invalid_configuration problem lists errors and includes settings when the
+    parser could keep individual keys. Saves nothing.
 
     Args:
         org_id (UUID):
@@ -152,10 +152,10 @@ def sync(
 ):
     """Validate a repository configuration file
 
-     Validates submitted .proofline.yaml against the schema of the file version it declares. Success does
-    not evaluate the repository's effective settings or the organization's review rules. Requires
-    current write access to this repository on its source host. Returns notices for a valid file or a
-    422 invalid_configuration Problem with located errors. Saves nothing.
+     Validates the submitted .proofline.yaml against the schema of its declared version. Requires current
+    write access to this repository on its source host. Returns notices and the effective file settings
+    with their sources. A 422 invalid_configuration problem lists errors and includes settings when the
+    parser could keep individual keys. Saves nothing.
 
     Args:
         org_id (UUID):
@@ -192,10 +192,10 @@ async def asyncio_detailed(
 ]:
     """Validate a repository configuration file
 
-     Validates submitted .proofline.yaml against the schema of the file version it declares. Success does
-    not evaluate the repository's effective settings or the organization's review rules. Requires
-    current write access to this repository on its source host. Returns notices for a valid file or a
-    422 invalid_configuration Problem with located errors. Saves nothing.
+     Validates the submitted .proofline.yaml against the schema of its declared version. Requires current
+    write access to this repository on its source host. Returns notices and the effective file settings
+    with their sources. A 422 invalid_configuration problem lists errors and includes settings when the
+    parser could keep individual keys. Saves nothing.
 
     Args:
         org_id (UUID):
@@ -236,10 +236,10 @@ async def asyncio(
 ):
     """Validate a repository configuration file
 
-     Validates submitted .proofline.yaml against the schema of the file version it declares. Success does
-    not evaluate the repository's effective settings or the organization's review rules. Requires
-    current write access to this repository on its source host. Returns notices for a valid file or a
-    422 invalid_configuration Problem with located errors. Saves nothing.
+     Validates the submitted .proofline.yaml against the schema of its declared version. Requires current
+    write access to this repository on its source host. Returns notices and the effective file settings
+    with their sources. A 422 invalid_configuration problem lists errors and includes settings when the
+    parser could keep individual keys. Saves nothing.
 
     Args:
         org_id (UUID):
