@@ -6,8 +6,11 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import UNSET, Unset
+
 if TYPE_CHECKING:
     from ..models.memory_entry import MemoryEntry
+    from ..models.memory_helper_entry import MemoryHelperEntry
 
 
 T = TypeVar("T", bound="MemoryGroups")
@@ -21,12 +24,15 @@ class MemoryGroups:
         kian_runtime (list[MemoryEntry]):
         observations (list[MemoryEntry]):
         policy (list[MemoryEntry]):
+        helpers (list[MemoryHelperEntry] | Unset): Older servers omit this group. A current server returns an empty list
+            when no helper is visible.
     """
 
     decisions: list[MemoryEntry]
     kian_runtime: list[MemoryEntry]
     observations: list[MemoryEntry]
     policy: list[MemoryEntry]
+    helpers: list[MemoryHelperEntry] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -50,6 +56,13 @@ class MemoryGroups:
             policy_item = policy_item_data.to_dict()
             policy.append(policy_item)
 
+        helpers: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.helpers, Unset):
+            helpers = []
+            for helpers_item_data in self.helpers:
+                helpers_item = helpers_item_data.to_dict()
+                helpers.append(helpers_item)
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -60,12 +73,15 @@ class MemoryGroups:
                 "policy": policy,
             }
         )
+        if helpers is not UNSET:
+            field_dict["helpers"] = helpers
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.memory_entry import MemoryEntry  # noqa: PLC0415
+        from ..models.memory_helper_entry import MemoryHelperEntry  # noqa: PLC0415
 
         d = dict(src_dict)
         decisions = []
@@ -96,11 +112,21 @@ class MemoryGroups:
 
             policy.append(policy_item)
 
+        _helpers = d.pop("helpers", UNSET)
+        helpers: list[MemoryHelperEntry] | Unset = UNSET
+        if _helpers is not UNSET:
+            helpers = []
+            for helpers_item_data in _helpers:
+                helpers_item = MemoryHelperEntry.from_dict(helpers_item_data)
+
+                helpers.append(helpers_item)
+
         memory_groups = cls(
             decisions=decisions,
             kian_runtime=kian_runtime,
             observations=observations,
             policy=policy,
+            helpers=helpers,
         )
 
         memory_groups.additional_properties = d

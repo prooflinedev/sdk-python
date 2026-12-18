@@ -214,9 +214,10 @@ def sync_detailed(
     status: None | str | Unset = UNSET,
     weekly_runs: bool | None | Unset = UNSET,
 ) -> Response[Problem | ReviewPage]:
-    """List a pull request's review runs
+    """List a pull request's or merge request's review runs
 
-     Lists the review runs of one pull request, addressed by repository name and pull request number.
+     Lists the review runs of one pull request or merge request, addressed by repository name and pull
+    request number or merge request IID.
 
     Args:
         org_id (UUID):
@@ -332,9 +333,10 @@ def sync(
     status: None | str | Unset = UNSET,
     weekly_runs: bool | None | Unset = UNSET,
 ) -> Problem | ReviewPage | None:
-    """List a pull request's review runs
+    """List a pull request's or merge request's review runs
 
-     Lists the review runs of one pull request, addressed by repository name and pull request number.
+     Lists the review runs of one pull request or merge request, addressed by repository name and pull
+    request number or merge request IID.
 
     Args:
         org_id (UUID):
@@ -445,9 +447,10 @@ async def asyncio_detailed(
     status: None | str | Unset = UNSET,
     weekly_runs: bool | None | Unset = UNSET,
 ) -> Response[Problem | ReviewPage]:
-    """List a pull request's review runs
+    """List a pull request's or merge request's review runs
 
-     Lists the review runs of one pull request, addressed by repository name and pull request number.
+     Lists the review runs of one pull request or merge request, addressed by repository name and pull
+    request number or merge request IID.
 
     Args:
         org_id (UUID):
@@ -561,9 +564,10 @@ async def asyncio(
     status: None | str | Unset = UNSET,
     weekly_runs: bool | None | Unset = UNSET,
 ) -> Problem | ReviewPage | None:
-    """List a pull request's review runs
+    """List a pull request's or merge request's review runs
 
-     Lists the review runs of one pull request, addressed by repository name and pull request number.
+     Lists the review runs of one pull request or merge request, addressed by repository name and pull
+    request number or merge request IID.
 
     Args:
         org_id (UUID):

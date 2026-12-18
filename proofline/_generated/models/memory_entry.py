@@ -19,12 +19,16 @@ class MemoryEntry:
         name (str):
         path (str):
         scope_name (None | str | Unset):
+        retired (bool | Unset): The entry is a policy an administrator retired. Reviews do not read it.
+             Always present; the schema lists it as optional so existing SDK models
+             keep their constructors. Default: False.
     """
 
     bytes_: int
     name: str
     path: str
     scope_name: None | str | Unset = UNSET
+    retired: bool | Unset = False
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -40,6 +44,8 @@ class MemoryEntry:
         else:
             scope_name = self.scope_name
 
+        retired = self.retired
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -51,6 +57,8 @@ class MemoryEntry:
         )
         if scope_name is not UNSET:
             field_dict["scope_name"] = scope_name
+        if retired is not UNSET:
+            field_dict["retired"] = retired
 
         return field_dict
 
@@ -72,11 +80,14 @@ class MemoryEntry:
 
         scope_name = _parse_scope_name(d.pop("scope_name", UNSET))
 
+        retired = d.pop("retired", UNSET)
+
         memory_entry = cls(
             bytes_=bytes_,
             name=name,
             path=path,
             scope_name=scope_name,
+            retired=retired,
         )
 
         memory_entry.additional_properties = d

@@ -103,9 +103,9 @@ def sync_detailed(
     `PARTICIPATING`, `ALL_ACTIVITY` or `IGNORE`, and changes no other subject. Send the listed
     subscription's quoted `revision` as `If-Match`, or `If-None-Match: *` for a subject the list does
     not return; a missing header is `precondition_required` and a stale one `revision_mismatch`. A
-    `CUSTOM` subscription keeps its kinds until its own subject is edited. Another organization's
-    subject, a removed environment and a repository GitHub does not let the holder read now are
-    `not_found`.
+    `CUSTOM` subscription keeps its kinds until its own subject is edited. A repository subscription
+    requires read access to the GitHub repository. GitLab projects, GitHub repositories the holder
+    cannot read, removed environments and subjects in another organization return `not_found`.
 
     Args:
         org_id (UUID):
@@ -152,9 +152,9 @@ def sync(
     `PARTICIPATING`, `ALL_ACTIVITY` or `IGNORE`, and changes no other subject. Send the listed
     subscription's quoted `revision` as `If-Match`, or `If-None-Match: *` for a subject the list does
     not return; a missing header is `precondition_required` and a stale one `revision_mismatch`. A
-    `CUSTOM` subscription keeps its kinds until its own subject is edited. Another organization's
-    subject, a removed environment and a repository GitHub does not let the holder read now are
-    `not_found`.
+    `CUSTOM` subscription keeps its kinds until its own subject is edited. A repository subscription
+    requires read access to the GitHub repository. GitLab projects, GitHub repositories the holder
+    cannot read, removed environments and subjects in another organization return `not_found`.
 
     Args:
         org_id (UUID):
@@ -196,9 +196,9 @@ async def asyncio_detailed(
     `PARTICIPATING`, `ALL_ACTIVITY` or `IGNORE`, and changes no other subject. Send the listed
     subscription's quoted `revision` as `If-Match`, or `If-None-Match: *` for a subject the list does
     not return; a missing header is `precondition_required` and a stale one `revision_mismatch`. A
-    `CUSTOM` subscription keeps its kinds until its own subject is edited. Another organization's
-    subject, a removed environment and a repository GitHub does not let the holder read now are
-    `not_found`.
+    `CUSTOM` subscription keeps its kinds until its own subject is edited. A repository subscription
+    requires read access to the GitHub repository. GitLab projects, GitHub repositories the holder
+    cannot read, removed environments and subjects in another organization return `not_found`.
 
     Args:
         org_id (UUID):
@@ -243,9 +243,9 @@ async def asyncio(
     `PARTICIPATING`, `ALL_ACTIVITY` or `IGNORE`, and changes no other subject. Send the listed
     subscription's quoted `revision` as `If-Match`, or `If-None-Match: *` for a subject the list does
     not return; a missing header is `precondition_required` and a stale one `revision_mismatch`. A
-    `CUSTOM` subscription keeps its kinds until its own subject is edited. Another organization's
-    subject, a removed environment and a repository GitHub does not let the holder read now are
-    `not_found`.
+    `CUSTOM` subscription keeps its kinds until its own subject is edited. A repository subscription
+    requires read access to the GitHub repository. GitLab projects, GitHub repositories the holder
+    cannot read, removed environments and subjects in another organization return `not_found`.
 
     Args:
         org_id (UUID):

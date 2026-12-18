@@ -210,8 +210,9 @@ def sync_detailed(
 ) -> Response[Problem | ReviewPage]:
     """List reviews
 
-     Lists the latest run of each pull request in the organization, with filters and cursor pagination. A
-    `search` equal to a full head commit SHA returns the latest run at that commit instead.
+     Lists the latest run of each pull request or merge request in the organization, with filters and
+    cursor pagination. A `search` equal to a full head commit SHA returns the latest run at that commit
+    instead.
 
     Args:
         org_id (UUID):
@@ -322,8 +323,9 @@ def sync(
 ) -> Problem | ReviewPage | None:
     """List reviews
 
-     Lists the latest run of each pull request in the organization, with filters and cursor pagination. A
-    `search` equal to a full head commit SHA returns the latest run at that commit instead.
+     Lists the latest run of each pull request or merge request in the organization, with filters and
+    cursor pagination. A `search` equal to a full head commit SHA returns the latest run at that commit
+    instead.
 
     Args:
         org_id (UUID):
@@ -429,8 +431,9 @@ async def asyncio_detailed(
 ) -> Response[Problem | ReviewPage]:
     """List reviews
 
-     Lists the latest run of each pull request in the organization, with filters and cursor pagination. A
-    `search` equal to a full head commit SHA returns the latest run at that commit instead.
+     Lists the latest run of each pull request or merge request in the organization, with filters and
+    cursor pagination. A `search` equal to a full head commit SHA returns the latest run at that commit
+    instead.
 
     Args:
         org_id (UUID):
@@ -539,8 +542,9 @@ async def asyncio(
 ) -> Problem | ReviewPage | None:
     """List reviews
 
-     Lists the latest run of each pull request in the organization, with filters and cursor pagination. A
-    `search` equal to a full head commit SHA returns the latest run at that commit instead.
+     Lists the latest run of each pull request or merge request in the organization, with filters and
+    cursor pagination. A `search` equal to a full head commit SHA returns the latest run at that commit
+    instead.
 
     Args:
         org_id (UUID):

@@ -84,16 +84,17 @@ def sync_detailed(
     """Find a repository's reviews
 
      Returns the newest reviews of one repository, at most 20, each with its console link.
-    `pull_request_number` keeps the runs of one pull request and `head_sha` the reviews of one full
-    commit SHA. `truncated` says that more reviews match. A repository outside the token's access is not
-    found.
+    `pull_request_number` keeps the runs of one pull request, or of one merge request by its IID, and
+    `head_sha` the reviews of one full commit SHA. `truncated` says that more reviews match. A
+    repository outside the token's access is not found.
 
     Args:
         org_id (UUID):
         repo_id (UUID):
         head_sha (None | str | Unset): Only reviews of this full commit SHA. A branch name is
             refused.
-        pull_request_number (int | None | Unset): Only runs of this pull request.
+        pull_request_number (int | None | Unset): Only runs of this pull request number or GitLab
+            merge request IID.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -128,16 +129,17 @@ def sync(
     """Find a repository's reviews
 
      Returns the newest reviews of one repository, at most 20, each with its console link.
-    `pull_request_number` keeps the runs of one pull request and `head_sha` the reviews of one full
-    commit SHA. `truncated` says that more reviews match. A repository outside the token's access is not
-    found.
+    `pull_request_number` keeps the runs of one pull request, or of one merge request by its IID, and
+    `head_sha` the reviews of one full commit SHA. `truncated` says that more reviews match. A
+    repository outside the token's access is not found.
 
     Args:
         org_id (UUID):
         repo_id (UUID):
         head_sha (None | str | Unset): Only reviews of this full commit SHA. A branch name is
             refused.
-        pull_request_number (int | None | Unset): Only runs of this pull request.
+        pull_request_number (int | None | Unset): Only runs of this pull request number or GitLab
+            merge request IID.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -167,16 +169,17 @@ async def asyncio_detailed(
     """Find a repository's reviews
 
      Returns the newest reviews of one repository, at most 20, each with its console link.
-    `pull_request_number` keeps the runs of one pull request and `head_sha` the reviews of one full
-    commit SHA. `truncated` says that more reviews match. A repository outside the token's access is not
-    found.
+    `pull_request_number` keeps the runs of one pull request, or of one merge request by its IID, and
+    `head_sha` the reviews of one full commit SHA. `truncated` says that more reviews match. A
+    repository outside the token's access is not found.
 
     Args:
         org_id (UUID):
         repo_id (UUID):
         head_sha (None | str | Unset): Only reviews of this full commit SHA. A branch name is
             refused.
-        pull_request_number (int | None | Unset): Only runs of this pull request.
+        pull_request_number (int | None | Unset): Only runs of this pull request number or GitLab
+            merge request IID.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -209,16 +212,17 @@ async def asyncio(
     """Find a repository's reviews
 
      Returns the newest reviews of one repository, at most 20, each with its console link.
-    `pull_request_number` keeps the runs of one pull request and `head_sha` the reviews of one full
-    commit SHA. `truncated` says that more reviews match. A repository outside the token's access is not
-    found.
+    `pull_request_number` keeps the runs of one pull request, or of one merge request by its IID, and
+    `head_sha` the reviews of one full commit SHA. `truncated` says that more reviews match. A
+    repository outside the token's access is not found.
 
     Args:
         org_id (UUID):
         repo_id (UUID):
         head_sha (None | str | Unset): Only reviews of this full commit SHA. A branch name is
             refused.
-        pull_request_number (int | None | Unset): Only runs of this pull request.
+        pull_request_number (int | None | Unset): Only runs of this pull request number or GitLab
+            merge request IID.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

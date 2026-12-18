@@ -79,7 +79,7 @@ def sync_detailed(
     is `precondition_required`; defaults changed since the read are `revision_mismatch`. Repeating the
     same patch with the same key within 24 hours returns the first attempt's result and changes nothing;
     the key with a different patch is `request_id_conflict`. Returns the saved defaults and their new
-    `ETag`. Requires GitHub organization ownership.
+    `ETag`. The token holder must be a GitHub organization owner or a GitLab root group Owner.
 
     Args:
         org_id (UUID):
@@ -125,7 +125,7 @@ def sync(
     is `precondition_required`; defaults changed since the read are `revision_mismatch`. Repeating the
     same patch with the same key within 24 hours returns the first attempt's result and changes nothing;
     the key with a different patch is `request_id_conflict`. Returns the saved defaults and their new
-    `ETag`. Requires GitHub organization ownership.
+    `ETag`. The token holder must be a GitHub organization owner or a GitLab root group Owner.
 
     Args:
         org_id (UUID):
@@ -166,7 +166,7 @@ async def asyncio_detailed(
     is `precondition_required`; defaults changed since the read are `revision_mismatch`. Repeating the
     same patch with the same key within 24 hours returns the first attempt's result and changes nothing;
     the key with a different patch is `request_id_conflict`. Returns the saved defaults and their new
-    `ETag`. Requires GitHub organization ownership.
+    `ETag`. The token holder must be a GitHub organization owner or a GitLab root group Owner.
 
     Args:
         org_id (UUID):
@@ -210,7 +210,7 @@ async def asyncio(
     is `precondition_required`; defaults changed since the read are `revision_mismatch`. Repeating the
     same patch with the same key within 24 hours returns the first attempt's result and changes nothing;
     the key with a different patch is `request_id_conflict`. Returns the saved defaults and their new
-    `ETag`. Requires GitHub organization ownership.
+    `ETag`. The token holder must be a GitHub organization owner or a GitLab root group Owner.
 
     Args:
         org_id (UUID):

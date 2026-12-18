@@ -61,7 +61,7 @@ def sync_detailed(
     Members who made no choice of their own inherit these. The response leaves out each person's email
     selections, an administrator's personal choice of how to receive the organization's weekly digest,
     and the organization's separate Slack opt-in for that digest. The opaque `revision` is also the
-    strong `ETag`. Requires GitHub organization ownership.
+    strong `ETag`. The token holder must be a GitHub organization owner or a GitLab root group Owner.
 
     Args:
         org_id (UUID):
@@ -97,7 +97,7 @@ def sync(
     Members who made no choice of their own inherit these. The response leaves out each person's email
     selections, an administrator's personal choice of how to receive the organization's weekly digest,
     and the organization's separate Slack opt-in for that digest. The opaque `revision` is also the
-    strong `ETag`. Requires GitHub organization ownership.
+    strong `ETag`. The token holder must be a GitHub organization owner or a GitLab root group Owner.
 
     Args:
         org_id (UUID):
@@ -128,7 +128,7 @@ async def asyncio_detailed(
     Members who made no choice of their own inherit these. The response leaves out each person's email
     selections, an administrator's personal choice of how to receive the organization's weekly digest,
     and the organization's separate Slack opt-in for that digest. The opaque `revision` is also the
-    strong `ETag`. Requires GitHub organization ownership.
+    strong `ETag`. The token holder must be a GitHub organization owner or a GitLab root group Owner.
 
     Args:
         org_id (UUID):
@@ -162,7 +162,7 @@ async def asyncio(
     Members who made no choice of their own inherit these. The response leaves out each person's email
     selections, an administrator's personal choice of how to receive the organization's weekly digest,
     and the organization's separate Slack opt-in for that digest. The opaque `revision` is also the
-    strong `ETag`. Requires GitHub organization ownership.
+    strong `ETag`. The token holder must be a GitHub organization owner or a GitLab root group Owner.
 
     Args:
         org_id (UUID):

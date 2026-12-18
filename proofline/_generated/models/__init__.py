@@ -252,6 +252,8 @@ from .memory_change import MemoryChange
 from .memory_entry import MemoryEntry
 from .memory_file_view import MemoryFileView
 from .memory_groups import MemoryGroups
+from .memory_helper_decision import MemoryHelperDecision
+from .memory_helper_entry import MemoryHelperEntry
 from .memory_revision import MemoryRevision
 from .memory_tree import MemoryTree
 from .model_availability import ModelAvailability
@@ -698,6 +700,8 @@ __all__ = (
     "MemoryEntry",
     "MemoryFileView",
     "MemoryGroups",
+    "MemoryHelperDecision",
+    "MemoryHelperEntry",
     "MemoryRevision",
     "MemoryTree",
     "ModelAvailability",

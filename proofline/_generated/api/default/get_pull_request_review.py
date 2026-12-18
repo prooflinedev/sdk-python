@@ -63,10 +63,10 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[CustomerReviewDetail | Problem]:
-    """Get a pull request review run
+    """Get a pull request or merge request review run
 
-     Returns one review run of a pull request, addressed by repository name, pull request number and run
-    number.
+     Returns one review run of a pull request or merge request, addressed by repository name, pull
+    request number or merge request IID, and run number.
 
     Args:
         org_id (UUID):
@@ -105,10 +105,10 @@ def sync(
     *,
     client: AuthenticatedClient,
 ) -> CustomerReviewDetail | Problem | None:
-    """Get a pull request review run
+    """Get a pull request or merge request review run
 
-     Returns one review run of a pull request, addressed by repository name, pull request number and run
-    number.
+     Returns one review run of a pull request or merge request, addressed by repository name, pull
+    request number or merge request IID, and run number.
 
     Args:
         org_id (UUID):
@@ -142,10 +142,10 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
 ) -> Response[CustomerReviewDetail | Problem]:
-    """Get a pull request review run
+    """Get a pull request or merge request review run
 
-     Returns one review run of a pull request, addressed by repository name, pull request number and run
-    number.
+     Returns one review run of a pull request or merge request, addressed by repository name, pull
+    request number or merge request IID, and run number.
 
     Args:
         org_id (UUID):
@@ -182,10 +182,10 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
 ) -> CustomerReviewDetail | Problem | None:
-    """Get a pull request review run
+    """Get a pull request or merge request review run
 
-     Returns one review run of a pull request, addressed by repository name, pull request number and run
-    number.
+     Returns one review run of a pull request or merge request, addressed by repository name, pull
+    request number or merge request IID, and run number.
 
     Args:
         org_id (UUID):

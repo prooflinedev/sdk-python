@@ -82,10 +82,11 @@ def sync_detailed(
 
      Returns one page of the token holder's subscriptions in the organization, each with its level and
     the opaque `revision` an edit sends as `If-Match`. A subject without a subscription is followed at
-    `PARTICIPATING` and is not listed. The list leaves out a removed environment and a repository GitHub
-    no longer lets the holder read, so a page can hold fewer items than `limit` while `next_cursor` is
-    set. Items are ordered repositories first, then by subject id. A subscription grants no access to
-    its subject and does not make its holder eligible for a notice.
+    `PARTICIPATING` and is not listed. The list omits removed environments, GitHub repositories the
+    holder cannot read and GitLab projects, which do not support repository subscriptions. A page can
+    therefore hold fewer items than `limit` while `next_cursor` is set. Items are ordered repositories
+    first, then by subject id. A subscription grants no access to its subject and does not make its
+    holder eligible for a notice.
 
     Args:
         org_id (UUID):
@@ -125,10 +126,11 @@ def sync(
 
      Returns one page of the token holder's subscriptions in the organization, each with its level and
     the opaque `revision` an edit sends as `If-Match`. A subject without a subscription is followed at
-    `PARTICIPATING` and is not listed. The list leaves out a removed environment and a repository GitHub
-    no longer lets the holder read, so a page can hold fewer items than `limit` while `next_cursor` is
-    set. Items are ordered repositories first, then by subject id. A subscription grants no access to
-    its subject and does not make its holder eligible for a notice.
+    `PARTICIPATING` and is not listed. The list omits removed environments, GitHub repositories the
+    holder cannot read and GitLab projects, which do not support repository subscriptions. A page can
+    therefore hold fewer items than `limit` while `next_cursor` is set. Items are ordered repositories
+    first, then by subject id. A subscription grants no access to its subject and does not make its
+    holder eligible for a notice.
 
     Args:
         org_id (UUID):
@@ -163,10 +165,11 @@ async def asyncio_detailed(
 
      Returns one page of the token holder's subscriptions in the organization, each with its level and
     the opaque `revision` an edit sends as `If-Match`. A subject without a subscription is followed at
-    `PARTICIPATING` and is not listed. The list leaves out a removed environment and a repository GitHub
-    no longer lets the holder read, so a page can hold fewer items than `limit` while `next_cursor` is
-    set. Items are ordered repositories first, then by subject id. A subscription grants no access to
-    its subject and does not make its holder eligible for a notice.
+    `PARTICIPATING` and is not listed. The list omits removed environments, GitHub repositories the
+    holder cannot read and GitLab projects, which do not support repository subscriptions. A page can
+    therefore hold fewer items than `limit` while `next_cursor` is set. Items are ordered repositories
+    first, then by subject id. A subscription grants no access to its subject and does not make its
+    holder eligible for a notice.
 
     Args:
         org_id (UUID):
@@ -204,10 +207,11 @@ async def asyncio(
 
      Returns one page of the token holder's subscriptions in the organization, each with its level and
     the opaque `revision` an edit sends as `If-Match`. A subject without a subscription is followed at
-    `PARTICIPATING` and is not listed. The list leaves out a removed environment and a repository GitHub
-    no longer lets the holder read, so a page can hold fewer items than `limit` while `next_cursor` is
-    set. Items are ordered repositories first, then by subject id. A subscription grants no access to
-    its subject and does not make its holder eligible for a notice.
+    `PARTICIPATING` and is not listed. The list omits removed environments, GitHub repositories the
+    holder cannot read and GitLab projects, which do not support repository subscriptions. A page can
+    therefore hold fewer items than `limit` while `next_cursor` is set. Items are ordered repositories
+    first, then by subject id. A subscription grants no access to its subject and does not make its
+    holder eligible for a notice.
 
     Args:
         org_id (UUID):

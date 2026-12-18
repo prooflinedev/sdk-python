@@ -78,9 +78,10 @@ def sync_detailed(
 
     Args:
         org_id (UUID):
-        search (None | str | Unset): Only open pull requests whose title, repository or author
-            contains
-             this text, or whose number it is. Omitted, the most recent ones.
+        search (None | str | Unset): Only open pull requests or merge requests whose title,
+            repository or
+             author contains this text, or whose number or IID it is. Omitted, the
+             most recent ones.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -117,9 +118,10 @@ def sync(
 
     Args:
         org_id (UUID):
-        search (None | str | Unset): Only open pull requests whose title, repository or author
-            contains
-             this text, or whose number it is. Omitted, the most recent ones.
+        search (None | str | Unset): Only open pull requests or merge requests whose title,
+            repository or
+             author contains this text, or whose number or IID it is. Omitted, the
+             most recent ones.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -151,9 +153,10 @@ async def asyncio_detailed(
 
     Args:
         org_id (UUID):
-        search (None | str | Unset): Only open pull requests whose title, repository or author
-            contains
-             this text, or whose number it is. Omitted, the most recent ones.
+        search (None | str | Unset): Only open pull requests or merge requests whose title,
+            repository or
+             author contains this text, or whose number or IID it is. Omitted, the
+             most recent ones.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -188,9 +191,10 @@ async def asyncio(
 
     Args:
         org_id (UUID):
-        search (None | str | Unset): Only open pull requests whose title, repository or author
-            contains
-             this text, or whose number it is. Omitted, the most recent ones.
+        search (None | str | Unset): Only open pull requests or merge requests whose title,
+            repository or
+             author contains this text, or whose number or IID it is. Omitted, the
+             most recent ones.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
