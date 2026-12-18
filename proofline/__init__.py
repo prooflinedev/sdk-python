@@ -54,6 +54,12 @@ from ._transport import ConfigurationProblem, ProoflineError, RevisionResponse, 
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
 from .exports import ExportDataset, ExportFormat, ExportPage
 from .knowledge import KnowledgeResult
+from .knowledge_outcomes import (
+    KnowledgeAnswer,
+    KnowledgeCitation,
+    KnowledgeOutcome,
+    evaluate_knowledge_result,
+)
 from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
 
 __all__ = [
@@ -81,7 +87,11 @@ __all__ = [
     "ExportPage",
     "FileReviewRequest",
     "FileReviewResponse",
+    "KnowledgeAnswer",
+    "KnowledgeCitation",
+    "KnowledgeOutcome",
     "KnowledgeResult",
+    "evaluate_knowledge_result",
     "LearningDecisionAction",
     "LearningDecisionRequest",
     "NotificationDefaultPatch",

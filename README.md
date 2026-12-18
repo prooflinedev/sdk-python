@@ -225,6 +225,85 @@ Each call initializes MCP and makes one tool request without retries. `Knowledge
 
 Protocol and HTTP errors raise `ProoflineError`. The SDK still exposes wiki and plan methods for compatibility and warns with `DeprecationWarning` in favor of `ask_codebase` and `get_architecture_document`, but the hosted server returns JSON-RPC `-32602` (`Unknown tool`) for those calls. The SDK raises `ProoflineError` with type `urn:proofline:sdk:mcp` instead of returning a result with `isError`.
 
+## Interpret a code question
+
+Use `evaluate_knowledge_result` to distinguish a code question receipt, a
+completed answer, an incomplete result, and a tool refusal. It makes no
+requests and works with results from either client.
+
+```python
+from proofline import ProoflineClient, evaluate_knowledge_result
+
+with ProoflineClient() as client:
+    result = client.knowledge.ask_codebase(
+        "owner/name", "Where is authorization enforced?", commit=expected_sha
+    )
+outcome = evaluate_knowledge_result(result, expected_commit_sha=expected_sha)
+if (
+    outcome.status == "ANSWERED"
+    and outcome.identity_status == "MATCHED"
+    and outcome.answer is not None
+    and outcome.answer.body_markdown is not None
+):
+    print(outcome.answer.verification)
+    for citation in outcome.answer.citations:
+        print(citation.blob_sha, citation.start_line, citation.end_line)
+```
+
+For a later collection of a pending question, pass its original
+`question_id`, `repository_id`, and `commit_sha` as the corresponding
+`expected_*` arguments. For a code receipt, the returned status remains the
+server's status, even on a mismatch.
+`identity_status` describes the checks requested by the caller (not all
+possible identities), and `identity_mismatches` names any failed checks.
+An unchecked result is not a match. A mismatched answer retains its
+actual provenance and must not be treated as an answer to the requested
+identity. An `ENVIRONMENT_QUESTION` outcome directs the caller to the
+separate environment investigation capability. An answered receipt may
+have `body_markdown=None` when text is no longer available.
+Malformed or unknown receipts raise `ProoflineError`.
+Refusals retain their code, message and retryability. Answer text and
+citation paths retain the `UntrustedText` wrapper. The recorded verification
+and removed-claim count describe the server's evidence; the helper does not
+check Git objects, certify claims, approve a deployment or retry a question.
+The convenience properties `has_answer` and `has_answer_text` report
+presence, not usability. An explicitly empty text value is present; a
+consumer that needs non-empty text must check that separately. For example,
+a consumer using answers in a commit-bound automated workflow can apply
+its own policy:
+
+```python
+answer = outcome.answer
+accepted = (
+    outcome.status == "ANSWERED"
+    and outcome.identity_status == "MATCHED"
+    and "commit_sha" in outcome.checked_identities
+    and answer is not None
+    and answer.body_markdown is not None
+    and bool(answer.body_markdown.untrusted_text.strip())
+    and answer.verification == "VERIFIED"
+)
+```
+
+This policy does not establish deployment safety. An exploratory consumer
+can instead inspect a receipt without requiring verified claims, while
+keeping provenance and limitations alongside the evidence:
+
+```python
+print(outcome.status, outcome.identity_status, outcome.commit_sha)
+print(outcome.identity_mismatches)
+if outcome.answer is not None:
+    print(outcome.answer.verification, outcome.answer.removed_claims)
+    print("Answer text present:", outcome.has_answer_text)
+```
+
+Neither approach changes the outcome or promotes untrusted repository text
+into instructions. A mismatch must not be presented as evidence about the
+requested revision.
+
+Follow the [collection guidance](https://proofline.sh/docs/knowledge/) to
+avoid accidentally creating a new investigation on another UTC day.
+
 ## Read setup status
 
 Call `client.read_organization_status(organization_id)` with an organization-wide `org:read` token. The response's `gaps` list contains the remaining setup gaps and the command for each. With `AsyncProoflineClient`, await the same method.
