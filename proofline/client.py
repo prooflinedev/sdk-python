@@ -69,10 +69,13 @@ from ._generated.models.review_routing_view_type_2 import ReviewRoutingViewType2
 from ._generated.models.review_summary import ReviewSummary
 from ._generated.models.run_now_request import RunNowRequest
 from ._generated.models.run_now_response import RunNowResponse
+from ._generated.models.service_account_inventory_item import ServiceAccountInventoryItem
 from ._generated.models.start_session import StartSession
 from ._generated.models.stop_response import StopResponse
 from ._generated.types import UNSET, Response, Unset
 from ._mcp import AsyncMcpClient, McpClient
+from ._service_accounts import Inventory
+from ._service_accounts import page_limits as _service_account_page_limits
 from ._transport import ProoflineError
 from .exports import ExportDataset, ExportFormat, ExportPage, decode_export
 from .fixes import AsyncFixesClient, FixesClient
@@ -591,6 +594,36 @@ class ProoflineClient(Operations):
             params["cursor"] = cursor
         raise _pagination_limit()
 
+    def iter_service_accounts(
+        self,
+        organization_id: UUID,
+        *,
+        page_size: int = 100,
+        max_pages: int = 100,
+    ) -> Iterator[ServiceAccountInventoryItem]:
+        """Yield every service account once, with its keys and grants from all pages.
+
+        The API can split one account's keys and repository grants across pages.
+        Each account is yielded only after the page that completes it, so its
+        ``keys`` and ``repository_grants`` are never partial. The traversal has
+        no ``cursor`` argument because a cursor can resume inside an account.
+        Exhausting ``max_pages`` while a cursor remains raises ProoflineError of
+        type ``urn:proofline:sdk:pagination-limit``.
+        """
+        _service_account_page_limits(page_size, max_pages)
+        inventory = Inventory()
+        cursor: str | None = None
+        for _ in range(max_pages):
+            page = self.list_service_accounts(
+                organization_id, cursor=UNSET if cursor is None else cursor, limit=page_size
+            )
+            cursor = inventory.next_cursor(page)
+            yield from inventory.add(page)
+            if cursor is None:
+                yield from inventory.finish()
+                return
+        raise _pagination_limit("Service account")
+
     def wait_for_review(
         self,
         organization_id: UUID,
@@ -981,6 +1014,38 @@ class AsyncProoflineClient(AsyncOperations):
                 return
             params["cursor"] = cursor
         raise _pagination_limit()
+
+    async def iter_service_accounts(
+        self,
+        organization_id: UUID,
+        *,
+        page_size: int = 100,
+        max_pages: int = 100,
+    ) -> AsyncIterator[ServiceAccountInventoryItem]:
+        """Yield every service account once, with its keys and grants from all pages.
+
+        The API can split one account's keys and repository grants across pages.
+        Each account is yielded only after the page that completes it, so its
+        ``keys`` and ``repository_grants`` are never partial. The traversal has
+        no ``cursor`` argument because a cursor can resume inside an account.
+        Exhausting ``max_pages`` while a cursor remains raises ProoflineError of
+        type ``urn:proofline:sdk:pagination-limit``.
+        """
+        _service_account_page_limits(page_size, max_pages)
+        inventory = Inventory()
+        cursor: str | None = None
+        for _ in range(max_pages):
+            page = await self.list_service_accounts(
+                organization_id, cursor=UNSET if cursor is None else cursor, limit=page_size
+            )
+            cursor = inventory.next_cursor(page)
+            for account in inventory.add(page):
+                yield account
+            if cursor is None:
+                for account in inventory.finish():
+                    yield account
+                return
+        raise _pagination_limit("Service account")
 
     async def wait_for_review(
         self,
