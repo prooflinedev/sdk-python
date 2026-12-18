@@ -52,6 +52,7 @@ from ._generated.models import (
 from ._transport import VERSION as __version__
 from ._transport import ConfigurationProblem, ProoflineError, RevisionResponse, RunNowRefusal
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
+from .comparison import SEVERITY_WEIGHTS, ReviewComparison, ReviewRisk, SeverityChange
 from .exports import ExportDataset, ExportFormat, ExportPage
 from .knowledge import KnowledgeResult, WalkthroughResult
 from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
@@ -97,9 +98,11 @@ __all__ = [
     "RepositoryGuidance",
     "RepositoryNames",
     "RerunResponse",
+    "ReviewComparison",
     "ReviewFilters",
     "ReviewOutcome",
     "ReviewPage",
+    "ReviewRisk",
     "RevisionResponse",
     "RunNowMode",
     "RunNowRefusal",
@@ -109,6 +112,8 @@ __all__ = [
     "ScanResponse",
     "SecretStr",
     "SecretValue",
+    "SEVERITY_WEIGHTS",
+    "SeverityChange",
     "StartSession",
     "StopResponse",
     "StoredSecret",

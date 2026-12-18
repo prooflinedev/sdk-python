@@ -276,6 +276,53 @@ if result.get("isError"):
 
 Calls under `client.fixes` never retry. Results retain untrusted-text wrappers, availability, assessment gaps, and `isError`. `PENDING` and `NOT_VERIFIED` do not establish a fix, and a tool request never records a human disposition.
 
+## Review comparison and risk trends
+
+`compare_reviews` reads two reviews of one organization and returns a `ReviewComparison` describing how their recorded findings changed. Both clients expose it; await it on `AsyncProoflineClient`.
+
+```python
+import os
+from uuid import UUID
+from proofline import ProoflineClient
+
+with ProoflineClient() as client:
+    result = client.compare_reviews(
+        UUID(os.environ["PROOFLINE_ORGANIZATION_ID"]),
+        before_review_id,
+        after_review_id,
+    )
+    print(len(result.new_findings), len(result.resolved_findings))
+```
+
+The comparison classifies each finding by its retained `finding_fingerprint`: findings only in the later review are new, findings only in the earlier review are resolved, and findings in both remain. A finding with no fingerprint cannot be correlated, so it is reported in `unmatched_before` or `unmatched_after` and is never classified as new, resolved, or remaining.
+
+The same result carries regression detection and risk trends:
+
+- `new_high_severity_findings` lists new findings whose severity weight reaches 7 (`CRITICAL`, `SERIOUS`, `HIGH`).
+- `recurring_high_severity_findings` lists findings that persist across both reviews at that weight.
+- `severity_increases` and `severity_decreases` list `SeverityChange` records, each naming the fingerprint, both severity labels, both weights, and `increased`, for findings whose weight changed between the reviews.
+- `risk` is a `ReviewRisk` with `before_score`, `after_score`, `delta` (`after_score - before_score`; negative means risk fell), `risk_reduced`, and the count of findings with an unusable severity on each side.
+
+Each review's risk score sums one weight per recorded finding, including findings without fingerprints, using the transparent default table `SEVERITY_WEIGHTS`: `CRITICAL` = 10, `SERIOUS` = 10, `HIGH` = 7, `MEDIUM` = 4, `LOW` = 1, `WARNING` = 1. The API documents severity as `SERIOUS` or `WARNING`; because the field is an unconstrained string, the conventional ladder is accepted as well, with `SERIOUS` weighted as `CRITICAL` and `WARNING` as `LOW`. A blank, missing, or unrecognized severity contributes 0 and increments the matching `unknown_severity_*` count instead of disappearing silently. The score is a relative engineering risk indicator over recorded findings, not a formal security score.
+
+Async usage is identical apart from `await`:
+
+```python
+from uuid import UUID
+from proofline import AsyncProoflineClient
+
+async with AsyncProoflineClient() as client:
+    result = await client.compare_reviews(
+        UUID(os.environ["PROOFLINE_ORGANIZATION_ID"]),
+        before_review_id,
+        after_review_id,
+    )
+    if result.risk.risk_reduced:
+        print(f"Risk fell by {-result.risk.delta} points.")
+```
+
+The comparison raises `ValueError` before classifying any finding when either review omits `repository_id`, when the two reviews name different repositories, when either review or any of its assessments is not `COMPLETED`, when environment coverage differs, or when one review has a code assessment and the other does not. Two reviews of one organization can belong to different repositories; comparing them would misread findings from the other repository as resolved, so the SDK refuses. Correlation relies on retained fingerprints: a finding whose fingerprint is absent is never claimed resolved on that basis alone, and unmatched findings still contribute to both risk scores because they are recorded findings of their reviews.
+
 ## Development
 
 The repository bundles its public API contract in `openapi.public.json`. New public operations generate typed methods on both `ProoflineClient` and `AsyncProoflineClient` along with the code in `proofline/_generated/`.
