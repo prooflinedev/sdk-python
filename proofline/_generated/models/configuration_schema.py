@@ -25,14 +25,20 @@ class ConfigurationSchema:
             documents.
         precedence (list[str]): The layers that can supply a value, outermost first. A later layer replaces
              an earlier one unless an enterprise or organization lock holds the key.
+             Branch and label lists are the exception for automatic reviews: admission
+             applies the stored branch and label restrictions before the pinned file's,
+             so a pull request the stored filter refuses gets no automatic review even
+             when the effective value shows the file's list.
         registry_revision (str): Changes when a declaration, schema or built-in default changes.
         settings (list[ConfigurationSchemaSettingsItem]): Each setting in registry order: `key`, `family`,
             `description`, the stored
              layers in `scopes`, the layers an apply writes in `writable_scopes`,
              `repository_inherits_null`, `default`, the value's JSON Schema in `schema`,
              `protected`, `approval_category` and `file_ownable`. A file-ownable setting
-             also has `file_schema` for its value in `.proofline.yaml`; no other key may
-             appear in the file.
+             also has `file_schema` for its value in `.proofline.yaml`. The file may also
+             carry `version` and `checks`, which are outside this registry; the
+             repository config v3 schema (`repository-config-v3.json`) defines the whole
+             file. Any other key is rejected.
     """
 
     defs: ConfigurationSchemaDefs

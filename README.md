@@ -90,10 +90,12 @@ except ProoflineError as error:
 
 ## Holding a wait to a commit
 
-`request_review` names a pull request, and its response names no commit: the review belongs to the head the pull request has when the request arrives. To accept a result only for the commit you hold, pass that commit to `wait_for_review`.
+Pass the GitHub pull request number or GitLab merge request IID as `pull_request_number` to `request_review`. For merge request `!12` in the selected project, pass `12`.
+
+Proofline reviews the head when it receives the request. The response omits the commit SHA. To accept a result only for the commit you hold, pass that commit to `wait_for_review`.
 
 ```python
-requested = client.request_review(organization_id, repository_id, 12)
+requested = client.request_review(organization_id, repository_id, pull_request_number=12)
 outcome = client.wait_for_review(
     organization_id,
     requested.review_id,
@@ -181,7 +183,13 @@ The response names the recorded report and its covered and instrumented line cou
 
 ## MCP organization selection
 
-With an MCP OAuth credential approved for several organizations, discover its currently authorized targets with `client.mcp.list_organizations()`. It returns a `KnowledgeResult`; inspect `isError` before reading `structuredContent["data"]["organizations"]`. Each entry contains `organization_id`, `github_login`, and `scopes`.
+Call `client.mcp.list_organizations()` to list the organizations your MCP OAuth credential can access. Check `isError` on the returned `KnowledgeResult` before reading `structuredContent["data"]["organizations"]`.
+
+Use the entry's `organization_id` to select the organization. The other fields help you choose the right one.
+
+- `source.provider` identifies the provider. When it's `github`, `github_login` holds the organization login. When it's `gitlab`, the same field can hold a group path such as `team/platform`.
+- `source.host` distinguishes groups with the same path on different hosts, such as `gitlab.com` and `gitlab.example.com`. When available, `source.namespace_url` links to the group or organization.
+- `scopes` lists the permissions granted for this organization. For setup or configuration permissions, the entry can also include `delegation` with the affected scopes, the browser session's state and any action needed to restore access.
 
 Pass the chosen UUID string as the optional keyword `organization_id` on any `knowledge` or `fixes` method:
 
@@ -229,7 +237,7 @@ Protocol and HTTP errors raise `ProoflineError`. The SDK still exposes wiki and 
 
 Call `client.read_organization_status(organization_id)` with an organization-wide `org:read` token. The response's `gaps` list contains the remaining setup gaps and the command for each. With `AsyncProoflineClient`, await the same method.
 
-For sign-in, GitHub App installation, and cloud trust setup, run `proofline init` with the [Proofline CLI](https://github.com/prooflinedev/cli).
+Run `proofline init` with the [Proofline CLI](https://github.com/prooflinedev/cli) to sign in and check setup. Install the GitHub App for a GitHub organization, or connect a GitLab group and select its projects in the Proofline console. Follow the setup instructions to configure cloud trust.
 
 ## Fix context and re-verification
 
