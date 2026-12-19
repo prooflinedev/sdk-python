@@ -26,6 +26,7 @@ from .approval_required_problem import ApprovalRequiredProblem
 from .approved_verification_type_0 import ApprovedVerificationType0
 from .approved_verification_type_1 import ApprovedVerificationType1
 from .approved_verification_type_2 import ApprovedVerificationType2
+from .archive_cluster import ArchiveCluster
 from .assessment_projection import AssessmentProjection
 from .assessment_risk_entity import AssessmentRiskEntity
 from .assessment_service_risk import AssessmentServiceRisk
@@ -78,6 +79,7 @@ from .cloud_monitoring_intake import CloudMonitoringIntake
 from .cloud_monitoring_intake_page import CloudMonitoringIntakePage
 from .cloud_monitoring_refusal import CloudMonitoringRefusal
 from .cloud_watch_alarm_type import CloudWatchAlarmType
+from .cluster_revision_ref import ClusterRevisionRef
 from .code_assessment_status_type_0 import CodeAssessmentStatusType0
 from .code_ceiling_stop import CodeCeilingStop
 from .comment_address_evaluation_view import CommentAddressEvaluationView
@@ -122,6 +124,7 @@ from .configuration_violation import ConfigurationViolation
 from .coverage_refused import CoverageRefused
 from .coverage_upload_request import CoverageUploadRequest
 from .coverage_upload_response import CoverageUploadResponse
+from .create_cluster import CreateCluster
 from .custom_organization_role import CustomOrganizationRole
 from .custom_organization_role_grant import CustomOrganizationRoleGrant
 from .custom_organization_role_page import CustomOrganizationRolePage
@@ -236,7 +239,9 @@ from .finding_rule_revision_view import FindingRuleRevisionView
 from .finding_support import FindingSupport
 from .finding_validations_export_row import FindingValidationsExportRow
 from .findings_export_row import FindingsExportRow
+from .fix_rule import FixRule
 from .fix_rule_scope import FixRuleScope
+from .fix_rule_update import FixRuleUpdate
 from .found_review import FoundReview
 from .found_review_audit_mode import FoundReviewAuditMode
 from .found_review_kind import FoundReviewKind
@@ -278,6 +283,7 @@ from .local_reverification import LocalReverification
 from .local_reverification_outcome import LocalReverificationOutcome
 from .local_stored_check import LocalStoredCheck
 from .matched_local_finding import MatchedLocalFinding
+from .member import Member
 from .memory_change import MemoryChange
 from .memory_entry import MemoryEntry
 from .memory_file_view import MemoryFileView
@@ -422,6 +428,7 @@ from .review_rules_applied import ReviewRulesApplied
 from .review_summary import ReviewSummary
 from .reviews_export_row import ReviewsExportRow
 from .revisioned_postgres_catalog_binding import RevisionedPostgresCatalogBinding
+from .revoked_automatic_fix_rule import RevokedAutomaticFixRule
 from .routing_finding_view import RoutingFindingView
 from .rule_applied import RuleApplied
 from .rule_checked_line import RuleCheckedLine
@@ -488,6 +495,7 @@ from .ticket_destination_target_type_0 import TicketDestinationTargetType0
 from .ticket_destination_target_type_1 import TicketDestinationTargetType1
 from .ticket_destination_target_type_2 import TicketDestinationTargetType2
 from .untrusted_text import UntrustedText
+from .update_cluster import UpdateCluster
 from .uploaded_report import UploadedReport
 from .validate_repository_configuration import ValidateRepositoryConfiguration
 from .verification_provider import VerificationProvider
@@ -524,6 +532,7 @@ __all__ = (
     "ApprovedVerificationType0",
     "ApprovedVerificationType1",
     "ApprovedVerificationType2",
+    "ArchiveCluster",
     "AssessmentProjection",
     "AssessmentRiskEntity",
     "AssessmentServiceRisk",
@@ -568,6 +577,7 @@ __all__ = (
     "CloudMonitoringIntakePage",
     "CloudMonitoringRefusal",
     "CloudWatchAlarmType",
+    "ClusterRevisionRef",
     "CodeAssessmentStatusType0",
     "CodeCeilingStop",
     "CommentAddressEvaluationView",
@@ -612,6 +622,7 @@ __all__ = (
     "CoverageRefused",
     "CoverageUploadRequest",
     "CoverageUploadResponse",
+    "CreateCluster",
     "CustomerAssessment",
     "CustomerAssessmentDetail",
     "CustomerCheck",
@@ -724,7 +735,9 @@ __all__ = (
     "FindingsExportRow",
     "FindingSupport",
     "FindingValidationsExportRow",
+    "FixRule",
     "FixRuleScope",
+    "FixRuleUpdate",
     "FoundReview",
     "FoundReviewAuditMode",
     "FoundReviewKind",
@@ -766,6 +779,7 @@ __all__ = (
     "LocalReverificationOutcome",
     "LocalStoredCheck",
     "MatchedLocalFinding",
+    "Member",
     "MemoryChange",
     "MemoryEntry",
     "MemoryFileView",
@@ -910,6 +924,7 @@ __all__ = (
     "ReviewsExportRow",
     "ReviewSummary",
     "RevisionedPostgresCatalogBinding",
+    "RevokedAutomaticFixRule",
     "RoutingFindingView",
     "RuleApplied",
     "RuleCheckedLine",
@@ -976,6 +991,7 @@ __all__ = (
     "TicketDestinationTargetType1",
     "TicketDestinationTargetType2",
     "UntrustedText",
+    "UpdateCluster",
     "UploadedReport",
     "ValidateRepositoryConfiguration",
     "VerificationProvider",

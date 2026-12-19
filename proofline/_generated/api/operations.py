@@ -14,6 +14,7 @@ from ..models.alarm_watch_view import AlarmWatchView
 from ..models.approved_verification_type_0 import ApprovedVerificationType0
 from ..models.approved_verification_type_1 import ApprovedVerificationType1
 from ..models.approved_verification_type_2 import ApprovedVerificationType2
+from ..models.archive_cluster import ArchiveCluster
 from ..models.audit_cadence_config import AuditCadenceConfig
 from ..models.audit_cadence_create import AuditCadenceCreate
 from ..models.audit_cadence_deleted import AuditCadenceDeleted
@@ -23,6 +24,7 @@ from ..models.aws_connection_rename import AwsConnectionRename
 from ..models.aws_connection_rename_receipt import AwsConnectionRenameReceipt
 from ..models.azure_monitor_intake_page import AzureMonitorIntakePage
 from ..models.cloud_monitoring_intake_page import CloudMonitoringIntakePage
+from ..models.cluster_revision_ref import ClusterRevisionRef
 from ..models.commit_deploy_verifications import CommitDeployVerifications
 from ..models.configuration import Configuration
 from ..models.configuration_apply_receipt import ConfigurationApplyReceipt
@@ -35,6 +37,7 @@ from ..models.configuration_plan import ConfigurationPlan
 from ..models.configuration_plan_request import ConfigurationPlanRequest
 from ..models.configuration_replacement import ConfigurationReplacement
 from ..models.configuration_schema import ConfigurationSchema
+from ..models.create_cluster import CreateCluster
 from ..models.custom_organization_role_page import CustomOrganizationRolePage
 from ..models.customer_mcp_server_page import CustomerMcpServerPage
 from ..models.deploy_signals_request import DeploySignalsRequest
@@ -60,6 +63,8 @@ from ..models.environment_list_response import EnvironmentListResponse
 from ..models.environment_sync_status_response import EnvironmentSyncStatusResponse
 from ..models.existing_problem_channel_update import ExistingProblemChannelUpdate
 from ..models.existing_problem_channel_view import ExistingProblemChannelView
+from ..models.fix_rule import FixRule
+from ..models.fix_rule_update import FixRuleUpdate
 from ..models.found_reviews import FoundReviews
 from ..models.inherited_rule_page import InheritedRulePage
 from ..models.investigations_channel_update import InvestigationsChannelUpdate
@@ -111,6 +116,7 @@ from ..models.repository_scan_ticket_authorization import RepositoryScanTicketAu
 from ..models.review_candidates import ReviewCandidates
 from ..models.review_rules_applied import ReviewRulesApplied
 from ..models.revisioned_postgres_catalog_binding import RevisionedPostgresCatalogBinding
+from ..models.revoked_automatic_fix_rule import RevokedAutomaticFixRule
 from ..models.run_now_request import RunNowRequest
 from ..models.run_now_response import RunNowResponse
 from ..models.scan_request_body import ScanRequestBody
@@ -123,14 +129,17 @@ from ..models.source_provider import SourceProvider
 from ..models.spend_limit_update import SpendLimitUpdate
 from ..models.spend_limits_view import SpendLimitsView
 from ..models.stored_secret import StoredSecret
+from ..models.update_cluster import UpdateCluster
 from ..models.validate_repository_configuration import ValidateRepositoryConfiguration
 from ..models.verify_connection_request import VerifyConnectionRequest
 from ..types import UNSET, Unset
+from .default import archive_repository_cluster as operation_archive_repository_cluster
 from .default import clear_alarm_watch as operation_clear_alarm_watch
 from .default import clear_existing_problem_channel as operation_clear_existing_problem_channel
 from .default import clear_investigations_channel as operation_clear_investigations_channel
 from .default import create_audit_cadence as operation_create_audit_cadence
 from .default import create_postgres_catalog_binding as operation_create_postgres_catalog_binding
+from .default import create_repository_cluster as operation_create_repository_cluster
 from .default import delete_audit_cadence as operation_delete_audit_cadence
 from .default import (
     delete_my_notification_google_link as operation_delete_my_notification_google_link,
@@ -228,6 +237,7 @@ from .default import request_pull_review as operation_request_pull_review
 from .default import request_recheck as operation_request_recheck
 from .default import request_scan as operation_request_scan
 from .default import resolve_source_repository as operation_resolve_source_repository
+from .default import revoke_automatic_fix_rule as operation_revoke_automatic_fix_rule
 from .default import set_existing_problem_channel as operation_set_existing_problem_channel
 from .default import set_investigations_channel as operation_set_investigations_channel
 from .default import set_organization_secret as operation_set_organization_secret
@@ -235,11 +245,13 @@ from .default import (
     start_my_notification_google_link as operation_start_my_notification_google_link,
 )
 from .default import update_audit_cadence as operation_update_audit_cadence
+from .default import update_automatic_fix_rule as operation_update_automatic_fix_rule
 from .default import update_personal_notifications as operation_update_personal_notifications
 from .default import (
     update_personal_organization_notifications as operation_update_personal_organization_notifications,
 )
 from .default import update_postgres_catalog_binding as operation_update_postgres_catalog_binding
+from .default import update_repository_cluster as operation_update_repository_cluster
 from .default import update_spend_limit as operation_update_spend_limit
 from .default import validate_named_repo_config as operation_validate_named_repo_config
 from .default import validate_repo_config as operation_validate_repo_config
@@ -248,6 +260,24 @@ from .default import verify_connection as operation_verify_connection
 
 class Operations:
     _api: AuthenticatedClient
+
+    def archive_repository_cluster(
+        self,
+        org_id: UUID,
+        cluster_id: UUID,
+        *,
+        body: ArchiveCluster,
+    ) -> ClusterRevisionRef:
+        with _transport.operation_errors():
+            response = operation_archive_repository_cluster.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                cluster_id=cluster_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ClusterRevisionRef, response.parsed)
 
     def clear_alarm_watch(
         self,
@@ -330,6 +360,22 @@ class Operations:
             if not (response.status_code == 201):
                 raise _transport.invalid_response()
             return cast(RevisionedPostgresCatalogBinding, response.parsed)
+
+    def create_repository_cluster(
+        self,
+        org_id: UUID,
+        *,
+        body: CreateCluster,
+    ) -> ClusterRevisionRef:
+        with _transport.operation_errors():
+            response = operation_create_repository_cluster.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(ClusterRevisionRef, response.parsed)
 
     def delete_audit_cadence(
         self,
@@ -1800,6 +1846,21 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(RepositoryAddress, response.parsed)
 
+    def revoke_automatic_fix_rule(
+        self,
+        org_id: UUID,
+        rule_id: UUID,
+    ) -> RevokedAutomaticFixRule:
+        with _transport.operation_errors():
+            response = operation_revoke_automatic_fix_rule.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                rule_id=rule_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RevokedAutomaticFixRule, response.parsed)
+
     def set_existing_problem_channel(
         self,
         org_id: UUID,
@@ -1883,6 +1944,22 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(AuditCadenceMutationView, response.parsed)
 
+    def update_automatic_fix_rule(
+        self,
+        org_id: UUID,
+        *,
+        body: FixRuleUpdate,
+    ) -> FixRule:
+        with _transport.operation_errors():
+            response = operation_update_automatic_fix_rule.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(FixRule, response.parsed)
+
     def update_personal_notifications(
         self,
         *,
@@ -1944,6 +2021,24 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RevisionedPostgresCatalogBinding, response.parsed)
+
+    def update_repository_cluster(
+        self,
+        org_id: UUID,
+        cluster_id: UUID,
+        *,
+        body: UpdateCluster,
+    ) -> ClusterRevisionRef:
+        with _transport.operation_errors():
+            response = operation_update_repository_cluster.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                cluster_id=cluster_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ClusterRevisionRef, response.parsed)
 
     def update_spend_limit(
         self,
@@ -2026,6 +2121,24 @@ class Operations:
 class AsyncOperations:
     _api: AuthenticatedClient
 
+    async def archive_repository_cluster(
+        self,
+        org_id: UUID,
+        cluster_id: UUID,
+        *,
+        body: ArchiveCluster,
+    ) -> ClusterRevisionRef:
+        with _transport.operation_errors():
+            response = await operation_archive_repository_cluster.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                cluster_id=cluster_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ClusterRevisionRef, response.parsed)
+
     async def clear_alarm_watch(
         self,
         org_id: UUID,
@@ -2107,6 +2220,22 @@ class AsyncOperations:
             if not (response.status_code == 201):
                 raise _transport.invalid_response()
             return cast(RevisionedPostgresCatalogBinding, response.parsed)
+
+    async def create_repository_cluster(
+        self,
+        org_id: UUID,
+        *,
+        body: CreateCluster,
+    ) -> ClusterRevisionRef:
+        with _transport.operation_errors():
+            response = await operation_create_repository_cluster.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(ClusterRevisionRef, response.parsed)
 
     async def delete_audit_cadence(
         self,
@@ -3579,6 +3708,21 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(RepositoryAddress, response.parsed)
 
+    async def revoke_automatic_fix_rule(
+        self,
+        org_id: UUID,
+        rule_id: UUID,
+    ) -> RevokedAutomaticFixRule:
+        with _transport.operation_errors():
+            response = await operation_revoke_automatic_fix_rule.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                rule_id=rule_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RevokedAutomaticFixRule, response.parsed)
+
     async def set_existing_problem_channel(
         self,
         org_id: UUID,
@@ -3662,6 +3806,22 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(AuditCadenceMutationView, response.parsed)
 
+    async def update_automatic_fix_rule(
+        self,
+        org_id: UUID,
+        *,
+        body: FixRuleUpdate,
+    ) -> FixRule:
+        with _transport.operation_errors():
+            response = await operation_update_automatic_fix_rule.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(FixRule, response.parsed)
+
     async def update_personal_notifications(
         self,
         *,
@@ -3723,6 +3883,24 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RevisionedPostgresCatalogBinding, response.parsed)
+
+    async def update_repository_cluster(
+        self,
+        org_id: UUID,
+        cluster_id: UUID,
+        *,
+        body: UpdateCluster,
+    ) -> ClusterRevisionRef:
+        with _transport.operation_errors():
+            response = await operation_update_repository_cluster.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                cluster_id=cluster_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ClusterRevisionRef, response.parsed)
 
     async def update_spend_limit(
         self,
