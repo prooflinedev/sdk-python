@@ -27,12 +27,16 @@ class RepositoryOverrideItem:
         file_source (None | RepositoryOverrideFileSource | Unset): Present only when source is file and one line
             declares the override.
              A file pre-merge check has none.
+        value (int | None | Unset): The declared percent of a sample_percent override. 0 means the
+             repository gets no automatic reviews. Absent for other keys and when
+             the repository turns reviews off.
     """
 
     full_name: str
     repository_id: UUID
     source: RepositoryOverrideSource
     file_source: None | RepositoryOverrideFileSource | Unset = UNSET
+    value: int | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -52,6 +56,12 @@ class RepositoryOverrideItem:
         else:
             file_source = self.file_source
 
+        value: int | None | Unset
+        if isinstance(self.value, Unset):
+            value = UNSET
+        else:
+            value = self.value
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -63,6 +73,8 @@ class RepositoryOverrideItem:
         )
         if file_source is not UNSET:
             field_dict["file_source"] = file_source
+        if value is not UNSET:
+            field_dict["value"] = value
 
         return field_dict
 
@@ -94,11 +106,21 @@ class RepositoryOverrideItem:
 
         file_source = _parse_file_source(d.pop("file_source", UNSET))
 
+        def _parse_value(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        value = _parse_value(d.pop("value", UNSET))
+
         repository_override_item = cls(
             full_name=full_name,
             repository_id=repository_id,
             source=source,
             file_source=file_source,
+            value=value,
         )
 
         repository_override_item.additional_properties = d

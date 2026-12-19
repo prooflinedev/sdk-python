@@ -6,10 +6,13 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import UNSET, Unset
+
 if TYPE_CHECKING:
     from ..models.configuration_schema_defs import ConfigurationSchemaDefs
     from ..models.configuration_schema_documents import ConfigurationSchemaDocuments
     from ..models.configuration_schema_settings_item import ConfigurationSchemaSettingsItem
+    from ..models.offered_model_catalog import OfferedModelCatalog
 
 
 T = TypeVar("T", bound="ConfigurationSchema")
@@ -39,6 +42,12 @@ class ConfigurationSchema:
              carry `version` and `checks`, which are outside this registry; the
              repository config v3 schema (`repository-config-v3.json`) defines the whole
              file. Any other key is rejected.
+        models (OfferedModelCatalog | Unset): The models offered for each key provider: the newest priced model of each
+             family that any key can use. Mythos is priced but not offered, because
+             Anthropic serves it only to verified organizations. Older models stay
+             priced for reviews pinned to them, and a stored model that is no longer
+             offered stays configured. A custom provider offers only the model its
+             connection names.
     """
 
     defs: ConfigurationSchemaDefs
@@ -46,6 +55,7 @@ class ConfigurationSchema:
     precedence: list[str]
     registry_revision: str
     settings: list[ConfigurationSchemaSettingsItem]
+    models: OfferedModelCatalog | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -62,6 +72,10 @@ class ConfigurationSchema:
             settings_item = settings_item_data.to_dict()
             settings.append(settings_item)
 
+        models: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.models, Unset):
+            models = self.models.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -73,6 +87,8 @@ class ConfigurationSchema:
                 "settings": settings,
             }
         )
+        if models is not UNSET:
+            field_dict["models"] = models
 
         return field_dict
 
@@ -81,6 +97,7 @@ class ConfigurationSchema:
         from ..models.configuration_schema_defs import ConfigurationSchemaDefs  # noqa: PLC0415
         from ..models.configuration_schema_documents import ConfigurationSchemaDocuments  # noqa: PLC0415
         from ..models.configuration_schema_settings_item import ConfigurationSchemaSettingsItem  # noqa: PLC0415
+        from ..models.offered_model_catalog import OfferedModelCatalog  # noqa: PLC0415
 
         d = dict(src_dict)
         defs = ConfigurationSchemaDefs.from_dict(d.pop("$defs"))
@@ -98,12 +115,20 @@ class ConfigurationSchema:
 
             settings.append(settings_item)
 
+        _models = d.pop("models", UNSET)
+        models: OfferedModelCatalog | Unset
+        if isinstance(_models, Unset):
+            models = UNSET
+        else:
+            models = OfferedModelCatalog.from_dict(_models)
+
         configuration_schema = cls(
             defs=defs,
             documents=documents,
             precedence=precedence,
             registry_revision=registry_revision,
             settings=settings,
+            models=models,
         )
 
         configuration_schema.additional_properties = d

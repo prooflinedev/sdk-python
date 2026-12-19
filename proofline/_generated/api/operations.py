@@ -40,6 +40,7 @@ from ..models.configuration_schema import ConfigurationSchema
 from ..models.create_cluster import CreateCluster
 from ..models.custom_organization_role_page import CustomOrganizationRolePage
 from ..models.customer_mcp_server_page import CustomerMcpServerPage
+from ..models.deleted_scan_ticket_destination import DeletedScanTicketDestination
 from ..models.deploy_signals_request import DeploySignalsRequest
 from ..models.deploy_signals_response import DeploySignalsResponse
 from ..models.describe_configuration_operation_map_of_string import (
@@ -75,6 +76,7 @@ from ..models.learning_page import LearningPage
 from ..models.learning_review_md_move import LearningReviewMdMove
 from ..models.memory_file_view import MemoryFileView
 from ..models.memory_tree import MemoryTree
+from ..models.new_ticket_destination import NewTicketDestination
 from ..models.notification_default_patch import NotificationDefaultPatch
 from ..models.notification_defaults import NotificationDefaults
 from ..models.notification_email_domain_page import NotificationEmailDomainPage
@@ -117,6 +119,7 @@ from ..models.review_candidates import ReviewCandidates
 from ..models.review_rules_applied import ReviewRulesApplied
 from ..models.revisioned_postgres_catalog_binding import RevisionedPostgresCatalogBinding
 from ..models.revoked_automatic_fix_rule import RevokedAutomaticFixRule
+from ..models.revoked_scan_ticket_authorization import RevokedScanTicketAuthorization
 from ..models.run_now_request import RunNowRequest
 from ..models.run_now_response import RunNowResponse
 from ..models.scan_request_body import ScanRequestBody
@@ -129,6 +132,8 @@ from ..models.source_provider import SourceProvider
 from ..models.spend_limit_update import SpendLimitUpdate
 from ..models.spend_limits_view import SpendLimitsView
 from ..models.stored_secret import StoredSecret
+from ..models.ticket_destination import TicketDestination
+from ..models.ticket_destination_settings import TicketDestinationSettings
 from ..models.update_cluster import UpdateCluster
 from ..models.validate_repository_configuration import ValidateRepositoryConfiguration
 from ..models.verify_connection_request import VerifyConnectionRequest
@@ -140,10 +145,12 @@ from .default import clear_investigations_channel as operation_clear_investigati
 from .default import create_audit_cadence as operation_create_audit_cadence
 from .default import create_postgres_catalog_binding as operation_create_postgres_catalog_binding
 from .default import create_repository_cluster as operation_create_repository_cluster
+from .default import create_scan_ticket_destination as operation_create_scan_ticket_destination
 from .default import delete_audit_cadence as operation_delete_audit_cadence
 from .default import (
     delete_my_notification_google_link as operation_delete_my_notification_google_link,
 )
+from .default import delete_scan_ticket_destination as operation_delete_scan_ticket_destination
 from .default import describe_configuration_operation as operation_describe_configuration_operation
 from .default import disable_postgres_catalog_binding as operation_disable_postgres_catalog_binding
 from .default import disconnect_connection as operation_disconnect_connection
@@ -238,6 +245,7 @@ from .default import request_recheck as operation_request_recheck
 from .default import request_scan as operation_request_scan
 from .default import resolve_source_repository as operation_resolve_source_repository
 from .default import revoke_automatic_fix_rule as operation_revoke_automatic_fix_rule
+from .default import revoke_scan_ticket_authorization as operation_revoke_scan_ticket_authorization
 from .default import set_existing_problem_channel as operation_set_existing_problem_channel
 from .default import set_investigations_channel as operation_set_investigations_channel
 from .default import set_organization_secret as operation_set_organization_secret
@@ -252,6 +260,7 @@ from .default import (
 )
 from .default import update_postgres_catalog_binding as operation_update_postgres_catalog_binding
 from .default import update_repository_cluster as operation_update_repository_cluster
+from .default import update_scan_ticket_destination as operation_update_scan_ticket_destination
 from .default import update_spend_limit as operation_update_spend_limit
 from .default import validate_named_repo_config as operation_validate_named_repo_config
 from .default import validate_repo_config as operation_validate_repo_config
@@ -377,6 +386,22 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(ClusterRevisionRef, response.parsed)
 
+    def create_scan_ticket_destination(
+        self,
+        org_id: UUID,
+        *,
+        body: NewTicketDestination,
+    ) -> TicketDestination:
+        with _transport.operation_errors():
+            response = operation_create_scan_ticket_destination.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(TicketDestination, response.parsed)
+
     def delete_audit_cadence(
         self,
         org_id: UUID,
@@ -404,6 +429,21 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(NotificationGoogleStatus, response.parsed)
+
+    def delete_scan_ticket_destination(
+        self,
+        org_id: UUID,
+        destination_id: UUID,
+    ) -> DeletedScanTicketDestination:
+        with _transport.operation_errors():
+            response = operation_delete_scan_ticket_destination.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                destination_id=destination_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DeletedScanTicketDestination, response.parsed)
 
     def describe_configuration_operation(
         self,
@@ -1861,6 +1901,21 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(RevokedAutomaticFixRule, response.parsed)
 
+    def revoke_scan_ticket_authorization(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+    ) -> RevokedScanTicketAuthorization:
+        with _transport.operation_errors():
+            response = operation_revoke_scan_ticket_authorization.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RevokedScanTicketAuthorization, response.parsed)
+
     def set_existing_problem_channel(
         self,
         org_id: UUID,
@@ -2039,6 +2094,24 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ClusterRevisionRef, response.parsed)
+
+    def update_scan_ticket_destination(
+        self,
+        org_id: UUID,
+        destination_id: UUID,
+        *,
+        body: TicketDestinationSettings,
+    ) -> TicketDestination:
+        with _transport.operation_errors():
+            response = operation_update_scan_ticket_destination.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                destination_id=destination_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(TicketDestination, response.parsed)
 
     def update_spend_limit(
         self,
@@ -2237,6 +2310,22 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(ClusterRevisionRef, response.parsed)
 
+    async def create_scan_ticket_destination(
+        self,
+        org_id: UUID,
+        *,
+        body: NewTicketDestination,
+    ) -> TicketDestination:
+        with _transport.operation_errors():
+            response = await operation_create_scan_ticket_destination.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(TicketDestination, response.parsed)
+
     async def delete_audit_cadence(
         self,
         org_id: UUID,
@@ -2264,6 +2353,21 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(NotificationGoogleStatus, response.parsed)
+
+    async def delete_scan_ticket_destination(
+        self,
+        org_id: UUID,
+        destination_id: UUID,
+    ) -> DeletedScanTicketDestination:
+        with _transport.operation_errors():
+            response = await operation_delete_scan_ticket_destination.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                destination_id=destination_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DeletedScanTicketDestination, response.parsed)
 
     async def describe_configuration_operation(
         self,
@@ -3723,6 +3827,21 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(RevokedAutomaticFixRule, response.parsed)
 
+    async def revoke_scan_ticket_authorization(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+    ) -> RevokedScanTicketAuthorization:
+        with _transport.operation_errors():
+            response = await operation_revoke_scan_ticket_authorization.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RevokedScanTicketAuthorization, response.parsed)
+
     async def set_existing_problem_channel(
         self,
         org_id: UUID,
@@ -3901,6 +4020,24 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ClusterRevisionRef, response.parsed)
+
+    async def update_scan_ticket_destination(
+        self,
+        org_id: UUID,
+        destination_id: UUID,
+        *,
+        body: TicketDestinationSettings,
+    ) -> TicketDestination:
+        with _transport.operation_errors():
+            response = await operation_update_scan_ticket_destination.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                destination_id=destination_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(TicketDestination, response.parsed)
 
     async def update_spend_limit(
         self,

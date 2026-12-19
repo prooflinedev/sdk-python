@@ -121,6 +121,10 @@ from .configuration_schema_documents import ConfigurationSchemaDocuments
 from .configuration_schema_settings_item import ConfigurationSchemaSettingsItem
 from .configuration_status import ConfigurationStatus
 from .configuration_violation import ConfigurationViolation
+from .console_ticket_destination_target_type_0 import ConsoleTicketDestinationTargetType0
+from .console_ticket_destination_target_type_1 import ConsoleTicketDestinationTargetType1
+from .console_ticket_destination_target_type_2 import ConsoleTicketDestinationTargetType2
+from .console_ticket_destination_target_type_3 import ConsoleTicketDestinationTargetType3
 from .coverage_refused import CoverageRefused
 from .coverage_upload_request import CoverageUploadRequest
 from .coverage_upload_response import CoverageUploadResponse
@@ -144,6 +148,7 @@ from .customer_review_detail import CustomerReviewDetail
 from .dataset import Dataset
 from .deep_review_escalation import DeepReviewEscalation
 from .deep_review_escalation_status import DeepReviewEscalationStatus
+from .deleted_scan_ticket_destination import DeletedScanTicketDestination
 from .deploy_checkpoint import DeployCheckpoint
 from .deploy_cloud_watch_ecs_service import DeployCloudWatchEcsService
 from .deploy_cloud_watch_signal import DeployCloudWatchSignal
@@ -296,6 +301,7 @@ from .model_availability import ModelAvailability
 from .model_budget_bound import ModelBudgetBound
 from .model_key_status import ModelKeyStatus
 from .model_warning import ModelWarning
+from .new_ticket_destination import NewTicketDestination
 from .not_assessed_view import NotAssessedView
 from .notification_choice_change import NotificationChoiceChange
 from .notification_default import NotificationDefault
@@ -308,6 +314,8 @@ from .notification_google_link_availability import NotificationGoogleLinkAvailab
 from .notification_google_status import NotificationGoogleStatus
 from .notification_kind_type_0 import NotificationKindType0
 from .notification_subject_kind_type_0 import NotificationSubjectKindType0
+from .offered_model_catalog import OfferedModelCatalog
+from .offered_models import OfferedModels
 from .open_finding_counts import OpenFindingCounts
 from .open_item_environment import OpenItemEnvironment
 from .open_items_gap_reason import OpenItemsGapReason
@@ -429,6 +437,7 @@ from .review_summary import ReviewSummary
 from .reviews_export_row import ReviewsExportRow
 from .revisioned_postgres_catalog_binding import RevisionedPostgresCatalogBinding
 from .revoked_automatic_fix_rule import RevokedAutomaticFixRule
+from .revoked_scan_ticket_authorization import RevokedScanTicketAuthorization
 from .routing_finding_view import RoutingFindingView
 from .rule_applied import RuleApplied
 from .rule_checked_line import RuleCheckedLine
@@ -491,6 +500,15 @@ from .thread_observation_freshness import ThreadObservationFreshness
 from .thread_observation_view import ThreadObservationView
 from .thread_provider_state import ThreadProviderState
 from .thread_reply_evidence import ThreadReplyEvidence
+from .ticket_destination import TicketDestination
+from .ticket_destination_owner_team import TicketDestinationOwnerTeam
+from .ticket_destination_qa_issue_settings import TicketDestinationQaIssueSettings
+from .ticket_destination_readiness_type_0 import TicketDestinationReadinessType0
+from .ticket_destination_settings import TicketDestinationSettings
+from .ticket_destination_target_input_type_0 import TicketDestinationTargetInputType0
+from .ticket_destination_target_input_type_1 import TicketDestinationTargetInputType1
+from .ticket_destination_target_input_type_2 import TicketDestinationTargetInputType2
+from .ticket_destination_target_input_type_3 import TicketDestinationTargetInputType3
 from .ticket_destination_target_type_0 import TicketDestinationTargetType0
 from .ticket_destination_target_type_1 import TicketDestinationTargetType1
 from .ticket_destination_target_type_2 import TicketDestinationTargetType2
@@ -619,6 +637,10 @@ __all__ = (
     "ConfigurationSchemaSettingsItem",
     "ConfigurationStatus",
     "ConfigurationViolation",
+    "ConsoleTicketDestinationTargetType0",
+    "ConsoleTicketDestinationTargetType1",
+    "ConsoleTicketDestinationTargetType2",
+    "ConsoleTicketDestinationTargetType3",
     "CoverageRefused",
     "CoverageUploadRequest",
     "CoverageUploadResponse",
@@ -642,6 +664,7 @@ __all__ = (
     "Dataset",
     "DeepReviewEscalation",
     "DeepReviewEscalationStatus",
+    "DeletedScanTicketDestination",
     "DeployCheckpoint",
     "DeployCloudWatchEcsService",
     "DeployCloudWatchSignal",
@@ -792,6 +815,7 @@ __all__ = (
     "ModelBudgetBound",
     "ModelKeyStatus",
     "ModelWarning",
+    "NewTicketDestination",
     "NotAssessedView",
     "NotificationChoiceChange",
     "NotificationDefault",
@@ -804,6 +828,8 @@ __all__ = (
     "NotificationGoogleStatus",
     "NotificationKindType0",
     "NotificationSubjectKindType0",
+    "OfferedModelCatalog",
+    "OfferedModels",
     "OpenFindingCounts",
     "OpenItemEnvironment",
     "OpenItemsGapReason",
@@ -925,6 +951,7 @@ __all__ = (
     "ReviewSummary",
     "RevisionedPostgresCatalogBinding",
     "RevokedAutomaticFixRule",
+    "RevokedScanTicketAuthorization",
     "RoutingFindingView",
     "RuleApplied",
     "RuleCheckedLine",
@@ -987,6 +1014,15 @@ __all__ = (
     "ThreadObservationView",
     "ThreadProviderState",
     "ThreadReplyEvidence",
+    "TicketDestination",
+    "TicketDestinationOwnerTeam",
+    "TicketDestinationQaIssueSettings",
+    "TicketDestinationReadinessType0",
+    "TicketDestinationSettings",
+    "TicketDestinationTargetInputType0",
+    "TicketDestinationTargetInputType1",
+    "TicketDestinationTargetInputType2",
+    "TicketDestinationTargetInputType3",
     "TicketDestinationTargetType0",
     "TicketDestinationTargetType1",
     "TicketDestinationTargetType2",
