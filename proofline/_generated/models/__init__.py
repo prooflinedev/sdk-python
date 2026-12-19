@@ -21,6 +21,8 @@ from .approved_verification_type_0 import ApprovedVerificationType0
 from .approved_verification_type_1 import ApprovedVerificationType1
 from .approved_verification_type_2 import ApprovedVerificationType2
 from .assessment_projection import AssessmentProjection
+from .assessment_risk_entity import AssessmentRiskEntity
+from .assessment_service_risk import AssessmentServiceRisk
 from .audit_cadence_config import AuditCadenceConfig
 from .audit_cadence_config_interval_minutes_type_1 import AuditCadenceConfigIntervalMinutesType1
 from .audit_cadence_config_interval_minutes_type_2_type_1 import (
@@ -218,6 +220,7 @@ from .found_review_kind import FoundReviewKind
 from .found_review_status import FoundReviewStatus
 from .found_reviews import FoundReviews
 from .gate_status import GateStatus
+from .gitlab_connection import GitlabConnection
 from .grantee_kind import GranteeKind
 from .handoff_learning_state_type_0 import HandoffLearningStateType0
 from .handoff_status import HandoffStatus
@@ -483,6 +486,8 @@ __all__ = (
     "ApprovedVerificationType1",
     "ApprovedVerificationType2",
     "AssessmentProjection",
+    "AssessmentRiskEntity",
+    "AssessmentServiceRisk",
     "AuditCadenceConfig",
     "AuditCadenceConfigIntervalMinutesType1",
     "AuditCadenceConfigIntervalMinutesType2Type1",
@@ -670,6 +675,7 @@ __all__ = (
     "FoundReviews",
     "FoundReviewStatus",
     "GateStatus",
+    "GitlabConnection",
     "GranteeKind",
     "HandoffLearningStateType0",
     "HandoffStatus",

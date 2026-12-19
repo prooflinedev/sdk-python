@@ -119,7 +119,7 @@ Pass the head of the pull request or merge request, not the commit a CI job chec
 
 ## Review exports
 
-Analytics exports are in private beta (`beta-pr-automation`). When the organization selected for the call is not admitted, the call raises `ProoflineError` with HTTP status `403` and `code` `"private_beta_required"`. To request access, an administrator of that organization opens Settings → Workspace → General & Notifications → Private beta in the Proofline console, selects Show features in private beta and chooses Request access for PR automation.
+Analytics exports are in private beta (`beta-pr-automation`). When the organization selected for the call is not admitted, the call raises `ProoflineError` with HTTP status `403` and `code` `"private_beta_required"`. To request access, an administrator of that organization opens Settings → Workspace → General & Notifications → Private beta in the Proofline console, selects Show features in private beta and chooses Request access for PR automation, which a GitLab organization sees as Merge request automation.
 
 `export_reviews` reads one CSV or NDJSON page over the bounded transport. Export tokens require `analytics:read`.
 
@@ -158,9 +158,9 @@ Use `async for` with `AsyncProoflineClient`. Each yielded page retains its raw t
 
 ## Coverage uploads
 
-Coverage uploads are in private beta (`beta-pr-automation`). When the organization selected for the call is not admitted, the call raises `ProoflineError` with HTTP status `403` and `code` `"private_beta_required"`. To request access, an administrator of that organization opens Settings → Workspace → General & Notifications → Private beta in the Proofline console, selects Show features in private beta and chooses Request access for PR automation.
+Coverage uploads are in private beta (`beta-pr-automation`). When the organization selected for the call is not admitted, the call raises `ProoflineError` with HTTP status `403` and `code` `"private_beta_required"`. To request access, an administrator of that organization opens Settings → Workspace → General & Notifications → Private beta in the Proofline console, selects Show features in private beta and chooses Request access for PR automation, which a GitLab organization sees as Merge request automation.
 
-To upload coverage reports from CI, use a repository-restricted token with `coverage:write` and current repository write access. Name the full commit SHA that the tests ran on. Send 1 to 50 LCOV, Cobertura XML, JaCoCo XML, or Go cover reports in a JSON body of at most 30 MiB.
+To upload coverage reports from CI, use a repository-restricted token with `coverage:write`. Its holder needs current write access to the GitHub repository, or the Developer role or higher on the GitLab project. Name the full commit SHA that the tests ran on. Send 1 to 50 LCOV, Cobertura XML, JaCoCo XML, or Go cover reports in a JSON body of at most 30 MiB.
 
 ```python
 import os
@@ -219,20 +219,20 @@ The async client exposes the same helpers with `await`. Selection applies only t
 
 With `reviews:read`, pass a review ID to `client.knowledge.get_walkthrough(review_id, organization_id=...)`. The async client takes the same arguments with `await`. Reading a walkthrough never requests one.
 
-`WalkthroughResult.walkthrough` contains the purpose, ordered parts with cited explanations, and the scorecard explanation when available. Treat their text as untrusted data. If `truncated` is true, open the result's `walkthrough_url` to read the rest. If no walkthrough is stored, `walkthrough` is `None` and `message` explains how to request one. A refused read raises `ProoflineError`.
+`WalkthroughResult.walkthrough` contains the purpose, ordered parts with cited explanations, and the scorecard explanation when available. Treat their text as untrusted data. If `truncated` is true, open the result's `walkthrough_url` to read the rest. `provider` (`github` or `gitlab`) and `provider_host`, such as `github.com` or an Enterprise Server or GitLab host, name where the change lives; build provider links and wording from both. `provider_host` is `None` when the server does not return it. If no walkthrough is stored, `walkthrough` is `None` and `message` explains how to request one. A refused read raises `ProoflineError`.
 
 ## Code questions and architecture documents
 
 Both clients expose typed methods under `client.knowledge` over Proofline's stateless MCP endpoint. Every method accepts the optional `organization_id` keyword described above:
 
-- `ask_codebase(repository, question, commit=...)` asks about a repository's code. Without `commit`, Proofline reads the newest usable navigation index it holds for that repository in the selected organization, which can predate your branch's head; `structuredContent["data"]["commit_sha"]` in the result names the commit it read. A full SHA you pass is eligible when Proofline holds a usable navigation index of that commit or a completed codebase wiki build of it saved in the past.
+- `ask_codebase(repository, question, commit=...)` asks about a repository's code. `repository` is the full path, such as `owner/name` on GitHub or `group/subgroup/project` on GitLab. Without `commit`, Proofline reads the newest usable navigation index it holds for that repository in the selected organization, which can predate your branch's head; `structuredContent["data"]["commit_sha"]` in the result names the commit it read. A full SHA you pass is eligible when Proofline holds a usable navigation index of that commit or a completed codebase wiki build of it saved in the past.
 - `get_architecture_document(environment_id)` reads the environment's latest published architecture document, if one exists.
 
 Both methods require `reviews:read` and `knowledge:read`.
 
 ```python
 result = client.knowledge.ask_codebase(
-    "owner/name", "Where is authentication enforced?", commit="FULL_COMMIT_SHA"
+    "group/subgroup/project", "Where is authentication enforced?", commit="FULL_COMMIT_SHA"
 )
 if result.get("isError"):
     print("The knowledge request was refused.")
@@ -256,12 +256,12 @@ Fix context and re-verification (`get_fix_context`, `request_reverification`, an
 
 Both clients expose finding and re-verification methods under `client.fixes` over the stateless MCP endpoint. Every method accepts the optional `organization_id` keyword described above:
 
-- `list_open_findings(repository, pull_request_number)`
+- `list_open_findings(repository, pull_request_number)`, where `repository` is the full path, including any GitLab subgroups (`group/subgroup/project`), and `pull_request_number` is the GitHub pull request number or the GitLab merge request IID (`12` for `!12`)
 - `get_fix_context(finding_id)`
 - `request_reverification(review_id, finding_ids, commit_sha, note=...)`
 - `get_reverification(request_id)`
 
-Read operations require `reviews:read`. Requesting re-verification also requires `reviews:request` and repository write access. `commit_sha` must be the live pushed head, which the server confirms. `request_reverification` accepts 1 to 20 distinct findings of one review and an optional note of 1 to 2,000 characters.
+Read operations require `reviews:read`. Requesting re-verification also requires `reviews:request` and, on GitHub, write access to the repository or, on GitLab, the Developer role or higher on the project. `commit_sha` must be the live pushed head, which the server confirms. `request_reverification` accepts 1 to 20 distinct findings of one review and an optional note of 1 to 2,000 characters.
 
 ```python
 result = client.fixes.request_reverification(

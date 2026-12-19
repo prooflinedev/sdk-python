@@ -76,6 +76,9 @@ async def test_cursor_pagination_preserves_filters_and_refuses_cycles_or_bounds(
             with pytest.raises(ProoflineError) as raised:
                 await collect(client, max_pages=2)
             assert raised.value.type == "urn:proofline:sdk:pagination-limit"
+            assert raised.value.detail == (
+                "Review pagination stopped at max_pages=2 with more pages remaining."
+            )
         assert len(server.requests) == 2
     two_items = page()
     two_items["items"].append(dict(two_items["items"][0]))
@@ -84,6 +87,38 @@ async def test_cursor_pagination_preserves_filters_and_refuses_cycles_or_bounds(
             with pytest.raises(ProoflineError) as raised:
                 await collect(client, max_items=1, filters={"cursor": "initial"})
             assert raised.value.type == "urn:proofline:sdk:pagination-limit"
+            assert raised.value.detail == (
+                "Review pagination stopped at max_items=1 with more reviews remaining."
+            )
+    with Server(
+        lambda request, index: Reply(
+            body=b'{"dataset_version":1}\n',
+            headers={
+                "Content-Type": "application/x-ndjson",
+                "X-Proofline-Export-Version": "1",
+                "X-Proofline-Export-Settled-Until": "2026-10-25T00:00:00Z",
+                "X-Proofline-Export-Next-Cursor": str(index),
+            },
+        )
+    ) as server:
+        async with session(mode, server.url) as client:
+            iterator = client.iter_export_pages(
+                ORG,
+                "reviews",
+                from_time="2026-10-01T00:00:00Z",
+                to_time="2026-10-25T00:00:00Z",
+                max_pages=2,
+            )
+            assert (await next_export(iterator)).next_cursor == "0"
+            assert (await next_export(iterator)).next_cursor == "1"
+            with pytest.raises(ProoflineError) as raised:
+                await next_export(iterator)
+            assert raised.value.type == "urn:proofline:sdk:pagination-limit"
+            assert raised.value.detail == (
+                "Export pagination stopped at max_pages=2 with a cursor remaining; "
+                "pass the last page's next_cursor as cursor= to resume."
+            )
+        assert len(server.requests) == 2
 
 
 @MODES

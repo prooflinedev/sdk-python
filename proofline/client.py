@@ -187,11 +187,26 @@ def _next_cursor(page: ReviewPage, seen: set[str]) -> str | None:
     return cursor
 
 
-def _pagination_limit(resource: str = "Review") -> ProoflineError:
-    return ProoflineError(
-        0,
-        "urn:proofline:sdk:pagination-limit",
-        f"{resource} pagination reached the configured bound.",
+def _pagination_limit(detail: str) -> ProoflineError:
+    return ProoflineError(0, "urn:proofline:sdk:pagination-limit", detail)
+
+
+def _review_item_limit(max_items: int) -> ProoflineError:
+    return _pagination_limit(
+        f"Review pagination stopped at max_items={max_items} with more reviews remaining."
+    )
+
+
+def _review_page_limit(max_pages: int) -> ProoflineError:
+    return _pagination_limit(
+        f"Review pagination stopped at max_pages={max_pages} with more pages remaining."
+    )
+
+
+def _export_pages_exhausted(max_pages: int) -> ProoflineError:
+    return _pagination_limit(
+        f"Export pagination stopped at max_pages={max_pages} with a cursor remaining; "
+        "pass the last page's next_cursor as cursor= to resume."
     )
 
 
@@ -386,7 +401,7 @@ class ProoflineClient(Operations):
             yield page
             if cursor is None:
                 return
-        raise _pagination_limit("Export")
+        raise _export_pages_exhausted(max_pages)
 
     def list_reviews(self, organization_id: UUID, **filters: Unpack[ReviewFilters]) -> ReviewPage:
         return self._call(list_reviews.sync_detailed, ReviewPage, organization_id, **filters)
@@ -582,14 +597,14 @@ class ProoflineClient(Operations):
             page = self.list_reviews(organization_id, **params)
             for item in page.items:
                 if count == max_items:
-                    raise _pagination_limit()
+                    raise _review_item_limit(max_items)
                 yield item
                 count += 1
             cursor = _next_cursor(page, seen)
             if cursor is None:
                 return
             params["cursor"] = cursor
-        raise _pagination_limit()
+        raise _review_page_limit(max_pages)
 
     def wait_for_review(
         self,
@@ -752,7 +767,7 @@ class AsyncProoflineClient(AsyncOperations):
             yield page
             if cursor is None:
                 return
-        raise _pagination_limit("Export")
+        raise _export_pages_exhausted(max_pages)
 
     async def list_reviews(
         self, organization_id: UUID, **filters: Unpack[ReviewFilters]
@@ -973,14 +988,14 @@ class AsyncProoflineClient(AsyncOperations):
             page = await self.list_reviews(organization_id, **params)
             for item in page.items:
                 if count == max_items:
-                    raise _pagination_limit()
+                    raise _review_item_limit(max_items)
                 yield item
                 count += 1
             cursor = _next_cursor(page, seen)
             if cursor is None:
                 return
             params["cursor"] = cursor
-        raise _pagination_limit()
+        raise _review_page_limit(max_pages)
 
     async def wait_for_review(
         self,

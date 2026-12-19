@@ -63,6 +63,9 @@ class WalkthroughResult(BaseModel):
     review_id: str
     repository_id: str
     provider: str
+    provider_host: str | None = None
+    """The host the repository is recorded on, such as ``github.com``, a GitHub
+    Enterprise Server host or a GitLab host. ``None`` when the server omits it."""
     repository_name: WalkthroughText | None = None
     change_title: WalkthroughText | None = None
     head_commit_sha: str | None = None
@@ -72,9 +75,16 @@ class WalkthroughResult(BaseModel):
     @property
     def message(self) -> str | None:
         if self.walkthrough is None:
+            # The console names the change automation beta in the provider's terms.
+            beta = "Merge request automation" if self.provider == "gitlab" else "PR automation"
             return (
-                "This review has no stored walkthrough. In the console, open the latest "
-                "review’s Walkthrough tab and choose Write a walkthrough."
+                "This review has no stored walkthrough. Writing a walkthrough is in "
+                f"private beta ({beta}). In an admitted organization, open the "
+                "latest review’s Walkthrough tab in the console and choose Write a "
+                "walkthrough. To request access, an administrator of the organization "
+                "opens Settings → Workspace → General & Notifications → Private beta "
+                "in the Proofline console, selects Show features in private beta and "
+                f"chooses Request access for {beta}."
             )
         return None
 

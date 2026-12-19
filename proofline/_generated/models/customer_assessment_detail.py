@@ -11,6 +11,7 @@ from attrs import field as _attrs_field
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.assessment_service_risk import AssessmentServiceRisk
     from ..models.customer_checks import CustomerChecks
     from ..models.customer_finding import CustomerFinding
     from ..models.domain_view import DomainView
@@ -46,6 +47,9 @@ class CustomerAssessmentDetail:
         release_evidence_gap (None | str | Unset): The typed gap the automatic release-set read recorded. Null when the
              read is pending, pinned a release, or was never attempted.
         started_at (datetime.datetime | None | Unset): When the assessment started. Null until it starts.
+        service_risk (AssessmentServiceRisk | None | Unset): Resources cited across the check. Omitted without Service
+            risk access
+             or when no published finding names a resource in an active environment.
     """
 
     checks: CustomerChecks
@@ -61,9 +65,12 @@ class CustomerAssessmentDetail:
     reason_codes: list[str] | None | Unset = UNSET
     release_evidence_gap: None | str | Unset = UNSET
     started_at: datetime.datetime | None | Unset = UNSET
+    service_risk: AssessmentServiceRisk | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.assessment_service_risk import AssessmentServiceRisk  # noqa: PLC0415
+
         checks = self.checks.to_dict()
 
         domains = []
@@ -126,6 +133,14 @@ class CustomerAssessmentDetail:
         else:
             started_at = self.started_at
 
+        service_risk: dict[str, Any] | None | Unset
+        if isinstance(self.service_risk, Unset):
+            service_risk = UNSET
+        elif isinstance(self.service_risk, AssessmentServiceRisk):
+            service_risk = self.service_risk.to_dict()
+        else:
+            service_risk = self.service_risk
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -150,11 +165,14 @@ class CustomerAssessmentDetail:
             field_dict["release_evidence_gap"] = release_evidence_gap
         if started_at is not UNSET:
             field_dict["started_at"] = started_at
+        if service_risk is not UNSET:
+            field_dict["service_risk"] = service_risk
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.assessment_service_risk import AssessmentServiceRisk  # noqa: PLC0415
         from ..models.customer_checks import CustomerChecks  # noqa: PLC0415
         from ..models.customer_finding import CustomerFinding  # noqa: PLC0415
         from ..models.domain_view import DomainView  # noqa: PLC0415
@@ -261,6 +279,23 @@ class CustomerAssessmentDetail:
 
         started_at = _parse_started_at(d.pop("started_at", UNSET))
 
+        def _parse_service_risk(data: object) -> AssessmentServiceRisk | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                service_risk_type_0 = AssessmentServiceRisk.from_dict(data)
+
+                return service_risk_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(AssessmentServiceRisk | None | Unset, data)
+
+        service_risk = _parse_service_risk(d.pop("service_risk", UNSET))
+
         customer_assessment_detail = cls(
             checks=checks,
             domains=domains,
@@ -275,6 +310,7 @@ class CustomerAssessmentDetail:
             reason_codes=reason_codes,
             release_evidence_gap=release_evidence_gap,
             started_at=started_at,
+            service_risk=service_risk,
         )
 
         customer_assessment_detail.additional_properties = d

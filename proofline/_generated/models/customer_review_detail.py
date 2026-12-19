@@ -340,6 +340,10 @@ class CustomerReviewDetail:
         has_walkthrough (bool | None | Unset): Whether this pull request review has a stored walkthrough at its
              pinned head, written by the review itself or in the older stepped
              form. `get_walkthrough` reads it. Absent for other review kinds.
+        source_provider_host (None | str | Unset): Host the repository is recorded on: `github.com`, a GitHub Enterprise
+            Server host or a
+             GitLab host. Pair it with `source_provider` for provider wording and links. Null when no
+             host is recorded.
     """
 
     actions: ReviewActions
@@ -442,6 +446,7 @@ class CustomerReviewDetail:
     canonical_run_address_matches: bool | None | Unset = UNSET
     has_step_walkthrough: bool | None | Unset = UNSET
     has_walkthrough: bool | None | Unset = UNSET
+    source_provider_host: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -1007,6 +1012,12 @@ class CustomerReviewDetail:
         else:
             has_walkthrough = self.has_walkthrough
 
+        source_provider_host: None | str | Unset
+        if isinstance(self.source_provider_host, Unset):
+            source_provider_host = UNSET
+        else:
+            source_provider_host = self.source_provider_host
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -1172,6 +1183,8 @@ class CustomerReviewDetail:
             field_dict["has_step_walkthrough"] = has_step_walkthrough
         if has_walkthrough is not UNSET:
             field_dict["has_walkthrough"] = has_walkthrough
+        if source_provider_host is not UNSET:
+            field_dict["source_provider_host"] = source_provider_host
 
         return field_dict
 
@@ -2281,6 +2294,15 @@ class CustomerReviewDetail:
 
         has_walkthrough = _parse_has_walkthrough(d.pop("has_walkthrough", UNSET))
 
+        def _parse_source_provider_host(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        source_provider_host = _parse_source_provider_host(d.pop("source_provider_host", UNSET))
+
         customer_review_detail = cls(
             actions=actions,
             assessment_count=assessment_count,
@@ -2369,6 +2391,7 @@ class CustomerReviewDetail:
             canonical_run_address_matches=canonical_run_address_matches,
             has_step_walkthrough=has_step_walkthrough,
             has_walkthrough=has_walkthrough,
+            source_provider_host=source_provider_host,
         )
 
         customer_review_detail.additional_properties = d

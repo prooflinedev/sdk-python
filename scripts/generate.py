@@ -14,7 +14,7 @@ import tomllib
 from pathlib import Path
 
 VERSION = "0.30.0"
-RUFF_VERSION = "0.17.7"
+RUFF_VERSION = "0.17.8"
 ROOT = Path(__file__).resolve().parents[1]
 DOCUMENT = ROOT / "openapi.public.json"
 OUTPUT = ROOT / "proofline" / "_generated"

@@ -30,6 +30,7 @@ from proofline import (
     _transport,
 )
 from proofline import client as client_module
+from proofline.knowledge import _walkthrough
 
 from .client_session import MODES, Clock, call, session
 from .fixtures import (
@@ -684,6 +685,14 @@ async def test_get_walkthrough_keeps_order_and_distinguishes_absence_from_denial
             assert missing.walkthrough is None
             assert missing.walkthrough_url == data["walkthrough_url"]
             assert "Write a walkthrough" in missing.message
+            assert "private beta (Merge request automation)" in missing.message
+            assert "Request access for Merge request automation" in missing.message
+            assert "PR automation" not in missing.message
+            data["provider"] = "github"
+            missing = await read()
+            assert "private beta (PR automation)" in missing.message
+            assert "Request access for PR automation" in missing.message
+            assert "Merge request" not in missing.message
             payload = {
                 "ok": False,
                 "error": {"code": "RESOURCE_NOT_FOUND", "message": "Review unavailable."},
@@ -692,7 +701,29 @@ async def test_get_walkthrough_keeps_order_and_distinguishes_absence_from_denial
                 await read()
             assert denied.value.code == "RESOURCE_NOT_FOUND"
             assert denied.value.detail == "Review unavailable."
-        assert len(server.requests) == 9
+        assert len(server.requests) == 12
+
+
+@pytest.mark.parametrize(
+    ("provider", "host"),
+    [
+        ("github", "github.com"),
+        ("github", "github.acme.example"),
+        ("gitlab", "gitlab.acme.example"),
+        ("github", None),
+    ],
+)
+def test_get_walkthrough_keeps_the_recorded_provider_host(provider: str, host: str | None) -> None:
+    data: dict[str, Any] = {
+        "review_id": str(REVIEW),
+        "repository_id": str(REPOSITORY),
+        "provider": provider,
+        "walkthrough": None,
+    }
+    if host is not None:
+        data["provider_host"] = host
+    read = _walkthrough({"structuredContent": {"ok": True, "data": data}})
+    assert (read.provider, read.provider_host) == (provider, host)
 
 
 @MODES

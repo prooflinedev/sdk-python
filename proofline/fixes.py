@@ -11,6 +11,12 @@ class FixesClient(McpTools):
     def list_open_findings(
         self, repository: str, pull_request_number: int, *, organization_id: str | None = None
     ) -> KnowledgeResult:
+        """List a change's open findings.
+
+        ``repository`` is the full path, including any GitLab subgroups
+        (``group/subgroup/project``). ``pull_request_number`` is the GitHub pull
+        request number or the GitLab merge request IID, the number after ``!``.
+        """
         return self._call(
             "list_open_findings",
             {"repository": repository, "pull_request_number": pull_request_number},
@@ -54,6 +60,12 @@ class AsyncFixesClient(AsyncMcpTools):
     async def list_open_findings(
         self, repository: str, pull_request_number: int, *, organization_id: str | None = None
     ) -> KnowledgeResult:
+        """List a change's open findings.
+
+        ``repository`` is the full path, including any GitLab subgroups
+        (``group/subgroup/project``). ``pull_request_number`` is the GitHub pull
+        request number or the GitLab merge request IID, the number after ``!``.
+        """
         return await self._call(
             "list_open_findings",
             {"repository": repository, "pull_request_number": pull_request_number},

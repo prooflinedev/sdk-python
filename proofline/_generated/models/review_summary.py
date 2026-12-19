@@ -147,6 +147,10 @@ class ReviewSummary:
              it. Absent when it counts no such cause or none recorded a bound; no
              bound is inferred from status prose.
         line_counts (None | ReviewDiffStats | Unset): Line totals from the listed review's complete pinned comparison.
+        source_provider_host (None | str | Unset): Host the repository is recorded on: `github.com`, a GitHub Enterprise
+            Server host or a
+             GitLab host. Pair it with `source_provider` for provider wording and links. Null when no
+             host is recorded.
     """
 
     assessment_count: int
@@ -200,6 +204,7 @@ class ReviewSummary:
     source_provider: None | str | Unset = UNSET
     model_budget_bounds: list[ModelBudgetBound] | Unset = UNSET
     line_counts: None | ReviewDiffStats | Unset = UNSET
+    source_provider_host: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -443,6 +448,12 @@ class ReviewSummary:
         else:
             line_counts = self.line_counts
 
+        source_provider_host: None | str | Unset
+        if isinstance(self.source_provider_host, Unset):
+            source_provider_host = UNSET
+        else:
+            source_provider_host = self.source_provider_host
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -519,6 +530,8 @@ class ReviewSummary:
             field_dict["model_budget_bounds"] = model_budget_bounds
         if line_counts is not UNSET:
             field_dict["line_counts"] = line_counts
+        if source_provider_host is not UNSET:
+            field_dict["source_provider_host"] = source_provider_host
 
         return field_dict
 
@@ -998,6 +1011,15 @@ class ReviewSummary:
 
         line_counts = _parse_line_counts(d.pop("line_counts", UNSET))
 
+        def _parse_source_provider_host(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        source_provider_host = _parse_source_provider_host(d.pop("source_provider_host", UNSET))
+
         review_summary = cls(
             assessment_count=assessment_count,
             created_at=created_at,
@@ -1039,6 +1061,7 @@ class ReviewSummary:
             source_provider=source_provider,
             model_budget_bounds=model_budget_bounds,
             line_counts=line_counts,
+            source_provider_host=source_provider_host,
         )
 
         review_summary.additional_properties = d
