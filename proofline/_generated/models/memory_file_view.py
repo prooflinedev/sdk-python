@@ -33,6 +33,9 @@ class MemoryFileView:
              with a `change_sha` from this page so a later write cannot move that revision
              out of the page.
         next_history_cursor (None | str | Unset):
+        can_promote_to_organization (bool | Unset): Whether this browser session can promote the entry to organization
+            policy.
+             Older servers omit this field.
     """
 
     can_promote: bool
@@ -45,6 +48,7 @@ class MemoryFileView:
     content: None | str | Unset = UNSET
     history_position: None | str | Unset = UNSET
     next_history_cursor: None | str | Unset = UNSET
+    can_promote_to_organization: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -91,6 +95,8 @@ class MemoryFileView:
         else:
             next_history_cursor = self.next_history_cursor
 
+        can_promote_to_organization = self.can_promote_to_organization
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -111,6 +117,8 @@ class MemoryFileView:
             field_dict["history_position"] = history_position
         if next_history_cursor is not UNSET:
             field_dict["next_history_cursor"] = next_history_cursor
+        if can_promote_to_organization is not UNSET:
+            field_dict["can_promote_to_organization"] = can_promote_to_organization
 
         return field_dict
 
@@ -181,6 +189,8 @@ class MemoryFileView:
 
         next_history_cursor = _parse_next_history_cursor(d.pop("next_history_cursor", UNSET))
 
+        can_promote_to_organization = d.pop("can_promote_to_organization", UNSET)
+
         memory_file_view = cls(
             can_promote=can_promote,
             can_retire=can_retire,
@@ -192,6 +202,7 @@ class MemoryFileView:
             content=content,
             history_position=history_position,
             next_history_cursor=next_history_cursor,
+            can_promote_to_organization=can_promote_to_organization,
         )
 
         memory_file_view.additional_properties = d
