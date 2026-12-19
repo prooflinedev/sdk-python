@@ -8,6 +8,9 @@ from ..client import AuthenticatedClient
 from ..models.active_security_policy import ActiveSecurityPolicy
 from ..models.agent_identities import AgentIdentities
 from ..models.agent_vendor_connection_page import AgentVendorConnectionPage
+from ..models.alarm_watch_request import AlarmWatchRequest
+from ..models.alarm_watch_scope import AlarmWatchScope
+from ..models.alarm_watch_view import AlarmWatchView
 from ..models.approved_verification_type_0 import ApprovedVerificationType0
 from ..models.approved_verification_type_1 import ApprovedVerificationType1
 from ..models.approved_verification_type_2 import ApprovedVerificationType2
@@ -34,6 +37,8 @@ from ..models.configuration_replacement import ConfigurationReplacement
 from ..models.configuration_schema import ConfigurationSchema
 from ..models.custom_organization_role_page import CustomOrganizationRolePage
 from ..models.customer_mcp_server_page import CustomerMcpServerPage
+from ..models.deploy_signals_request import DeploySignalsRequest
+from ..models.deploy_signals_response import DeploySignalsResponse
 from ..models.describe_configuration_operation_map_of_string import (
     DescribeConfigurationOperationMapOfString,
 )
@@ -53,8 +58,12 @@ from ..models.enterprise_rule import EnterpriseRule
 from ..models.enterprise_rule_page import EnterpriseRulePage
 from ..models.environment_list_response import EnvironmentListResponse
 from ..models.environment_sync_status_response import EnvironmentSyncStatusResponse
+from ..models.existing_problem_channel_update import ExistingProblemChannelUpdate
+from ..models.existing_problem_channel_view import ExistingProblemChannelView
 from ..models.found_reviews import FoundReviews
 from ..models.inherited_rule_page import InheritedRulePage
+from ..models.investigations_channel_update import InvestigationsChannelUpdate
+from ..models.investigations_channel_view import InvestigationsChannelView
 from ..models.learning_decision_handoff import LearningDecisionHandoff
 from ..models.learning_decision_request import LearningDecisionRequest
 from ..models.learning_page import LearningPage
@@ -85,7 +94,10 @@ from ..models.personal_notifications_update import PersonalNotificationsUpdate
 from ..models.personal_subscription import PersonalSubscription
 from ..models.personal_subscription_page import PersonalSubscriptionPage
 from ..models.personal_subscription_update import PersonalSubscriptionUpdate
+from ..models.postgres_catalog_binding_disabled import PostgresCatalogBindingDisabled
 from ..models.postgres_catalog_binding_page import PostgresCatalogBindingPage
+from ..models.postgres_catalog_binding_request import PostgresCatalogBindingRequest
+from ..models.postgres_catalog_binding_settings import PostgresCatalogBindingSettings
 from ..models.propose_change import ProposeChange
 from ..models.recheck_list import RecheckList
 from ..models.recheck_request import RecheckRequest
@@ -98,6 +110,7 @@ from ..models.repository_list_page import RepositoryListPage
 from ..models.repository_scan_ticket_authorization import RepositoryScanTicketAuthorization
 from ..models.review_candidates import ReviewCandidates
 from ..models.review_rules_applied import ReviewRulesApplied
+from ..models.revisioned_postgres_catalog_binding import RevisionedPostgresCatalogBinding
 from ..models.run_now_request import RunNowRequest
 from ..models.run_now_response import RunNowResponse
 from ..models.scan_request_body import ScanRequestBody
@@ -107,16 +120,23 @@ from ..models.scim_token_page import ScimTokenPage
 from ..models.secret_value import SecretValue
 from ..models.service_account_inventory_page import ServiceAccountInventoryPage
 from ..models.source_provider import SourceProvider
+from ..models.spend_limit_update import SpendLimitUpdate
+from ..models.spend_limits_view import SpendLimitsView
 from ..models.stored_secret import StoredSecret
 from ..models.validate_repository_configuration import ValidateRepositoryConfiguration
 from ..models.verify_connection_request import VerifyConnectionRequest
 from ..types import UNSET, Unset
+from .default import clear_alarm_watch as operation_clear_alarm_watch
+from .default import clear_existing_problem_channel as operation_clear_existing_problem_channel
+from .default import clear_investigations_channel as operation_clear_investigations_channel
 from .default import create_audit_cadence as operation_create_audit_cadence
+from .default import create_postgres_catalog_binding as operation_create_postgres_catalog_binding
 from .default import delete_audit_cadence as operation_delete_audit_cadence
 from .default import (
     delete_my_notification_google_link as operation_delete_my_notification_google_link,
 )
 from .default import describe_configuration_operation as operation_describe_configuration_operation
+from .default import disable_postgres_catalog_binding as operation_disable_postgres_catalog_binding
 from .default import disconnect_connection as operation_disconnect_connection
 from .default import find_repository_reviews as operation_find_repository_reviews
 from .default import (
@@ -195,7 +215,11 @@ from .default import read_enterprise_rule as operation_read_enterprise_rule
 from .default import read_organization_rule as operation_read_organization_rule
 from .default import read_organization_status as operation_read_organization_status
 from .default import rename_aws_connection as operation_rename_aws_connection
+from .default import replace_alarm_watch as operation_replace_alarm_watch
 from .default import replace_config as operation_replace_config
+from .default import (
+    replace_deploy_verification_signals as operation_replace_deploy_verification_signals,
+)
 from .default import replace_repo_config as operation_replace_repo_config
 from .default import (
     request_learning_decision_handoff as operation_request_learning_decision_handoff,
@@ -204,6 +228,8 @@ from .default import request_pull_review as operation_request_pull_review
 from .default import request_recheck as operation_request_recheck
 from .default import request_scan as operation_request_scan
 from .default import resolve_source_repository as operation_resolve_source_repository
+from .default import set_existing_problem_channel as operation_set_existing_problem_channel
+from .default import set_investigations_channel as operation_set_investigations_channel
 from .default import set_organization_secret as operation_set_organization_secret
 from .default import (
     start_my_notification_google_link as operation_start_my_notification_google_link,
@@ -213,6 +239,8 @@ from .default import update_personal_notifications as operation_update_personal_
 from .default import (
     update_personal_organization_notifications as operation_update_personal_organization_notifications,
 )
+from .default import update_postgres_catalog_binding as operation_update_postgres_catalog_binding
+from .default import update_spend_limit as operation_update_spend_limit
 from .default import validate_named_repo_config as operation_validate_named_repo_config
 from .default import validate_repo_config as operation_validate_repo_config
 from .default import verify_connection as operation_verify_connection
@@ -220,6 +248,52 @@ from .default import verify_connection as operation_verify_connection
 
 class Operations:
     _api: AuthenticatedClient
+
+    def clear_alarm_watch(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        *,
+        body: AlarmWatchScope,
+    ) -> AlarmWatchView:
+        with _transport.operation_errors():
+            response = operation_clear_alarm_watch.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AlarmWatchView, response.parsed)
+
+    def clear_existing_problem_channel(
+        self,
+        org_id: UUID,
+    ) -> ExistingProblemChannelView:
+        with _transport.operation_errors():
+            response = operation_clear_existing_problem_channel.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ExistingProblemChannelView, response.parsed)
+
+    def clear_investigations_channel(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+    ) -> InvestigationsChannelView:
+        with _transport.operation_errors():
+            response = operation_clear_investigations_channel.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(InvestigationsChannelView, response.parsed)
 
     def create_audit_cadence(
         self,
@@ -236,6 +310,26 @@ class Operations:
             if not (response.status_code == 201):
                 raise _transport.invalid_response()
             return cast(AuditCadenceMutationView, response.parsed)
+
+    def create_postgres_catalog_binding(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        *,
+        body: PostgresCatalogBindingRequest,
+        idempotency_key: UUID,
+    ) -> RevisionedPostgresCatalogBinding:
+        with _transport.operation_errors():
+            response = operation_create_postgres_catalog_binding.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                body=body,
+                idempotency_key=idempotency_key,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(RevisionedPostgresCatalogBinding, response.parsed)
 
     def delete_audit_cadence(
         self,
@@ -282,6 +376,26 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ConfigurationOperationDescription, response.parsed)
+
+    def disable_postgres_catalog_binding(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        binding_id: UUID,
+        *,
+        if_match: str,
+    ) -> PostgresCatalogBindingDisabled:
+        with _transport.operation_errors():
+            response = operation_disable_postgres_catalog_binding.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                binding_id=binding_id,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(PostgresCatalogBindingDisabled, response.parsed)
 
     def disconnect_connection(
         self,
@@ -1508,6 +1622,24 @@ class Operations:
                 cast(AwsConnectionRenameReceipt, response.parsed), response.headers.get("ETag")
             )
 
+    def replace_alarm_watch(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        *,
+        body: AlarmWatchRequest,
+    ) -> AlarmWatchView:
+        with _transport.operation_errors():
+            response = operation_replace_alarm_watch.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AlarmWatchView, response.parsed)
+
     def replace_config(
         self,
         org_id: UUID,
@@ -1529,6 +1661,24 @@ class Operations:
             return _transport.RevisionResponse(
                 cast(ConfigurationApplyReceipt, response.parsed), response.headers.get("ETag")
             )
+
+    def replace_deploy_verification_signals(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        *,
+        body: DeploySignalsRequest,
+    ) -> DeploySignalsResponse:
+        with _transport.operation_errors():
+            response = operation_replace_deploy_verification_signals.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DeploySignalsResponse, response.parsed)
 
     def replace_repo_config(
         self,
@@ -1650,6 +1800,40 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(RepositoryAddress, response.parsed)
 
+    def set_existing_problem_channel(
+        self,
+        org_id: UUID,
+        *,
+        body: ExistingProblemChannelUpdate,
+    ) -> ExistingProblemChannelView:
+        with _transport.operation_errors():
+            response = operation_set_existing_problem_channel.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ExistingProblemChannelView, response.parsed)
+
+    def set_investigations_channel(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        *,
+        body: InvestigationsChannelUpdate,
+    ) -> InvestigationsChannelView:
+        with _transport.operation_errors():
+            response = operation_set_investigations_channel.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(InvestigationsChannelView, response.parsed)
+
     def set_organization_secret(
         self,
         org_id: UUID,
@@ -1739,6 +1923,44 @@ class Operations:
                 cast(PersonalNotificationRevision, response.parsed), response.headers.get("ETag")
             )
 
+    def update_postgres_catalog_binding(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        binding_id: UUID,
+        *,
+        body: PostgresCatalogBindingSettings,
+        if_match: str,
+    ) -> RevisionedPostgresCatalogBinding:
+        with _transport.operation_errors():
+            response = operation_update_postgres_catalog_binding.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                binding_id=binding_id,
+                body=body,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RevisionedPostgresCatalogBinding, response.parsed)
+
+    def update_spend_limit(
+        self,
+        org_id: UUID,
+        *,
+        body: SpendLimitUpdate,
+    ) -> SpendLimitsView:
+        with _transport.operation_errors():
+            response = operation_update_spend_limit.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SpendLimitsView, response.parsed)
+
     def validate_named_repo_config(
         self,
         org_id: UUID,
@@ -1804,6 +2026,52 @@ class Operations:
 class AsyncOperations:
     _api: AuthenticatedClient
 
+    async def clear_alarm_watch(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        *,
+        body: AlarmWatchScope,
+    ) -> AlarmWatchView:
+        with _transport.operation_errors():
+            response = await operation_clear_alarm_watch.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AlarmWatchView, response.parsed)
+
+    async def clear_existing_problem_channel(
+        self,
+        org_id: UUID,
+    ) -> ExistingProblemChannelView:
+        with _transport.operation_errors():
+            response = await operation_clear_existing_problem_channel.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ExistingProblemChannelView, response.parsed)
+
+    async def clear_investigations_channel(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+    ) -> InvestigationsChannelView:
+        with _transport.operation_errors():
+            response = await operation_clear_investigations_channel.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(InvestigationsChannelView, response.parsed)
+
     async def create_audit_cadence(
         self,
         org_id: UUID,
@@ -1819,6 +2087,26 @@ class AsyncOperations:
             if not (response.status_code == 201):
                 raise _transport.invalid_response()
             return cast(AuditCadenceMutationView, response.parsed)
+
+    async def create_postgres_catalog_binding(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        *,
+        body: PostgresCatalogBindingRequest,
+        idempotency_key: UUID,
+    ) -> RevisionedPostgresCatalogBinding:
+        with _transport.operation_errors():
+            response = await operation_create_postgres_catalog_binding.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                body=body,
+                idempotency_key=idempotency_key,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(RevisionedPostgresCatalogBinding, response.parsed)
 
     async def delete_audit_cadence(
         self,
@@ -1865,6 +2153,26 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ConfigurationOperationDescription, response.parsed)
+
+    async def disable_postgres_catalog_binding(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        binding_id: UUID,
+        *,
+        if_match: str,
+    ) -> PostgresCatalogBindingDisabled:
+        with _transport.operation_errors():
+            response = await operation_disable_postgres_catalog_binding.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                binding_id=binding_id,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(PostgresCatalogBindingDisabled, response.parsed)
 
     async def disconnect_connection(
         self,
@@ -3093,6 +3401,24 @@ class AsyncOperations:
                 cast(AwsConnectionRenameReceipt, response.parsed), response.headers.get("ETag")
             )
 
+    async def replace_alarm_watch(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        *,
+        body: AlarmWatchRequest,
+    ) -> AlarmWatchView:
+        with _transport.operation_errors():
+            response = await operation_replace_alarm_watch.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AlarmWatchView, response.parsed)
+
     async def replace_config(
         self,
         org_id: UUID,
@@ -3114,6 +3440,24 @@ class AsyncOperations:
             return _transport.RevisionResponse(
                 cast(ConfigurationApplyReceipt, response.parsed), response.headers.get("ETag")
             )
+
+    async def replace_deploy_verification_signals(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        *,
+        body: DeploySignalsRequest,
+    ) -> DeploySignalsResponse:
+        with _transport.operation_errors():
+            response = await operation_replace_deploy_verification_signals.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DeploySignalsResponse, response.parsed)
 
     async def replace_repo_config(
         self,
@@ -3235,6 +3579,40 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(RepositoryAddress, response.parsed)
 
+    async def set_existing_problem_channel(
+        self,
+        org_id: UUID,
+        *,
+        body: ExistingProblemChannelUpdate,
+    ) -> ExistingProblemChannelView:
+        with _transport.operation_errors():
+            response = await operation_set_existing_problem_channel.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ExistingProblemChannelView, response.parsed)
+
+    async def set_investigations_channel(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        *,
+        body: InvestigationsChannelUpdate,
+    ) -> InvestigationsChannelView:
+        with _transport.operation_errors():
+            response = await operation_set_investigations_channel.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(InvestigationsChannelView, response.parsed)
+
     async def set_organization_secret(
         self,
         org_id: UUID,
@@ -3323,6 +3701,44 @@ class AsyncOperations:
             return _transport.RevisionResponse(
                 cast(PersonalNotificationRevision, response.parsed), response.headers.get("ETag")
             )
+
+    async def update_postgres_catalog_binding(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        binding_id: UUID,
+        *,
+        body: PostgresCatalogBindingSettings,
+        if_match: str,
+    ) -> RevisionedPostgresCatalogBinding:
+        with _transport.operation_errors():
+            response = await operation_update_postgres_catalog_binding.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                binding_id=binding_id,
+                body=body,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RevisionedPostgresCatalogBinding, response.parsed)
+
+    async def update_spend_limit(
+        self,
+        org_id: UUID,
+        *,
+        body: SpendLimitUpdate,
+    ) -> SpendLimitsView:
+        with _transport.operation_errors():
+            response = await operation_update_spend_limit.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SpendLimitsView, response.parsed)
 
     async def validate_named_repo_config(
         self,
