@@ -4,6 +4,7 @@ from .action_unavailability import ActionUnavailability
 from .active_security_policy import ActiveSecurityPolicy
 from .active_security_policy_revision import ActiveSecurityPolicyRevision
 from .actor_view import ActorView
+from .add_gate_requirement import AddGateRequirement
 from .agent_account_candidate import AgentAccountCandidate
 from .agent_catalog_entry import AgentCatalogEntry
 from .agent_identities import AgentIdentities
@@ -121,14 +122,22 @@ from .configuration_schema_documents import ConfigurationSchemaDocuments
 from .configuration_schema_settings_item import ConfigurationSchemaSettingsItem
 from .configuration_status import ConfigurationStatus
 from .configuration_violation import ConfigurationViolation
+from .confirm_environment import ConfirmEnvironment
+from .confirm_repository import ConfirmRepository
+from .confirm_request import ConfirmRequest
+from .confirm_response import ConfirmResponse
 from .console_ticket_destination_target_type_0 import ConsoleTicketDestinationTargetType0
 from .console_ticket_destination_target_type_1 import ConsoleTicketDestinationTargetType1
 from .console_ticket_destination_target_type_2 import ConsoleTicketDestinationTargetType2
 from .console_ticket_destination_target_type_3 import ConsoleTicketDestinationTargetType3
+from .coverage_check_parameters import CoverageCheckParameters
 from .coverage_refused import CoverageRefused
+from .coverage_report_source_type_0 import CoverageReportSourceType0
+from .coverage_report_source_type_1 import CoverageReportSourceType1
 from .coverage_upload_request import CoverageUploadRequest
 from .coverage_upload_response import CoverageUploadResponse
 from .create_cluster import CreateCluster
+from .create_review_rule import CreateReviewRule
 from .custom_organization_role import CustomOrganizationRole
 from .custom_organization_role_grant import CustomOrganizationRoleGrant
 from .custom_organization_role_page import CustomOrganizationRolePage
@@ -148,6 +157,7 @@ from .customer_review_detail import CustomerReviewDetail
 from .dataset import Dataset
 from .deep_review_escalation import DeepReviewEscalation
 from .deep_review_escalation_status import DeepReviewEscalationStatus
+from .delete_review_rule import DeleteReviewRule
 from .deleted_personal_subscription import DeletedPersonalSubscription
 from .deleted_scan_ticket_destination import DeletedScanTicketDestination
 from .deploy_checkpoint import DeployCheckpoint
@@ -185,6 +195,7 @@ from .earlier_open_finding import EarlierOpenFinding
 from .ecs_target import EcsTarget
 from .effective_configuration import EffectiveConfiguration
 from .effective_configuration_settings import EffectiveConfigurationSettings
+from .end_gate_requirement_exception import EndGateRequirementException
 from .enterprise_configuration import EnterpriseConfiguration
 from .enterprise_configuration_approval import EnterpriseConfigurationApproval
 from .enterprise_configuration_effective import EnterpriseConfigurationEffective
@@ -254,14 +265,54 @@ from .found_review_audit_mode import FoundReviewAuditMode
 from .found_review_kind import FoundReviewKind
 from .found_review_status import FoundReviewStatus
 from .found_reviews import FoundReviews
+from .gap_count import GapCount
+from .gap_type_0 import GapType0
+from .gate_requirement_citation import GateRequirementCitation
+from .gate_requirement_container_app_key_binding import GateRequirementContainerAppKeyBinding
+from .gate_requirement_deciding_service import GateRequirementDecidingService
+from .gate_requirement_entry import GateRequirementEntry
+from .gate_requirement_exception import GateRequirementException
+from .gate_requirement_exception_end import GateRequirementExceptionEnd
+from .gate_requirement_ingress import GateRequirementIngress
+from .gate_requirement_inventory import GateRequirementInventory
+from .gate_requirement_inventory_collection import GateRequirementInventoryCollection
+from .gate_requirement_inventory_record import GateRequirementInventoryRecord
+from .gate_requirement_key_binding import GateRequirementKeyBinding
+from .gate_requirement_kind import GateRequirementKind
+from .gate_requirement_latest_result import GateRequirementLatestResult
+from .gate_requirement_origin_type_0 import GateRequirementOriginType0
+from .gate_requirement_origin_type_1 import GateRequirementOriginType1
+from .gate_requirement_origin_type_2 import GateRequirementOriginType2
+from .gate_requirement_person import GateRequirementPerson
+from .gate_requirement_person_provider import GateRequirementPersonProvider
+from .gate_requirement_platform_tier import GateRequirementPlatformTier
+from .gate_requirement_policy import GateRequirementPolicy
+from .gate_requirement_result import GateRequirementResult
+from .gate_requirement_state import GateRequirementState
+from .gate_requirement_type_0 import GateRequirementType0
+from .gate_requirement_type_1 import GateRequirementType1
+from .gate_requirement_type_2 import GateRequirementType2
+from .gate_requirement_type_3 import GateRequirementType3
+from .gate_requirement_type_4 import GateRequirementType4
+from .gate_requirement_type_5 import GateRequirementType5
+from .gate_requirement_type_6 import GateRequirementType6
+from .gate_requirement_type_7 import GateRequirementType7
+from .gate_requirement_type_8 import GateRequirementType8
+from .gate_requirement_type_9 import GateRequirementType9
+from .gate_requirement_type_10 import GateRequirementType10
+from .gate_requirement_vpc_egress import GateRequirementVpcEgress
 from .gate_status import GateStatus
 from .gitlab_connection import GitlabConnection
+from .grant_gate_requirement_exception import GrantGateRequirementException
 from .grantee_kind import GranteeKind
 from .handoff_learning_state_type_0 import HandoffLearningStateType0
 from .handoff_status import HandoffStatus
+from .history_context_update import HistoryContextUpdate
+from .history_context_view import HistoryContextView
 from .ignored_file_setting import IgnoredFileSetting
 from .incomplete_cause_type_0 import IncompleteCauseType0
 from .inherited_rule_page import InheritedRulePage
+from .inline_policy import InlinePolicy
 from .invalid_configuration_problem_type_0 import InvalidConfigurationProblemType0
 from .invalid_file_validation_request import InvalidFileValidationRequest
 from .invalid_plan_request_problem import InvalidPlanRequestProblem
@@ -286,7 +337,10 @@ from .learning_scope_type_1 import LearningScopeType1
 from .learning_status import LearningStatus
 from .linked_cloud_connection import LinkedCloudConnection
 from .linked_issue_capture import LinkedIssueCapture
+from .listener_protocol import ListenerProtocol
 from .llm_provider import LlmProvider
+from .load_balancer_scheme import LoadBalancerScheme
+from .load_balancer_type import LoadBalancerType
 from .local_reverification import LocalReverification
 from .local_reverification_outcome import LocalReverificationOutcome
 from .local_stored_check import LocalStoredCheck
@@ -347,6 +401,7 @@ from .organization_sso_status import OrganizationSsoStatus
 from .organization_summary import OrganizationSummary
 from .organization_summary_billing import OrganizationSummaryBilling
 from .outcome import Outcome
+from .participation import Participation
 from .pass_projection import PassProjection
 from .patch_review_request import PatchReviewRequest
 from .patch_review_response import PatchReviewResponse
@@ -379,6 +434,13 @@ from .postgres_catalog_binding_upload_type_0 import PostgresCatalogBindingUpload
 from .postgres_catalog_binding_upload_type_1 import PostgresCatalogBindingUploadType1
 from .postgres_catalog_binding_upload_type_2 import PostgresCatalogBindingUploadType2
 from .postgres_catalog_connection_demand import PostgresCatalogConnectionDemand
+from .premerge_check import PremergeCheck
+from .premerge_check_last_run import PremergeCheckLastRun
+from .premerge_check_scope import PremergeCheckScope
+from .premerge_check_verdict_type_0 import PremergeCheckVerdictType0
+from .prevention import Prevention
+from .prevention_row import PreventionRow
+from .prevention_row_identity import PreventionRowIdentity
 from .problem import Problem
 from .propose_change import ProposeChange
 from .propose_change_parameters import ProposeChangeParameters
@@ -396,6 +458,7 @@ from .recorded_comment_guidance import RecordedCommentGuidance
 from .refresh_view import RefreshView
 from .refused_environment import RefusedEnvironment
 from .related_review import RelatedReview
+from .remove_request import RemoveRequest
 from .repeated_decline import RepeatedDecline
 from .repository_address import RepositoryAddress
 from .repository_cluster import RepositoryCluster
@@ -408,6 +471,7 @@ from .repository_file_validation_problem import RepositoryFileValidationProblem
 from .repository_file_validation_problem_settings import RepositoryFileValidationProblemSettings
 from .repository_file_validation_settings import RepositoryFileValidationSettings
 from .repository_guidance import RepositoryGuidance
+from .repository_history_mode_type_0 import RepositoryHistoryModeType0
 from .repository_list_item import RepositoryListItem
 from .repository_list_item_overrides import RepositoryListItemOverrides
 from .repository_list_page import RepositoryListPage
@@ -418,8 +482,11 @@ from .repository_override_group import RepositoryOverrideGroup
 from .repository_override_item import RepositoryOverrideItem
 from .repository_override_source import RepositoryOverrideSource
 from .repository_scan_ticket_authorization import RepositoryScanTicketAuthorization
+from .repository_scope import RepositoryScope
 from .request_id_conflict_problem import RequestIdConflictProblem
 from .rerun_response import RerunResponse
+from .resource_kind import ResourceKind
+from .resource_removed import ResourceRemoved
 from .review_actions import ReviewActions
 from .review_candidate import ReviewCandidate
 from .review_candidates import ReviewCandidates
@@ -427,16 +494,20 @@ from .review_cost_funding import ReviewCostFunding
 from .review_depth import ReviewDepth
 from .review_diff_stats import ReviewDiffStats
 from .review_filters import ReviewFilters
+from .review_focus import ReviewFocus
 from .review_investigation_citation import ReviewInvestigationCitation
 from .review_investigation_finding import ReviewInvestigationFinding
 from .review_md_move_status import ReviewMdMoveStatus
 from .review_open_items import ReviewOpenItems
 from .review_page import ReviewPage
 from .review_posture import ReviewPosture
+from .review_preference_decision_request import ReviewPreferenceDecisionRequest
+from .review_preference_decision_response import ReviewPreferenceDecisionResponse
 from .review_requirement_target import ReviewRequirementTarget
 from .review_routing_view_type_0 import ReviewRoutingViewType0
 from .review_routing_view_type_1 import ReviewRoutingViewType1
 from .review_routing_view_type_2 import ReviewRoutingViewType2
+from .review_rule_deleted import ReviewRuleDeleted
 from .review_rules_applied import ReviewRulesApplied
 from .review_summary import ReviewSummary
 from .reviews_export_row import ReviewsExportRow
@@ -444,10 +515,19 @@ from .revisioned_postgres_catalog_binding import RevisionedPostgresCatalogBindin
 from .revoked_automatic_fix_rule import RevokedAutomaticFixRule
 from .revoked_scan_ticket_authorization import RevokedScanTicketAuthorization
 from .routing_finding_view import RoutingFindingView
+from .rule_applicability import RuleApplicability
 from .rule_applied import RuleApplied
 from .rule_checked_line import RuleCheckedLine
+from .rule_definition_view import RuleDefinitionView
+from .rule_edit import RuleEdit
+from .rule_input import RuleInput
+from .rule_mode import RuleMode
 from .rule_owner import RuleOwner
 from .rule_pinned_file import RulePinnedFile
+from .rule_scope_type_0 import RuleScopeType0
+from .rule_scope_type_1 import RuleScopeType1
+from .rule_scope_type_2 import RuleScopeType2
+from .rule_scope_type_3 import RuleScopeType3
 from .rule_source import RuleSource
 from .run_now_mode import RunNowMode
 from .run_now_refusal_view_type_0 import RunNowRefusalViewType0
@@ -472,12 +552,16 @@ from .scan_ticket_destination import ScanTicketDestination
 from .scan_ticket_destination_page import ScanTicketDestinationPage
 from .scim_token import ScimToken
 from .scim_token_page import ScimTokenPage
+from .scorecard_preferences import ScorecardPreferences
+from .scorecard_preferences_update_type_1 import ScorecardPreferencesUpdateType1
+from .scorecard_preferences_update_type_2 import ScorecardPreferencesUpdateType2
 from .secret_value import SecretValue
 from .service_account_grant_access import ServiceAccountGrantAccess
 from .service_account_inventory_item import ServiceAccountInventoryItem
 from .service_account_inventory_page import ServiceAccountInventoryPage
 from .service_account_key_metadata import ServiceAccountKeyMetadata
 from .service_account_repository_access import ServiceAccountRepositoryAccess
+from .set_gate_requirement_policy import SetGateRequirementPolicy
 from .setup_gap import SetupGap
 from .setup_gap_code import SetupGapCode
 from .setup_gap_scope_type_0 import SetupGapScopeType0
@@ -518,8 +602,11 @@ from .ticket_destination_target_input_type_3 import TicketDestinationTargetInput
 from .ticket_destination_target_type_0 import TicketDestinationTargetType0
 from .ticket_destination_target_type_1 import TicketDestinationTargetType1
 from .ticket_destination_target_type_2 import TicketDestinationTargetType2
+from .unchecked_dimension import UncheckedDimension
 from .untrusted_text import UntrustedText
 from .update_cluster import UpdateCluster
+from .update_premerge_check import UpdatePremergeCheck
+from .update_review_rule import UpdateReviewRule
 from .uploaded_report import UploadedReport
 from .validate_repository_configuration import ValidateRepositoryConfiguration
 from .verification_provider import VerificationProvider
@@ -534,6 +621,7 @@ __all__ = (
     "ActiveSecurityPolicy",
     "ActiveSecurityPolicyRevision",
     "ActorView",
+    "AddGateRequirement",
     "AgentAccountCandidate",
     "AgentCatalogEntry",
     "AgentIdentities",
@@ -643,14 +731,22 @@ __all__ = (
     "ConfigurationSchemaSettingsItem",
     "ConfigurationStatus",
     "ConfigurationViolation",
+    "ConfirmEnvironment",
+    "ConfirmRepository",
+    "ConfirmRequest",
+    "ConfirmResponse",
     "ConsoleTicketDestinationTargetType0",
     "ConsoleTicketDestinationTargetType1",
     "ConsoleTicketDestinationTargetType2",
     "ConsoleTicketDestinationTargetType3",
+    "CoverageCheckParameters",
     "CoverageRefused",
+    "CoverageReportSourceType0",
+    "CoverageReportSourceType1",
     "CoverageUploadRequest",
     "CoverageUploadResponse",
     "CreateCluster",
+    "CreateReviewRule",
     "CustomerAssessment",
     "CustomerAssessmentDetail",
     "CustomerCheck",
@@ -672,6 +768,7 @@ __all__ = (
     "DeepReviewEscalationStatus",
     "DeletedPersonalSubscription",
     "DeletedScanTicketDestination",
+    "DeleteReviewRule",
     "DeployCheckpoint",
     "DeployCloudWatchEcsService",
     "DeployCloudWatchSignal",
@@ -705,6 +802,7 @@ __all__ = (
     "EcsTarget",
     "EffectiveConfiguration",
     "EffectiveConfigurationSettings",
+    "EndGateRequirementException",
     "EnterpriseConfiguration",
     "EnterpriseConfigurationApproval",
     "EnterpriseConfigurationEffective",
@@ -774,14 +872,54 @@ __all__ = (
     "FoundReviewKind",
     "FoundReviews",
     "FoundReviewStatus",
+    "GapCount",
+    "GapType0",
+    "GateRequirementCitation",
+    "GateRequirementContainerAppKeyBinding",
+    "GateRequirementDecidingService",
+    "GateRequirementEntry",
+    "GateRequirementException",
+    "GateRequirementExceptionEnd",
+    "GateRequirementIngress",
+    "GateRequirementInventory",
+    "GateRequirementInventoryCollection",
+    "GateRequirementInventoryRecord",
+    "GateRequirementKeyBinding",
+    "GateRequirementKind",
+    "GateRequirementLatestResult",
+    "GateRequirementOriginType0",
+    "GateRequirementOriginType1",
+    "GateRequirementOriginType2",
+    "GateRequirementPerson",
+    "GateRequirementPersonProvider",
+    "GateRequirementPlatformTier",
+    "GateRequirementPolicy",
+    "GateRequirementResult",
+    "GateRequirementState",
+    "GateRequirementType0",
+    "GateRequirementType1",
+    "GateRequirementType10",
+    "GateRequirementType2",
+    "GateRequirementType3",
+    "GateRequirementType4",
+    "GateRequirementType5",
+    "GateRequirementType6",
+    "GateRequirementType7",
+    "GateRequirementType8",
+    "GateRequirementType9",
+    "GateRequirementVpcEgress",
     "GateStatus",
     "GitlabConnection",
     "GranteeKind",
+    "GrantGateRequirementException",
     "HandoffLearningStateType0",
     "HandoffStatus",
+    "HistoryContextUpdate",
+    "HistoryContextView",
     "IgnoredFileSetting",
     "IncompleteCauseType0",
     "InheritedRulePage",
+    "InlinePolicy",
     "InvalidConfigurationProblemType0",
     "InvalidFileValidationRequest",
     "InvalidPlanRequestProblem",
@@ -806,7 +944,10 @@ __all__ = (
     "LearningStatus",
     "LinkedCloudConnection",
     "LinkedIssueCapture",
+    "ListenerProtocol",
     "LlmProvider",
+    "LoadBalancerScheme",
+    "LoadBalancerType",
     "LocalReverification",
     "LocalReverificationOutcome",
     "LocalStoredCheck",
@@ -867,6 +1008,7 @@ __all__ = (
     "OrganizationSummary",
     "OrganizationSummaryBilling",
     "Outcome",
+    "Participation",
     "PassProjection",
     "PatchReviewRequest",
     "PatchReviewResponse",
@@ -899,6 +1041,13 @@ __all__ = (
     "PostgresCatalogBindingUploadType1",
     "PostgresCatalogBindingUploadType2",
     "PostgresCatalogConnectionDemand",
+    "PremergeCheck",
+    "PremergeCheckLastRun",
+    "PremergeCheckScope",
+    "PremergeCheckVerdictType0",
+    "Prevention",
+    "PreventionRow",
+    "PreventionRowIdentity",
     "Problem",
     "ProposeChange",
     "ProposeChangeParameters",
@@ -916,6 +1065,7 @@ __all__ = (
     "RefreshView",
     "RefusedEnvironment",
     "RelatedReview",
+    "RemoveRequest",
     "RepeatedDecline",
     "RepositoryAddress",
     "RepositoryCluster",
@@ -928,6 +1078,7 @@ __all__ = (
     "RepositoryFileValidationProblemSettings",
     "RepositoryFileValidationSettings",
     "RepositoryGuidance",
+    "RepositoryHistoryModeType0",
     "RepositoryListItem",
     "RepositoryListItemOverrides",
     "RepositoryListPage",
@@ -938,8 +1089,11 @@ __all__ = (
     "RepositoryOverrideItem",
     "RepositoryOverrideSource",
     "RepositoryScanTicketAuthorization",
+    "RepositoryScope",
     "RequestIdConflictProblem",
     "RerunResponse",
+    "ResourceKind",
+    "ResourceRemoved",
     "ReviewActions",
     "ReviewCandidate",
     "ReviewCandidates",
@@ -947,16 +1101,20 @@ __all__ = (
     "ReviewDepth",
     "ReviewDiffStats",
     "ReviewFilters",
+    "ReviewFocus",
     "ReviewInvestigationCitation",
     "ReviewInvestigationFinding",
     "ReviewMdMoveStatus",
     "ReviewOpenItems",
     "ReviewPage",
     "ReviewPosture",
+    "ReviewPreferenceDecisionRequest",
+    "ReviewPreferenceDecisionResponse",
     "ReviewRequirementTarget",
     "ReviewRoutingViewType0",
     "ReviewRoutingViewType1",
     "ReviewRoutingViewType2",
+    "ReviewRuleDeleted",
     "ReviewRulesApplied",
     "ReviewsExportRow",
     "ReviewSummary",
@@ -964,10 +1122,19 @@ __all__ = (
     "RevokedAutomaticFixRule",
     "RevokedScanTicketAuthorization",
     "RoutingFindingView",
+    "RuleApplicability",
     "RuleApplied",
     "RuleCheckedLine",
+    "RuleDefinitionView",
+    "RuleEdit",
+    "RuleInput",
+    "RuleMode",
     "RuleOwner",
     "RulePinnedFile",
+    "RuleScopeType0",
+    "RuleScopeType1",
+    "RuleScopeType2",
+    "RuleScopeType3",
     "RuleSource",
     "RunNowMode",
     "RunNowRefusalViewType0",
@@ -992,12 +1159,16 @@ __all__ = (
     "ScanTicketDestinationPage",
     "ScimToken",
     "ScimTokenPage",
+    "ScorecardPreferences",
+    "ScorecardPreferencesUpdateType1",
+    "ScorecardPreferencesUpdateType2",
     "SecretValue",
     "ServiceAccountGrantAccess",
     "ServiceAccountInventoryItem",
     "ServiceAccountInventoryPage",
     "ServiceAccountKeyMetadata",
     "ServiceAccountRepositoryAccess",
+    "SetGateRequirementPolicy",
     "SetupGap",
     "SetupGapCode",
     "SetupGapScopeType0",
@@ -1038,8 +1209,11 @@ __all__ = (
     "TicketDestinationTargetType0",
     "TicketDestinationTargetType1",
     "TicketDestinationTargetType2",
+    "UncheckedDimension",
     "UntrustedText",
     "UpdateCluster",
+    "UpdatePremergeCheck",
+    "UpdateReviewRule",
     "UploadedReport",
     "ValidateRepositoryConfiguration",
     "VerificationProvider",

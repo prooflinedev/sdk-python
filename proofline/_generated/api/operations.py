@@ -6,6 +6,7 @@ from uuid import UUID
 from ... import _transport
 from ..client import AuthenticatedClient
 from ..models.active_security_policy import ActiveSecurityPolicy
+from ..models.add_gate_requirement import AddGateRequirement
 from ..models.agent_identities import AgentIdentities
 from ..models.agent_vendor_connection_page import AgentVendorConnectionPage
 from ..models.alarm_watch_request import AlarmWatchRequest
@@ -37,9 +38,13 @@ from ..models.configuration_plan import ConfigurationPlan
 from ..models.configuration_plan_request import ConfigurationPlanRequest
 from ..models.configuration_replacement import ConfigurationReplacement
 from ..models.configuration_schema import ConfigurationSchema
+from ..models.confirm_request import ConfirmRequest
+from ..models.confirm_response import ConfirmResponse
 from ..models.create_cluster import CreateCluster
+from ..models.create_review_rule import CreateReviewRule
 from ..models.custom_organization_role_page import CustomOrganizationRolePage
 from ..models.customer_mcp_server_page import CustomerMcpServerPage
+from ..models.delete_review_rule import DeleteReviewRule
 from ..models.deleted_personal_subscription import DeletedPersonalSubscription
 from ..models.deleted_scan_ticket_destination import DeletedScanTicketDestination
 from ..models.deploy_signals_request import DeploySignalsRequest
@@ -55,6 +60,7 @@ from ..models.disconnect_connection_request_type_4 import DisconnectConnectionRe
 from ..models.disconnect_receipt_type_0 import DisconnectReceiptType0
 from ..models.dismissed_schedule_confirmation import DismissedScheduleConfirmation
 from ..models.effective_configuration import EffectiveConfiguration
+from ..models.end_gate_requirement_exception import EndGateRequirementException
 from ..models.enterprise_configuration import EnterpriseConfiguration
 from ..models.enterprise_configuration_approval import EnterpriseConfigurationApproval
 from ..models.enterprise_configuration_plan import EnterpriseConfigurationPlan
@@ -69,6 +75,13 @@ from ..models.existing_problem_channel_view import ExistingProblemChannelView
 from ..models.fix_rule import FixRule
 from ..models.fix_rule_update import FixRuleUpdate
 from ..models.found_reviews import FoundReviews
+from ..models.gate_requirement_entry import GateRequirementEntry
+from ..models.gate_requirement_exception import GateRequirementException
+from ..models.gate_requirement_kind import GateRequirementKind
+from ..models.gate_requirement_policy import GateRequirementPolicy
+from ..models.grant_gate_requirement_exception import GrantGateRequirementException
+from ..models.history_context_update import HistoryContextUpdate
+from ..models.history_context_view import HistoryContextView
 from ..models.inherited_rule_page import InheritedRulePage
 from ..models.investigations_channel_update import InvestigationsChannelUpdate
 from ..models.investigations_channel_view import InvestigationsChannelView
@@ -110,21 +123,30 @@ from ..models.postgres_catalog_binding_disabled import PostgresCatalogBindingDis
 from ..models.postgres_catalog_binding_page import PostgresCatalogBindingPage
 from ..models.postgres_catalog_binding_request import PostgresCatalogBindingRequest
 from ..models.postgres_catalog_binding_settings import PostgresCatalogBindingSettings
+from ..models.premerge_check import PremergeCheck
 from ..models.propose_change import ProposeChange
 from ..models.recheck_list import RecheckList
 from ..models.recheck_request import RecheckRequest
 from ..models.recheck_result import RecheckResult
+from ..models.remove_request import RemoveRequest
 from ..models.repository_address import RepositoryAddress
 from ..models.repository_cluster_page import RepositoryClusterPage
 from ..models.repository_configuration_overrides import RepositoryConfigurationOverrides
 from ..models.repository_file_validation import RepositoryFileValidation
 from ..models.repository_list_page import RepositoryListPage
 from ..models.repository_scan_ticket_authorization import RepositoryScanTicketAuthorization
+from ..models.resource_kind import ResourceKind
+from ..models.resource_removed import ResourceRemoved
 from ..models.review_candidates import ReviewCandidates
+from ..models.review_focus import ReviewFocus
+from ..models.review_preference_decision_request import ReviewPreferenceDecisionRequest
+from ..models.review_preference_decision_response import ReviewPreferenceDecisionResponse
+from ..models.review_rule_deleted import ReviewRuleDeleted
 from ..models.review_rules_applied import ReviewRulesApplied
 from ..models.revisioned_postgres_catalog_binding import RevisionedPostgresCatalogBinding
 from ..models.revoked_automatic_fix_rule import RevokedAutomaticFixRule
 from ..models.revoked_scan_ticket_authorization import RevokedScanTicketAuthorization
+from ..models.rule_definition_view import RuleDefinitionView
 from ..models.run_now_request import RunNowRequest
 from ..models.run_now_response import RunNowResponse
 from ..models.scan_request_body import ScanRequestBody
@@ -132,8 +154,12 @@ from ..models.scan_response import ScanResponse
 from ..models.scan_schedule_deleted import ScanScheduleDeleted
 from ..models.scan_ticket_destination_page import ScanTicketDestinationPage
 from ..models.scim_token_page import ScimTokenPage
+from ..models.scorecard_preferences import ScorecardPreferences
+from ..models.scorecard_preferences_update_type_1 import ScorecardPreferencesUpdateType1
+from ..models.scorecard_preferences_update_type_2 import ScorecardPreferencesUpdateType2
 from ..models.secret_value import SecretValue
 from ..models.service_account_inventory_page import ServiceAccountInventoryPage
+from ..models.set_gate_requirement_policy import SetGateRequirementPolicy
 from ..models.source_provider import SourceProvider
 from ..models.spend_limit_update import SpendLimitUpdate
 from ..models.spend_limits_view import SpendLimitsView
@@ -141,23 +167,34 @@ from ..models.stored_secret import StoredSecret
 from ..models.ticket_destination import TicketDestination
 from ..models.ticket_destination_settings import TicketDestinationSettings
 from ..models.update_cluster import UpdateCluster
+from ..models.update_premerge_check import UpdatePremergeCheck
+from ..models.update_review_rule import UpdateReviewRule
 from ..models.validate_repository_configuration import ValidateRepositoryConfiguration
 from ..models.verify_connection_request import VerifyConnectionRequest
 from ..types import UNSET, Unset
+from .default import (
+    add_delivery_target_gate_requirement as operation_add_delivery_target_gate_requirement,
+)
 from .default import archive_repository_cluster as operation_archive_repository_cluster
 from .default import clear_alarm_watch as operation_clear_alarm_watch
 from .default import clear_existing_problem_channel as operation_clear_existing_problem_channel
 from .default import clear_investigations_channel as operation_clear_investigations_channel
+from .default import confirm_discovery as operation_confirm_discovery
 from .default import create_audit_cadence as operation_create_audit_cadence
 from .default import create_postgres_catalog_binding as operation_create_postgres_catalog_binding
 from .default import create_repository_cluster as operation_create_repository_cluster
+from .default import create_review_rule as operation_create_review_rule
 from .default import create_scan_ticket_destination as operation_create_scan_ticket_destination
+from .default import (
+    decide_repository_review_preference as operation_decide_repository_review_preference,
+)
 from .default import delete_audit_cadence as operation_delete_audit_cadence
 from .default import delete_latent_risk_schedule as operation_delete_latent_risk_schedule
 from .default import (
     delete_my_notification_google_link as operation_delete_my_notification_google_link,
 )
 from .default import delete_my_subscription as operation_delete_my_subscription
+from .default import delete_review_rule as operation_delete_review_rule
 from .default import delete_scan_schedule as operation_delete_scan_schedule
 from .default import delete_scan_ticket_destination as operation_delete_scan_ticket_destination
 from .default import describe_configuration_operation as operation_describe_configuration_operation
@@ -165,6 +202,9 @@ from .default import disable_postgres_catalog_binding as operation_disable_postg
 from .default import disconnect_connection as operation_disconnect_connection
 from .default import (
     dismiss_scheduled_review_confirmation as operation_dismiss_scheduled_review_confirmation,
+)
+from .default import (
+    end_delivery_target_gate_requirement_exception as operation_end_delivery_target_gate_requirement_exception,
 )
 from .default import find_repository_reviews as operation_find_repository_reviews
 from .default import (
@@ -195,6 +235,9 @@ from .default import get_repo_config as operation_get_repo_config
 from .default import get_repo_config_by_name as operation_get_repo_config_by_name
 from .default import get_review_rules_applied as operation_get_review_rules_applied
 from .default import get_scan_ticket_authorization as operation_get_scan_ticket_authorization
+from .default import (
+    grant_delivery_target_gate_requirement_exception as operation_grant_delivery_target_gate_requirement_exception,
+)
 from .default import list_agent_identities as operation_list_agent_identities
 from .default import list_agent_vendor_connections as operation_list_agent_vendor_connections
 from .default import list_automatic_fix_rules as operation_list_automatic_fix_rules
@@ -237,12 +280,15 @@ from .default import plan_organization_configuration as operation_plan_organizat
 from .default import plan_repository_configuration as operation_plan_repository_configuration
 from .default import propose_configuration_change as operation_propose_configuration_change
 from .default import put_my_subscription as operation_put_my_subscription
+from .default import put_organization_premerge_check as operation_put_organization_premerge_check
 from .default import put_organization_secret as operation_put_organization_secret
+from .default import put_repository_premerge_check as operation_put_repository_premerge_check
 from .default import read_enterprise_approval as operation_read_enterprise_approval
 from .default import read_enterprise_config as operation_read_enterprise_config
 from .default import read_enterprise_rule as operation_read_enterprise_rule
 from .default import read_organization_rule as operation_read_organization_rule
 from .default import read_organization_status as operation_read_organization_status
+from .default import remove_organization_resource as operation_remove_organization_resource
 from .default import rename_aws_connection as operation_rename_aws_connection
 from .default import replace_alarm_watch as operation_replace_alarm_watch
 from .default import replace_config as operation_replace_config
@@ -259,6 +305,9 @@ from .default import request_scan as operation_request_scan
 from .default import resolve_source_repository as operation_resolve_source_repository
 from .default import revoke_automatic_fix_rule as operation_revoke_automatic_fix_rule
 from .default import revoke_scan_ticket_authorization as operation_revoke_scan_ticket_authorization
+from .default import (
+    set_delivery_target_gate_requirement_policy as operation_set_delivery_target_gate_requirement_policy,
+)
 from .default import set_existing_problem_channel as operation_set_existing_problem_channel
 from .default import set_investigations_channel as operation_set_investigations_channel
 from .default import set_organization_secret as operation_set_organization_secret
@@ -267,6 +316,7 @@ from .default import (
 )
 from .default import update_audit_cadence as operation_update_audit_cadence
 from .default import update_automatic_fix_rule as operation_update_automatic_fix_rule
+from .default import update_environment_review_focus as operation_update_environment_review_focus
 from .default import update_personal_notifications as operation_update_personal_notifications
 from .default import (
     update_personal_organization_notifications as operation_update_personal_organization_notifications,
@@ -274,15 +324,45 @@ from .default import (
 from .default import update_personal_service_notices as operation_update_personal_service_notices
 from .default import update_postgres_catalog_binding as operation_update_postgres_catalog_binding
 from .default import update_repository_cluster as operation_update_repository_cluster
+from .default import (
+    update_repository_history_context as operation_update_repository_history_context,
+)
+from .default import (
+    update_repository_scorecard_preferences as operation_update_repository_scorecard_preferences,
+)
+from .default import update_review_rule as operation_update_review_rule
 from .default import update_scan_ticket_destination as operation_update_scan_ticket_destination
 from .default import update_spend_limit as operation_update_spend_limit
 from .default import validate_named_repo_config as operation_validate_named_repo_config
 from .default import validate_repo_config as operation_validate_repo_config
 from .default import verify_connection as operation_verify_connection
+from .default import (
+    withdraw_delivery_target_gate_requirement as operation_withdraw_delivery_target_gate_requirement,
+)
 
 
 class Operations:
     _api: AuthenticatedClient
+
+    def add_delivery_target_gate_requirement(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        target_id: UUID,
+        *,
+        body: AddGateRequirement,
+    ) -> GateRequirementEntry:
+        with _transport.operation_errors():
+            response = operation_add_delivery_target_gate_requirement.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                target_id=target_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GateRequirementEntry, response.parsed)
 
     def archive_repository_cluster(
         self,
@@ -348,6 +428,22 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(InvestigationsChannelView, response.parsed)
 
+    def confirm_discovery(
+        self,
+        org_id: UUID,
+        *,
+        body: ConfirmRequest,
+    ) -> ConfirmResponse:
+        with _transport.operation_errors():
+            response = operation_confirm_discovery.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ConfirmResponse, response.parsed)
+
     def create_audit_cadence(
         self,
         org_id: UUID,
@@ -400,6 +496,22 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(ClusterRevisionRef, response.parsed)
 
+    def create_review_rule(
+        self,
+        org_id: UUID,
+        *,
+        body: CreateReviewRule,
+    ) -> RuleDefinitionView:
+        with _transport.operation_errors():
+            response = operation_create_review_rule.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(RuleDefinitionView, response.parsed)
+
     def create_scan_ticket_destination(
         self,
         org_id: UUID,
@@ -415,6 +527,26 @@ class Operations:
             if not (response.status_code == 201):
                 raise _transport.invalid_response()
             return cast(TicketDestination, response.parsed)
+
+    def decide_repository_review_preference(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        proposal_id: UUID,
+        *,
+        body: ReviewPreferenceDecisionRequest,
+    ) -> ReviewPreferenceDecisionResponse:
+        with _transport.operation_errors():
+            response = operation_decide_repository_review_preference.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                proposal_id=proposal_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ReviewPreferenceDecisionResponse, response.parsed)
 
     def delete_audit_cadence(
         self,
@@ -476,6 +608,24 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(DeletedPersonalSubscription, response.parsed)
+
+    def delete_review_rule(
+        self,
+        org_id: UUID,
+        rule_id: UUID,
+        *,
+        body: DeleteReviewRule,
+    ) -> ReviewRuleDeleted:
+        with _transport.operation_errors():
+            response = operation_delete_review_rule.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                rule_id=rule_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ReviewRuleDeleted, response.parsed)
 
     def delete_scan_schedule(
         self,
@@ -583,6 +733,30 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(DismissedScheduleConfirmation, response.parsed)
+
+    def end_delivery_target_gate_requirement_exception(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        target_id: UUID,
+        entry_id: UUID,
+        exception_id: UUID,
+        *,
+        body: EndGateRequirementException,
+    ) -> GateRequirementException:
+        with _transport.operation_errors():
+            response = operation_end_delivery_target_gate_requirement_exception.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                target_id=target_id,
+                entry_id=entry_id,
+                exception_id=exception_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GateRequirementException, response.parsed)
 
     def find_repository_reviews(
         self,
@@ -972,6 +1146,28 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RepositoryScanTicketAuthorization, response.parsed)
+
+    def grant_delivery_target_gate_requirement_exception(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        target_id: UUID,
+        entry_id: UUID,
+        *,
+        body: GrantGateRequirementException,
+    ) -> GateRequirementException:
+        with _transport.operation_errors():
+            response = operation_grant_delivery_target_gate_requirement_exception.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                target_id=target_id,
+                entry_id=entry_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GateRequirementException, response.parsed)
 
     def list_agent_identities(
         self,
@@ -1676,6 +1872,24 @@ class Operations:
                 cast(PersonalSubscription, response.parsed), response.headers.get("ETag")
             )
 
+    def put_organization_premerge_check(
+        self,
+        org_id: UUID,
+        slug: str,
+        *,
+        body: UpdatePremergeCheck,
+    ) -> PremergeCheck:
+        with _transport.operation_errors():
+            response = operation_put_organization_premerge_check.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                slug=slug,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(PremergeCheck, response.parsed)
+
     def put_organization_secret(
         self,
         org_id: UUID,
@@ -1693,6 +1907,26 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(StoredSecret, response.parsed)
+
+    def put_repository_premerge_check(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        slug: str,
+        *,
+        body: UpdatePremergeCheck,
+    ) -> PremergeCheck:
+        with _transport.operation_errors():
+            response = operation_put_repository_premerge_check.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                slug=slug,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(PremergeCheck, response.parsed)
 
     def read_enterprise_approval(
         self,
@@ -1773,6 +2007,26 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationSetupStatus, response.parsed)
+
+    def remove_organization_resource(
+        self,
+        org_id: UUID,
+        kind: ResourceKind,
+        resource_id: UUID,
+        *,
+        body: RemoveRequest,
+    ) -> ResourceRemoved:
+        with _transport.operation_errors():
+            response = operation_remove_organization_resource.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                kind=kind,
+                resource_id=resource_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ResourceRemoved, response.parsed)
 
     def rename_aws_connection(
         self,
@@ -2006,6 +2260,28 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(RevokedScanTicketAuthorization, response.parsed)
 
+    def set_delivery_target_gate_requirement_policy(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        target_id: UUID,
+        kind: GateRequirementKind,
+        *,
+        body: SetGateRequirementPolicy,
+    ) -> GateRequirementPolicy:
+        with _transport.operation_errors():
+            response = operation_set_delivery_target_gate_requirement_policy.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                target_id=target_id,
+                kind=kind,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GateRequirementPolicy, response.parsed)
+
     def set_existing_problem_channel(
         self,
         org_id: UUID,
@@ -2105,6 +2381,24 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(FixRule, response.parsed)
 
+    def update_environment_review_focus(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        *,
+        body: ReviewFocus,
+    ) -> ReviewFocus:
+        with _transport.operation_errors():
+            response = operation_update_environment_review_focus.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ReviewFocus, response.parsed)
+
     def update_personal_notifications(
         self,
         *,
@@ -2203,6 +2497,62 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(ClusterRevisionRef, response.parsed)
 
+    def update_repository_history_context(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        *,
+        body: HistoryContextUpdate,
+    ) -> HistoryContextView:
+        with _transport.operation_errors():
+            response = operation_update_repository_history_context.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(HistoryContextView, response.parsed)
+
+    def update_repository_scorecard_preferences(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        *,
+        body: ScorecardPreferences
+        | ScorecardPreferencesUpdateType1
+        | ScorecardPreferencesUpdateType2,
+    ) -> ScorecardPreferences:
+        with _transport.operation_errors():
+            response = operation_update_repository_scorecard_preferences.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ScorecardPreferences, response.parsed)
+
+    def update_review_rule(
+        self,
+        org_id: UUID,
+        rule_id: UUID,
+        *,
+        body: UpdateReviewRule,
+    ) -> RuleDefinitionView:
+        with _transport.operation_errors():
+            response = operation_update_review_rule.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                rule_id=rule_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RuleDefinitionView, response.parsed)
+
     def update_scan_ticket_destination(
         self,
         org_id: UUID,
@@ -2298,9 +2648,48 @@ class Operations:
                 response.parsed,
             )
 
+    def withdraw_delivery_target_gate_requirement(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        target_id: UUID,
+        entry_id: UUID,
+    ) -> GateRequirementEntry:
+        with _transport.operation_errors():
+            response = operation_withdraw_delivery_target_gate_requirement.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                target_id=target_id,
+                entry_id=entry_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GateRequirementEntry, response.parsed)
+
 
 class AsyncOperations:
     _api: AuthenticatedClient
+
+    async def add_delivery_target_gate_requirement(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        target_id: UUID,
+        *,
+        body: AddGateRequirement,
+    ) -> GateRequirementEntry:
+        with _transport.operation_errors():
+            response = await operation_add_delivery_target_gate_requirement.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                target_id=target_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GateRequirementEntry, response.parsed)
 
     async def archive_repository_cluster(
         self,
@@ -2366,6 +2755,22 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(InvestigationsChannelView, response.parsed)
 
+    async def confirm_discovery(
+        self,
+        org_id: UUID,
+        *,
+        body: ConfirmRequest,
+    ) -> ConfirmResponse:
+        with _transport.operation_errors():
+            response = await operation_confirm_discovery.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ConfirmResponse, response.parsed)
+
     async def create_audit_cadence(
         self,
         org_id: UUID,
@@ -2418,6 +2823,22 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(ClusterRevisionRef, response.parsed)
 
+    async def create_review_rule(
+        self,
+        org_id: UUID,
+        *,
+        body: CreateReviewRule,
+    ) -> RuleDefinitionView:
+        with _transport.operation_errors():
+            response = await operation_create_review_rule.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(RuleDefinitionView, response.parsed)
+
     async def create_scan_ticket_destination(
         self,
         org_id: UUID,
@@ -2433,6 +2854,26 @@ class AsyncOperations:
             if not (response.status_code == 201):
                 raise _transport.invalid_response()
             return cast(TicketDestination, response.parsed)
+
+    async def decide_repository_review_preference(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        proposal_id: UUID,
+        *,
+        body: ReviewPreferenceDecisionRequest,
+    ) -> ReviewPreferenceDecisionResponse:
+        with _transport.operation_errors():
+            response = await operation_decide_repository_review_preference.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                proposal_id=proposal_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ReviewPreferenceDecisionResponse, response.parsed)
 
     async def delete_audit_cadence(
         self,
@@ -2494,6 +2935,24 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(DeletedPersonalSubscription, response.parsed)
+
+    async def delete_review_rule(
+        self,
+        org_id: UUID,
+        rule_id: UUID,
+        *,
+        body: DeleteReviewRule,
+    ) -> ReviewRuleDeleted:
+        with _transport.operation_errors():
+            response = await operation_delete_review_rule.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                rule_id=rule_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ReviewRuleDeleted, response.parsed)
 
     async def delete_scan_schedule(
         self,
@@ -2601,6 +3060,32 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(DismissedScheduleConfirmation, response.parsed)
+
+    async def end_delivery_target_gate_requirement_exception(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        target_id: UUID,
+        entry_id: UUID,
+        exception_id: UUID,
+        *,
+        body: EndGateRequirementException,
+    ) -> GateRequirementException:
+        with _transport.operation_errors():
+            response = (
+                await operation_end_delivery_target_gate_requirement_exception.asyncio_detailed(
+                    client=self._api,
+                    org_id=org_id,
+                    env_id=env_id,
+                    target_id=target_id,
+                    entry_id=entry_id,
+                    exception_id=exception_id,
+                    body=body,
+                )
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GateRequirementException, response.parsed)
 
     async def find_repository_reviews(
         self,
@@ -2990,6 +3475,30 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RepositoryScanTicketAuthorization, response.parsed)
+
+    async def grant_delivery_target_gate_requirement_exception(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        target_id: UUID,
+        entry_id: UUID,
+        *,
+        body: GrantGateRequirementException,
+    ) -> GateRequirementException:
+        with _transport.operation_errors():
+            response = (
+                await operation_grant_delivery_target_gate_requirement_exception.asyncio_detailed(
+                    client=self._api,
+                    org_id=org_id,
+                    env_id=env_id,
+                    target_id=target_id,
+                    entry_id=entry_id,
+                    body=body,
+                )
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GateRequirementException, response.parsed)
 
     async def list_agent_identities(
         self,
@@ -3696,6 +4205,24 @@ class AsyncOperations:
                 cast(PersonalSubscription, response.parsed), response.headers.get("ETag")
             )
 
+    async def put_organization_premerge_check(
+        self,
+        org_id: UUID,
+        slug: str,
+        *,
+        body: UpdatePremergeCheck,
+    ) -> PremergeCheck:
+        with _transport.operation_errors():
+            response = await operation_put_organization_premerge_check.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                slug=slug,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(PremergeCheck, response.parsed)
+
     async def put_organization_secret(
         self,
         org_id: UUID,
@@ -3713,6 +4240,26 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(StoredSecret, response.parsed)
+
+    async def put_repository_premerge_check(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        slug: str,
+        *,
+        body: UpdatePremergeCheck,
+    ) -> PremergeCheck:
+        with _transport.operation_errors():
+            response = await operation_put_repository_premerge_check.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                slug=slug,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(PremergeCheck, response.parsed)
 
     async def read_enterprise_approval(
         self,
@@ -3793,6 +4340,26 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationSetupStatus, response.parsed)
+
+    async def remove_organization_resource(
+        self,
+        org_id: UUID,
+        kind: ResourceKind,
+        resource_id: UUID,
+        *,
+        body: RemoveRequest,
+    ) -> ResourceRemoved:
+        with _transport.operation_errors():
+            response = await operation_remove_organization_resource.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                kind=kind,
+                resource_id=resource_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ResourceRemoved, response.parsed)
 
     async def rename_aws_connection(
         self,
@@ -4026,6 +4593,28 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(RevokedScanTicketAuthorization, response.parsed)
 
+    async def set_delivery_target_gate_requirement_policy(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        target_id: UUID,
+        kind: GateRequirementKind,
+        *,
+        body: SetGateRequirementPolicy,
+    ) -> GateRequirementPolicy:
+        with _transport.operation_errors():
+            response = await operation_set_delivery_target_gate_requirement_policy.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                target_id=target_id,
+                kind=kind,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GateRequirementPolicy, response.parsed)
+
     async def set_existing_problem_channel(
         self,
         org_id: UUID,
@@ -4125,6 +4714,24 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(FixRule, response.parsed)
 
+    async def update_environment_review_focus(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        *,
+        body: ReviewFocus,
+    ) -> ReviewFocus:
+        with _transport.operation_errors():
+            response = await operation_update_environment_review_focus.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ReviewFocus, response.parsed)
+
     async def update_personal_notifications(
         self,
         *,
@@ -4223,6 +4830,62 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(ClusterRevisionRef, response.parsed)
 
+    async def update_repository_history_context(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        *,
+        body: HistoryContextUpdate,
+    ) -> HistoryContextView:
+        with _transport.operation_errors():
+            response = await operation_update_repository_history_context.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(HistoryContextView, response.parsed)
+
+    async def update_repository_scorecard_preferences(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        *,
+        body: ScorecardPreferences
+        | ScorecardPreferencesUpdateType1
+        | ScorecardPreferencesUpdateType2,
+    ) -> ScorecardPreferences:
+        with _transport.operation_errors():
+            response = await operation_update_repository_scorecard_preferences.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ScorecardPreferences, response.parsed)
+
+    async def update_review_rule(
+        self,
+        org_id: UUID,
+        rule_id: UUID,
+        *,
+        body: UpdateReviewRule,
+    ) -> RuleDefinitionView:
+        with _transport.operation_errors():
+            response = await operation_update_review_rule.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                rule_id=rule_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RuleDefinitionView, response.parsed)
+
     async def update_scan_ticket_destination(
         self,
         org_id: UUID,
@@ -4317,3 +4980,22 @@ class AsyncOperations:
                 ApprovedVerificationType0 | ApprovedVerificationType1 | ApprovedVerificationType2,
                 response.parsed,
             )
+
+    async def withdraw_delivery_target_gate_requirement(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        target_id: UUID,
+        entry_id: UUID,
+    ) -> GateRequirementEntry:
+        with _transport.operation_errors():
+            response = await operation_withdraw_delivery_target_gate_requirement.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                target_id=target_id,
+                entry_id=entry_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GateRequirementEntry, response.parsed)
