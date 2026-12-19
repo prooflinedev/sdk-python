@@ -148,6 +148,7 @@ from .customer_review_detail import CustomerReviewDetail
 from .dataset import Dataset
 from .deep_review_escalation import DeepReviewEscalation
 from .deep_review_escalation_status import DeepReviewEscalationStatus
+from .deleted_personal_subscription import DeletedPersonalSubscription
 from .deleted_scan_ticket_destination import DeletedScanTicketDestination
 from .deploy_checkpoint import DeployCheckpoint
 from .deploy_cloud_watch_ecs_service import DeployCloudWatchEcsService
@@ -178,6 +179,7 @@ from .disconnect_connection_request_type_3 import DisconnectConnectionRequestTyp
 from .disconnect_connection_request_type_4 import DisconnectConnectionRequestType4
 from .disconnect_provider import DisconnectProvider
 from .disconnect_receipt_type_0 import DisconnectReceiptType0
+from .dismissed_schedule_confirmation import DismissedScheduleConfirmation
 from .domain_view import DomainView
 from .earlier_open_finding import EarlierOpenFinding
 from .ecs_target import EcsTarget
@@ -269,6 +271,7 @@ from .key_locked_problem_type_0 import KeyLockedProblemType0
 from .key_owned_by_file_problem_type_0 import KeyOwnedByFileProblemType0
 from .kian_inventory_sync_status import KianInventorySyncStatus
 from .kian_sync_state import KianSyncState
+from .latent_risk_schedule_deleted import LatentRiskScheduleDeleted
 from .learning_decision_action import LearningDecisionAction
 from .learning_decision_handoff import LearningDecisionHandoff
 from .learning_decision_request import LearningDecisionRequest
@@ -359,6 +362,8 @@ from .personal_notification_settings import PersonalNotificationSettings
 from .personal_notification_settings_choices import PersonalNotificationSettingsChoices
 from .personal_notifications import PersonalNotifications
 from .personal_notifications_update import PersonalNotificationsUpdate
+from .personal_service_notices import PersonalServiceNotices
+from .personal_service_notices_update import PersonalServiceNoticesUpdate
 from .personal_subscription import PersonalSubscription
 from .personal_subscription_page import PersonalSubscriptionPage
 from .personal_subscription_problem import PersonalSubscriptionProblem
@@ -461,6 +466,7 @@ from .run_now_response import RunNowResponse
 from .run_progress import RunProgress
 from .scan_request_body import ScanRequestBody
 from .scan_response import ScanResponse
+from .scan_schedule_deleted import ScanScheduleDeleted
 from .scan_ticket_authorization import ScanTicketAuthorization
 from .scan_ticket_destination import ScanTicketDestination
 from .scan_ticket_destination_page import ScanTicketDestinationPage
@@ -664,6 +670,7 @@ __all__ = (
     "Dataset",
     "DeepReviewEscalation",
     "DeepReviewEscalationStatus",
+    "DeletedPersonalSubscription",
     "DeletedScanTicketDestination",
     "DeployCheckpoint",
     "DeployCloudWatchEcsService",
@@ -692,6 +699,7 @@ __all__ = (
     "DisconnectConnectionRequestType4",
     "DisconnectProvider",
     "DisconnectReceiptType0",
+    "DismissedScheduleConfirmation",
     "DomainView",
     "EarlierOpenFinding",
     "EcsTarget",
@@ -783,6 +791,7 @@ __all__ = (
     "KeyOwnedByFileProblemType0",
     "KianInventorySyncStatus",
     "KianSyncState",
+    "LatentRiskScheduleDeleted",
     "LearningDecisionAction",
     "LearningDecisionHandoff",
     "LearningDecisionRequest",
@@ -873,6 +882,8 @@ __all__ = (
     "PersonalNotificationSettings",
     "PersonalNotificationSettingsChoices",
     "PersonalNotificationsUpdate",
+    "PersonalServiceNotices",
+    "PersonalServiceNoticesUpdate",
     "PersonalSubscription",
     "PersonalSubscriptionPage",
     "PersonalSubscriptionProblem",
@@ -975,6 +986,7 @@ __all__ = (
     "RunProgress",
     "ScanRequestBody",
     "ScanResponse",
+    "ScanScheduleDeleted",
     "ScanTicketAuthorization",
     "ScanTicketDestination",
     "ScanTicketDestinationPage",

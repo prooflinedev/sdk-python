@@ -60,8 +60,8 @@ def sync_detailed(
     """Remove a retained legacy scheduled review of code
 
      Removes a scheduled review of code retained from before the organization used scheduled reviews. Its
-    past reviews are kept. A repository's current scheduled reviews change through `PUT
-    /repositories/{repo_id}/scheduled-reviews` instead. Takes a browser session.
+    past reviews are kept. A repository's current scheduled reviews change through `PATCH
+    /v2/orgs/{org_id}/repos/{repo_id}/config` instead. Takes a browser session.
 
     Args:
         org_id (UUID):
@@ -96,8 +96,8 @@ def sync(
     """Remove a retained legacy scheduled review of code
 
      Removes a scheduled review of code retained from before the organization used scheduled reviews. Its
-    past reviews are kept. A repository's current scheduled reviews change through `PUT
-    /repositories/{repo_id}/scheduled-reviews` instead. Takes a browser session.
+    past reviews are kept. A repository's current scheduled reviews change through `PATCH
+    /v2/orgs/{org_id}/repos/{repo_id}/config` instead. Takes a browser session.
 
     Args:
         org_id (UUID):
@@ -127,8 +127,8 @@ async def asyncio_detailed(
     """Remove a retained legacy scheduled review of code
 
      Removes a scheduled review of code retained from before the organization used scheduled reviews. Its
-    past reviews are kept. A repository's current scheduled reviews change through `PUT
-    /repositories/{repo_id}/scheduled-reviews` instead. Takes a browser session.
+    past reviews are kept. A repository's current scheduled reviews change through `PATCH
+    /v2/orgs/{org_id}/repos/{repo_id}/config` instead. Takes a browser session.
 
     Args:
         org_id (UUID):
@@ -161,8 +161,8 @@ async def asyncio(
     """Remove a retained legacy scheduled review of code
 
      Removes a scheduled review of code retained from before the organization used scheduled reviews. Its
-    past reviews are kept. A repository's current scheduled reviews change through `PUT
-    /repositories/{repo_id}/scheduled-reviews` instead. Takes a browser session.
+    past reviews are kept. A repository's current scheduled reviews change through `PATCH
+    /v2/orgs/{org_id}/repos/{repo_id}/config` instead. Takes a browser session.
 
     Args:
         org_id (UUID):

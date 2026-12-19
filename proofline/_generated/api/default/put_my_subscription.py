@@ -99,13 +99,13 @@ def sync_detailed(
 ) -> Response[PersonalSubscription | PersonalSubscriptionProblem | Problem]:
     """Set how closely you follow a repository or environment
 
-     Sets the token holder's level for one subject, named `repository:{id}` or `environment:{id}`, to
-    `PARTICIPATING`, `ALL_ACTIVITY` or `IGNORE`, and changes no other subject. Send the listed
-    subscription's quoted `revision` as `If-Match`, or `If-None-Match: *` for a subject the list does
-    not return; a missing header is `precondition_required` and a stale one `revision_mismatch`. A
-    `CUSTOM` subscription keeps its kinds until its own subject is edited. A repository subscription
-    requires read access to the GitHub repository. GitLab projects, GitHub repositories the holder
-    cannot read, removed environments and subjects in another organization return `not_found`.
+     Sets the caller's level for one subject, named `repository:{id}` or `environment:{id}`, to
+    `PARTICIPATING`, `ALL_ACTIVITY`, `CUSTOM` (with non-empty watched `kinds`) or `IGNORE`, and changes
+    no other subject. Send the listed subscription's quoted `revision` as `If-Match`, or `If-None-Match:
+    *` for a subject the list does not return; a missing header is `precondition_required` and a stale
+    one `revision_mismatch`. A repository subscription requires current read access to the repository
+    (or the member's browser grant for a GitLab project). Unreadable repositories, removed environments
+    and subjects in another organization return `not_found`.
 
     Args:
         org_id (UUID):
@@ -148,13 +148,13 @@ def sync(
 ) -> PersonalSubscription | PersonalSubscriptionProblem | Problem | None:
     """Set how closely you follow a repository or environment
 
-     Sets the token holder's level for one subject, named `repository:{id}` or `environment:{id}`, to
-    `PARTICIPATING`, `ALL_ACTIVITY` or `IGNORE`, and changes no other subject. Send the listed
-    subscription's quoted `revision` as `If-Match`, or `If-None-Match: *` for a subject the list does
-    not return; a missing header is `precondition_required` and a stale one `revision_mismatch`. A
-    `CUSTOM` subscription keeps its kinds until its own subject is edited. A repository subscription
-    requires read access to the GitHub repository. GitLab projects, GitHub repositories the holder
-    cannot read, removed environments and subjects in another organization return `not_found`.
+     Sets the caller's level for one subject, named `repository:{id}` or `environment:{id}`, to
+    `PARTICIPATING`, `ALL_ACTIVITY`, `CUSTOM` (with non-empty watched `kinds`) or `IGNORE`, and changes
+    no other subject. Send the listed subscription's quoted `revision` as `If-Match`, or `If-None-Match:
+    *` for a subject the list does not return; a missing header is `precondition_required` and a stale
+    one `revision_mismatch`. A repository subscription requires current read access to the repository
+    (or the member's browser grant for a GitLab project). Unreadable repositories, removed environments
+    and subjects in another organization return `not_found`.
 
     Args:
         org_id (UUID):
@@ -192,13 +192,13 @@ async def asyncio_detailed(
 ) -> Response[PersonalSubscription | PersonalSubscriptionProblem | Problem]:
     """Set how closely you follow a repository or environment
 
-     Sets the token holder's level for one subject, named `repository:{id}` or `environment:{id}`, to
-    `PARTICIPATING`, `ALL_ACTIVITY` or `IGNORE`, and changes no other subject. Send the listed
-    subscription's quoted `revision` as `If-Match`, or `If-None-Match: *` for a subject the list does
-    not return; a missing header is `precondition_required` and a stale one `revision_mismatch`. A
-    `CUSTOM` subscription keeps its kinds until its own subject is edited. A repository subscription
-    requires read access to the GitHub repository. GitLab projects, GitHub repositories the holder
-    cannot read, removed environments and subjects in another organization return `not_found`.
+     Sets the caller's level for one subject, named `repository:{id}` or `environment:{id}`, to
+    `PARTICIPATING`, `ALL_ACTIVITY`, `CUSTOM` (with non-empty watched `kinds`) or `IGNORE`, and changes
+    no other subject. Send the listed subscription's quoted `revision` as `If-Match`, or `If-None-Match:
+    *` for a subject the list does not return; a missing header is `precondition_required` and a stale
+    one `revision_mismatch`. A repository subscription requires current read access to the repository
+    (or the member's browser grant for a GitLab project). Unreadable repositories, removed environments
+    and subjects in another organization return `not_found`.
 
     Args:
         org_id (UUID):
@@ -239,13 +239,13 @@ async def asyncio(
 ) -> PersonalSubscription | PersonalSubscriptionProblem | Problem | None:
     """Set how closely you follow a repository or environment
 
-     Sets the token holder's level for one subject, named `repository:{id}` or `environment:{id}`, to
-    `PARTICIPATING`, `ALL_ACTIVITY` or `IGNORE`, and changes no other subject. Send the listed
-    subscription's quoted `revision` as `If-Match`, or `If-None-Match: *` for a subject the list does
-    not return; a missing header is `precondition_required` and a stale one `revision_mismatch`. A
-    `CUSTOM` subscription keeps its kinds until its own subject is edited. A repository subscription
-    requires read access to the GitHub repository. GitLab projects, GitHub repositories the holder
-    cannot read, removed environments and subjects in another organization return `not_found`.
+     Sets the caller's level for one subject, named `repository:{id}` or `environment:{id}`, to
+    `PARTICIPATING`, `ALL_ACTIVITY`, `CUSTOM` (with non-empty watched `kinds`) or `IGNORE`, and changes
+    no other subject. Send the listed subscription's quoted `revision` as `If-Match`, or `If-None-Match:
+    *` for a subject the list does not return; a missing header is `precondition_required` and a stale
+    one `revision_mismatch`. A repository subscription requires current read access to the repository
+    (or the member's browser grant for a GitLab project). Unreadable repositories, removed environments
+    and subjects in another organization return `not_found`.
 
     Args:
         org_id (UUID):

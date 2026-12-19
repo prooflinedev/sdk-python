@@ -40,6 +40,7 @@ from ..models.configuration_schema import ConfigurationSchema
 from ..models.create_cluster import CreateCluster
 from ..models.custom_organization_role_page import CustomOrganizationRolePage
 from ..models.customer_mcp_server_page import CustomerMcpServerPage
+from ..models.deleted_personal_subscription import DeletedPersonalSubscription
 from ..models.deleted_scan_ticket_destination import DeletedScanTicketDestination
 from ..models.deploy_signals_request import DeploySignalsRequest
 from ..models.deploy_signals_response import DeploySignalsResponse
@@ -52,6 +53,7 @@ from ..models.disconnect_connection_request_type_2 import DisconnectConnectionRe
 from ..models.disconnect_connection_request_type_3 import DisconnectConnectionRequestType3
 from ..models.disconnect_connection_request_type_4 import DisconnectConnectionRequestType4
 from ..models.disconnect_receipt_type_0 import DisconnectReceiptType0
+from ..models.dismissed_schedule_confirmation import DismissedScheduleConfirmation
 from ..models.effective_configuration import EffectiveConfiguration
 from ..models.enterprise_configuration import EnterpriseConfiguration
 from ..models.enterprise_configuration_approval import EnterpriseConfigurationApproval
@@ -70,6 +72,7 @@ from ..models.found_reviews import FoundReviews
 from ..models.inherited_rule_page import InheritedRulePage
 from ..models.investigations_channel_update import InvestigationsChannelUpdate
 from ..models.investigations_channel_view import InvestigationsChannelView
+from ..models.latent_risk_schedule_deleted import LatentRiskScheduleDeleted
 from ..models.learning_decision_handoff import LearningDecisionHandoff
 from ..models.learning_decision_request import LearningDecisionRequest
 from ..models.learning_page import LearningPage
@@ -98,6 +101,8 @@ from ..models.personal_notification_revision import PersonalNotificationRevision
 from ..models.personal_notification_settings import PersonalNotificationSettings
 from ..models.personal_notifications import PersonalNotifications
 from ..models.personal_notifications_update import PersonalNotificationsUpdate
+from ..models.personal_service_notices import PersonalServiceNotices
+from ..models.personal_service_notices_update import PersonalServiceNoticesUpdate
 from ..models.personal_subscription import PersonalSubscription
 from ..models.personal_subscription_page import PersonalSubscriptionPage
 from ..models.personal_subscription_update import PersonalSubscriptionUpdate
@@ -124,6 +129,7 @@ from ..models.run_now_request import RunNowRequest
 from ..models.run_now_response import RunNowResponse
 from ..models.scan_request_body import ScanRequestBody
 from ..models.scan_response import ScanResponse
+from ..models.scan_schedule_deleted import ScanScheduleDeleted
 from ..models.scan_ticket_destination_page import ScanTicketDestinationPage
 from ..models.scim_token_page import ScimTokenPage
 from ..models.secret_value import SecretValue
@@ -147,13 +153,19 @@ from .default import create_postgres_catalog_binding as operation_create_postgre
 from .default import create_repository_cluster as operation_create_repository_cluster
 from .default import create_scan_ticket_destination as operation_create_scan_ticket_destination
 from .default import delete_audit_cadence as operation_delete_audit_cadence
+from .default import delete_latent_risk_schedule as operation_delete_latent_risk_schedule
 from .default import (
     delete_my_notification_google_link as operation_delete_my_notification_google_link,
 )
+from .default import delete_my_subscription as operation_delete_my_subscription
+from .default import delete_scan_schedule as operation_delete_scan_schedule
 from .default import delete_scan_ticket_destination as operation_delete_scan_ticket_destination
 from .default import describe_configuration_operation as operation_describe_configuration_operation
 from .default import disable_postgres_catalog_binding as operation_disable_postgres_catalog_binding
 from .default import disconnect_connection as operation_disconnect_connection
+from .default import (
+    dismiss_scheduled_review_confirmation as operation_dismiss_scheduled_review_confirmation,
+)
 from .default import find_repository_reviews as operation_find_repository_reviews
 from .default import (
     get_active_security_policy_revision as operation_get_active_security_policy_revision,
@@ -178,6 +190,7 @@ from .default import get_personal_notifications as operation_get_personal_notifi
 from .default import (
     get_personal_organization_notifications as operation_get_personal_organization_notifications,
 )
+from .default import get_personal_service_notices as operation_get_personal_service_notices
 from .default import get_repo_config as operation_get_repo_config
 from .default import get_repo_config_by_name as operation_get_repo_config_by_name
 from .default import get_review_rules_applied as operation_get_review_rules_applied
@@ -258,6 +271,7 @@ from .default import update_personal_notifications as operation_update_personal_
 from .default import (
     update_personal_organization_notifications as operation_update_personal_organization_notifications,
 )
+from .default import update_personal_service_notices as operation_update_personal_service_notices
 from .default import update_postgres_catalog_binding as operation_update_postgres_catalog_binding
 from .default import update_repository_cluster as operation_update_repository_cluster
 from .default import update_scan_ticket_destination as operation_update_scan_ticket_destination
@@ -417,6 +431,21 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(AuditCadenceDeleted, response.parsed)
 
+    def delete_latent_risk_schedule(
+        self,
+        org_id: UUID,
+        schedule_id: UUID,
+    ) -> LatentRiskScheduleDeleted:
+        with _transport.operation_errors():
+            response = operation_delete_latent_risk_schedule.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                schedule_id=schedule_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(LatentRiskScheduleDeleted, response.parsed)
+
     def delete_my_notification_google_link(
         self,
         org_id: UUID,
@@ -429,6 +458,39 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(NotificationGoogleStatus, response.parsed)
+
+    def delete_my_subscription(
+        self,
+        org_id: UUID,
+        subject: str,
+        *,
+        if_match: str,
+    ) -> DeletedPersonalSubscription:
+        with _transport.operation_errors():
+            response = operation_delete_my_subscription.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                subject=subject,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DeletedPersonalSubscription, response.parsed)
+
+    def delete_scan_schedule(
+        self,
+        org_id: UUID,
+        schedule_id: UUID,
+    ) -> ScanScheduleDeleted:
+        with _transport.operation_errors():
+            response = operation_delete_scan_schedule.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                schedule_id=schedule_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ScanScheduleDeleted, response.parsed)
 
     def delete_scan_ticket_destination(
         self,
@@ -506,6 +568,21 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(DisconnectReceiptType0, response.parsed)
+
+    def dismiss_scheduled_review_confirmation(
+        self,
+        org_id: UUID,
+        id: UUID,
+    ) -> DismissedScheduleConfirmation:
+        with _transport.operation_errors():
+            response = operation_dismiss_scheduled_review_confirmation.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                id=id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DismissedScheduleConfirmation, response.parsed)
 
     def find_repository_reviews(
         self,
@@ -793,6 +870,19 @@ class Operations:
                 raise _transport.invalid_response()
             return _transport.RevisionResponse(
                 cast(PersonalNotificationSettings, response.parsed), response.headers.get("ETag")
+            )
+
+    def get_personal_service_notices(
+        self,
+    ) -> _transport.RevisionResponse[PersonalServiceNotices]:
+        with _transport.operation_errors():
+            response = operation_get_personal_service_notices.sync_detailed(
+                client=self._api,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(PersonalServiceNotices, response.parsed), response.headers.get("ETag")
             )
 
     def get_repo_config(
@@ -2055,6 +2145,24 @@ class Operations:
                 cast(PersonalNotificationRevision, response.parsed), response.headers.get("ETag")
             )
 
+    def update_personal_service_notices(
+        self,
+        *,
+        body: PersonalServiceNoticesUpdate,
+        if_match: str,
+    ) -> _transport.RevisionResponse[PersonalServiceNotices]:
+        with _transport.operation_errors():
+            response = operation_update_personal_service_notices.sync_detailed(
+                client=self._api,
+                body=body,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(PersonalServiceNotices, response.parsed), response.headers.get("ETag")
+            )
+
     def update_postgres_catalog_binding(
         self,
         org_id: UUID,
@@ -2341,6 +2449,21 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(AuditCadenceDeleted, response.parsed)
 
+    async def delete_latent_risk_schedule(
+        self,
+        org_id: UUID,
+        schedule_id: UUID,
+    ) -> LatentRiskScheduleDeleted:
+        with _transport.operation_errors():
+            response = await operation_delete_latent_risk_schedule.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                schedule_id=schedule_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(LatentRiskScheduleDeleted, response.parsed)
+
     async def delete_my_notification_google_link(
         self,
         org_id: UUID,
@@ -2353,6 +2476,39 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(NotificationGoogleStatus, response.parsed)
+
+    async def delete_my_subscription(
+        self,
+        org_id: UUID,
+        subject: str,
+        *,
+        if_match: str,
+    ) -> DeletedPersonalSubscription:
+        with _transport.operation_errors():
+            response = await operation_delete_my_subscription.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                subject=subject,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DeletedPersonalSubscription, response.parsed)
+
+    async def delete_scan_schedule(
+        self,
+        org_id: UUID,
+        schedule_id: UUID,
+    ) -> ScanScheduleDeleted:
+        with _transport.operation_errors():
+            response = await operation_delete_scan_schedule.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                schedule_id=schedule_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ScanScheduleDeleted, response.parsed)
 
     async def delete_scan_ticket_destination(
         self,
@@ -2430,6 +2586,21 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(DisconnectReceiptType0, response.parsed)
+
+    async def dismiss_scheduled_review_confirmation(
+        self,
+        org_id: UUID,
+        id: UUID,
+    ) -> DismissedScheduleConfirmation:
+        with _transport.operation_errors():
+            response = await operation_dismiss_scheduled_review_confirmation.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                id=id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DismissedScheduleConfirmation, response.parsed)
 
     async def find_repository_reviews(
         self,
@@ -2717,6 +2888,19 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return _transport.RevisionResponse(
                 cast(PersonalNotificationSettings, response.parsed), response.headers.get("ETag")
+            )
+
+    async def get_personal_service_notices(
+        self,
+    ) -> _transport.RevisionResponse[PersonalServiceNotices]:
+        with _transport.operation_errors():
+            response = await operation_get_personal_service_notices.asyncio_detailed(
+                client=self._api,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(PersonalServiceNotices, response.parsed), response.headers.get("ETag")
             )
 
     async def get_repo_config(
@@ -3979,6 +4163,24 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return _transport.RevisionResponse(
                 cast(PersonalNotificationRevision, response.parsed), response.headers.get("ETag")
+            )
+
+    async def update_personal_service_notices(
+        self,
+        *,
+        body: PersonalServiceNoticesUpdate,
+        if_match: str,
+    ) -> _transport.RevisionResponse[PersonalServiceNotices]:
+        with _transport.operation_errors():
+            response = await operation_update_personal_service_notices.asyncio_detailed(
+                client=self._api,
+                body=body,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(PersonalServiceNotices, response.parsed), response.headers.get("ETag")
             )
 
     async def update_postgres_catalog_binding(
