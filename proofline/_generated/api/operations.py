@@ -215,6 +215,8 @@ from ..models.scim_token_revoked import ScimTokenRevoked
 from ..models.scorecard_preferences import ScorecardPreferences
 from ..models.scorecard_preferences_update_type_1 import ScorecardPreferencesUpdateType1
 from ..models.scorecard_preferences_update_type_2 import ScorecardPreferencesUpdateType2
+from ..models.seat_settings_update import SeatSettingsUpdate
+from ..models.seat_settings_view import SeatSettingsView
 from ..models.secret_value import SecretValue
 from ..models.service_account_inventory_page import ServiceAccountInventoryPage
 from ..models.set_aws_reads_request import SetAwsReadsRequest
@@ -506,6 +508,7 @@ from .default import (
 )
 from .default import update_review_rule as operation_update_review_rule
 from .default import update_scan_ticket_destination as operation_update_scan_ticket_destination
+from .default import update_seat_settings as operation_update_seat_settings
 from .default import update_spend_limit as operation_update_spend_limit
 from .default import validate_named_repo_config as operation_validate_named_repo_config
 from .default import validate_repo_config as operation_validate_repo_config
@@ -3823,6 +3826,22 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(TicketDestination, response.parsed)
+
+    def update_seat_settings(
+        self,
+        org_id: UUID,
+        *,
+        body: SeatSettingsUpdate,
+    ) -> SeatSettingsView:
+        with _transport.operation_errors():
+            response = operation_update_seat_settings.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SeatSettingsView, response.parsed)
 
     def update_spend_limit(
         self,
@@ -7249,6 +7268,22 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(TicketDestination, response.parsed)
+
+    async def update_seat_settings(
+        self,
+        org_id: UUID,
+        *,
+        body: SeatSettingsUpdate,
+    ) -> SeatSettingsView:
+        with _transport.operation_errors():
+            response = await operation_update_seat_settings.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SeatSettingsView, response.parsed)
 
     async def update_spend_limit(
         self,

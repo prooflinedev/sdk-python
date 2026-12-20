@@ -241,6 +241,8 @@ from .describe_configuration_operation_map_of_string import (
 )
 from .developer_identity import DeveloperIdentity
 from .developer_provider import DeveloperProvider
+from .developer_seat_update import DeveloperSeatUpdate
+from .developer_seat_view import DeveloperSeatView
 from .discard_aws_connection_receipt import DiscardAwsConnectionReceipt
 from .disconnect_connection_request_type_0 import DisconnectConnectionRequestType0
 from .disconnect_connection_request_type_1 import DisconnectConnectionRequestType1
@@ -541,6 +543,7 @@ from .personal_subscription import PersonalSubscription
 from .personal_subscription_page import PersonalSubscriptionPage
 from .personal_subscription_problem import PersonalSubscriptionProblem
 from .personal_subscription_update import PersonalSubscriptionUpdate
+from .plan import Plan
 from .plan_method import PlanMethod
 from .plan_projection import PlanProjection
 from .policy_application_view import PolicyApplicationView
@@ -695,6 +698,8 @@ from .scim_token_view import ScimTokenView
 from .scorecard_preferences import ScorecardPreferences
 from .scorecard_preferences_update_type_1 import ScorecardPreferencesUpdateType1
 from .scorecard_preferences_update_type_2 import ScorecardPreferencesUpdateType2
+from .seat_settings_update import SeatSettingsUpdate
+from .seat_settings_view import SeatSettingsView
 from .secret_value import SecretValue
 from .sentry_alert_refusal import SentryAlertRefusal
 from .sentry_alert_refusal_cause import SentryAlertRefusalCause
@@ -1031,6 +1036,8 @@ __all__ = (
     "DescribeConfigurationOperationMapOfString",
     "DeveloperIdentity",
     "DeveloperProvider",
+    "DeveloperSeatUpdate",
+    "DeveloperSeatView",
     "DiscardAwsConnectionReceipt",
     "DisconnectConnectionRequestType0",
     "DisconnectConnectionRequestType1",
@@ -1331,6 +1338,7 @@ __all__ = (
     "PersonalSubscriptionPage",
     "PersonalSubscriptionProblem",
     "PersonalSubscriptionUpdate",
+    "Plan",
     "PlanMethod",
     "PlanProjection",
     "PolicyApplicationsView",
@@ -1485,6 +1493,8 @@ __all__ = (
     "ScorecardPreferences",
     "ScorecardPreferencesUpdateType1",
     "ScorecardPreferencesUpdateType2",
+    "SeatSettingsUpdate",
+    "SeatSettingsView",
     "SecretValue",
     "SentryAlertRefusal",
     "SentryAlertRefusalCause",
