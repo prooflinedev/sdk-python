@@ -92,6 +92,8 @@ class CustomerFinding:
              walkthrough the review wrote, `step-N` for a requested one. The same
              match chooses the inline comment's walkthrough link. Absent when no
              single part explains them.
+        remediation_kind (Literal['CHANGE_DESCRIPTION'] | Literal['REPOSITORY'] | None | Unset): Where to make the
+            recommended change. Older reviews may omit this.
     """
 
     claim: str
@@ -124,6 +126,7 @@ class CustomerFinding:
     validation: None | str | Unset = UNSET
     gitlab_note_url: None | str | Unset = UNSET
     walkthrough_part_anchor: None | str | Unset = UNSET
+    remediation_kind: Literal["CHANGE_DESCRIPTION"] | Literal["REPOSITORY"] | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -264,6 +267,12 @@ class CustomerFinding:
         else:
             walkthrough_part_anchor = self.walkthrough_part_anchor
 
+        remediation_kind: Literal["CHANGE_DESCRIPTION"] | Literal["REPOSITORY"] | None | Unset
+        if isinstance(self.remediation_kind, Unset):
+            remediation_kind = UNSET
+        else:
+            remediation_kind = self.remediation_kind
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -308,6 +317,8 @@ class CustomerFinding:
             field_dict["gitlab_note_url"] = gitlab_note_url
         if walkthrough_part_anchor is not UNSET:
             field_dict["walkthrough_part_anchor"] = walkthrough_part_anchor
+        if remediation_kind is not UNSET:
+            field_dict["remediation_kind"] = remediation_kind
 
         return field_dict
 
@@ -585,6 +596,41 @@ class CustomerFinding:
             d.pop("walkthrough_part_anchor", UNSET)
         )
 
+        def _parse_remediation_kind(
+            data: object,
+        ) -> Literal["CHANGE_DESCRIPTION"] | Literal["REPOSITORY"] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not (type(data) is str and data == "REPOSITORY"):
+                    raise TypeError()
+                componentsschemas_remediation_kind_type_0 = cast(Literal["REPOSITORY"], data)
+                if componentsschemas_remediation_kind_type_0 != "REPOSITORY":
+                    raise ValueError(
+                        f"/components/schemas/RemediationKind_type_0 must match const 'REPOSITORY', got '{componentsschemas_remediation_kind_type_0}'"
+                    )
+                return componentsschemas_remediation_kind_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            try:
+                if not (type(data) is str and data == "CHANGE_DESCRIPTION"):
+                    raise TypeError()
+                componentsschemas_remediation_kind_type_1 = cast(
+                    Literal["CHANGE_DESCRIPTION"], data
+                )
+                if componentsschemas_remediation_kind_type_1 != "CHANGE_DESCRIPTION":
+                    raise ValueError(
+                        f"/components/schemas/RemediationKind_type_1 must match const 'CHANGE_DESCRIPTION', got '{componentsschemas_remediation_kind_type_1}'"
+                    )
+                return componentsschemas_remediation_kind_type_1
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(Literal["CHANGE_DESCRIPTION"] | Literal["REPOSITORY"] | None | Unset, data)
+
+        remediation_kind = _parse_remediation_kind(d.pop("remediation_kind", UNSET))
+
         customer_finding = cls(
             claim=claim,
             comment_reactions=comment_reactions,
@@ -610,6 +656,7 @@ class CustomerFinding:
             validation=validation,
             gitlab_note_url=gitlab_note_url,
             walkthrough_part_anchor=walkthrough_part_anchor,
+            remediation_kind=remediation_kind,
         )
 
         customer_finding.additional_properties = d
