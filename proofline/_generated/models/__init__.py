@@ -64,9 +64,12 @@ from .aws_organizations_reader_probe_state import AwsOrganizationsReaderProbeSta
 from .aws_organizations_reader_view import AwsOrganizationsReaderView
 from .aws_scope import AwsScope
 from .aws_scope_view import AwsScopeView
+from .azure_connection import AzureConnection
 from .azure_monitor_intake import AzureMonitorIntake
+from .azure_monitor_intake_issued import AzureMonitorIntakeIssued
 from .azure_monitor_intake_page import AzureMonitorIntakePage
 from .azure_monitor_refusal import AzureMonitorRefusal
+from .azure_revocation import AzureRevocation
 from .azure_verify_report import AzureVerifyReport
 from .azure_verify_state import AzureVerifyState
 from .bound_repository import BoundRepository
@@ -156,6 +159,7 @@ from .coverage_report_source_type_1 import CoverageReportSourceType1
 from .coverage_upload_request import CoverageUploadRequest
 from .coverage_upload_response import CoverageUploadResponse
 from .create_aws_request import CreateAwsRequest
+from .create_azure_connection import CreateAzureConnection
 from .create_binding_request import CreateBindingRequest
 from .create_binding_request_required_substitutions import CreateBindingRequestRequiredSubstitutions
 from .create_clerk_enterprise_connection import CreateClerkEnterpriseConnection
@@ -252,6 +256,7 @@ from .enterprise_configuration_plan_diff_item import EnterpriseConfigurationPlan
 from .enterprise_configuration_plan_request import EnterpriseConfigurationPlanRequest
 from .enterprise_configuration_plan_request_input import EnterpriseConfigurationPlanRequestInput
 from .enterprise_configuration_plan_validation_item import EnterpriseConfigurationPlanValidationItem
+from .enterprise_link_ended import EnterpriseLinkEnded
 from .enterprise_organization import EnterpriseOrganization
 from .enterprise_organization_page import EnterpriseOrganizationPage
 from .enterprise_protocol import EnterpriseProtocol
@@ -820,9 +825,12 @@ __all__ = (
     "AwsOrganizationsReaderView",
     "AwsScope",
     "AwsScopeView",
+    "AzureConnection",
     "AzureMonitorIntake",
+    "AzureMonitorIntakeIssued",
     "AzureMonitorIntakePage",
     "AzureMonitorRefusal",
+    "AzureRevocation",
     "AzureVerifyReport",
     "AzureVerifyState",
     "BoundRepository",
@@ -912,6 +920,7 @@ __all__ = (
     "CoverageUploadRequest",
     "CoverageUploadResponse",
     "CreateAwsRequest",
+    "CreateAzureConnection",
     "CreateBindingRequest",
     "CreateBindingRequestRequiredSubstitutions",
     "CreateClerkEnterpriseConnection",
@@ -1006,6 +1015,7 @@ __all__ = (
     "EnterpriseConfigurationPlanRequest",
     "EnterpriseConfigurationPlanRequestInput",
     "EnterpriseConfigurationPlanValidationItem",
+    "EnterpriseLinkEnded",
     "EnterpriseOrganization",
     "EnterpriseOrganizationPage",
     "EnterpriseProtocol",

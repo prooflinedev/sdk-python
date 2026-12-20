@@ -24,7 +24,10 @@ from ..models.automatic_fix_rule_page import AutomaticFixRulePage
 from ..models.aws_connection_rename import AwsConnectionRename
 from ..models.aws_connection_rename_receipt import AwsConnectionRenameReceipt
 from ..models.aws_connection_view import AwsConnectionView
+from ..models.azure_connection import AzureConnection
+from ..models.azure_monitor_intake_issued import AzureMonitorIntakeIssued
 from ..models.azure_monitor_intake_page import AzureMonitorIntakePage
+from ..models.azure_revocation import AzureRevocation
 from ..models.clerk_enterprise_connection_view import ClerkEnterpriseConnectionView
 from ..models.cloud_build_binding_retired import CloudBuildBindingRetired
 from ..models.cloud_monitoring_intake_issued import CloudMonitoringIntakeIssued
@@ -48,6 +51,7 @@ from ..models.confirm_response import ConfirmResponse
 from ..models.connect_custom_provider import ConnectCustomProvider
 from ..models.connect_telemetry import ConnectTelemetry
 from ..models.create_aws_request import CreateAwsRequest
+from ..models.create_azure_connection import CreateAzureConnection
 from ..models.create_binding_request import CreateBindingRequest
 from ..models.create_clerk_enterprise_connection import CreateClerkEnterpriseConnection
 from ..models.create_cluster import CreateCluster
@@ -90,6 +94,7 @@ from ..models.enterprise_configuration import EnterpriseConfiguration
 from ..models.enterprise_configuration_approval import EnterpriseConfigurationApproval
 from ..models.enterprise_configuration_plan import EnterpriseConfigurationPlan
 from ..models.enterprise_configuration_plan_request import EnterpriseConfigurationPlanRequest
+from ..models.enterprise_link_ended import EnterpriseLinkEnded
 from ..models.enterprise_organization_page import EnterpriseOrganizationPage
 from ..models.enterprise_rule import EnterpriseRule
 from ..models.enterprise_rule_page import EnterpriseRulePage
@@ -249,6 +254,8 @@ from .default import connect_custom_provider as operation_connect_custom_provide
 from .default import connect_telemetry as operation_connect_telemetry
 from .default import create_audit_cadence as operation_create_audit_cadence
 from .default import create_aws_connection as operation_create_aws_connection
+from .default import create_azure_connection as operation_create_azure_connection
+from .default import create_azure_monitor_intake as operation_create_azure_monitor_intake
 from .default import create_cloud_build_binding as operation_create_cloud_build_binding
 from .default import create_cloud_monitoring_intake as operation_create_cloud_monitoring_intake
 from .default import create_gcp_connection as operation_create_gcp_connection
@@ -410,6 +417,8 @@ from .default import request_scan as operation_request_scan
 from .default import resolve_source_repository as operation_resolve_source_repository
 from .default import retire_cloud_build_binding as operation_retire_cloud_build_binding
 from .default import revoke_automatic_fix_rule as operation_revoke_automatic_fix_rule
+from .default import revoke_azure_connection as operation_revoke_azure_connection
+from .default import revoke_azure_monitor_intake as operation_revoke_azure_monitor_intake
 from .default import revoke_cloud_monitoring_intake as operation_revoke_cloud_monitoring_intake
 from .default import (
     revoke_cloudflare_workers_connection as operation_revoke_cloudflare_workers_connection,
@@ -444,6 +453,8 @@ from .default import start_external_connection as operation_start_external_conne
 from .default import (
     start_my_notification_google_link as operation_start_my_notification_google_link,
 )
+from .default import unlink_enterprise_organization as operation_unlink_enterprise_organization
+from .default import unlink_organization_enterprise as operation_unlink_organization_enterprise
 from .default import unlink_telemetry_environment as operation_unlink_telemetry_environment
 from .default import update_audit_cadence as operation_update_audit_cadence
 from .default import update_automatic_fix_rule as operation_update_automatic_fix_rule
@@ -674,6 +685,37 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(AwsConnectionView, response.parsed)
+
+    def create_azure_connection(
+        self,
+        org_id: UUID,
+        *,
+        body: CreateAzureConnection,
+    ) -> AzureConnection:
+        with _transport.operation_errors():
+            response = operation_create_azure_connection.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AzureConnection, response.parsed)
+
+    def create_azure_monitor_intake(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+    ) -> AzureMonitorIntakeIssued:
+        with _transport.operation_errors():
+            response = operation_create_azure_monitor_intake.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AzureMonitorIntakeIssued, response.parsed)
 
     def create_cloud_build_binding(
         self,
@@ -2879,6 +2921,38 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(RevokedAutomaticFixRule, response.parsed)
 
+    def revoke_azure_connection(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+    ) -> AzureRevocation:
+        with _transport.operation_errors():
+            response = operation_revoke_azure_connection.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AzureRevocation, response.parsed)
+
+    def revoke_azure_monitor_intake(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+        intake_id: UUID,
+    ) -> AzureRevocation:
+        with _transport.operation_errors():
+            response = operation_revoke_azure_monitor_intake.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+                intake_id=intake_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AzureRevocation, response.parsed)
+
     def revoke_cloud_monitoring_intake(
         self,
         org_id: UUID,
@@ -3255,6 +3329,34 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(NotificationGoogleConsent, response.parsed)
+
+    def unlink_enterprise_organization(
+        self,
+        enterprise: UUID,
+        organization_id: UUID,
+    ) -> EnterpriseLinkEnded:
+        with _transport.operation_errors():
+            response = operation_unlink_enterprise_organization.sync_detailed(
+                client=self._api,
+                enterprise=enterprise,
+                organization_id=organization_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(EnterpriseLinkEnded, response.parsed)
+
+    def unlink_organization_enterprise(
+        self,
+        org_id: UUID,
+    ) -> EnterpriseLinkEnded:
+        with _transport.operation_errors():
+            response = operation_unlink_organization_enterprise.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(EnterpriseLinkEnded, response.parsed)
 
     def unlink_telemetry_environment(
         self,
@@ -3842,6 +3944,37 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(AwsConnectionView, response.parsed)
+
+    async def create_azure_connection(
+        self,
+        org_id: UUID,
+        *,
+        body: CreateAzureConnection,
+    ) -> AzureConnection:
+        with _transport.operation_errors():
+            response = await operation_create_azure_connection.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AzureConnection, response.parsed)
+
+    async def create_azure_monitor_intake(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+    ) -> AzureMonitorIntakeIssued:
+        with _transport.operation_errors():
+            response = await operation_create_azure_monitor_intake.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AzureMonitorIntakeIssued, response.parsed)
 
     async def create_cloud_build_binding(
         self,
@@ -6055,6 +6188,38 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(RevokedAutomaticFixRule, response.parsed)
 
+    async def revoke_azure_connection(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+    ) -> AzureRevocation:
+        with _transport.operation_errors():
+            response = await operation_revoke_azure_connection.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AzureRevocation, response.parsed)
+
+    async def revoke_azure_monitor_intake(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+        intake_id: UUID,
+    ) -> AzureRevocation:
+        with _transport.operation_errors():
+            response = await operation_revoke_azure_monitor_intake.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+                intake_id=intake_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AzureRevocation, response.parsed)
+
     async def revoke_cloud_monitoring_intake(
         self,
         org_id: UUID,
@@ -6431,6 +6596,34 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(NotificationGoogleConsent, response.parsed)
+
+    async def unlink_enterprise_organization(
+        self,
+        enterprise: UUID,
+        organization_id: UUID,
+    ) -> EnterpriseLinkEnded:
+        with _transport.operation_errors():
+            response = await operation_unlink_enterprise_organization.asyncio_detailed(
+                client=self._api,
+                enterprise=enterprise,
+                organization_id=organization_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(EnterpriseLinkEnded, response.parsed)
+
+    async def unlink_organization_enterprise(
+        self,
+        org_id: UUID,
+    ) -> EnterpriseLinkEnded:
+        with _transport.operation_errors():
+            response = await operation_unlink_organization_enterprise.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(EnterpriseLinkEnded, response.parsed)
 
     async def unlink_telemetry_environment(
         self,
