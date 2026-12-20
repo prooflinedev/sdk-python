@@ -117,6 +117,30 @@ Pass the head of the pull request or merge request, not the commit a CI job chec
 - In a GitLab merge request pipeline on GitLab.com or a self-managed instance, pass `CI_MERGE_REQUEST_SOURCE_BRANCH_SHA` when it is set, and `CI_COMMIT_SHA` otherwise. In a merged results pipeline `CI_COMMIT_SHA` is a merge commit that Proofline never reviewed, so a wait on it ends `INCOMPLETE` with `HEAD_COMMIT_MISMATCH`.
 - In a GitHub Actions `pull_request` workflow, `GITHUB_SHA` is the merge commit. Pass the pull request head, `github.event.pull_request.head.sha`.
 
+## GitHub Actions annotations
+
+After `wait_for_review`, print each command returned by `review_annotations` to show
+findings in GitHub Actions. Pass the same organization UUID you used for the wait
+so the helper can include the matching review link. Only print findings if
+everyone who can read the workflow logs is allowed to see them.
+
+```python
+from proofline import review_annotations
+
+for command in review_annotations(outcome, organization_id):
+    print(command)
+```
+
+The helper returns a list of escaped strings. It returns an empty list if the
+outcome isn't `COMPLETED`, the review is absent, or there are no findings.
+Check `outcome.status` separately when deciding whether the job should fail.
+
+Completed code and environment assessments appear in that order. `CRITICAL`,
+`SERIOUS`, and `HIGH` produce errors, `NOTE` produces a notice, and all other
+severities produce warnings. The first file reference in the reviewed repository
+supplies the path and any cited lines. Findings without a path still appear in
+the workflow. Investigation findings follow as warnings.
+
 ## Review exports
 
 Analytics exports are in private beta (`beta-pr-automation`). When the organization selected for the call is not admitted, the call raises `ProoflineError` with HTTP status `403` and `code` `"private_beta_required"`. To request access, an administrator of that organization opens Settings → Workspace → General & Notifications → Private beta in the Proofline console, selects Show features in private beta and chooses Request access for PR automation, which a GitLab organization sees as Merge request automation.
