@@ -108,9 +108,9 @@ class ReviewSummary:
         pull_request_state (None | str | Unset): Latest recorded pull request or merge request state, `OPEN`, `CLOSED`
             or `MERGED`. Null
              without a current change record.
-        pull_request_title (None | str | Unset): GitHub pull request title or, in GitLab title search results, the
-            matching merge request
-             title. Null when unavailable. Render as untrusted text, never markup.
+        pull_request_title (None | str | Unset): Current GitHub pull request or GitLab merge request title, masked for
+            display.
+             Null when unavailable. The title can change after review. Render as untrusted text, never markup.
         pull_request_url (None | str | Unset): GitHub pull request link. Null for GitLab or when no GitHub link is
             available. Use
              `change_url` for either provider.

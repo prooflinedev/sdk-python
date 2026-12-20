@@ -12,6 +12,8 @@ from ..models.agent_vendor_connection_page import AgentVendorConnectionPage
 from ..models.alarm_watch_request import AlarmWatchRequest
 from ..models.alarm_watch_scope import AlarmWatchScope
 from ..models.alarm_watch_view import AlarmWatchView
+from ..models.apply_policy_template import ApplyPolicyTemplate
+from ..models.approved_organizations import ApprovedOrganizations
 from ..models.approved_verification_type_0 import ApprovedVerificationType0
 from ..models.approved_verification_type_1 import ApprovedVerificationType1
 from ..models.approved_verification_type_2 import ApprovedVerificationType2
@@ -28,6 +30,8 @@ from ..models.azure_connection import AzureConnection
 from ..models.azure_monitor_intake_issued import AzureMonitorIntakeIssued
 from ..models.azure_monitor_intake_page import AzureMonitorIntakePage
 from ..models.azure_revocation import AzureRevocation
+from ..models.begin_customer_slack_installation import BeginCustomerSlackInstallation
+from ..models.begin_shared_slack_installation import BeginSharedSlackInstallation
 from ..models.clerk_enterprise_connection_view import ClerkEnterpriseConnectionView
 from ..models.cloud_build_binding_retired import CloudBuildBindingRetired
 from ..models.cloud_monitoring_intake_issued import CloudMonitoringIntakeIssued
@@ -49,6 +53,7 @@ from ..models.configuration_schema import ConfigurationSchema
 from ..models.confirm_request import ConfirmRequest
 from ..models.confirm_response import ConfirmResponse
 from ..models.connect_custom_provider import ConnectCustomProvider
+from ..models.connect_slack_request import ConnectSlackRequest
 from ..models.connect_telemetry import ConnectTelemetry
 from ..models.create_aws_request import CreateAwsRequest
 from ..models.create_azure_connection import CreateAzureConnection
@@ -57,6 +62,8 @@ from ..models.create_clerk_enterprise_connection import CreateClerkEnterpriseCon
 from ..models.create_cluster import CreateCluster
 from ..models.create_gcp_connection import CreateGcpConnection
 from ..models.create_gcp_evidence_connection import CreateGcpEvidenceConnection
+from ..models.create_policy_template import CreatePolicyTemplate
+from ..models.create_policy_template_version import CreatePolicyTemplateVersion
 from ..models.create_review_rule import CreateReviewRule
 from ..models.create_role import CreateRole
 from ..models.create_token import CreateToken
@@ -162,6 +169,8 @@ from ..models.personal_service_notices_update import PersonalServiceNoticesUpdat
 from ..models.personal_subscription import PersonalSubscription
 from ..models.personal_subscription_page import PersonalSubscriptionPage
 from ..models.personal_subscription_update import PersonalSubscriptionUpdate
+from ..models.policy_applications_view import PolicyApplicationsView
+from ..models.policy_template_view import PolicyTemplateView
 from ..models.postgres_catalog_binding_disabled import PostgresCatalogBindingDisabled
 from ..models.postgres_catalog_binding_page import PostgresCatalogBindingPage
 from ..models.postgres_catalog_binding_request import PostgresCatalogBindingRequest
@@ -213,6 +222,11 @@ from ..models.set_aws_versioning_buckets_request import SetAwsVersioningBucketsR
 from ..models.set_gate_requirement_policy import SetGateRequirementPolicy
 from ..models.set_gcp_credential_path import SetGcpCredentialPath
 from ..models.set_installer_request import SetInstallerRequest
+from ..models.slack_credentials_accepted import SlackCredentialsAccepted
+from ..models.slack_installation import SlackInstallation
+from ..models.slack_installation_cancelled import SlackInstallationCancelled
+from ..models.slack_installation_credentials import SlackInstallationCredentials
+from ..models.slack_integration_view import SlackIntegrationView
 from ..models.source_provider import SourceProvider
 from ..models.spend_limit_update import SpendLimitUpdate
 from ..models.spend_limits_view import SpendLimitsView
@@ -241,7 +255,13 @@ from ..types import UNSET, Unset
 from .default import (
     add_delivery_target_gate_requirement as operation_add_delivery_target_gate_requirement,
 )
+from .default import apply_enterprise_policy_template as operation_apply_enterprise_policy_template
 from .default import archive_repository_cluster as operation_archive_repository_cluster
+from .default import (
+    begin_customer_slack_installation as operation_begin_customer_slack_installation,
+)
+from .default import begin_shared_slack_installation as operation_begin_shared_slack_installation
+from .default import cancel_slack_installation as operation_cancel_slack_installation
 from .default import clear_alarm_watch as operation_clear_alarm_watch
 from .default import (
     clear_environment_delivery_stall_threshold as operation_clear_environment_delivery_stall_threshold,
@@ -251,6 +271,7 @@ from .default import clear_investigations_channel as operation_clear_investigati
 from .default import configure_organization_sso as operation_configure_organization_sso
 from .default import confirm_discovery as operation_confirm_discovery
 from .default import connect_custom_provider as operation_connect_custom_provider
+from .default import connect_slack as operation_connect_slack
 from .default import connect_telemetry as operation_connect_telemetry
 from .default import create_audit_cadence as operation_create_audit_cadence
 from .default import create_aws_connection as operation_create_aws_connection
@@ -258,6 +279,12 @@ from .default import create_azure_connection as operation_create_azure_connectio
 from .default import create_azure_monitor_intake as operation_create_azure_monitor_intake
 from .default import create_cloud_build_binding as operation_create_cloud_build_binding
 from .default import create_cloud_monitoring_intake as operation_create_cloud_monitoring_intake
+from .default import (
+    create_enterprise_policy_template as operation_create_enterprise_policy_template,
+)
+from .default import (
+    create_enterprise_policy_template_version as operation_create_enterprise_policy_template_version,
+)
 from .default import create_gcp_connection as operation_create_gcp_connection
 from .default import create_gcp_evidence_connection as operation_create_gcp_evidence_connection
 from .default import create_organization_api_key as operation_create_organization_api_key
@@ -296,6 +323,7 @@ from .default import discard_aws_connection as operation_discard_aws_connection
 from .default import disconnect_connection as operation_disconnect_connection
 from .default import disconnect_customer_mcp_server as operation_disconnect_customer_mcp_server
 from .default import disconnect_external_connection as operation_disconnect_external_connection
+from .default import disconnect_slack as operation_disconnect_slack
 from .default import disconnect_telemetry as operation_disconnect_telemetry
 from .default import disconnect_vercel_installation as operation_disconnect_vercel_installation
 from .default import (
@@ -368,6 +396,7 @@ from .default import list_organization_members as operation_list_organization_me
 from .default import list_organization_memory as operation_list_organization_memory
 from .default import list_organization_roles as operation_list_organization_roles
 from .default import list_organization_rules as operation_list_organization_rules
+from .default import list_organizations as operation_list_organizations
 from .default import list_postgres_catalog_bindings as operation_list_postgres_catalog_bindings
 from .default import list_rechecks as operation_list_rechecks
 from .default import list_repository_clusters as operation_list_repository_clusters
@@ -453,6 +482,7 @@ from .default import start_external_connection as operation_start_external_conne
 from .default import (
     start_my_notification_google_link as operation_start_my_notification_google_link,
 )
+from .default import supply_slack_credentials as operation_supply_slack_credentials
 from .default import unlink_enterprise_organization as operation_unlink_enterprise_organization
 from .default import unlink_organization_enterprise as operation_unlink_organization_enterprise
 from .default import unlink_telemetry_environment as operation_unlink_telemetry_environment
@@ -511,6 +541,26 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(GateRequirementEntry, response.parsed)
 
+    def apply_enterprise_policy_template(
+        self,
+        enterprise: UUID,
+        template_id: UUID,
+        version: int,
+        *,
+        body: ApplyPolicyTemplate,
+    ) -> PolicyApplicationsView:
+        with _transport.operation_errors():
+            response = operation_apply_enterprise_policy_template.sync_detailed(
+                client=self._api,
+                enterprise=enterprise,
+                template_id=template_id,
+                version=version,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(PolicyApplicationsView, response.parsed)
+
     def archive_repository_cluster(
         self,
         org_id: UUID,
@@ -528,6 +578,53 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ClusterRevisionRef, response.parsed)
+
+    def begin_customer_slack_installation(
+        self,
+        org_id: UUID,
+        *,
+        body: BeginCustomerSlackInstallation,
+    ) -> SlackInstallation:
+        with _transport.operation_errors():
+            response = operation_begin_customer_slack_installation.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SlackInstallation, response.parsed)
+
+    def begin_shared_slack_installation(
+        self,
+        org_id: UUID,
+        *,
+        body: BeginSharedSlackInstallation,
+    ) -> SlackInstallation:
+        with _transport.operation_errors():
+            response = operation_begin_shared_slack_installation.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SlackInstallation, response.parsed)
+
+    def cancel_slack_installation(
+        self,
+        org_id: UUID,
+        installation_id: UUID,
+    ) -> SlackInstallationCancelled:
+        with _transport.operation_errors():
+            response = operation_cancel_slack_installation.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                installation_id=installation_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SlackInstallationCancelled, response.parsed)
 
     def clear_alarm_watch(
         self,
@@ -637,6 +734,22 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(CustomProviderConnection, response.parsed)
+
+    def connect_slack(
+        self,
+        org_id: UUID,
+        *,
+        body: ConnectSlackRequest,
+    ) -> SlackIntegrationView:
+        with _transport.operation_errors():
+            response = operation_connect_slack.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SlackIntegrationView, response.parsed)
 
     def connect_telemetry(
         self,
@@ -749,6 +862,40 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(CloudMonitoringIntakeIssued, response.parsed)
+
+    def create_enterprise_policy_template(
+        self,
+        enterprise: UUID,
+        *,
+        body: CreatePolicyTemplate,
+    ) -> PolicyTemplateView:
+        with _transport.operation_errors():
+            response = operation_create_enterprise_policy_template.sync_detailed(
+                client=self._api,
+                enterprise=enterprise,
+                body=body,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(PolicyTemplateView, response.parsed)
+
+    def create_enterprise_policy_template_version(
+        self,
+        enterprise: UUID,
+        template_id: UUID,
+        *,
+        body: CreatePolicyTemplateVersion,
+    ) -> PolicyTemplateView:
+        with _transport.operation_errors():
+            response = operation_create_enterprise_policy_template_version.sync_detailed(
+                client=self._api,
+                enterprise=enterprise,
+                template_id=template_id,
+                body=body,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(PolicyTemplateView, response.parsed)
 
     def create_gcp_connection(
         self,
@@ -1210,6 +1357,19 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(IntegrationDisconnected, response.parsed)
+
+    def disconnect_slack(
+        self,
+        org_id: UUID,
+    ) -> SlackIntegrationView:
+        with _transport.operation_errors():
+            response = operation_disconnect_slack.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SlackIntegrationView, response.parsed)
 
     def disconnect_telemetry(
         self,
@@ -2154,6 +2314,17 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationRulePage, response.parsed)
+
+    def list_organizations(
+        self,
+    ) -> ApprovedOrganizations:
+        with _transport.operation_errors():
+            response = operation_list_organizations.sync_detailed(
+                client=self._api,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ApprovedOrganizations, response.parsed)
 
     def list_postgres_catalog_bindings(
         self,
@@ -3330,6 +3501,24 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(NotificationGoogleConsent, response.parsed)
 
+    def supply_slack_credentials(
+        self,
+        org_id: UUID,
+        installation_id: UUID,
+        *,
+        body: SlackInstallationCredentials,
+    ) -> SlackCredentialsAccepted:
+        with _transport.operation_errors():
+            response = operation_supply_slack_credentials.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                installation_id=installation_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SlackCredentialsAccepted, response.parsed)
+
     def unlink_enterprise_organization(
         self,
         enterprise: UUID,
@@ -3770,6 +3959,26 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(GateRequirementEntry, response.parsed)
 
+    async def apply_enterprise_policy_template(
+        self,
+        enterprise: UUID,
+        template_id: UUID,
+        version: int,
+        *,
+        body: ApplyPolicyTemplate,
+    ) -> PolicyApplicationsView:
+        with _transport.operation_errors():
+            response = await operation_apply_enterprise_policy_template.asyncio_detailed(
+                client=self._api,
+                enterprise=enterprise,
+                template_id=template_id,
+                version=version,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(PolicyApplicationsView, response.parsed)
+
     async def archive_repository_cluster(
         self,
         org_id: UUID,
@@ -3787,6 +3996,53 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ClusterRevisionRef, response.parsed)
+
+    async def begin_customer_slack_installation(
+        self,
+        org_id: UUID,
+        *,
+        body: BeginCustomerSlackInstallation,
+    ) -> SlackInstallation:
+        with _transport.operation_errors():
+            response = await operation_begin_customer_slack_installation.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SlackInstallation, response.parsed)
+
+    async def begin_shared_slack_installation(
+        self,
+        org_id: UUID,
+        *,
+        body: BeginSharedSlackInstallation,
+    ) -> SlackInstallation:
+        with _transport.operation_errors():
+            response = await operation_begin_shared_slack_installation.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SlackInstallation, response.parsed)
+
+    async def cancel_slack_installation(
+        self,
+        org_id: UUID,
+        installation_id: UUID,
+    ) -> SlackInstallationCancelled:
+        with _transport.operation_errors():
+            response = await operation_cancel_slack_installation.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                installation_id=installation_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SlackInstallationCancelled, response.parsed)
 
     async def clear_alarm_watch(
         self,
@@ -3896,6 +4152,22 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(CustomProviderConnection, response.parsed)
+
+    async def connect_slack(
+        self,
+        org_id: UUID,
+        *,
+        body: ConnectSlackRequest,
+    ) -> SlackIntegrationView:
+        with _transport.operation_errors():
+            response = await operation_connect_slack.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SlackIntegrationView, response.parsed)
 
     async def connect_telemetry(
         self,
@@ -4008,6 +4280,40 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(CloudMonitoringIntakeIssued, response.parsed)
+
+    async def create_enterprise_policy_template(
+        self,
+        enterprise: UUID,
+        *,
+        body: CreatePolicyTemplate,
+    ) -> PolicyTemplateView:
+        with _transport.operation_errors():
+            response = await operation_create_enterprise_policy_template.asyncio_detailed(
+                client=self._api,
+                enterprise=enterprise,
+                body=body,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(PolicyTemplateView, response.parsed)
+
+    async def create_enterprise_policy_template_version(
+        self,
+        enterprise: UUID,
+        template_id: UUID,
+        *,
+        body: CreatePolicyTemplateVersion,
+    ) -> PolicyTemplateView:
+        with _transport.operation_errors():
+            response = await operation_create_enterprise_policy_template_version.asyncio_detailed(
+                client=self._api,
+                enterprise=enterprise,
+                template_id=template_id,
+                body=body,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(PolicyTemplateView, response.parsed)
 
     async def create_gcp_connection(
         self,
@@ -4471,6 +4777,19 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(IntegrationDisconnected, response.parsed)
+
+    async def disconnect_slack(
+        self,
+        org_id: UUID,
+    ) -> SlackIntegrationView:
+        with _transport.operation_errors():
+            response = await operation_disconnect_slack.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SlackIntegrationView, response.parsed)
 
     async def disconnect_telemetry(
         self,
@@ -5421,6 +5740,17 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationRulePage, response.parsed)
+
+    async def list_organizations(
+        self,
+    ) -> ApprovedOrganizations:
+        with _transport.operation_errors():
+            response = await operation_list_organizations.asyncio_detailed(
+                client=self._api,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ApprovedOrganizations, response.parsed)
 
     async def list_postgres_catalog_bindings(
         self,
@@ -6596,6 +6926,24 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(NotificationGoogleConsent, response.parsed)
+
+    async def supply_slack_credentials(
+        self,
+        org_id: UUID,
+        installation_id: UUID,
+        *,
+        body: SlackInstallationCredentials,
+    ) -> SlackCredentialsAccepted:
+        with _transport.operation_errors():
+            response = await operation_supply_slack_credentials.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                installation_id=installation_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SlackCredentialsAccepted, response.parsed)
 
     async def unlink_enterprise_organization(
         self,

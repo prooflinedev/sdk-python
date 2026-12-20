@@ -25,7 +25,12 @@ from .alarm_watch_scope import AlarmWatchScope
 from .alarm_watch_setup import AlarmWatchSetup
 from .alarm_watch_view import AlarmWatchView
 from .api_scope_type_0 import ApiScopeType0
+from .application_failure_type_0 import ApplicationFailureType0
+from .application_failure_type_1 import ApplicationFailureType1
+from .apply_policy_template import ApplyPolicyTemplate
 from .approval_required_problem import ApprovalRequiredProblem
+from .approved_organization import ApprovedOrganization
+from .approved_organizations import ApprovedOrganizations
 from .approved_verification_type_0 import ApprovedVerificationType0
 from .approved_verification_type_1 import ApprovedVerificationType1
 from .approved_verification_type_2 import ApprovedVerificationType2
@@ -72,6 +77,8 @@ from .azure_monitor_refusal import AzureMonitorRefusal
 from .azure_revocation import AzureRevocation
 from .azure_verify_report import AzureVerifyReport
 from .azure_verify_state import AzureVerifyState
+from .begin_customer_slack_installation import BeginCustomerSlackInstallation
+from .begin_shared_slack_installation import BeginSharedSlackInstallation
 from .bound_repository import BoundRepository
 from .capability_report import CapabilityReport
 from .change_diagram_kind_view import ChangeDiagramKindView
@@ -145,6 +152,7 @@ from .confirm_repository import ConfirmRepository
 from .confirm_request import ConfirmRequest
 from .confirm_response import ConfirmResponse
 from .connect_custom_provider import ConnectCustomProvider
+from .connect_slack_request import ConnectSlackRequest
 from .connect_telemetry import ConnectTelemetry
 from .connection_protocol_v2 import ConnectionProtocolV2
 from .connection_status import ConnectionStatus
@@ -166,6 +174,8 @@ from .create_clerk_enterprise_connection import CreateClerkEnterpriseConnection
 from .create_cluster import CreateCluster
 from .create_gcp_connection import CreateGcpConnection
 from .create_gcp_evidence_connection import CreateGcpEvidenceConnection
+from .create_policy_template import CreatePolicyTemplate
+from .create_policy_template_version import CreatePolicyTemplateVersion
 from .create_review_rule import CreateReviewRule
 from .create_role import CreateRole
 from .create_token import CreateToken
@@ -194,6 +204,7 @@ from .dataset import Dataset
 from .declare_agent_identity import DeclareAgentIdentity
 from .deep_review_escalation import DeepReviewEscalation
 from .deep_review_escalation_status import DeepReviewEscalationStatus
+from .delegated_policy import DelegatedPolicy
 from .delete_review_rule import DeleteReviewRule
 from .deleted_model_key import DeletedModelKey
 from .deleted_personal_subscription import DeletedPersonalSubscription
@@ -495,6 +506,7 @@ from .organization_connection_group import OrganizationConnectionGroup
 from .organization_connection_row import OrganizationConnectionRow
 from .organization_connection_state import OrganizationConnectionState
 from .organization_connections import OrganizationConnections
+from .organization_delegation import OrganizationDelegation
 from .organization_member import OrganizationMember
 from .organization_member_page import OrganizationMemberPage
 from .organization_permission import OrganizationPermission
@@ -531,6 +543,12 @@ from .personal_subscription_problem import PersonalSubscriptionProblem
 from .personal_subscription_update import PersonalSubscriptionUpdate
 from .plan_method import PlanMethod
 from .plan_projection import PlanProjection
+from .policy_application_view import PolicyApplicationView
+from .policy_applications_view import PolicyApplicationsView
+from .policy_content_type_0 import PolicyContentType0
+from .policy_content_type_1 import PolicyContentType1
+from .policy_template_version_view import PolicyTemplateVersionView
+from .policy_template_view import PolicyTemplateView
 from .population_report import PopulationReport
 from .postgres_catalog_binding_disabled import PostgresCatalogBindingDisabled
 from .postgres_catalog_binding_page import PostgresCatalogBindingPage
@@ -601,6 +619,7 @@ from .required_connection_v2_type_2 import RequiredConnectionV2Type2
 from .rerun_response import RerunResponse
 from .resource_kind import ResourceKind
 from .resource_removed import ResourceRemoved
+from .retention_windows import RetentionWindows
 from .review_actions import ReviewActions
 from .review_candidate import ReviewCandidate
 from .review_candidates import ReviewCandidates
@@ -630,6 +649,7 @@ from .revoke_role import RevokeRole
 from .revoked_automatic_fix_rule import RevokedAutomaticFixRule
 from .revoked_scan_ticket_authorization import RevokedScanTicketAuthorization
 from .role_mutation_view import RoleMutationView
+from .role_policy import RolePolicy
 from .routing_finding_view import RoutingFindingView
 from .rule_applicability import RuleApplicability
 from .rule_applied import RuleApplied
@@ -694,6 +714,17 @@ from .setup_gap_scope_type_0 import SetupGapScopeType0
 from .setup_gap_scope_type_1 import SetupGapScopeType1
 from .setup_run import SetupRun
 from .setup_wait import SetupWait
+from .slack_credentials_accepted import SlackCredentialsAccepted
+from .slack_destination_refusal import SlackDestinationRefusal
+from .slack_installation import SlackInstallation
+from .slack_installation_cancelled import SlackInstallationCancelled
+from .slack_installation_credentials import SlackInstallationCredentials
+from .slack_installation_status import SlackInstallationStatus
+from .slack_integration_view import SlackIntegrationView
+from .slack_refused_environment import SlackRefusedEnvironment
+from .slack_refused_environment_channel import SlackRefusedEnvironmentChannel
+from .slack_refused_existing_problems_channel import SlackRefusedExistingProblemsChannel
+from .slack_setup_availability import SlackSetupAvailability
 from .source_provider import SourceProvider
 from .spend_account_kind import SpendAccountKind
 from .spend_export_row import SpendExportRow
@@ -794,7 +825,12 @@ __all__ = (
     "AlarmWatchSetup",
     "AlarmWatchView",
     "ApiScopeType0",
+    "ApplicationFailureType0",
+    "ApplicationFailureType1",
+    "ApplyPolicyTemplate",
     "ApprovalRequiredProblem",
+    "ApprovedOrganization",
+    "ApprovedOrganizations",
     "ApprovedVerificationType0",
     "ApprovedVerificationType1",
     "ApprovedVerificationType2",
@@ -833,6 +869,8 @@ __all__ = (
     "AzureRevocation",
     "AzureVerifyReport",
     "AzureVerifyState",
+    "BeginCustomerSlackInstallation",
+    "BeginSharedSlackInstallation",
     "BoundRepository",
     "CapabilityReport",
     "ChangeDiagramKindView",
@@ -908,6 +946,7 @@ __all__ = (
     "ConnectCustomProvider",
     "ConnectionProtocolV2",
     "ConnectionStatus",
+    "ConnectSlackRequest",
     "ConnectTelemetry",
     "ConsoleTicketDestinationTargetType0",
     "ConsoleTicketDestinationTargetType1",
@@ -930,6 +969,8 @@ __all__ = (
     "CreatedScimToken",
     "CreateGcpConnection",
     "CreateGcpEvidenceConnection",
+    "CreatePolicyTemplate",
+    "CreatePolicyTemplateVersion",
     "CreateReviewRule",
     "CreateRole",
     "CreateToken",
@@ -955,6 +996,7 @@ __all__ = (
     "DeclareAgentIdentity",
     "DeepReviewEscalation",
     "DeepReviewEscalationStatus",
+    "DelegatedPolicy",
     "DeletedModelKey",
     "DeletedPersonalSubscription",
     "DeletedScanTicketDestination",
@@ -1254,6 +1296,7 @@ __all__ = (
     "OrganizationConnectionRow",
     "OrganizationConnections",
     "OrganizationConnectionState",
+    "OrganizationDelegation",
     "OrganizationMember",
     "OrganizationMemberPage",
     "OrganizationPermission",
@@ -1290,6 +1333,12 @@ __all__ = (
     "PersonalSubscriptionUpdate",
     "PlanMethod",
     "PlanProjection",
+    "PolicyApplicationsView",
+    "PolicyApplicationView",
+    "PolicyContentType0",
+    "PolicyContentType1",
+    "PolicyTemplateVersionView",
+    "PolicyTemplateView",
     "PopulationReport",
     "PostgresCatalogBindingDisabled",
     "PostgresCatalogBindingPage",
@@ -1360,6 +1409,7 @@ __all__ = (
     "RerunResponse",
     "ResourceKind",
     "ResourceRemoved",
+    "RetentionWindows",
     "ReviewActions",
     "ReviewCandidate",
     "ReviewCandidates",
@@ -1389,6 +1439,7 @@ __all__ = (
     "RevokedScanTicketAuthorization",
     "RevokeRole",
     "RoleMutationView",
+    "RolePolicy",
     "RoutingFindingView",
     "RuleApplicability",
     "RuleApplied",
@@ -1453,6 +1504,17 @@ __all__ = (
     "SetupGapScopeType1",
     "SetupRun",
     "SetupWait",
+    "SlackCredentialsAccepted",
+    "SlackDestinationRefusal",
+    "SlackInstallation",
+    "SlackInstallationCancelled",
+    "SlackInstallationCredentials",
+    "SlackInstallationStatus",
+    "SlackIntegrationView",
+    "SlackRefusedEnvironment",
+    "SlackRefusedEnvironmentChannel",
+    "SlackRefusedExistingProblemsChannel",
+    "SlackSetupAvailability",
     "SourceProvider",
     "SpendAccountKind",
     "SpendExportRow",
