@@ -4,6 +4,7 @@ from typing import Any, cast
 from ..client import AuthenticatedClient
 from ..types import UNSET, Unset
 from ... import _transport
+from ..._secret_validation import validate_secret_name
 {% from "endpoint_macros.py.jinja" import arguments, kwargs %}
 {% for tag, endpoint in endpoints %}
 {% if endpoint.name not in sync or endpoint.name not in asynchronous %}
@@ -40,6 +41,9 @@ class {{ prefix }}Operations:
     {{ "async " if prefix else "" }}def {{ method_name }}(self,
         {{ arguments(endpoint, include_client=False) | indent(8) }}
     ) -> {{ "_transport.RevisionResponse[" ~ result ~ "]" if etag else result }}:
+{% if endpoint.name in ("put_organization_secret", "set_organization_secret") %}
+        validate_secret_name(name)
+{% endif %}
         with _transport.operation_errors():
             response = {{ "await " if prefix else "" }}operation_{{ endpoint.name }}.{{ function }}(
                 client=self._api,

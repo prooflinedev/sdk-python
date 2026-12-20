@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
 import pytest
+from pydantic import SecretStr
 
 from proofline import (
     CommitReviewRequest,
@@ -30,6 +31,7 @@ from proofline import (
     RunNowRequest,
     RunNowResponse,
     StopResponse,
+    SecretValue,
     UploadedReport,
     models,
 )
@@ -54,6 +56,57 @@ from .fixtures import (
     review,
 )
 from .http_server import Reply, Request, Server
+
+
+@pytest.mark.parametrize("operation", ["put_organization_secret", "set_organization_secret"])
+@pytest.mark.parametrize("secret", ["plain-secret", SecretStr("wrapped-secret")])
+@MODES
+async def test_organization_secret_write_serializes_secret(
+    mode: str, secret: str | SecretStr, operation: str
+) -> None:
+    value = secret if isinstance(secret, str) else secret.get_secret_value()
+    with Server(lambda *_: Reply(body={"name": "API_KEY"})) as server:
+        async with session(mode, server.url) as client:
+            result = await call(
+                client, operation, ORG, "API_KEY", body=SecretValue(value=value)
+            )
+    assert result.name == "API_KEY"
+    assert len(server.requests) == 1
+    request = server.requests[0]
+    assert request.method == "PUT"
+    assert request.path.endswith("/secrets/API_KEY")
+    assert json.loads(request.body) == {"value": value}
+
+
+@pytest.mark.parametrize("operation", ["put_organization_secret", "set_organization_secret"])
+@pytest.mark.parametrize("name", ["", "1invalid", "non-ascii-é"])
+@MODES
+async def test_organization_secret_write_rejects_invalid_name_before_request(
+    mode: str, name: str, operation: str
+) -> None:
+    with Server(lambda *_: Reply(body={"name": name})) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ValueError):
+                await call(client, operation, ORG, name, body=SecretValue(value="secret"))
+    assert server.requests == []
+
+
+@pytest.mark.parametrize("operation", ["put_organization_secret", "set_organization_secret"])
+@pytest.mark.parametrize("value", ["", "x" * 32_769, "é" * 16_385])
+@MODES
+async def test_organization_secret_write_rejects_invalid_value_before_request(
+    mode: str, value: str, operation: str
+) -> None:
+    with Server(lambda *_: Reply(body={"name": "API_KEY"})) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ValueError) as error:
+                body = SecretValue(value=value)
+                await call(client, operation, ORG, "API_KEY", body=body)
+    message = str(error.value)
+    assert "Secret value must be between 1 and 32,768 UTF-8 bytes." in message
+    if value:
+        assert value not in message
+    assert server.requests == []
 
 
 @MODES
