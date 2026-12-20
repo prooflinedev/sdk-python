@@ -205,6 +205,10 @@ from .declare_agent_identity import DeclareAgentIdentity
 from .deep_review_escalation import DeepReviewEscalation
 from .deep_review_escalation_status import DeepReviewEscalationStatus
 from .delegated_policy import DelegatedPolicy
+from .delegated_setup_step import DelegatedSetupStep
+from .delegated_setup_turn import DelegatedSetupTurn
+from .delegated_setup_turn_result_type_0 import DelegatedSetupTurnResultType0
+from .delegated_setup_turn_source_links_item import DelegatedSetupTurnSourceLinksItem
 from .delete_review_rule import DeleteReviewRule
 from .deleted_model_key import DeletedModelKey
 from .deleted_personal_subscription import DeletedPersonalSubscription
@@ -701,6 +705,7 @@ from .scorecard_preferences_update_type_2 import ScorecardPreferencesUpdateType2
 from .seat_settings_update import SeatSettingsUpdate
 from .seat_settings_view import SeatSettingsView
 from .secret_value import SecretValue
+from .send_setup_message import SendSetupMessage
 from .sentry_alert_refusal import SentryAlertRefusal
 from .sentry_alert_refusal_cause import SentryAlertRefusalCause
 from .service_account_grant_access import ServiceAccountGrantAccess
@@ -713,6 +718,9 @@ from .set_aws_versioning_buckets_request import SetAwsVersioningBucketsRequest
 from .set_gate_requirement_policy import SetGateRequirementPolicy
 from .set_gcp_credential_path import SetGcpCredentialPath
 from .set_installer_request import SetInstallerRequest
+from .setup_conversation import SetupConversation
+from .setup_conversation_question_type_0 import SetupConversationQuestionType0
+from .setup_exchange import SetupExchange
 from .setup_gap import SetupGap
 from .setup_gap_code import SetupGapCode
 from .setup_gap_scope_type_0 import SetupGapScopeType0
@@ -1002,6 +1010,10 @@ __all__ = (
     "DeepReviewEscalation",
     "DeepReviewEscalationStatus",
     "DelegatedPolicy",
+    "DelegatedSetupStep",
+    "DelegatedSetupTurn",
+    "DelegatedSetupTurnResultType0",
+    "DelegatedSetupTurnSourceLinksItem",
     "DeletedModelKey",
     "DeletedPersonalSubscription",
     "DeletedScanTicketDestination",
@@ -1496,6 +1508,7 @@ __all__ = (
     "SeatSettingsUpdate",
     "SeatSettingsView",
     "SecretValue",
+    "SendSetupMessage",
     "SentryAlertRefusal",
     "SentryAlertRefusalCause",
     "ServiceAccountGrantAccess",
@@ -1508,6 +1521,9 @@ __all__ = (
     "SetGateRequirementPolicy",
     "SetGcpCredentialPath",
     "SetInstallerRequest",
+    "SetupConversation",
+    "SetupConversationQuestionType0",
+    "SetupExchange",
     "SetupGap",
     "SetupGapCode",
     "SetupGapScopeType0",

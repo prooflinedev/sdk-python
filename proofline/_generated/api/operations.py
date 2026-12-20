@@ -218,12 +218,14 @@ from ..models.scorecard_preferences_update_type_2 import ScorecardPreferencesUpd
 from ..models.seat_settings_update import SeatSettingsUpdate
 from ..models.seat_settings_view import SeatSettingsView
 from ..models.secret_value import SecretValue
+from ..models.send_setup_message import SendSetupMessage
 from ..models.service_account_inventory_page import ServiceAccountInventoryPage
 from ..models.set_aws_reads_request import SetAwsReadsRequest
 from ..models.set_aws_versioning_buckets_request import SetAwsVersioningBucketsRequest
 from ..models.set_gate_requirement_policy import SetGateRequirementPolicy
 from ..models.set_gcp_credential_path import SetGcpCredentialPath
 from ..models.set_installer_request import SetInstallerRequest
+from ..models.setup_conversation import SetupConversation
 from ..models.slack_credentials_accepted import SlackCredentialsAccepted
 from ..models.slack_installation import SlackInstallation
 from ..models.slack_installation_cancelled import SlackInstallationCancelled
@@ -465,6 +467,7 @@ from .default import revoke_scan_ticket_authorization as operation_revoke_scan_t
 from .default import revoke_scim_token as operation_revoke_scim_token
 from .default import revoke_vercel_connection as operation_revoke_vercel_connection
 from .default import save_github_issues as operation_save_github_issues
+from .default import send_setup_message as operation_send_setup_message
 from .default import set_aws_installer as operation_set_aws_installer
 from .default import set_aws_reads as operation_set_aws_reads
 from .default import set_aws_versioning_buckets as operation_set_aws_versioning_buckets
@@ -3304,6 +3307,22 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(GithubIssuesView, response.parsed)
+
+    def send_setup_message(
+        self,
+        org_id: UUID,
+        *,
+        body: SendSetupMessage,
+    ) -> SetupConversation:
+        with _transport.operation_errors():
+            response = operation_send_setup_message.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupConversation, response.parsed)
 
     def set_aws_installer(
         self,
@@ -6746,6 +6765,22 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(GithubIssuesView, response.parsed)
+
+    async def send_setup_message(
+        self,
+        org_id: UUID,
+        *,
+        body: SendSetupMessage,
+    ) -> SetupConversation:
+        with _transport.operation_errors():
+            response = await operation_send_setup_message.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupConversation, response.parsed)
 
     async def set_aws_installer(
         self,
