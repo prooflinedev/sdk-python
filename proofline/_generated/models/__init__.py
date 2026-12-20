@@ -35,6 +35,7 @@ from .approved_verification_type_0 import ApprovedVerificationType0
 from .approved_verification_type_1 import ApprovedVerificationType1
 from .approved_verification_type_2 import ApprovedVerificationType2
 from .archive_cluster import ArchiveCluster
+from .ask_codebase import AskCodebase
 from .assessment_projection import AssessmentProjection
 from .assessment_risk_entity import AssessmentRiskEntity
 from .assessment_service_risk import AssessmentServiceRisk
@@ -108,6 +109,10 @@ from .cloud_watch_alarm_type import CloudWatchAlarmType
 from .cluster_revision_ref import ClusterRevisionRef
 from .code_assessment_status_type_0 import CodeAssessmentStatusType0
 from .code_ceiling_stop import CodeCeilingStop
+from .codebase_environment_question import CodebaseEnvironmentQuestion
+from .codebase_question_answer import CodebaseQuestionAnswer
+from .codebase_question_citation import CodebaseQuestionCitation
+from .codebase_question_result import CodebaseQuestionResult
 from .comment_address_evaluation_view import CommentAddressEvaluationView
 from .comment_address_outcome import CommentAddressOutcome
 from .comment_guidance_kind import CommentGuidanceKind
@@ -120,6 +125,7 @@ from .commit_deploy_verifications import CommitDeployVerifications
 from .commit_review_request import CommitReviewRequest
 from .commit_review_response import CommitReviewResponse
 from .commit_rollback_deploy import CommitRollbackDeploy
+from .concept_citation import ConceptCitation
 from .configuration import Configuration
 from .configuration_apply_receipt import ConfigurationApplyReceipt
 from .configuration_approval import ConfigurationApproval
@@ -582,6 +588,7 @@ from .provider_wait_reason import ProviderWaitReason
 from .pull_request_merge_gate import PullRequestMergeGate
 from .put_delivery_configuration_v2 import PutDeliveryConfigurationV2
 from .put_model_key_request import PutModelKeyRequest
+from .question_status_type_0 import QuestionStatusType0
 from .questions_unavailable_reason import QuestionsUnavailableReason
 from .recheck_list import RecheckList
 from .recheck_record import RecheckRecord
@@ -657,6 +664,7 @@ from .revoked_automatic_fix_rule import RevokedAutomaticFixRule
 from .revoked_scan_ticket_authorization import RevokedScanTicketAuthorization
 from .role_mutation_view import RoleMutationView
 from .role_policy import RolePolicy
+from .route import Route
 from .routing_finding_view import RoutingFindingView
 from .rule_applicability import RuleApplicability
 from .rule_applied import RuleApplied
@@ -797,6 +805,7 @@ from .ticket_destination_target_type_1 import TicketDestinationTargetType1
 from .ticket_destination_target_type_2 import TicketDestinationTargetType2
 from .trigger_policy import TriggerPolicy
 from .unchecked_dimension import UncheckedDimension
+from .untrusted import Untrusted
 from .untrusted_text import UntrustedText
 from .update_cluster import UpdateCluster
 from .update_environment_request import UpdateEnvironmentRequest
@@ -806,6 +815,7 @@ from .update_role import UpdateRole
 from .uploaded_report import UploadedReport
 from .validate_repository_configuration import ValidateRepositoryConfiguration
 from .verification_provider import VerificationProvider
+from .verification_type_0 import VerificationType0
 from .verify_connection_request import VerifyConnectionRequest
 from .verify_report import VerifyReport
 from .walkthrough_file_view import WalkthroughFileView
@@ -848,6 +858,7 @@ __all__ = (
     "ApprovedVerificationType1",
     "ApprovedVerificationType2",
     "ArchiveCluster",
+    "AskCodebase",
     "AssessmentProjection",
     "AssessmentRiskEntity",
     "AssessmentServiceRisk",
@@ -912,6 +923,10 @@ __all__ = (
     "CloudWatchAlarmType",
     "ClusterRevisionRef",
     "CodeAssessmentStatusType0",
+    "CodebaseEnvironmentQuestion",
+    "CodebaseQuestionAnswer",
+    "CodebaseQuestionCitation",
+    "CodebaseQuestionResult",
     "CodeCeilingStop",
     "CommentAddressEvaluationView",
     "CommentAddressOutcome",
@@ -925,6 +940,7 @@ __all__ = (
     "CommitReviewRequest",
     "CommitReviewResponse",
     "CommitRollbackDeploy",
+    "ConceptCitation",
     "Configuration",
     "ConfigurationApplyReceipt",
     "ConfigurationApproval",
@@ -1385,6 +1401,7 @@ __all__ = (
     "PullRequestMergeGate",
     "PutDeliveryConfigurationV2",
     "PutModelKeyRequest",
+    "QuestionStatusType0",
     "QuestionsUnavailableReason",
     "RecheckList",
     "RecheckRecord",
@@ -1460,6 +1477,7 @@ __all__ = (
     "RevokeRole",
     "RoleMutationView",
     "RolePolicy",
+    "Route",
     "RoutingFindingView",
     "RuleApplicability",
     "RuleApplied",
@@ -1600,6 +1618,7 @@ __all__ = (
     "TicketDestinationTargetType2",
     "TriggerPolicy",
     "UncheckedDimension",
+    "Untrusted",
     "UntrustedText",
     "UpdateCluster",
     "UpdateEnvironmentRequest",
@@ -1609,6 +1628,7 @@ __all__ = (
     "UploadedReport",
     "ValidateRepositoryConfiguration",
     "VerificationProvider",
+    "VerificationType0",
     "VerifyConnectionRequest",
     "VerifyReport",
     "WalkthroughFileView",

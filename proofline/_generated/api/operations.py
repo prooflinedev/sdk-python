@@ -18,6 +18,7 @@ from ..models.approved_verification_type_0 import ApprovedVerificationType0
 from ..models.approved_verification_type_1 import ApprovedVerificationType1
 from ..models.approved_verification_type_2 import ApprovedVerificationType2
 from ..models.archive_cluster import ArchiveCluster
+from ..models.ask_codebase import AskCodebase
 from ..models.audit_cadence_config import AuditCadenceConfig
 from ..models.audit_cadence_create import AuditCadenceCreate
 from ..models.audit_cadence_deleted import AuditCadenceDeleted
@@ -38,6 +39,8 @@ from ..models.cloud_monitoring_intake_issued import CloudMonitoringIntakeIssued
 from ..models.cloud_monitoring_intake_page import CloudMonitoringIntakePage
 from ..models.cloud_monitoring_intake_revoked import CloudMonitoringIntakeRevoked
 from ..models.cluster_revision_ref import ClusterRevisionRef
+from ..models.codebase_environment_question import CodebaseEnvironmentQuestion
+from ..models.codebase_question_result import CodebaseQuestionResult
 from ..models.commit_deploy_verifications import CommitDeployVerifications
 from ..models.configuration import Configuration
 from ..models.configuration_apply_receipt import ConfigurationApplyReceipt
@@ -261,6 +264,7 @@ from .default import (
 )
 from .default import apply_enterprise_policy_template as operation_apply_enterprise_policy_template
 from .default import archive_repository_cluster as operation_archive_repository_cluster
+from .default import ask_codebase as operation_ask_codebase
 from .default import (
     begin_customer_slack_installation as operation_begin_customer_slack_installation,
 )
@@ -584,6 +588,22 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ClusterRevisionRef, response.parsed)
+
+    def ask_codebase(
+        self,
+        org_id: UUID,
+        *,
+        body: AskCodebase,
+    ) -> CodebaseEnvironmentQuestion | CodebaseQuestionResult:
+        with _transport.operation_errors():
+            response = operation_ask_codebase.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CodebaseEnvironmentQuestion | CodebaseQuestionResult, response.parsed)
 
     def begin_customer_slack_installation(
         self,
@@ -4034,6 +4054,22 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ClusterRevisionRef, response.parsed)
+
+    async def ask_codebase(
+        self,
+        org_id: UUID,
+        *,
+        body: AskCodebase,
+    ) -> CodebaseEnvironmentQuestion | CodebaseQuestionResult:
+        with _transport.operation_errors():
+            response = await operation_ask_codebase.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CodebaseEnvironmentQuestion | CodebaseQuestionResult, response.parsed)
 
     async def begin_customer_slack_installation(
         self,

@@ -344,6 +344,8 @@ class CustomerReviewDetail:
             Server host or a
              GitLab host. Pair it with `source_provider` for provider wording and links. Null when no
              host is recorded.
+        gitlab_overview_url (None | str | Unset): The final overview note on GitLab, when Proofline confirmed one for
+            this run.
     """
 
     actions: ReviewActions
@@ -447,6 +449,7 @@ class CustomerReviewDetail:
     has_step_walkthrough: bool | None | Unset = UNSET
     has_walkthrough: bool | None | Unset = UNSET
     source_provider_host: None | str | Unset = UNSET
+    gitlab_overview_url: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -1018,6 +1021,12 @@ class CustomerReviewDetail:
         else:
             source_provider_host = self.source_provider_host
 
+        gitlab_overview_url: None | str | Unset
+        if isinstance(self.gitlab_overview_url, Unset):
+            gitlab_overview_url = UNSET
+        else:
+            gitlab_overview_url = self.gitlab_overview_url
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -1185,6 +1194,8 @@ class CustomerReviewDetail:
             field_dict["has_walkthrough"] = has_walkthrough
         if source_provider_host is not UNSET:
             field_dict["source_provider_host"] = source_provider_host
+        if gitlab_overview_url is not UNSET:
+            field_dict["gitlab_overview_url"] = gitlab_overview_url
 
         return field_dict
 
@@ -2303,6 +2314,15 @@ class CustomerReviewDetail:
 
         source_provider_host = _parse_source_provider_host(d.pop("source_provider_host", UNSET))
 
+        def _parse_gitlab_overview_url(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        gitlab_overview_url = _parse_gitlab_overview_url(d.pop("gitlab_overview_url", UNSET))
+
         customer_review_detail = cls(
             actions=actions,
             assessment_count=assessment_count,
@@ -2392,6 +2412,7 @@ class CustomerReviewDetail:
             has_step_walkthrough=has_step_walkthrough,
             has_walkthrough=has_walkthrough,
             source_provider_host=source_provider_host,
+            gitlab_overview_url=gitlab_overview_url,
         )
 
         customer_review_detail.additional_properties = d
