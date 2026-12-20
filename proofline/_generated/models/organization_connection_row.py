@@ -31,6 +31,7 @@ class OrganizationConnectionRow:
         service_display_name (None | str | Unset): The service or resource kind this connection reads, when a provider
             has multiple kinds.
         revision (None | str | Unset): Display-name revision to quote in If-Match when editing an AWS connection.
+        setup_revision (None | str | Unset): Quote in If-Match to change the AWS role setup or discard a handshake.
     """
 
     group: OrganizationConnectionGroup
@@ -43,6 +44,7 @@ class OrganizationConnectionRow:
     account_id: None | str | Unset = UNSET
     service_display_name: None | str | Unset = UNSET
     revision: None | str | Unset = UNSET
+    setup_revision: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -96,6 +98,12 @@ class OrganizationConnectionRow:
         else:
             revision = self.revision
 
+        setup_revision: None | str | Unset
+        if isinstance(self.setup_revision, Unset):
+            setup_revision = UNSET
+        else:
+            setup_revision = self.setup_revision
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -119,6 +127,8 @@ class OrganizationConnectionRow:
             field_dict["service_display_name"] = service_display_name
         if revision is not UNSET:
             field_dict["revision"] = revision
+        if setup_revision is not UNSET:
+            field_dict["setup_revision"] = setup_revision
 
         return field_dict
 
@@ -204,6 +214,15 @@ class OrganizationConnectionRow:
 
         revision = _parse_revision(d.pop("revision", UNSET))
 
+        def _parse_setup_revision(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        setup_revision = _parse_setup_revision(d.pop("setup_revision", UNSET))
+
         organization_connection_row = cls(
             group=group,
             provider=provider,
@@ -215,6 +234,7 @@ class OrganizationConnectionRow:
             account_id=account_id,
             service_display_name=service_display_name,
             revision=revision,
+            setup_revision=setup_revision,
         )
 
         organization_connection_row.additional_properties = d

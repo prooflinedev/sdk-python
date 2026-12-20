@@ -23,9 +23,13 @@ from ..models.audit_cadence_mutation_view import AuditCadenceMutationView
 from ..models.automatic_fix_rule_page import AutomaticFixRulePage
 from ..models.aws_connection_rename import AwsConnectionRename
 from ..models.aws_connection_rename_receipt import AwsConnectionRenameReceipt
+from ..models.aws_connection_view import AwsConnectionView
 from ..models.azure_monitor_intake_page import AzureMonitorIntakePage
 from ..models.clerk_enterprise_connection_view import ClerkEnterpriseConnectionView
+from ..models.cloud_build_binding_retired import CloudBuildBindingRetired
+from ..models.cloud_monitoring_intake_issued import CloudMonitoringIntakeIssued
 from ..models.cloud_monitoring_intake_page import CloudMonitoringIntakePage
+from ..models.cloud_monitoring_intake_revoked import CloudMonitoringIntakeRevoked
 from ..models.cluster_revision_ref import ClusterRevisionRef
 from ..models.commit_deploy_verifications import CommitDeployVerifications
 from ..models.configuration import Configuration
@@ -41,20 +45,38 @@ from ..models.configuration_replacement import ConfigurationReplacement
 from ..models.configuration_schema import ConfigurationSchema
 from ..models.confirm_request import ConfirmRequest
 from ..models.confirm_response import ConfirmResponse
+from ..models.connect_custom_provider import ConnectCustomProvider
+from ..models.connect_telemetry import ConnectTelemetry
+from ..models.create_aws_request import CreateAwsRequest
+from ..models.create_binding_request import CreateBindingRequest
 from ..models.create_clerk_enterprise_connection import CreateClerkEnterpriseConnection
 from ..models.create_cluster import CreateCluster
+from ..models.create_gcp_connection import CreateGcpConnection
+from ..models.create_gcp_evidence_connection import CreateGcpEvidenceConnection
 from ..models.create_review_rule import CreateReviewRule
+from ..models.create_role import CreateRole
+from ..models.create_token import CreateToken
+from ..models.created_binding import CreatedBinding
+from ..models.created_organization_api_key import CreatedOrganizationApiKey
 from ..models.created_scim_token import CreatedScimToken
+from ..models.credential_summary import CredentialSummary
 from ..models.custom_organization_role_page import CustomOrganizationRolePage
+from ..models.custom_provider_connection import CustomProviderConnection
 from ..models.customer_mcp_server_page import CustomerMcpServerPage
+from ..models.declare_agent_identity import DeclareAgentIdentity
 from ..models.delete_review_rule import DeleteReviewRule
+from ..models.deleted_model_key import DeletedModelKey
 from ..models.deleted_personal_subscription import DeletedPersonalSubscription
 from ..models.deleted_scan_ticket_destination import DeletedScanTicketDestination
+from ..models.delivery_configuration_v2 import DeliveryConfigurationV2
+from ..models.delivery_stall_threshold import DeliveryStallThreshold
+from ..models.delivery_stall_threshold_request import DeliveryStallThresholdRequest
 from ..models.deploy_signals_request import DeploySignalsRequest
 from ..models.deploy_signals_response import DeploySignalsResponse
 from ..models.describe_configuration_operation_map_of_string import (
     DescribeConfigurationOperationMapOfString,
 )
+from ..models.discard_aws_connection_receipt import DiscardAwsConnectionReceipt
 from ..models.disconnect_connection_request_type_0 import DisconnectConnectionRequestType0
 from ..models.disconnect_connection_request_type_1 import DisconnectConnectionRequestType1
 from ..models.disconnect_connection_request_type_2 import DisconnectConnectionRequestType2
@@ -71,6 +93,7 @@ from ..models.enterprise_configuration_plan_request import EnterpriseConfigurati
 from ..models.enterprise_organization_page import EnterpriseOrganizationPage
 from ..models.enterprise_rule import EnterpriseRule
 from ..models.enterprise_rule_page import EnterpriseRulePage
+from ..models.environment_detail import EnvironmentDetail
 from ..models.environment_list_response import EnvironmentListResponse
 from ..models.environment_sync_status_response import EnvironmentSyncStatusResponse
 from ..models.existing_problem_channel_update import ExistingProblemChannelUpdate
@@ -82,10 +105,17 @@ from ..models.gate_requirement_entry import GateRequirementEntry
 from ..models.gate_requirement_exception import GateRequirementException
 from ..models.gate_requirement_kind import GateRequirementKind
 from ..models.gate_requirement_policy import GateRequirementPolicy
+from ..models.gcp_connection import GcpConnection
+from ..models.gcp_connection_changed import GcpConnectionChanged
+from ..models.gcp_evidence_connection import GcpEvidenceConnection
+from ..models.github_issues_view import GithubIssuesView
 from ..models.grant_gate_requirement_exception import GrantGateRequirementException
+from ..models.grant_role import GrantRole
 from ..models.history_context_update import HistoryContextUpdate
 from ..models.history_context_view import HistoryContextView
 from ..models.inherited_rule_page import InheritedRulePage
+from ..models.integration_disconnected import IntegrationDisconnected
+from ..models.integration_revoked import IntegrationRevoked
 from ..models.investigations_channel_update import InvestigationsChannelUpdate
 from ..models.investigations_channel_view import InvestigationsChannelView
 from ..models.issue_sso_domain_challenge import IssueSsoDomainChallenge
@@ -94,6 +124,8 @@ from ..models.learning_decision_handoff import LearningDecisionHandoff
 from ..models.learning_decision_request import LearningDecisionRequest
 from ..models.learning_page import LearningPage
 from ..models.learning_review_md_move import LearningReviewMdMove
+from ..models.link_environment import LinkEnvironment
+from ..models.llm_provider import LlmProvider
 from ..models.memory_file_view import MemoryFileView
 from ..models.memory_tree import MemoryTree
 from ..models.new_ticket_destination import NewTicketDestination
@@ -104,6 +136,8 @@ from ..models.notification_google_consent import NotificationGoogleConsent
 from ..models.notification_google_link_availability import NotificationGoogleLinkAvailability
 from ..models.notification_google_status import NotificationGoogleStatus
 from ..models.organization_api_key_page import OrganizationApiKeyPage
+from ..models.organization_api_key_receipt import OrganizationApiKeyReceipt
+from ..models.organization_api_key_revoked import OrganizationApiKeyRevoked
 from ..models.organization_billing import OrganizationBilling
 from ..models.organization_connections import OrganizationConnections
 from ..models.organization_member_page import OrganizationMemberPage
@@ -129,6 +163,8 @@ from ..models.postgres_catalog_binding_request import PostgresCatalogBindingRequ
 from ..models.postgres_catalog_binding_settings import PostgresCatalogBindingSettings
 from ..models.premerge_check import PremergeCheck
 from ..models.propose_change import ProposeChange
+from ..models.put_delivery_configuration_v2 import PutDeliveryConfigurationV2
+from ..models.put_model_key_request import PutModelKeyRequest
 from ..models.recheck_list import RecheckList
 from ..models.recheck_request import RecheckRequest
 from ..models.recheck_result import RecheckResult
@@ -148,11 +184,14 @@ from ..models.review_preference_decision_response import ReviewPreferenceDecisio
 from ..models.review_rule_deleted import ReviewRuleDeleted
 from ..models.review_rules_applied import ReviewRulesApplied
 from ..models.revisioned_postgres_catalog_binding import RevisionedPostgresCatalogBinding
+from ..models.revoke_role import RevokeRole
 from ..models.revoked_automatic_fix_rule import RevokedAutomaticFixRule
 from ..models.revoked_scan_ticket_authorization import RevokedScanTicketAuthorization
+from ..models.role_mutation_view import RoleMutationView
 from ..models.rule_definition_view import RuleDefinitionView
 from ..models.run_now_request import RunNowRequest
 from ..models.run_now_response import RunNowResponse
+from ..models.save_github_issues import SaveGithubIssues
 from ..models.scan_request_body import ScanRequestBody
 from ..models.scan_response import ScanResponse
 from ..models.scan_schedule_deleted import ScanScheduleDeleted
@@ -164,7 +203,11 @@ from ..models.scorecard_preferences_update_type_1 import ScorecardPreferencesUpd
 from ..models.scorecard_preferences_update_type_2 import ScorecardPreferencesUpdateType2
 from ..models.secret_value import SecretValue
 from ..models.service_account_inventory_page import ServiceAccountInventoryPage
+from ..models.set_aws_reads_request import SetAwsReadsRequest
+from ..models.set_aws_versioning_buckets_request import SetAwsVersioningBucketsRequest
 from ..models.set_gate_requirement_policy import SetGateRequirementPolicy
+from ..models.set_gcp_credential_path import SetGcpCredentialPath
+from ..models.set_installer_request import SetInstallerRequest
 from ..models.source_provider import SourceProvider
 from ..models.spend_limit_update import SpendLimitUpdate
 from ..models.spend_limits_view import SpendLimitsView
@@ -173,12 +216,20 @@ from ..models.sso_connection_view import SsoConnectionView
 from ..models.sso_domain_challenge import SsoDomainChallenge
 from ..models.sso_enforcement_disabled import SsoEnforcementDisabled
 from ..models.sso_enforcement_update import SsoEnforcementUpdate
+from ..models.start_request import StartRequest
+from ..models.started import Started
 from ..models.stored_secret import StoredSecret
+from ..models.telemetry_connection_view import TelemetryConnectionView
+from ..models.telemetry_credentials import TelemetryCredentials
+from ..models.telemetry_credentials_stored import TelemetryCredentialsStored
+from ..models.telemetry_disconnected import TelemetryDisconnected
 from ..models.ticket_destination import TicketDestination
 from ..models.ticket_destination_settings import TicketDestinationSettings
 from ..models.update_cluster import UpdateCluster
+from ..models.update_environment_request import UpdateEnvironmentRequest
 from ..models.update_premerge_check import UpdatePremergeCheck
 from ..models.update_review_rule import UpdateReviewRule
+from ..models.update_role import UpdateRole
 from ..models.validate_repository_configuration import ValidateRepositoryConfiguration
 from ..models.verify_connection_request import VerifyConnectionRequest
 from ..types import UNSET, Unset
@@ -187,14 +238,26 @@ from .default import (
 )
 from .default import archive_repository_cluster as operation_archive_repository_cluster
 from .default import clear_alarm_watch as operation_clear_alarm_watch
+from .default import (
+    clear_environment_delivery_stall_threshold as operation_clear_environment_delivery_stall_threshold,
+)
 from .default import clear_existing_problem_channel as operation_clear_existing_problem_channel
 from .default import clear_investigations_channel as operation_clear_investigations_channel
 from .default import configure_organization_sso as operation_configure_organization_sso
 from .default import confirm_discovery as operation_confirm_discovery
+from .default import connect_custom_provider as operation_connect_custom_provider
+from .default import connect_telemetry as operation_connect_telemetry
 from .default import create_audit_cadence as operation_create_audit_cadence
+from .default import create_aws_connection as operation_create_aws_connection
+from .default import create_cloud_build_binding as operation_create_cloud_build_binding
+from .default import create_cloud_monitoring_intake as operation_create_cloud_monitoring_intake
+from .default import create_gcp_connection as operation_create_gcp_connection
+from .default import create_gcp_evidence_connection as operation_create_gcp_evidence_connection
+from .default import create_organization_api_key as operation_create_organization_api_key
 from .default import (
     create_organization_enterprise_sso_connection as operation_create_organization_enterprise_sso_connection,
 )
+from .default import create_organization_role as operation_create_organization_role
 from .default import create_postgres_catalog_binding as operation_create_postgres_catalog_binding
 from .default import create_repository_cluster as operation_create_repository_cluster
 from .default import create_review_rule as operation_create_review_rule
@@ -203,8 +266,13 @@ from .default import create_scim_token as operation_create_scim_token
 from .default import (
     decide_repository_review_preference as operation_decide_repository_review_preference,
 )
+from .default import declare_agent_identity as operation_declare_agent_identity
+from .default import (
+    declare_gcp_evidence_connection_unused as operation_declare_gcp_evidence_connection_unused,
+)
 from .default import delete_audit_cadence as operation_delete_audit_cadence
 from .default import delete_latent_risk_schedule as operation_delete_latent_risk_schedule
+from .default import delete_model_key as operation_delete_model_key
 from .default import (
     delete_my_notification_google_link as operation_delete_my_notification_google_link,
 )
@@ -217,7 +285,12 @@ from .default import (
     disable_organization_sso_enforcement as operation_disable_organization_sso_enforcement,
 )
 from .default import disable_postgres_catalog_binding as operation_disable_postgres_catalog_binding
+from .default import discard_aws_connection as operation_discard_aws_connection
 from .default import disconnect_connection as operation_disconnect_connection
+from .default import disconnect_customer_mcp_server as operation_disconnect_customer_mcp_server
+from .default import disconnect_external_connection as operation_disconnect_external_connection
+from .default import disconnect_telemetry as operation_disconnect_telemetry
+from .default import disconnect_vercel_installation as operation_disconnect_vercel_installation
 from .default import (
     dismiss_scheduled_review_confirmation as operation_dismiss_scheduled_review_confirmation,
 )
@@ -239,6 +312,9 @@ from .default import get_effective_configuration as operation_get_effective_conf
 from .default import (
     get_enterprise_configuration_schema as operation_get_enterprise_configuration_schema,
 )
+from .default import (
+    get_environment_delivery_configuration as operation_get_environment_delivery_configuration,
+)
 from .default import get_environment_sync_status as operation_get_environment_sync_status
 from .default import get_learning_review_md_move as operation_get_learning_review_md_move
 from .default import get_notification_defaults as operation_get_notification_defaults
@@ -259,7 +335,9 @@ from .default import get_scan_ticket_authorization as operation_get_scan_ticket_
 from .default import (
     grant_delivery_target_gate_requirement_exception as operation_grant_delivery_target_gate_requirement_exception,
 )
+from .default import grant_organization_role as operation_grant_organization_role
 from .default import issue_sso_domain_challenge as operation_issue_sso_domain_challenge
+from .default import link_telemetry_environment as operation_link_telemetry_environment
 from .default import list_agent_identities as operation_list_agent_identities
 from .default import list_agent_vendor_connections as operation_list_agent_vendor_connections
 from .default import list_automatic_fix_rules as operation_list_automatic_fix_rules
@@ -301,6 +379,10 @@ from .default import plan_enterprise_configuration as operation_plan_enterprise_
 from .default import plan_organization_configuration as operation_plan_organization_configuration
 from .default import plan_repository_configuration as operation_plan_repository_configuration
 from .default import propose_configuration_change as operation_propose_configuration_change
+from .default import (
+    put_environment_delivery_configuration as operation_put_environment_delivery_configuration,
+)
+from .default import put_model_key as operation_put_model_key
 from .default import put_my_subscription as operation_put_my_subscription
 from .default import put_organization_premerge_check as operation_put_organization_premerge_check
 from .default import put_organization_secret as operation_put_organization_secret
@@ -318,6 +400,7 @@ from .default import (
     replace_deploy_verification_signals as operation_replace_deploy_verification_signals,
 )
 from .default import replace_repo_config as operation_replace_repo_config
+from .default import replace_telemetry_credentials as operation_replace_telemetry_credentials
 from .default import (
     request_learning_decision_handoff as operation_request_learning_decision_handoff,
 )
@@ -325,21 +408,48 @@ from .default import request_pull_review as operation_request_pull_review
 from .default import request_recheck as operation_request_recheck
 from .default import request_scan as operation_request_scan
 from .default import resolve_source_repository as operation_resolve_source_repository
+from .default import retire_cloud_build_binding as operation_retire_cloud_build_binding
 from .default import revoke_automatic_fix_rule as operation_revoke_automatic_fix_rule
+from .default import revoke_cloud_monitoring_intake as operation_revoke_cloud_monitoring_intake
+from .default import (
+    revoke_cloudflare_workers_connection as operation_revoke_cloudflare_workers_connection,
+)
+from .default import revoke_customer_mcp_tool as operation_revoke_customer_mcp_tool
+from .default import revoke_gcp_connection as operation_revoke_gcp_connection
+from .default import revoke_organization_api_key as operation_revoke_organization_api_key
+from .default import (
+    revoke_organization_inventory_api_key as operation_revoke_organization_inventory_api_key,
+)
+from .default import revoke_organization_role_grant as operation_revoke_organization_role_grant
 from .default import revoke_scan_ticket_authorization as operation_revoke_scan_ticket_authorization
 from .default import revoke_scim_token as operation_revoke_scim_token
+from .default import revoke_vercel_connection as operation_revoke_vercel_connection
+from .default import save_github_issues as operation_save_github_issues
+from .default import set_aws_installer as operation_set_aws_installer
+from .default import set_aws_reads as operation_set_aws_reads
+from .default import set_aws_versioning_buckets as operation_set_aws_versioning_buckets
 from .default import (
     set_delivery_target_gate_requirement_policy as operation_set_delivery_target_gate_requirement_policy,
 )
+from .default import (
+    set_environment_delivery_stall_threshold as operation_set_environment_delivery_stall_threshold,
+)
 from .default import set_existing_problem_channel as operation_set_existing_problem_channel
+from .default import (
+    set_gcp_connection_credential_path as operation_set_gcp_connection_credential_path,
+)
 from .default import set_investigations_channel as operation_set_investigations_channel
 from .default import set_organization_secret as operation_set_organization_secret
+from .default import start_external_connection as operation_start_external_connection
 from .default import (
     start_my_notification_google_link as operation_start_my_notification_google_link,
 )
+from .default import unlink_telemetry_environment as operation_unlink_telemetry_environment
 from .default import update_audit_cadence as operation_update_audit_cadence
 from .default import update_automatic_fix_rule as operation_update_automatic_fix_rule
+from .default import update_environment as operation_update_environment
 from .default import update_environment_review_focus as operation_update_environment_review_focus
+from .default import update_organization_role as operation_update_organization_role
 from .default import update_personal_notifications as operation_update_personal_notifications
 from .default import (
     update_personal_organization_notifications as operation_update_personal_organization_notifications,
@@ -361,6 +471,9 @@ from .default import validate_repo_config as operation_validate_repo_config
 from .default import verify_connection as operation_verify_connection
 from .default import (
     withdraw_delivery_target_gate_requirement as operation_withdraw_delivery_target_gate_requirement,
+)
+from .default import (
+    withdraw_gcp_evidence_connection_unused as operation_withdraw_gcp_evidence_connection_unused,
 )
 
 
@@ -423,6 +536,21 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(AlarmWatchView, response.parsed)
 
+    def clear_environment_delivery_stall_threshold(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+    ) -> DeliveryStallThreshold:
+        with _transport.operation_errors():
+            response = operation_clear_environment_delivery_stall_threshold.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DeliveryStallThreshold, response.parsed)
+
     def clear_existing_problem_channel(
         self,
         org_id: UUID,
@@ -483,6 +611,38 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(ConfirmResponse, response.parsed)
 
+    def connect_custom_provider(
+        self,
+        org_id: UUID,
+        *,
+        body: ConnectCustomProvider,
+    ) -> CustomProviderConnection:
+        with _transport.operation_errors():
+            response = operation_connect_custom_provider.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CustomProviderConnection, response.parsed)
+
+    def connect_telemetry(
+        self,
+        org_id: UUID,
+        *,
+        body: ConnectTelemetry,
+    ) -> TelemetryConnectionView:
+        with _transport.operation_errors():
+            response = operation_connect_telemetry.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(TelemetryConnectionView, response.parsed)
+
     def create_audit_cadence(
         self,
         org_id: UUID,
@@ -499,6 +659,105 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(AuditCadenceMutationView, response.parsed)
 
+    def create_aws_connection(
+        self,
+        org_id: UUID,
+        *,
+        body: CreateAwsRequest | Unset = UNSET,
+    ) -> AwsConnectionView:
+        with _transport.operation_errors():
+            response = operation_create_aws_connection.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AwsConnectionView, response.parsed)
+
+    def create_cloud_build_binding(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        *,
+        body: CreateBindingRequest,
+    ) -> CreatedBinding:
+        with _transport.operation_errors():
+            response = operation_create_cloud_build_binding.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CreatedBinding, response.parsed)
+
+    def create_cloud_monitoring_intake(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+    ) -> CloudMonitoringIntakeIssued:
+        with _transport.operation_errors():
+            response = operation_create_cloud_monitoring_intake.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CloudMonitoringIntakeIssued, response.parsed)
+
+    def create_gcp_connection(
+        self,
+        org_id: UUID,
+        *,
+        body: CreateGcpConnection,
+    ) -> GcpConnection:
+        with _transport.operation_errors():
+            response = operation_create_gcp_connection.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GcpConnection, response.parsed)
+
+    def create_gcp_evidence_connection(
+        self,
+        org_id: UUID,
+        *,
+        body: CreateGcpEvidenceConnection,
+    ) -> GcpEvidenceConnection:
+        with _transport.operation_errors():
+            response = operation_create_gcp_evidence_connection.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GcpEvidenceConnection, response.parsed)
+
+    def create_organization_api_key(
+        self,
+        org_id: UUID,
+        *,
+        body: CreateToken,
+        idempotency_key: UUID,
+    ) -> OrganizationApiKeyReceipt | CreatedOrganizationApiKey:
+        with _transport.operation_errors():
+            response = operation_create_organization_api_key.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+                idempotency_key=idempotency_key,
+            )
+            if not (response.status_code == 200 or response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(OrganizationApiKeyReceipt | CreatedOrganizationApiKey, response.parsed)
+
     def create_organization_enterprise_sso_connection(
         self,
         org_id: UUID,
@@ -514,6 +773,22 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ClerkEnterpriseConnectionView, response.parsed)
+
+    def create_organization_role(
+        self,
+        org_id: UUID,
+        *,
+        body: CreateRole,
+    ) -> RoleMutationView:
+        with _transport.operation_errors():
+            response = operation_create_organization_role.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(RoleMutationView, response.parsed)
 
     def create_postgres_catalog_binding(
         self,
@@ -616,6 +891,37 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(ReviewPreferenceDecisionResponse, response.parsed)
 
+    def declare_agent_identity(
+        self,
+        org_id: UUID,
+        *,
+        body: DeclareAgentIdentity,
+    ) -> AgentIdentities:
+        with _transport.operation_errors():
+            response = operation_declare_agent_identity.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AgentIdentities, response.parsed)
+
+    def declare_gcp_evidence_connection_unused(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+    ) -> GcpConnectionChanged:
+        with _transport.operation_errors():
+            response = operation_declare_gcp_evidence_connection_unused.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GcpConnectionChanged, response.parsed)
+
     def delete_audit_cadence(
         self,
         org_id: UUID,
@@ -645,6 +951,21 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(LatentRiskScheduleDeleted, response.parsed)
+
+    def delete_model_key(
+        self,
+        org_id: UUID,
+        provider: LlmProvider,
+    ) -> DeletedModelKey:
+        with _transport.operation_errors():
+            response = operation_delete_model_key.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                provider=provider,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DeletedModelKey, response.parsed)
 
     def delete_my_notification_google_link(
         self,
@@ -776,6 +1097,24 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(PostgresCatalogBindingDisabled, response.parsed)
 
+    def discard_aws_connection(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+        *,
+        if_match: str,
+    ) -> DiscardAwsConnectionReceipt:
+        with _transport.operation_errors():
+            response = operation_discard_aws_connection.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DiscardAwsConnectionReceipt, response.parsed)
+
     def disconnect_connection(
         self,
         org_id: UUID,
@@ -799,6 +1138,66 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(DisconnectReceiptType0, response.parsed)
+
+    def disconnect_customer_mcp_server(
+        self,
+        org_id: UUID,
+        server_id: UUID,
+    ) -> IntegrationDisconnected:
+        with _transport.operation_errors():
+            response = operation_disconnect_customer_mcp_server.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                server_id=server_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(IntegrationDisconnected, response.parsed)
+
+    def disconnect_external_connection(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+    ) -> IntegrationDisconnected:
+        with _transport.operation_errors():
+            response = operation_disconnect_external_connection.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(IntegrationDisconnected, response.parsed)
+
+    def disconnect_telemetry(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+    ) -> TelemetryDisconnected:
+        with _transport.operation_errors():
+            response = operation_disconnect_telemetry.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(TelemetryDisconnected, response.parsed)
+
+    def disconnect_vercel_installation(
+        self,
+        org_id: UUID,
+        installation_id: UUID,
+    ) -> IntegrationDisconnected:
+        with _transport.operation_errors():
+            response = operation_disconnect_vercel_installation.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                installation_id=installation_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(IntegrationDisconnected, response.parsed)
 
     def dismiss_scheduled_review_confirmation(
         self,
@@ -995,6 +1394,21 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ConfigurationSchema, response.parsed)
+
+    def get_environment_delivery_configuration(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+    ) -> DeliveryConfigurationV2:
+        with _transport.operation_errors():
+            response = operation_get_environment_delivery_configuration.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DeliveryConfigurationV2, response.parsed)
 
     def get_environment_sync_status(
         self,
@@ -1266,6 +1680,24 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(GateRequirementException, response.parsed)
 
+    def grant_organization_role(
+        self,
+        org_id: UUID,
+        role_id: UUID,
+        *,
+        body: GrantRole,
+    ) -> RoleMutationView:
+        with _transport.operation_errors():
+            response = operation_grant_organization_role.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                role_id=role_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RoleMutationView, response.parsed)
+
     def issue_sso_domain_challenge(
         self,
         org_id: UUID,
@@ -1281,6 +1713,24 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(SsoDomainChallenge, response.parsed)
+
+    def link_telemetry_environment(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+        *,
+        body: LinkEnvironment,
+    ) -> TelemetryConnectionView:
+        with _transport.operation_errors():
+            response = operation_link_telemetry_environment.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(TelemetryConnectionView, response.parsed)
 
     def list_agent_identities(
         self,
@@ -1961,6 +2411,42 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(ConfigurationChangeProposal, response.parsed)
 
+    def put_environment_delivery_configuration(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        *,
+        body: PutDeliveryConfigurationV2,
+    ) -> DeliveryConfigurationV2:
+        with _transport.operation_errors():
+            response = operation_put_environment_delivery_configuration.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DeliveryConfigurationV2, response.parsed)
+
+    def put_model_key(
+        self,
+        org_id: UUID,
+        provider: LlmProvider,
+        *,
+        body: PutModelKeyRequest,
+    ) -> CredentialSummary:
+        with _transport.operation_errors():
+            response = operation_put_model_key.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                provider=provider,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CredentialSummary, response.parsed)
+
     def put_my_subscription(
         self,
         org_id: UUID,
@@ -2247,6 +2733,24 @@ class Operations:
                 cast(ConfigurationApplyReceipt, response.parsed), response.headers.get("ETag")
             )
 
+    def replace_telemetry_credentials(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+        *,
+        body: TelemetryCredentials,
+    ) -> TelemetryCredentialsStored:
+        with _transport.operation_errors():
+            response = operation_replace_telemetry_credentials.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(TelemetryCredentialsStored, response.parsed)
+
     def request_learning_decision_handoff(
         self,
         org_id: UUID,
@@ -2343,6 +2847,23 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(RepositoryAddress, response.parsed)
 
+    def retire_cloud_build_binding(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        binding_id: UUID,
+    ) -> CloudBuildBindingRetired:
+        with _transport.operation_errors():
+            response = operation_retire_cloud_build_binding.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                binding_id=binding_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CloudBuildBindingRetired, response.parsed)
+
     def revoke_automatic_fix_rule(
         self,
         org_id: UUID,
@@ -2357,6 +2878,123 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RevokedAutomaticFixRule, response.parsed)
+
+    def revoke_cloud_monitoring_intake(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+        intake_id: UUID,
+    ) -> CloudMonitoringIntakeRevoked:
+        with _transport.operation_errors():
+            response = operation_revoke_cloud_monitoring_intake.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+                intake_id=intake_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CloudMonitoringIntakeRevoked, response.parsed)
+
+    def revoke_cloudflare_workers_connection(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+    ) -> IntegrationRevoked:
+        with _transport.operation_errors():
+            response = operation_revoke_cloudflare_workers_connection.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(IntegrationRevoked, response.parsed)
+
+    def revoke_customer_mcp_tool(
+        self,
+        org_id: UUID,
+        server_id: UUID,
+        tool_id: UUID,
+    ) -> IntegrationRevoked:
+        with _transport.operation_errors():
+            response = operation_revoke_customer_mcp_tool.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                server_id=server_id,
+                tool_id=tool_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(IntegrationRevoked, response.parsed)
+
+    def revoke_gcp_connection(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+        *,
+        if_unused: bool | Unset = False,
+    ) -> GcpConnectionChanged:
+        with _transport.operation_errors():
+            response = operation_revoke_gcp_connection.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+                if_unused=if_unused,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GcpConnectionChanged, response.parsed)
+
+    def revoke_organization_api_key(
+        self,
+        org_id: UUID,
+        key_id: UUID,
+    ) -> OrganizationApiKeyRevoked:
+        with _transport.operation_errors():
+            response = operation_revoke_organization_api_key.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                key_id=key_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(OrganizationApiKeyRevoked, response.parsed)
+
+    def revoke_organization_inventory_api_key(
+        self,
+        org_id: UUID,
+        key_id: UUID,
+    ) -> OrganizationApiKeyRevoked:
+        with _transport.operation_errors():
+            response = operation_revoke_organization_inventory_api_key.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                key_id=key_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(OrganizationApiKeyRevoked, response.parsed)
+
+    def revoke_organization_role_grant(
+        self,
+        org_id: UUID,
+        role_id: UUID,
+        grant_id: UUID,
+        *,
+        body: RevokeRole,
+    ) -> RoleMutationView:
+        with _transport.operation_errors():
+            response = operation_revoke_organization_role_grant.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                role_id=role_id,
+                grant_id=grant_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RoleMutationView, response.parsed)
 
     def revoke_scan_ticket_authorization(
         self,
@@ -2388,6 +3026,97 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(ScimTokenRevoked, response.parsed)
 
+    def revoke_vercel_connection(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+    ) -> IntegrationRevoked:
+        with _transport.operation_errors():
+            response = operation_revoke_vercel_connection.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(IntegrationRevoked, response.parsed)
+
+    def save_github_issues(
+        self,
+        org_id: UUID,
+        *,
+        body: SaveGithubIssues,
+    ) -> GithubIssuesView:
+        with _transport.operation_errors():
+            response = operation_save_github_issues.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GithubIssuesView, response.parsed)
+
+    def set_aws_installer(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+        *,
+        body: SetInstallerRequest,
+        if_match: str,
+    ) -> AwsConnectionView:
+        with _transport.operation_errors():
+            response = operation_set_aws_installer.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+                body=body,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AwsConnectionView, response.parsed)
+
+    def set_aws_reads(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+        *,
+        body: SetAwsReadsRequest,
+        if_match: str,
+    ) -> AwsConnectionView:
+        with _transport.operation_errors():
+            response = operation_set_aws_reads.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+                body=body,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AwsConnectionView, response.parsed)
+
+    def set_aws_versioning_buckets(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+        *,
+        body: SetAwsVersioningBucketsRequest,
+        if_match: str,
+    ) -> AwsConnectionView:
+        with _transport.operation_errors():
+            response = operation_set_aws_versioning_buckets.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+                body=body,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AwsConnectionView, response.parsed)
+
     def set_delivery_target_gate_requirement_policy(
         self,
         org_id: UUID,
@@ -2410,6 +3139,24 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(GateRequirementPolicy, response.parsed)
 
+    def set_environment_delivery_stall_threshold(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        *,
+        body: DeliveryStallThresholdRequest,
+    ) -> DeliveryStallThreshold:
+        with _transport.operation_errors():
+            response = operation_set_environment_delivery_stall_threshold.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DeliveryStallThreshold, response.parsed)
+
     def set_existing_problem_channel(
         self,
         org_id: UUID,
@@ -2425,6 +3172,24 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ExistingProblemChannelView, response.parsed)
+
+    def set_gcp_connection_credential_path(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+        *,
+        body: SetGcpCredentialPath,
+    ) -> GcpConnectionChanged:
+        with _transport.operation_errors():
+            response = operation_set_gcp_connection_credential_path.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GcpConnectionChanged, response.parsed)
 
     def set_investigations_channel(
         self,
@@ -2462,6 +3227,22 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(StoredSecret, response.parsed)
 
+    def start_external_connection(
+        self,
+        org_id: UUID,
+        *,
+        body: StartRequest,
+    ) -> Started:
+        with _transport.operation_errors():
+            response = operation_start_external_connection.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(Started, response.parsed)
+
     def start_my_notification_google_link(
         self,
         org_id: UUID,
@@ -2474,6 +3255,23 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(NotificationGoogleConsent, response.parsed)
+
+    def unlink_telemetry_environment(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+        environment_id: UUID,
+    ) -> TelemetryConnectionView:
+        with _transport.operation_errors():
+            response = operation_unlink_telemetry_environment.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+                environment_id=environment_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(TelemetryConnectionView, response.parsed)
 
     def update_audit_cadence(
         self,
@@ -2509,6 +3307,24 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(FixRule, response.parsed)
 
+    def update_environment(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        *,
+        body: UpdateEnvironmentRequest,
+    ) -> EnvironmentDetail:
+        with _transport.operation_errors():
+            response = operation_update_environment.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(EnvironmentDetail, response.parsed)
+
     def update_environment_review_focus(
         self,
         org_id: UUID,
@@ -2526,6 +3342,24 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ReviewFocus, response.parsed)
+
+    def update_organization_role(
+        self,
+        org_id: UUID,
+        role_id: UUID,
+        *,
+        body: UpdateRole,
+    ) -> RoleMutationView:
+        with _transport.operation_errors():
+            response = operation_update_organization_role.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                role_id=role_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RoleMutationView, response.parsed)
 
     def update_personal_notifications(
         self,
@@ -2795,6 +3629,21 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(GateRequirementEntry, response.parsed)
 
+    def withdraw_gcp_evidence_connection_unused(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+    ) -> GcpConnectionChanged:
+        with _transport.operation_errors():
+            response = operation_withdraw_gcp_evidence_connection_unused.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GcpConnectionChanged, response.parsed)
+
 
 class AsyncOperations:
     _api: AuthenticatedClient
@@ -2854,6 +3703,21 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(AlarmWatchView, response.parsed)
+
+    async def clear_environment_delivery_stall_threshold(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+    ) -> DeliveryStallThreshold:
+        with _transport.operation_errors():
+            response = await operation_clear_environment_delivery_stall_threshold.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DeliveryStallThreshold, response.parsed)
 
     async def clear_existing_problem_channel(
         self,
@@ -2915,6 +3779,38 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(ConfirmResponse, response.parsed)
 
+    async def connect_custom_provider(
+        self,
+        org_id: UUID,
+        *,
+        body: ConnectCustomProvider,
+    ) -> CustomProviderConnection:
+        with _transport.operation_errors():
+            response = await operation_connect_custom_provider.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CustomProviderConnection, response.parsed)
+
+    async def connect_telemetry(
+        self,
+        org_id: UUID,
+        *,
+        body: ConnectTelemetry,
+    ) -> TelemetryConnectionView:
+        with _transport.operation_errors():
+            response = await operation_connect_telemetry.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(TelemetryConnectionView, response.parsed)
+
     async def create_audit_cadence(
         self,
         org_id: UUID,
@@ -2930,6 +3826,105 @@ class AsyncOperations:
             if not (response.status_code == 201):
                 raise _transport.invalid_response()
             return cast(AuditCadenceMutationView, response.parsed)
+
+    async def create_aws_connection(
+        self,
+        org_id: UUID,
+        *,
+        body: CreateAwsRequest | Unset = UNSET,
+    ) -> AwsConnectionView:
+        with _transport.operation_errors():
+            response = await operation_create_aws_connection.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AwsConnectionView, response.parsed)
+
+    async def create_cloud_build_binding(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        *,
+        body: CreateBindingRequest,
+    ) -> CreatedBinding:
+        with _transport.operation_errors():
+            response = await operation_create_cloud_build_binding.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CreatedBinding, response.parsed)
+
+    async def create_cloud_monitoring_intake(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+    ) -> CloudMonitoringIntakeIssued:
+        with _transport.operation_errors():
+            response = await operation_create_cloud_monitoring_intake.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CloudMonitoringIntakeIssued, response.parsed)
+
+    async def create_gcp_connection(
+        self,
+        org_id: UUID,
+        *,
+        body: CreateGcpConnection,
+    ) -> GcpConnection:
+        with _transport.operation_errors():
+            response = await operation_create_gcp_connection.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GcpConnection, response.parsed)
+
+    async def create_gcp_evidence_connection(
+        self,
+        org_id: UUID,
+        *,
+        body: CreateGcpEvidenceConnection,
+    ) -> GcpEvidenceConnection:
+        with _transport.operation_errors():
+            response = await operation_create_gcp_evidence_connection.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GcpEvidenceConnection, response.parsed)
+
+    async def create_organization_api_key(
+        self,
+        org_id: UUID,
+        *,
+        body: CreateToken,
+        idempotency_key: UUID,
+    ) -> OrganizationApiKeyReceipt | CreatedOrganizationApiKey:
+        with _transport.operation_errors():
+            response = await operation_create_organization_api_key.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+                idempotency_key=idempotency_key,
+            )
+            if not (response.status_code == 200 or response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(OrganizationApiKeyReceipt | CreatedOrganizationApiKey, response.parsed)
 
     async def create_organization_enterprise_sso_connection(
         self,
@@ -2948,6 +3943,22 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ClerkEnterpriseConnectionView, response.parsed)
+
+    async def create_organization_role(
+        self,
+        org_id: UUID,
+        *,
+        body: CreateRole,
+    ) -> RoleMutationView:
+        with _transport.operation_errors():
+            response = await operation_create_organization_role.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(RoleMutationView, response.parsed)
 
     async def create_postgres_catalog_binding(
         self,
@@ -3050,6 +4061,37 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(ReviewPreferenceDecisionResponse, response.parsed)
 
+    async def declare_agent_identity(
+        self,
+        org_id: UUID,
+        *,
+        body: DeclareAgentIdentity,
+    ) -> AgentIdentities:
+        with _transport.operation_errors():
+            response = await operation_declare_agent_identity.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AgentIdentities, response.parsed)
+
+    async def declare_gcp_evidence_connection_unused(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+    ) -> GcpConnectionChanged:
+        with _transport.operation_errors():
+            response = await operation_declare_gcp_evidence_connection_unused.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GcpConnectionChanged, response.parsed)
+
     async def delete_audit_cadence(
         self,
         org_id: UUID,
@@ -3079,6 +4121,21 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(LatentRiskScheduleDeleted, response.parsed)
+
+    async def delete_model_key(
+        self,
+        org_id: UUID,
+        provider: LlmProvider,
+    ) -> DeletedModelKey:
+        with _transport.operation_errors():
+            response = await operation_delete_model_key.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                provider=provider,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DeletedModelKey, response.parsed)
 
     async def delete_my_notification_google_link(
         self,
@@ -3210,6 +4267,24 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(PostgresCatalogBindingDisabled, response.parsed)
 
+    async def discard_aws_connection(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+        *,
+        if_match: str,
+    ) -> DiscardAwsConnectionReceipt:
+        with _transport.operation_errors():
+            response = await operation_discard_aws_connection.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DiscardAwsConnectionReceipt, response.parsed)
+
     async def disconnect_connection(
         self,
         org_id: UUID,
@@ -3233,6 +4308,66 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(DisconnectReceiptType0, response.parsed)
+
+    async def disconnect_customer_mcp_server(
+        self,
+        org_id: UUID,
+        server_id: UUID,
+    ) -> IntegrationDisconnected:
+        with _transport.operation_errors():
+            response = await operation_disconnect_customer_mcp_server.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                server_id=server_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(IntegrationDisconnected, response.parsed)
+
+    async def disconnect_external_connection(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+    ) -> IntegrationDisconnected:
+        with _transport.operation_errors():
+            response = await operation_disconnect_external_connection.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(IntegrationDisconnected, response.parsed)
+
+    async def disconnect_telemetry(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+    ) -> TelemetryDisconnected:
+        with _transport.operation_errors():
+            response = await operation_disconnect_telemetry.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(TelemetryDisconnected, response.parsed)
+
+    async def disconnect_vercel_installation(
+        self,
+        org_id: UUID,
+        installation_id: UUID,
+    ) -> IntegrationDisconnected:
+        with _transport.operation_errors():
+            response = await operation_disconnect_vercel_installation.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                installation_id=installation_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(IntegrationDisconnected, response.parsed)
 
     async def dismiss_scheduled_review_confirmation(
         self,
@@ -3431,6 +4566,21 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ConfigurationSchema, response.parsed)
+
+    async def get_environment_delivery_configuration(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+    ) -> DeliveryConfigurationV2:
+        with _transport.operation_errors():
+            response = await operation_get_environment_delivery_configuration.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DeliveryConfigurationV2, response.parsed)
 
     async def get_environment_sync_status(
         self,
@@ -3704,6 +4854,24 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(GateRequirementException, response.parsed)
 
+    async def grant_organization_role(
+        self,
+        org_id: UUID,
+        role_id: UUID,
+        *,
+        body: GrantRole,
+    ) -> RoleMutationView:
+        with _transport.operation_errors():
+            response = await operation_grant_organization_role.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                role_id=role_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RoleMutationView, response.parsed)
+
     async def issue_sso_domain_challenge(
         self,
         org_id: UUID,
@@ -3719,6 +4887,24 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(SsoDomainChallenge, response.parsed)
+
+    async def link_telemetry_environment(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+        *,
+        body: LinkEnvironment,
+    ) -> TelemetryConnectionView:
+        with _transport.operation_errors():
+            response = await operation_link_telemetry_environment.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(TelemetryConnectionView, response.parsed)
 
     async def list_agent_identities(
         self,
@@ -4401,6 +5587,42 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(ConfigurationChangeProposal, response.parsed)
 
+    async def put_environment_delivery_configuration(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        *,
+        body: PutDeliveryConfigurationV2,
+    ) -> DeliveryConfigurationV2:
+        with _transport.operation_errors():
+            response = await operation_put_environment_delivery_configuration.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DeliveryConfigurationV2, response.parsed)
+
+    async def put_model_key(
+        self,
+        org_id: UUID,
+        provider: LlmProvider,
+        *,
+        body: PutModelKeyRequest,
+    ) -> CredentialSummary:
+        with _transport.operation_errors():
+            response = await operation_put_model_key.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                provider=provider,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CredentialSummary, response.parsed)
+
     async def put_my_subscription(
         self,
         org_id: UUID,
@@ -4687,6 +5909,24 @@ class AsyncOperations:
                 cast(ConfigurationApplyReceipt, response.parsed), response.headers.get("ETag")
             )
 
+    async def replace_telemetry_credentials(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+        *,
+        body: TelemetryCredentials,
+    ) -> TelemetryCredentialsStored:
+        with _transport.operation_errors():
+            response = await operation_replace_telemetry_credentials.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(TelemetryCredentialsStored, response.parsed)
+
     async def request_learning_decision_handoff(
         self,
         org_id: UUID,
@@ -4783,6 +6023,23 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(RepositoryAddress, response.parsed)
 
+    async def retire_cloud_build_binding(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        binding_id: UUID,
+    ) -> CloudBuildBindingRetired:
+        with _transport.operation_errors():
+            response = await operation_retire_cloud_build_binding.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                binding_id=binding_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CloudBuildBindingRetired, response.parsed)
+
     async def revoke_automatic_fix_rule(
         self,
         org_id: UUID,
@@ -4797,6 +6054,123 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RevokedAutomaticFixRule, response.parsed)
+
+    async def revoke_cloud_monitoring_intake(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+        intake_id: UUID,
+    ) -> CloudMonitoringIntakeRevoked:
+        with _transport.operation_errors():
+            response = await operation_revoke_cloud_monitoring_intake.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+                intake_id=intake_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CloudMonitoringIntakeRevoked, response.parsed)
+
+    async def revoke_cloudflare_workers_connection(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+    ) -> IntegrationRevoked:
+        with _transport.operation_errors():
+            response = await operation_revoke_cloudflare_workers_connection.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(IntegrationRevoked, response.parsed)
+
+    async def revoke_customer_mcp_tool(
+        self,
+        org_id: UUID,
+        server_id: UUID,
+        tool_id: UUID,
+    ) -> IntegrationRevoked:
+        with _transport.operation_errors():
+            response = await operation_revoke_customer_mcp_tool.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                server_id=server_id,
+                tool_id=tool_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(IntegrationRevoked, response.parsed)
+
+    async def revoke_gcp_connection(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+        *,
+        if_unused: bool | Unset = False,
+    ) -> GcpConnectionChanged:
+        with _transport.operation_errors():
+            response = await operation_revoke_gcp_connection.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+                if_unused=if_unused,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GcpConnectionChanged, response.parsed)
+
+    async def revoke_organization_api_key(
+        self,
+        org_id: UUID,
+        key_id: UUID,
+    ) -> OrganizationApiKeyRevoked:
+        with _transport.operation_errors():
+            response = await operation_revoke_organization_api_key.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                key_id=key_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(OrganizationApiKeyRevoked, response.parsed)
+
+    async def revoke_organization_inventory_api_key(
+        self,
+        org_id: UUID,
+        key_id: UUID,
+    ) -> OrganizationApiKeyRevoked:
+        with _transport.operation_errors():
+            response = await operation_revoke_organization_inventory_api_key.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                key_id=key_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(OrganizationApiKeyRevoked, response.parsed)
+
+    async def revoke_organization_role_grant(
+        self,
+        org_id: UUID,
+        role_id: UUID,
+        grant_id: UUID,
+        *,
+        body: RevokeRole,
+    ) -> RoleMutationView:
+        with _transport.operation_errors():
+            response = await operation_revoke_organization_role_grant.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                role_id=role_id,
+                grant_id=grant_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RoleMutationView, response.parsed)
 
     async def revoke_scan_ticket_authorization(
         self,
@@ -4828,6 +6202,97 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(ScimTokenRevoked, response.parsed)
 
+    async def revoke_vercel_connection(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+    ) -> IntegrationRevoked:
+        with _transport.operation_errors():
+            response = await operation_revoke_vercel_connection.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(IntegrationRevoked, response.parsed)
+
+    async def save_github_issues(
+        self,
+        org_id: UUID,
+        *,
+        body: SaveGithubIssues,
+    ) -> GithubIssuesView:
+        with _transport.operation_errors():
+            response = await operation_save_github_issues.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GithubIssuesView, response.parsed)
+
+    async def set_aws_installer(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+        *,
+        body: SetInstallerRequest,
+        if_match: str,
+    ) -> AwsConnectionView:
+        with _transport.operation_errors():
+            response = await operation_set_aws_installer.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+                body=body,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AwsConnectionView, response.parsed)
+
+    async def set_aws_reads(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+        *,
+        body: SetAwsReadsRequest,
+        if_match: str,
+    ) -> AwsConnectionView:
+        with _transport.operation_errors():
+            response = await operation_set_aws_reads.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+                body=body,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AwsConnectionView, response.parsed)
+
+    async def set_aws_versioning_buckets(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+        *,
+        body: SetAwsVersioningBucketsRequest,
+        if_match: str,
+    ) -> AwsConnectionView:
+        with _transport.operation_errors():
+            response = await operation_set_aws_versioning_buckets.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+                body=body,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AwsConnectionView, response.parsed)
+
     async def set_delivery_target_gate_requirement_policy(
         self,
         org_id: UUID,
@@ -4850,6 +6315,24 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(GateRequirementPolicy, response.parsed)
 
+    async def set_environment_delivery_stall_threshold(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        *,
+        body: DeliveryStallThresholdRequest,
+    ) -> DeliveryStallThreshold:
+        with _transport.operation_errors():
+            response = await operation_set_environment_delivery_stall_threshold.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DeliveryStallThreshold, response.parsed)
+
     async def set_existing_problem_channel(
         self,
         org_id: UUID,
@@ -4865,6 +6348,24 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ExistingProblemChannelView, response.parsed)
+
+    async def set_gcp_connection_credential_path(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+        *,
+        body: SetGcpCredentialPath,
+    ) -> GcpConnectionChanged:
+        with _transport.operation_errors():
+            response = await operation_set_gcp_connection_credential_path.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GcpConnectionChanged, response.parsed)
 
     async def set_investigations_channel(
         self,
@@ -4902,6 +6403,22 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(StoredSecret, response.parsed)
 
+    async def start_external_connection(
+        self,
+        org_id: UUID,
+        *,
+        body: StartRequest,
+    ) -> Started:
+        with _transport.operation_errors():
+            response = await operation_start_external_connection.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(Started, response.parsed)
+
     async def start_my_notification_google_link(
         self,
         org_id: UUID,
@@ -4914,6 +6431,23 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(NotificationGoogleConsent, response.parsed)
+
+    async def unlink_telemetry_environment(
+        self,
+        org_id: UUID,
+        connection_id: UUID,
+        environment_id: UUID,
+    ) -> TelemetryConnectionView:
+        with _transport.operation_errors():
+            response = await operation_unlink_telemetry_environment.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                connection_id=connection_id,
+                environment_id=environment_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(TelemetryConnectionView, response.parsed)
 
     async def update_audit_cadence(
         self,
@@ -4949,6 +6483,24 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(FixRule, response.parsed)
 
+    async def update_environment(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        *,
+        body: UpdateEnvironmentRequest,
+    ) -> EnvironmentDetail:
+        with _transport.operation_errors():
+            response = await operation_update_environment.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(EnvironmentDetail, response.parsed)
+
     async def update_environment_review_focus(
         self,
         org_id: UUID,
@@ -4966,6 +6518,24 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ReviewFocus, response.parsed)
+
+    async def update_organization_role(
+        self,
+        org_id: UUID,
+        role_id: UUID,
+        *,
+        body: UpdateRole,
+    ) -> RoleMutationView:
+        with _transport.operation_errors():
+            response = await operation_update_organization_role.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                role_id=role_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RoleMutationView, response.parsed)
 
     async def update_personal_notifications(
         self,
@@ -5234,3 +6804,18 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(GateRequirementEntry, response.parsed)
+
+    async def withdraw_gcp_evidence_connection_unused(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+    ) -> GcpConnectionChanged:
+        with _transport.operation_errors():
+            response = await operation_withdraw_gcp_evidence_connection_unused.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(GcpConnectionChanged, response.parsed)
