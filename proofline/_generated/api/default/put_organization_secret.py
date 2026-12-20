@@ -67,12 +67,14 @@ def sync_detailed(
     client: AuthenticatedClient,
     body: SecretValue,
 ) -> Response[Problem | StoredSecret]:
-    """Store a secret
+    """Store a secret (deprecated)
 
-     Stores a value under a name in the organization and replaces any earlier value of that name. The
-    operation is write-only: no response returns the value, and configuration documents refer to the
-    secret by name. A name starts with an ASCII letter and continues with letters, digits, `_` or `-`,
-    up to 64 characters. Returns the name alone.
+     Deprecated compatibility alias for `set_organization_secret` (`PUT
+    /v2/orgs/{org_id}/secrets/{name}`). Use `set_organization_secret` instead; this path remains
+    callable through one SDK release before retirement. Stores a value under a name in the organization
+    and replaces any earlier value of that name. The operation is write-only: no response returns the
+    value, and configuration documents refer to the secret by name. A name starts with an ASCII letter
+    and continues with letters, digits, `_` or `-`, up to 64 characters. Returns the name alone.
 
     Args:
         org_id (UUID):
@@ -108,12 +110,14 @@ def sync(
     client: AuthenticatedClient,
     body: SecretValue,
 ) -> Problem | StoredSecret | None:
-    """Store a secret
+    """Store a secret (deprecated)
 
-     Stores a value under a name in the organization and replaces any earlier value of that name. The
-    operation is write-only: no response returns the value, and configuration documents refer to the
-    secret by name. A name starts with an ASCII letter and continues with letters, digits, `_` or `-`,
-    up to 64 characters. Returns the name alone.
+     Deprecated compatibility alias for `set_organization_secret` (`PUT
+    /v2/orgs/{org_id}/secrets/{name}`). Use `set_organization_secret` instead; this path remains
+    callable through one SDK release before retirement. Stores a value under a name in the organization
+    and replaces any earlier value of that name. The operation is write-only: no response returns the
+    value, and configuration documents refer to the secret by name. A name starts with an ASCII letter
+    and continues with letters, digits, `_` or `-`, up to 64 characters. Returns the name alone.
 
     Args:
         org_id (UUID):
@@ -144,12 +148,14 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     body: SecretValue,
 ) -> Response[Problem | StoredSecret]:
-    """Store a secret
+    """Store a secret (deprecated)
 
-     Stores a value under a name in the organization and replaces any earlier value of that name. The
-    operation is write-only: no response returns the value, and configuration documents refer to the
-    secret by name. A name starts with an ASCII letter and continues with letters, digits, `_` or `-`,
-    up to 64 characters. Returns the name alone.
+     Deprecated compatibility alias for `set_organization_secret` (`PUT
+    /v2/orgs/{org_id}/secrets/{name}`). Use `set_organization_secret` instead; this path remains
+    callable through one SDK release before retirement. Stores a value under a name in the organization
+    and replaces any earlier value of that name. The operation is write-only: no response returns the
+    value, and configuration documents refer to the secret by name. A name starts with an ASCII letter
+    and continues with letters, digits, `_` or `-`, up to 64 characters. Returns the name alone.
 
     Args:
         org_id (UUID):
@@ -183,12 +189,14 @@ async def asyncio(
     client: AuthenticatedClient,
     body: SecretValue,
 ) -> Problem | StoredSecret | None:
-    """Store a secret
+    """Store a secret (deprecated)
 
-     Stores a value under a name in the organization and replaces any earlier value of that name. The
-    operation is write-only: no response returns the value, and configuration documents refer to the
-    secret by name. A name starts with an ASCII letter and continues with letters, digits, `_` or `-`,
-    up to 64 characters. Returns the name alone.
+     Deprecated compatibility alias for `set_organization_secret` (`PUT
+    /v2/orgs/{org_id}/secrets/{name}`). Use `set_organization_secret` instead; this path remains
+    callable through one SDK release before retirement. Stores a value under a name in the organization
+    and replaces any earlier value of that name. The operation is write-only: no response returns the
+    value, and configuration documents refer to the secret by name. A name starts with an ASCII letter
+    and continues with letters, digits, `_` or `-`, up to 64 characters. Returns the name alone.
 
     Args:
         org_id (UUID):

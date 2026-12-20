@@ -70,6 +70,7 @@ from ..models.create_policy_template_version import CreatePolicyTemplateVersion
 from ..models.create_review_rule import CreateReviewRule
 from ..models.create_role import CreateRole
 from ..models.create_token import CreateToken
+from ..models.created_api_token import CreatedApiToken
 from ..models.created_binding import CreatedBinding
 from ..models.created_organization_api_key import CreatedOrganizationApiKey
 from ..models.created_scim_token import CreatedScimToken
@@ -143,6 +144,9 @@ from ..models.link_environment import LinkEnvironment
 from ..models.llm_provider import LlmProvider
 from ..models.memory_file_view import MemoryFileView
 from ..models.memory_tree import MemoryTree
+from ..models.new_grant import NewGrant
+from ..models.new_service_account import NewServiceAccount
+from ..models.new_service_key import NewServiceKey
 from ..models.new_ticket_destination import NewTicketDestination
 from ..models.notification_default_patch import NotificationDefaultPatch
 from ..models.notification_defaults import NotificationDefaults
@@ -190,6 +194,7 @@ from ..models.repository_address import RepositoryAddress
 from ..models.repository_cluster_page import RepositoryClusterPage
 from ..models.repository_configuration_overrides import RepositoryConfigurationOverrides
 from ..models.repository_file_validation import RepositoryFileValidation
+from ..models.repository_grant_view import RepositoryGrantView
 from ..models.repository_list_page import RepositoryListPage
 from ..models.repository_scan_ticket_authorization import RepositoryScanTicketAuthorization
 from ..models.resource_kind import ResourceKind
@@ -222,7 +227,10 @@ from ..models.seat_settings_update import SeatSettingsUpdate
 from ..models.seat_settings_view import SeatSettingsView
 from ..models.secret_value import SecretValue
 from ..models.send_setup_message import SendSetupMessage
+from ..models.service_account_disabled import ServiceAccountDisabled
+from ..models.service_account_grant_revoked import ServiceAccountGrantRevoked
 from ..models.service_account_inventory_page import ServiceAccountInventoryPage
+from ..models.service_account_view import ServiceAccountView
 from ..models.set_aws_reads_request import SetAwsReadsRequest
 from ..models.set_aws_versioning_buckets_request import SetAwsVersioningBucketsRequest
 from ..models.set_gate_requirement_policy import SetGateRequirementPolicy
@@ -305,6 +313,8 @@ from .default import create_repository_cluster as operation_create_repository_cl
 from .default import create_review_rule as operation_create_review_rule
 from .default import create_scan_ticket_destination as operation_create_scan_ticket_destination
 from .default import create_scim_token as operation_create_scim_token
+from .default import create_service_account as operation_create_service_account
+from .default import create_service_account_key as operation_create_service_account_key
 from .default import (
     decide_repository_review_preference as operation_decide_repository_review_preference,
 )
@@ -327,6 +337,7 @@ from .default import (
     disable_organization_sso_enforcement as operation_disable_organization_sso_enforcement,
 )
 from .default import disable_postgres_catalog_binding as operation_disable_postgres_catalog_binding
+from .default import disable_service_account as operation_disable_service_account
 from .default import discard_aws_connection as operation_discard_aws_connection
 from .default import disconnect_connection as operation_disconnect_connection
 from .default import disconnect_customer_mcp_server as operation_disconnect_customer_mcp_server
@@ -379,6 +390,7 @@ from .default import (
     grant_delivery_target_gate_requirement_exception as operation_grant_delivery_target_gate_requirement_exception,
 )
 from .default import grant_organization_role as operation_grant_organization_role
+from .default import grant_service_account_repository as operation_grant_service_account_repository
 from .default import issue_sso_domain_challenge as operation_issue_sso_domain_challenge
 from .default import link_telemetry_environment as operation_link_telemetry_environment
 from .default import list_agent_identities as operation_list_agent_identities
@@ -469,6 +481,7 @@ from .default import (
 from .default import revoke_organization_role_grant as operation_revoke_organization_role_grant
 from .default import revoke_scan_ticket_authorization as operation_revoke_scan_ticket_authorization
 from .default import revoke_scim_token as operation_revoke_scim_token
+from .default import revoke_service_account_grant as operation_revoke_service_account_grant
 from .default import revoke_vercel_connection as operation_revoke_vercel_connection
 from .default import save_github_issues as operation_save_github_issues
 from .default import send_setup_message as operation_send_setup_message
@@ -1086,6 +1099,40 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(CreatedScimToken, response.parsed)
 
+    def create_service_account(
+        self,
+        org_id: UUID,
+        *,
+        body: NewServiceAccount,
+    ) -> ServiceAccountView:
+        with _transport.operation_errors():
+            response = operation_create_service_account.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(ServiceAccountView, response.parsed)
+
+    def create_service_account_key(
+        self,
+        org_id: UUID,
+        service_account_id: UUID,
+        *,
+        body: NewServiceKey,
+    ) -> CreatedApiToken:
+        with _transport.operation_errors():
+            response = operation_create_service_account_key.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                service_account_id=service_account_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CreatedApiToken, response.parsed)
+
     def decide_repository_review_preference(
         self,
         org_id: UUID,
@@ -1311,6 +1358,21 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(PostgresCatalogBindingDisabled, response.parsed)
+
+    def disable_service_account(
+        self,
+        org_id: UUID,
+        service_account_id: UUID,
+    ) -> ServiceAccountDisabled:
+        with _transport.operation_errors():
+            response = operation_disable_service_account.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                service_account_id=service_account_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ServiceAccountDisabled, response.parsed)
 
     def discard_aws_connection(
         self,
@@ -1925,6 +1987,24 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RoleMutationView, response.parsed)
+
+    def grant_service_account_repository(
+        self,
+        org_id: UUID,
+        service_account_id: UUID,
+        *,
+        body: NewGrant,
+    ) -> RepositoryGrantView:
+        with _transport.operation_errors():
+            response = operation_grant_service_account_repository.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                service_account_id=service_account_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RepositoryGrantView, response.parsed)
 
     def issue_sso_domain_challenge(
         self,
@@ -3297,6 +3377,23 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(ScimTokenRevoked, response.parsed)
 
+    def revoke_service_account_grant(
+        self,
+        org_id: UUID,
+        service_account_id: UUID,
+        grant_id: UUID,
+    ) -> ServiceAccountGrantRevoked:
+        with _transport.operation_errors():
+            response = operation_revoke_service_account_grant.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                service_account_id=service_account_id,
+                grant_id=grant_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ServiceAccountGrantRevoked, response.parsed)
+
     def revoke_vercel_connection(
         self,
         org_id: UUID,
@@ -4554,6 +4651,40 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(CreatedScimToken, response.parsed)
 
+    async def create_service_account(
+        self,
+        org_id: UUID,
+        *,
+        body: NewServiceAccount,
+    ) -> ServiceAccountView:
+        with _transport.operation_errors():
+            response = await operation_create_service_account.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(ServiceAccountView, response.parsed)
+
+    async def create_service_account_key(
+        self,
+        org_id: UUID,
+        service_account_id: UUID,
+        *,
+        body: NewServiceKey,
+    ) -> CreatedApiToken:
+        with _transport.operation_errors():
+            response = await operation_create_service_account_key.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                service_account_id=service_account_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CreatedApiToken, response.parsed)
+
     async def decide_repository_review_preference(
         self,
         org_id: UUID,
@@ -4779,6 +4910,21 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(PostgresCatalogBindingDisabled, response.parsed)
+
+    async def disable_service_account(
+        self,
+        org_id: UUID,
+        service_account_id: UUID,
+    ) -> ServiceAccountDisabled:
+        with _transport.operation_errors():
+            response = await operation_disable_service_account.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                service_account_id=service_account_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ServiceAccountDisabled, response.parsed)
 
     async def discard_aws_connection(
         self,
@@ -5397,6 +5543,24 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RoleMutationView, response.parsed)
+
+    async def grant_service_account_repository(
+        self,
+        org_id: UUID,
+        service_account_id: UUID,
+        *,
+        body: NewGrant,
+    ) -> RepositoryGrantView:
+        with _transport.operation_errors():
+            response = await operation_grant_service_account_repository.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                service_account_id=service_account_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RepositoryGrantView, response.parsed)
 
     async def issue_sso_domain_challenge(
         self,
@@ -6770,6 +6934,23 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ScimTokenRevoked, response.parsed)
+
+    async def revoke_service_account_grant(
+        self,
+        org_id: UUID,
+        service_account_id: UUID,
+        grant_id: UUID,
+    ) -> ServiceAccountGrantRevoked:
+        with _transport.operation_errors():
+            response = await operation_revoke_service_account_grant.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                service_account_id=service_account_id,
+                grant_id=grant_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ServiceAccountGrantRevoked, response.parsed)
 
     async def revoke_vercel_connection(
         self,

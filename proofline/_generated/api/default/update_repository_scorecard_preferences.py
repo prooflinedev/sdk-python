@@ -75,9 +75,14 @@ def sync_detailed(
 ) -> Response[Problem | ScorecardPreferences]:
     """Update repository scorecard preferences
 
-     Updates scorecard display preferences for a repository. Requires admission to the Pull request
-    automation private beta and a browser session of an authorized administrator. An organization
-    administrator can request access in Settings → Workspace → General & Notifications → Private beta.
+     Updates scorecard display preferences for a repository. Requires a full browser session and current
+    repository read access. On GitHub, you must be a repository administrator or a recently
+    authenticated organization administrator. On GitLab, you must be a recently authenticated
+    organization administrator and a verified root group Owner with access to the selected project. This
+    write returns 404 unless the organization is admitted to the private beta. Workspace lists this beta
+    as Merge request automation for GitLab and PR automation for GitHub.com and GitHub Enterprise
+    Server. In Settings → Workspace → General & Notifications → Private beta, an organization
+    administrator can select Request access on the matching row.
 
     Args:
         org_id (UUID):
@@ -116,9 +121,14 @@ def sync(
 ) -> Problem | ScorecardPreferences | None:
     """Update repository scorecard preferences
 
-     Updates scorecard display preferences for a repository. Requires admission to the Pull request
-    automation private beta and a browser session of an authorized administrator. An organization
-    administrator can request access in Settings → Workspace → General & Notifications → Private beta.
+     Updates scorecard display preferences for a repository. Requires a full browser session and current
+    repository read access. On GitHub, you must be a repository administrator or a recently
+    authenticated organization administrator. On GitLab, you must be a recently authenticated
+    organization administrator and a verified root group Owner with access to the selected project. This
+    write returns 404 unless the organization is admitted to the private beta. Workspace lists this beta
+    as Merge request automation for GitLab and PR automation for GitHub.com and GitHub Enterprise
+    Server. In Settings → Workspace → General & Notifications → Private beta, an organization
+    administrator can select Request access on the matching row.
 
     Args:
         org_id (UUID):
@@ -152,9 +162,14 @@ async def asyncio_detailed(
 ) -> Response[Problem | ScorecardPreferences]:
     """Update repository scorecard preferences
 
-     Updates scorecard display preferences for a repository. Requires admission to the Pull request
-    automation private beta and a browser session of an authorized administrator. An organization
-    administrator can request access in Settings → Workspace → General & Notifications → Private beta.
+     Updates scorecard display preferences for a repository. Requires a full browser session and current
+    repository read access. On GitHub, you must be a repository administrator or a recently
+    authenticated organization administrator. On GitLab, you must be a recently authenticated
+    organization administrator and a verified root group Owner with access to the selected project. This
+    write returns 404 unless the organization is admitted to the private beta. Workspace lists this beta
+    as Merge request automation for GitLab and PR automation for GitHub.com and GitHub Enterprise
+    Server. In Settings → Workspace → General & Notifications → Private beta, an organization
+    administrator can select Request access on the matching row.
 
     Args:
         org_id (UUID):
@@ -191,9 +206,14 @@ async def asyncio(
 ) -> Problem | ScorecardPreferences | None:
     """Update repository scorecard preferences
 
-     Updates scorecard display preferences for a repository. Requires admission to the Pull request
-    automation private beta and a browser session of an authorized administrator. An organization
-    administrator can request access in Settings → Workspace → General & Notifications → Private beta.
+     Updates scorecard display preferences for a repository. Requires a full browser session and current
+    repository read access. On GitHub, you must be a repository administrator or a recently
+    authenticated organization administrator. On GitLab, you must be a recently authenticated
+    organization administrator and a verified root group Owner with access to the selected project. This
+    write returns 404 unless the organization is admitted to the private beta. Workspace lists this beta
+    as Merge request automation for GitLab and PR automation for GitHub.com and GitHub Enterprise
+    Server. In Settings → Workspace → General & Notifications → Private beta, an organization
+    administrator can select Request access on the matching row.
 
     Args:
         org_id (UUID):

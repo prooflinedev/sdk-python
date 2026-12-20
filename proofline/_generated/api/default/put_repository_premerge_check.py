@@ -72,10 +72,15 @@ def sync_detailed(
 ) -> Response[PremergeCheck | Problem]:
     """Save a repository pre-merge check
 
-     Creates or updates a repository pre-merge check definition. Enabling or editing an active check
-    requires admission to the Pull request automation private beta. An organization administrator can
-    request access in Settings → Workspace → General & Notifications → Private beta. Takes a browser
-    session of an authorized administrator.
+     Creates or updates a repository pre-merge check. Requires a full browser session. On GitHub, you
+    must be a repository administrator or a recently authenticated organization administrator. On
+    GitLab, you must be a recently authenticated organization administrator and a verified root group
+    Owner with read access to the selected project. Enabling a check or editing an active check requires
+    admission to the private beta. Without admission, these saves return 403 with
+    `private_beta_required`. An authorized administrator can still disable a saved check. Workspace
+    lists this beta as Merge request automation for GitLab and PR automation for GitHub.com and GitHub
+    Enterprise Server. In Settings → Workspace → General & Notifications → Private beta, an organization
+    administrator can select Request access on the matching row.
 
     Args:
         org_id (UUID):
@@ -115,10 +120,15 @@ def sync(
 ) -> PremergeCheck | Problem | None:
     """Save a repository pre-merge check
 
-     Creates or updates a repository pre-merge check definition. Enabling or editing an active check
-    requires admission to the Pull request automation private beta. An organization administrator can
-    request access in Settings → Workspace → General & Notifications → Private beta. Takes a browser
-    session of an authorized administrator.
+     Creates or updates a repository pre-merge check. Requires a full browser session. On GitHub, you
+    must be a repository administrator or a recently authenticated organization administrator. On
+    GitLab, you must be a recently authenticated organization administrator and a verified root group
+    Owner with read access to the selected project. Enabling a check or editing an active check requires
+    admission to the private beta. Without admission, these saves return 403 with
+    `private_beta_required`. An authorized administrator can still disable a saved check. Workspace
+    lists this beta as Merge request automation for GitLab and PR automation for GitHub.com and GitHub
+    Enterprise Server. In Settings → Workspace → General & Notifications → Private beta, an organization
+    administrator can select Request access on the matching row.
 
     Args:
         org_id (UUID):
@@ -153,10 +163,15 @@ async def asyncio_detailed(
 ) -> Response[PremergeCheck | Problem]:
     """Save a repository pre-merge check
 
-     Creates or updates a repository pre-merge check definition. Enabling or editing an active check
-    requires admission to the Pull request automation private beta. An organization administrator can
-    request access in Settings → Workspace → General & Notifications → Private beta. Takes a browser
-    session of an authorized administrator.
+     Creates or updates a repository pre-merge check. Requires a full browser session. On GitHub, you
+    must be a repository administrator or a recently authenticated organization administrator. On
+    GitLab, you must be a recently authenticated organization administrator and a verified root group
+    Owner with read access to the selected project. Enabling a check or editing an active check requires
+    admission to the private beta. Without admission, these saves return 403 with
+    `private_beta_required`. An authorized administrator can still disable a saved check. Workspace
+    lists this beta as Merge request automation for GitLab and PR automation for GitHub.com and GitHub
+    Enterprise Server. In Settings → Workspace → General & Notifications → Private beta, an organization
+    administrator can select Request access on the matching row.
 
     Args:
         org_id (UUID):
@@ -194,10 +209,15 @@ async def asyncio(
 ) -> PremergeCheck | Problem | None:
     """Save a repository pre-merge check
 
-     Creates or updates a repository pre-merge check definition. Enabling or editing an active check
-    requires admission to the Pull request automation private beta. An organization administrator can
-    request access in Settings → Workspace → General & Notifications → Private beta. Takes a browser
-    session of an authorized administrator.
+     Creates or updates a repository pre-merge check. Requires a full browser session. On GitHub, you
+    must be a repository administrator or a recently authenticated organization administrator. On
+    GitLab, you must be a recently authenticated organization administrator and a verified root group
+    Owner with read access to the selected project. Enabling a check or editing an active check requires
+    admission to the private beta. Without admission, these saves return 403 with
+    `private_beta_required`. An authorized administrator can still disable a saved check. Workspace
+    lists this beta as Merge request automation for GitLab and PR automation for GitHub.com and GitHub
+    Enterprise Server. In Settings → Workspace → General & Notifications → Private beta, an organization
+    administrator can select Request access on the matching row.
 
     Args:
         org_id (UUID):
