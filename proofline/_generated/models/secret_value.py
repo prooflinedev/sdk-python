@@ -26,7 +26,8 @@ class SecretValue:
 
     Attributes:
         value (SecretStr): The secret value, from 1 to 32,768 UTF-8 bytes.
-            Proofline stores it write-only and never returns it.
+
+    Proofline stores it write-only and never returns it.
     """
 
     value: SecretStr = _attrs_field(converter=_secret)
