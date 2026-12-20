@@ -24,6 +24,7 @@ from ..models.automatic_fix_rule_page import AutomaticFixRulePage
 from ..models.aws_connection_rename import AwsConnectionRename
 from ..models.aws_connection_rename_receipt import AwsConnectionRenameReceipt
 from ..models.azure_monitor_intake_page import AzureMonitorIntakePage
+from ..models.clerk_enterprise_connection_view import ClerkEnterpriseConnectionView
 from ..models.cloud_monitoring_intake_page import CloudMonitoringIntakePage
 from ..models.cluster_revision_ref import ClusterRevisionRef
 from ..models.commit_deploy_verifications import CommitDeployVerifications
@@ -40,8 +41,10 @@ from ..models.configuration_replacement import ConfigurationReplacement
 from ..models.configuration_schema import ConfigurationSchema
 from ..models.confirm_request import ConfirmRequest
 from ..models.confirm_response import ConfirmResponse
+from ..models.create_clerk_enterprise_connection import CreateClerkEnterpriseConnection
 from ..models.create_cluster import CreateCluster
 from ..models.create_review_rule import CreateReviewRule
+from ..models.created_scim_token import CreatedScimToken
 from ..models.custom_organization_role_page import CustomOrganizationRolePage
 from ..models.customer_mcp_server_page import CustomerMcpServerPage
 from ..models.delete_review_rule import DeleteReviewRule
@@ -85,6 +88,7 @@ from ..models.history_context_view import HistoryContextView
 from ..models.inherited_rule_page import InheritedRulePage
 from ..models.investigations_channel_update import InvestigationsChannelUpdate
 from ..models.investigations_channel_view import InvestigationsChannelView
+from ..models.issue_sso_domain_challenge import IssueSsoDomainChallenge
 from ..models.latent_risk_schedule_deleted import LatentRiskScheduleDeleted
 from ..models.learning_decision_handoff import LearningDecisionHandoff
 from ..models.learning_decision_request import LearningDecisionRequest
@@ -154,6 +158,7 @@ from ..models.scan_response import ScanResponse
 from ..models.scan_schedule_deleted import ScanScheduleDeleted
 from ..models.scan_ticket_destination_page import ScanTicketDestinationPage
 from ..models.scim_token_page import ScimTokenPage
+from ..models.scim_token_revoked import ScimTokenRevoked
 from ..models.scorecard_preferences import ScorecardPreferences
 from ..models.scorecard_preferences_update_type_1 import ScorecardPreferencesUpdateType1
 from ..models.scorecard_preferences_update_type_2 import ScorecardPreferencesUpdateType2
@@ -163,6 +168,11 @@ from ..models.set_gate_requirement_policy import SetGateRequirementPolicy
 from ..models.source_provider import SourceProvider
 from ..models.spend_limit_update import SpendLimitUpdate
 from ..models.spend_limits_view import SpendLimitsView
+from ..models.sso_connection_update import SsoConnectionUpdate
+from ..models.sso_connection_view import SsoConnectionView
+from ..models.sso_domain_challenge import SsoDomainChallenge
+from ..models.sso_enforcement_disabled import SsoEnforcementDisabled
+from ..models.sso_enforcement_update import SsoEnforcementUpdate
 from ..models.stored_secret import StoredSecret
 from ..models.ticket_destination import TicketDestination
 from ..models.ticket_destination_settings import TicketDestinationSettings
@@ -179,12 +189,17 @@ from .default import archive_repository_cluster as operation_archive_repository_
 from .default import clear_alarm_watch as operation_clear_alarm_watch
 from .default import clear_existing_problem_channel as operation_clear_existing_problem_channel
 from .default import clear_investigations_channel as operation_clear_investigations_channel
+from .default import configure_organization_sso as operation_configure_organization_sso
 from .default import confirm_discovery as operation_confirm_discovery
 from .default import create_audit_cadence as operation_create_audit_cadence
+from .default import (
+    create_organization_enterprise_sso_connection as operation_create_organization_enterprise_sso_connection,
+)
 from .default import create_postgres_catalog_binding as operation_create_postgres_catalog_binding
 from .default import create_repository_cluster as operation_create_repository_cluster
 from .default import create_review_rule as operation_create_review_rule
 from .default import create_scan_ticket_destination as operation_create_scan_ticket_destination
+from .default import create_scim_token as operation_create_scim_token
 from .default import (
     decide_repository_review_preference as operation_decide_repository_review_preference,
 )
@@ -198,10 +213,16 @@ from .default import delete_review_rule as operation_delete_review_rule
 from .default import delete_scan_schedule as operation_delete_scan_schedule
 from .default import delete_scan_ticket_destination as operation_delete_scan_ticket_destination
 from .default import describe_configuration_operation as operation_describe_configuration_operation
+from .default import (
+    disable_organization_sso_enforcement as operation_disable_organization_sso_enforcement,
+)
 from .default import disable_postgres_catalog_binding as operation_disable_postgres_catalog_binding
 from .default import disconnect_connection as operation_disconnect_connection
 from .default import (
     dismiss_scheduled_review_confirmation as operation_dismiss_scheduled_review_confirmation,
+)
+from .default import (
+    enable_organization_sso_enforcement as operation_enable_organization_sso_enforcement,
 )
 from .default import (
     end_delivery_target_gate_requirement_exception as operation_end_delivery_target_gate_requirement_exception,
@@ -238,6 +259,7 @@ from .default import get_scan_ticket_authorization as operation_get_scan_ticket_
 from .default import (
     grant_delivery_target_gate_requirement_exception as operation_grant_delivery_target_gate_requirement_exception,
 )
+from .default import issue_sso_domain_challenge as operation_issue_sso_domain_challenge
 from .default import list_agent_identities as operation_list_agent_identities
 from .default import list_agent_vendor_connections as operation_list_agent_vendor_connections
 from .default import list_automatic_fix_rules as operation_list_automatic_fix_rules
@@ -305,6 +327,7 @@ from .default import request_scan as operation_request_scan
 from .default import resolve_source_repository as operation_resolve_source_repository
 from .default import revoke_automatic_fix_rule as operation_revoke_automatic_fix_rule
 from .default import revoke_scan_ticket_authorization as operation_revoke_scan_ticket_authorization
+from .default import revoke_scim_token as operation_revoke_scim_token
 from .default import (
     set_delivery_target_gate_requirement_policy as operation_set_delivery_target_gate_requirement_policy,
 )
@@ -428,6 +451,22 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(InvestigationsChannelView, response.parsed)
 
+    def configure_organization_sso(
+        self,
+        org_id: UUID,
+        *,
+        body: SsoConnectionUpdate,
+    ) -> SsoConnectionView:
+        with _transport.operation_errors():
+            response = operation_configure_organization_sso.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SsoConnectionView, response.parsed)
+
     def confirm_discovery(
         self,
         org_id: UUID,
@@ -459,6 +498,22 @@ class Operations:
             if not (response.status_code == 201):
                 raise _transport.invalid_response()
             return cast(AuditCadenceMutationView, response.parsed)
+
+    def create_organization_enterprise_sso_connection(
+        self,
+        org_id: UUID,
+        *,
+        body: CreateClerkEnterpriseConnection,
+    ) -> ClerkEnterpriseConnectionView:
+        with _transport.operation_errors():
+            response = operation_create_organization_enterprise_sso_connection.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ClerkEnterpriseConnectionView, response.parsed)
 
     def create_postgres_catalog_binding(
         self,
@@ -527,6 +582,19 @@ class Operations:
             if not (response.status_code == 201):
                 raise _transport.invalid_response()
             return cast(TicketDestination, response.parsed)
+
+    def create_scim_token(
+        self,
+        org_id: UUID,
+    ) -> CreatedScimToken:
+        with _transport.operation_errors():
+            response = operation_create_scim_token.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CreatedScimToken, response.parsed)
 
     def decide_repository_review_preference(
         self,
@@ -675,6 +743,19 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(ConfigurationOperationDescription, response.parsed)
 
+    def disable_organization_sso_enforcement(
+        self,
+        org_id: UUID,
+    ) -> SsoEnforcementDisabled:
+        with _transport.operation_errors():
+            response = operation_disable_organization_sso_enforcement.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SsoEnforcementDisabled, response.parsed)
+
     def disable_postgres_catalog_binding(
         self,
         org_id: UUID,
@@ -733,6 +814,22 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(DismissedScheduleConfirmation, response.parsed)
+
+    def enable_organization_sso_enforcement(
+        self,
+        org_id: UUID,
+        *,
+        body: SsoEnforcementUpdate,
+    ) -> SsoConnectionView:
+        with _transport.operation_errors():
+            response = operation_enable_organization_sso_enforcement.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SsoConnectionView, response.parsed)
 
     def end_delivery_target_gate_requirement_exception(
         self,
@@ -1168,6 +1265,22 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(GateRequirementException, response.parsed)
+
+    def issue_sso_domain_challenge(
+        self,
+        org_id: UUID,
+        *,
+        body: IssueSsoDomainChallenge,
+    ) -> SsoDomainChallenge:
+        with _transport.operation_errors():
+            response = operation_issue_sso_domain_challenge.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SsoDomainChallenge, response.parsed)
 
     def list_agent_identities(
         self,
@@ -2260,6 +2373,21 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(RevokedScanTicketAuthorization, response.parsed)
 
+    def revoke_scim_token(
+        self,
+        org_id: UUID,
+        token_id: UUID,
+    ) -> ScimTokenRevoked:
+        with _transport.operation_errors():
+            response = operation_revoke_scim_token.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                token_id=token_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ScimTokenRevoked, response.parsed)
+
     def set_delivery_target_gate_requirement_policy(
         self,
         org_id: UUID,
@@ -2755,6 +2883,22 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(InvestigationsChannelView, response.parsed)
 
+    async def configure_organization_sso(
+        self,
+        org_id: UUID,
+        *,
+        body: SsoConnectionUpdate,
+    ) -> SsoConnectionView:
+        with _transport.operation_errors():
+            response = await operation_configure_organization_sso.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SsoConnectionView, response.parsed)
+
     async def confirm_discovery(
         self,
         org_id: UUID,
@@ -2786,6 +2930,24 @@ class AsyncOperations:
             if not (response.status_code == 201):
                 raise _transport.invalid_response()
             return cast(AuditCadenceMutationView, response.parsed)
+
+    async def create_organization_enterprise_sso_connection(
+        self,
+        org_id: UUID,
+        *,
+        body: CreateClerkEnterpriseConnection,
+    ) -> ClerkEnterpriseConnectionView:
+        with _transport.operation_errors():
+            response = (
+                await operation_create_organization_enterprise_sso_connection.asyncio_detailed(
+                    client=self._api,
+                    org_id=org_id,
+                    body=body,
+                )
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ClerkEnterpriseConnectionView, response.parsed)
 
     async def create_postgres_catalog_binding(
         self,
@@ -2854,6 +3016,19 @@ class AsyncOperations:
             if not (response.status_code == 201):
                 raise _transport.invalid_response()
             return cast(TicketDestination, response.parsed)
+
+    async def create_scim_token(
+        self,
+        org_id: UUID,
+    ) -> CreatedScimToken:
+        with _transport.operation_errors():
+            response = await operation_create_scim_token.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CreatedScimToken, response.parsed)
 
     async def decide_repository_review_preference(
         self,
@@ -3002,6 +3177,19 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(ConfigurationOperationDescription, response.parsed)
 
+    async def disable_organization_sso_enforcement(
+        self,
+        org_id: UUID,
+    ) -> SsoEnforcementDisabled:
+        with _transport.operation_errors():
+            response = await operation_disable_organization_sso_enforcement.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SsoEnforcementDisabled, response.parsed)
+
     async def disable_postgres_catalog_binding(
         self,
         org_id: UUID,
@@ -3060,6 +3248,22 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(DismissedScheduleConfirmation, response.parsed)
+
+    async def enable_organization_sso_enforcement(
+        self,
+        org_id: UUID,
+        *,
+        body: SsoEnforcementUpdate,
+    ) -> SsoConnectionView:
+        with _transport.operation_errors():
+            response = await operation_enable_organization_sso_enforcement.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SsoConnectionView, response.parsed)
 
     async def end_delivery_target_gate_requirement_exception(
         self,
@@ -3499,6 +3703,22 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(GateRequirementException, response.parsed)
+
+    async def issue_sso_domain_challenge(
+        self,
+        org_id: UUID,
+        *,
+        body: IssueSsoDomainChallenge,
+    ) -> SsoDomainChallenge:
+        with _transport.operation_errors():
+            response = await operation_issue_sso_domain_challenge.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SsoDomainChallenge, response.parsed)
 
     async def list_agent_identities(
         self,
@@ -4592,6 +4812,21 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RevokedScanTicketAuthorization, response.parsed)
+
+    async def revoke_scim_token(
+        self,
+        org_id: UUID,
+        token_id: UUID,
+    ) -> ScimTokenRevoked:
+        with _transport.operation_errors():
+            response = await operation_revoke_scim_token.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                token_id=token_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ScimTokenRevoked, response.parsed)
 
     async def set_delivery_target_gate_requirement_policy(
         self,

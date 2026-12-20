@@ -73,6 +73,12 @@ from .change_summary import ChangeSummary
 from .check_file import CheckFile
 from .ci_failure_attribution import CiFailureAttribution
 from .ci_failure_line import CiFailureLine
+from .clerk_enterprise_connection_view import ClerkEnterpriseConnectionView
+from .clerk_enterprise_oidc_input import ClerkEnterpriseOidcInput
+from .clerk_enterprise_saml_input import ClerkEnterpriseSamlInput
+from .clerk_oauth_config_detail import ClerkOauthConfigDetail
+from .clerk_saml_attribute_mapping import ClerkSamlAttributeMapping
+from .clerk_saml_connection_detail import ClerkSamlConnectionDetail
 from .closed_proposal_problem_type_0 import ClosedProposalProblemType0
 from .closed_proposal_problem_type_1 import ClosedProposalProblemType1
 from .cloud_connection_provider import CloudConnectionProvider
@@ -136,8 +142,10 @@ from .coverage_report_source_type_0 import CoverageReportSourceType0
 from .coverage_report_source_type_1 import CoverageReportSourceType1
 from .coverage_upload_request import CoverageUploadRequest
 from .coverage_upload_response import CoverageUploadResponse
+from .create_clerk_enterprise_connection import CreateClerkEnterpriseConnection
 from .create_cluster import CreateCluster
 from .create_review_rule import CreateReviewRule
+from .created_scim_token import CreatedScimToken
 from .custom_organization_role import CustomOrganizationRole
 from .custom_organization_role_grant import CustomOrganizationRoleGrant
 from .custom_organization_role_page import CustomOrganizationRolePage
@@ -208,6 +216,8 @@ from .enterprise_configuration_plan_request_input import EnterpriseConfiguration
 from .enterprise_configuration_plan_validation_item import EnterpriseConfigurationPlanValidationItem
 from .enterprise_organization import EnterpriseOrganization
 from .enterprise_organization_page import EnterpriseOrganizationPage
+from .enterprise_protocol import EnterpriseProtocol
+from .enterprise_provider import EnterpriseProvider
 from .enterprise_rule import EnterpriseRule
 from .enterprise_rule_page import EnterpriseRulePage
 from .environment_check import EnvironmentCheck
@@ -318,6 +328,7 @@ from .invalid_file_validation_request import InvalidFileValidationRequest
 from .invalid_plan_request_problem import InvalidPlanRequestProblem
 from .investigations_channel_update import InvestigationsChannelUpdate
 from .investigations_channel_view import InvestigationsChannelView
+from .issue_sso_domain_challenge import IssueSsoDomainChallenge
 from .key_locked_problem_type_0 import KeyLockedProblemType0
 from .key_owned_by_file_problem_type_0 import KeyOwnedByFileProblemType0
 from .kian_inventory_sync_status import KianInventorySyncStatus
@@ -552,6 +563,8 @@ from .scan_ticket_destination import ScanTicketDestination
 from .scan_ticket_destination_page import ScanTicketDestinationPage
 from .scim_token import ScimToken
 from .scim_token_page import ScimTokenPage
+from .scim_token_revoked import ScimTokenRevoked
+from .scim_token_view import ScimTokenView
 from .scorecard_preferences import ScorecardPreferences
 from .scorecard_preferences_update_type_1 import ScorecardPreferencesUpdateType1
 from .scorecard_preferences_update_type_2 import ScorecardPreferencesUpdateType2
@@ -574,6 +587,13 @@ from .spend_limit_team_view import SpendLimitTeamView
 from .spend_limit_update import SpendLimitUpdate
 from .spend_limit_view import SpendLimitView
 from .spend_limits_view import SpendLimitsView
+from .sso_connection_status import SsoConnectionStatus
+from .sso_connection_update import SsoConnectionUpdate
+from .sso_connection_view import SsoConnectionView
+from .sso_domain_challenge import SsoDomainChallenge
+from .sso_enforcement_disabled import SsoEnforcementDisabled
+from .sso_enforcement_update import SsoEnforcementUpdate
+from .sso_subject_claim import SsoSubjectClaim
 from .start_session import StartSession
 from .stop_response import StopResponse
 from .stored_check_outcome import StoredCheckOutcome
@@ -682,6 +702,12 @@ __all__ = (
     "CheckFile",
     "CiFailureAttribution",
     "CiFailureLine",
+    "ClerkEnterpriseConnectionView",
+    "ClerkEnterpriseOidcInput",
+    "ClerkEnterpriseSamlInput",
+    "ClerkOauthConfigDetail",
+    "ClerkSamlAttributeMapping",
+    "ClerkSamlConnectionDetail",
     "ClosedProposalProblemType0",
     "ClosedProposalProblemType1",
     "CloudConnectionProvider",
@@ -745,7 +771,9 @@ __all__ = (
     "CoverageReportSourceType1",
     "CoverageUploadRequest",
     "CoverageUploadResponse",
+    "CreateClerkEnterpriseConnection",
     "CreateCluster",
+    "CreatedScimToken",
     "CreateReviewRule",
     "CustomerAssessment",
     "CustomerAssessmentDetail",
@@ -815,6 +843,8 @@ __all__ = (
     "EnterpriseConfigurationPlanValidationItem",
     "EnterpriseOrganization",
     "EnterpriseOrganizationPage",
+    "EnterpriseProtocol",
+    "EnterpriseProvider",
     "EnterpriseRule",
     "EnterpriseRulePage",
     "EnvironmentCheck",
@@ -925,6 +955,7 @@ __all__ = (
     "InvalidPlanRequestProblem",
     "InvestigationsChannelUpdate",
     "InvestigationsChannelView",
+    "IssueSsoDomainChallenge",
     "KeyLockedProblemType0",
     "KeyOwnedByFileProblemType0",
     "KianInventorySyncStatus",
@@ -1159,6 +1190,8 @@ __all__ = (
     "ScanTicketDestinationPage",
     "ScimToken",
     "ScimTokenPage",
+    "ScimTokenRevoked",
+    "ScimTokenView",
     "ScorecardPreferences",
     "ScorecardPreferencesUpdateType1",
     "ScorecardPreferencesUpdateType2",
@@ -1181,6 +1214,13 @@ __all__ = (
     "SpendLimitTeamView",
     "SpendLimitUpdate",
     "SpendLimitView",
+    "SsoConnectionStatus",
+    "SsoConnectionUpdate",
+    "SsoConnectionView",
+    "SsoDomainChallenge",
+    "SsoEnforcementDisabled",
+    "SsoEnforcementUpdate",
+    "SsoSubjectClaim",
     "StartSession",
     "StopResponse",
     "StoredCheckOutcome",
