@@ -76,9 +76,13 @@ def sync_detailed(
     """Review local changes
 
      Reviews a unified diff against a commit the source host has in the repository. The review reads only
-    that commit and the patch, runs no assessment, and never posts to a pull request. With
-    `verify_finding_ids`, the review detail lists one outcome for each named finding series, `PENDING`
-    and then `NOT_VERIFIED`. For a kept check, `stored_check` gives its command and last result.
+    that commit and the patch, runs no assessment, and never posts to a pull request. With a nonempty
+    `verify_finding_ids` list, the review detail lists one outcome for each named finding series,
+    `PENDING` and then `NOT_VERIFIED`; for a kept check, `stored_check` gives its command and last
+    result. A nonempty `verify_finding_ids` list requires admission to the Fixes private beta: an
+    otherwise authorized request outside admission returns 403 with the problem code
+    `private_beta_required` before provider work or a review starts. Omitting `verify_finding_ids` or
+    sending an empty list leaves ordinary patch review available under its existing permissions.
     Requires live repository read access (or the Developer role or higher on a hosted project). The same
     base, patch and set of findings return the same review.
 
@@ -119,9 +123,13 @@ def sync(
     """Review local changes
 
      Reviews a unified diff against a commit the source host has in the repository. The review reads only
-    that commit and the patch, runs no assessment, and never posts to a pull request. With
-    `verify_finding_ids`, the review detail lists one outcome for each named finding series, `PENDING`
-    and then `NOT_VERIFIED`. For a kept check, `stored_check` gives its command and last result.
+    that commit and the patch, runs no assessment, and never posts to a pull request. With a nonempty
+    `verify_finding_ids` list, the review detail lists one outcome for each named finding series,
+    `PENDING` and then `NOT_VERIFIED`; for a kept check, `stored_check` gives its command and last
+    result. A nonempty `verify_finding_ids` list requires admission to the Fixes private beta: an
+    otherwise authorized request outside admission returns 403 with the problem code
+    `private_beta_required` before provider work or a review starts. Omitting `verify_finding_ids` or
+    sending an empty list leaves ordinary patch review available under its existing permissions.
     Requires live repository read access (or the Developer role or higher on a hosted project). The same
     base, patch and set of findings return the same review.
 
@@ -157,9 +165,13 @@ async def asyncio_detailed(
     """Review local changes
 
      Reviews a unified diff against a commit the source host has in the repository. The review reads only
-    that commit and the patch, runs no assessment, and never posts to a pull request. With
-    `verify_finding_ids`, the review detail lists one outcome for each named finding series, `PENDING`
-    and then `NOT_VERIFIED`. For a kept check, `stored_check` gives its command and last result.
+    that commit and the patch, runs no assessment, and never posts to a pull request. With a nonempty
+    `verify_finding_ids` list, the review detail lists one outcome for each named finding series,
+    `PENDING` and then `NOT_VERIFIED`; for a kept check, `stored_check` gives its command and last
+    result. A nonempty `verify_finding_ids` list requires admission to the Fixes private beta: an
+    otherwise authorized request outside admission returns 403 with the problem code
+    `private_beta_required` before provider work or a review starts. Omitting `verify_finding_ids` or
+    sending an empty list leaves ordinary patch review available under its existing permissions.
     Requires live repository read access (or the Developer role or higher on a hosted project). The same
     base, patch and set of findings return the same review.
 
@@ -198,9 +210,13 @@ async def asyncio(
     """Review local changes
 
      Reviews a unified diff against a commit the source host has in the repository. The review reads only
-    that commit and the patch, runs no assessment, and never posts to a pull request. With
-    `verify_finding_ids`, the review detail lists one outcome for each named finding series, `PENDING`
-    and then `NOT_VERIFIED`. For a kept check, `stored_check` gives its command and last result.
+    that commit and the patch, runs no assessment, and never posts to a pull request. With a nonempty
+    `verify_finding_ids` list, the review detail lists one outcome for each named finding series,
+    `PENDING` and then `NOT_VERIFIED`; for a kept check, `stored_check` gives its command and last
+    result. A nonempty `verify_finding_ids` list requires admission to the Fixes private beta: an
+    otherwise authorized request outside admission returns 403 with the problem code
+    `private_beta_required` before provider work or a review starts. Omitting `verify_finding_ids` or
+    sending an empty list leaves ordinary patch review available under its existing permissions.
     Requires live repository read access (or the Developer role or higher on a hosted project). The same
     base, patch and set of findings return the same review.
 

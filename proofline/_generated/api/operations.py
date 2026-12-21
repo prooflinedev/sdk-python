@@ -5,6 +5,8 @@ from uuid import UUID
 
 from ... import _transport
 from ..client import AuthenticatedClient
+from ..models.accept_link import AcceptLink
+from ..models.accepted_enterprise_link import AcceptedEnterpriseLink
 from ..models.active_security_policy import ActiveSecurityPolicy
 from ..models.add_gate_requirement import AddGateRequirement
 from ..models.agent_identities import AgentIdentities
@@ -134,6 +136,8 @@ from ..models.integration_disconnected import IntegrationDisconnected
 from ..models.integration_revoked import IntegrationRevoked
 from ..models.investigations_channel_update import InvestigationsChannelUpdate
 from ..models.investigations_channel_view import InvestigationsChannelView
+from ..models.invitation_view import InvitationView
+from ..models.invite_organization import InviteOrganization
 from ..models.issue_sso_domain_challenge import IssueSsoDomainChallenge
 from ..models.latent_risk_schedule_deleted import LatentRiskScheduleDeleted
 from ..models.learning_decision_handoff import LearningDecisionHandoff
@@ -267,6 +271,7 @@ from ..models.update_role import UpdateRole
 from ..models.validate_repository_configuration import ValidateRepositoryConfiguration
 from ..models.verify_connection_request import VerifyConnectionRequest
 from ..types import UNSET, Unset
+from .default import accept_enterprise_link as operation_accept_enterprise_link
 from .default import (
     add_delivery_target_gate_requirement as operation_add_delivery_target_gate_requirement,
 )
@@ -391,6 +396,7 @@ from .default import (
 )
 from .default import grant_organization_role as operation_grant_organization_role
 from .default import grant_service_account_repository as operation_grant_service_account_repository
+from .default import invite_enterprise_organization as operation_invite_enterprise_organization
 from .default import issue_sso_domain_challenge as operation_issue_sso_domain_challenge
 from .default import link_telemetry_environment as operation_link_telemetry_environment
 from .default import list_agent_identities as operation_list_agent_identities
@@ -543,6 +549,22 @@ from .default import (
 
 class Operations:
     _api: AuthenticatedClient
+
+    def accept_enterprise_link(
+        self,
+        org_id: UUID,
+        *,
+        body: AcceptLink,
+    ) -> AcceptedEnterpriseLink:
+        with _transport.operation_errors():
+            response = operation_accept_enterprise_link.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AcceptedEnterpriseLink, response.parsed)
 
     def add_delivery_target_gate_requirement(
         self,
@@ -2005,6 +2027,22 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RepositoryGrantView, response.parsed)
+
+    def invite_enterprise_organization(
+        self,
+        enterprise: UUID,
+        *,
+        body: InviteOrganization,
+    ) -> InvitationView:
+        with _transport.operation_errors():
+            response = operation_invite_enterprise_organization.sync_detailed(
+                client=self._api,
+                enterprise=enterprise,
+                body=body,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(InvitationView, response.parsed)
 
     def issue_sso_domain_challenge(
         self,
@@ -4094,6 +4132,22 @@ class Operations:
 class AsyncOperations:
     _api: AuthenticatedClient
 
+    async def accept_enterprise_link(
+        self,
+        org_id: UUID,
+        *,
+        body: AcceptLink,
+    ) -> AcceptedEnterpriseLink:
+        with _transport.operation_errors():
+            response = await operation_accept_enterprise_link.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AcceptedEnterpriseLink, response.parsed)
+
     async def add_delivery_target_gate_requirement(
         self,
         org_id: UUID,
@@ -5561,6 +5615,22 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RepositoryGrantView, response.parsed)
+
+    async def invite_enterprise_organization(
+        self,
+        enterprise: UUID,
+        *,
+        body: InviteOrganization,
+    ) -> InvitationView:
+        with _transport.operation_errors():
+            response = await operation_invite_enterprise_organization.asyncio_detailed(
+                client=self._api,
+                enterprise=enterprise,
+                body=body,
+            )
+            if not (response.status_code == 201):
+                raise _transport.invalid_response()
+            return cast(InvitationView, response.parsed)
 
     async def issue_sso_domain_challenge(
         self,
