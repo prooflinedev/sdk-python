@@ -119,6 +119,30 @@ Pass the head of the pull request or merge request, not the commit a CI job chec
 - In a GitLab merge request pipeline on GitLab.com or a self-managed instance, pass `CI_MERGE_REQUEST_SOURCE_BRANCH_SHA` when it is set, and `CI_COMMIT_SHA` otherwise. In a merged results pipeline `CI_COMMIT_SHA` is a merge commit that Proofline never reviewed, so a wait on it ends `INCOMPLETE` with `HEAD_COMMIT_MISMATCH`.
 - In a GitHub Actions `pull_request` workflow, `GITHUB_SHA` is the merge commit. Pass the pull request head, `github.event.pull_request.head.sha`.
 
+## Request reviews for several pull requests
+
+`request_reviews` fans a change set out over both clients. It keeps at most `concurrency` requests in flight, returns one outcome per request in the order the caller gave them, and does not stop the batch when one request is refused or fails.
+
+```python
+from proofline import ProoflineClient, ReviewRequest
+
+with ProoflineClient() as client:
+    outcomes = client.request_reviews(
+        organization_id,
+        [ReviewRequest(repository_id, number) for number in (12, 14, 19)],
+        concurrency=4,
+    )
+    for outcome in outcomes:
+        if outcome.status in ("REQUESTED", "EXISTING"):
+            print(outcome.request.pull_request_number, outcome.review_id)
+        else:
+            print(outcome.request.pull_request_number, outcome.status, outcome.error)
+```
+
+A request that started a review is `REQUESTED`; one whose live head already carried a review is `EXISTING` and returns that review, so a re-run does not start a second one. A request the server refused is `REFUSED` and keeps the typed `ProoflineError`, including `refusal` when the repository's setup is the reason. A request that reached no verdict, such as a timeout or a dropped connection, is `FAILED` with `status` `0` on its error.
+
+The batch validates every request before it spends one. An empty batch, a pull request repeated within it, a number below one, or a concurrency below one raises `ValueError` and starts no review. The async client runs the batch on asyncio and Trio alike.
+
 ## Review exports
 
 Analytics exports are in private beta (`beta-pr-automation`). When the organization selected for the call is not admitted, the call raises `ProoflineError` with HTTP status `403` and `code` `"private_beta_required"`. To request access, an administrator of that organization opens Settings → Workspace → General & Notifications → Private beta in the Proofline console, selects Show features in private beta and chooses Request access for PR automation, which a GitLab organization sees as Merge request automation.
