@@ -66,8 +66,13 @@ def sync_detailed(
 ) -> Response[Problem | SlackIntegrationView]:
     """Set the Slack delivery channel
 
-     Choose a channel the installed Slack app has joined. Requires a fresh administrator browser session
-    and admission to the Slack private beta.
+     Choose a channel the installed Slack app has joined. Requires a fresh administrator browser session.
+
+    The organization must have access to the Slack private beta. Without admission, an otherwise
+    authorized request returns HTTP 403 with `private_beta_required`. An organization administrator can
+    open Settings → Workspace → General & Notifications → Private beta, select Show features in private
+    beta if the list is collapsed, then select Request access for Slack. After access ends, authorized
+    administrators can still disconnect Slack or cancel an unfinished installation.
 
     Args:
         org_id (UUID):
@@ -101,8 +106,13 @@ def sync(
 ) -> Problem | SlackIntegrationView | None:
     """Set the Slack delivery channel
 
-     Choose a channel the installed Slack app has joined. Requires a fresh administrator browser session
-    and admission to the Slack private beta.
+     Choose a channel the installed Slack app has joined. Requires a fresh administrator browser session.
+
+    The organization must have access to the Slack private beta. Without admission, an otherwise
+    authorized request returns HTTP 403 with `private_beta_required`. An organization administrator can
+    open Settings → Workspace → General & Notifications → Private beta, select Show features in private
+    beta if the list is collapsed, then select Request access for Slack. After access ends, authorized
+    administrators can still disconnect Slack or cancel an unfinished installation.
 
     Args:
         org_id (UUID):
@@ -131,8 +141,13 @@ async def asyncio_detailed(
 ) -> Response[Problem | SlackIntegrationView]:
     """Set the Slack delivery channel
 
-     Choose a channel the installed Slack app has joined. Requires a fresh administrator browser session
-    and admission to the Slack private beta.
+     Choose a channel the installed Slack app has joined. Requires a fresh administrator browser session.
+
+    The organization must have access to the Slack private beta. Without admission, an otherwise
+    authorized request returns HTTP 403 with `private_beta_required`. An organization administrator can
+    open Settings → Workspace → General & Notifications → Private beta, select Show features in private
+    beta if the list is collapsed, then select Request access for Slack. After access ends, authorized
+    administrators can still disconnect Slack or cancel an unfinished installation.
 
     Args:
         org_id (UUID):
@@ -164,8 +179,13 @@ async def asyncio(
 ) -> Problem | SlackIntegrationView | None:
     """Set the Slack delivery channel
 
-     Choose a channel the installed Slack app has joined. Requires a fresh administrator browser session
-    and admission to the Slack private beta.
+     Choose a channel the installed Slack app has joined. Requires a fresh administrator browser session.
+
+    The organization must have access to the Slack private beta. Without admission, an otherwise
+    authorized request returns HTTP 403 with `private_beta_required`. An organization administrator can
+    open Settings → Workspace → General & Notifications → Private beta, select Show features in private
+    beta if the list is collapsed, then select Request access for Slack. After access ends, authorized
+    administrators can still disconnect Slack or cancel an unfinished installation.
 
     Args:
         org_id (UUID):
