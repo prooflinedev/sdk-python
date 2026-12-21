@@ -78,7 +78,7 @@ def sync_detailed(
 
     Args:
         org_id (UUID):
-        name (str): The secret's name: an ASCII letter, then letters, digits, `_` or `-`,
+        name (str): The secret's name: an ASCII letter, then ASCII letters, digits, `_` or `-`,
              at most 64 characters.
         body (SecretValue): The value to store under the secret's name.
 
@@ -121,7 +121,7 @@ def sync(
 
     Args:
         org_id (UUID):
-        name (str): The secret's name: an ASCII letter, then letters, digits, `_` or `-`,
+        name (str): The secret's name: an ASCII letter, then ASCII letters, digits, `_` or `-`,
              at most 64 characters.
         body (SecretValue): The value to store under the secret's name.
 
@@ -159,7 +159,7 @@ async def asyncio_detailed(
 
     Args:
         org_id (UUID):
-        name (str): The secret's name: an ASCII letter, then letters, digits, `_` or `-`,
+        name (str): The secret's name: an ASCII letter, then ASCII letters, digits, `_` or `-`,
              at most 64 characters.
         body (SecretValue): The value to store under the secret's name.
 
@@ -200,7 +200,7 @@ async def asyncio(
 
     Args:
         org_id (UUID):
-        name (str): The secret's name: an ASCII letter, then letters, digits, `_` or `-`,
+        name (str): The secret's name: an ASCII letter, then ASCII letters, digits, `_` or `-`,
              at most 64 characters.
         body (SecretValue): The value to store under the secret's name.
 

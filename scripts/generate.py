@@ -195,6 +195,11 @@ def generate_json(destination: Path, document: Path) -> None:
     if errors := project.build():
         raise SystemExit(errors)
 
+    # SecretStr has no OpenAPI scalar mapping in the upstream generator. Render
+    # this one contract-specific model from our maintained template.
+    secret_value = project.env.get_template("secret_value.py.jinja").render()
+    (destination / "models" / "secret_value.py").write_text(secret_value)
+
     # Existing public adapters keep their signatures, pagination and stream behavior.
     clients = ast.parse((ROOT / "proofline/client.py").read_bytes())
     custom = {

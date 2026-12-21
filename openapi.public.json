@@ -24849,7 +24849,10 @@
         "properties": {
           "value": {
             "description": "The secret value, from 1 to 32,768 bytes. Proofline stores it\n write-only and never returns it.",
-            "type": "string"
+            "format": "password",
+            "minLength": 1,
+            "type": "string",
+            "writeOnly": true
           }
         },
         "required": [
@@ -31103,12 +31106,15 @@
         "operationId": "put_organization_secret",
         "parameters": [
           {
-            "description": "The secret's name: an ASCII letter, then letters, digits, `_` or `-`,\n at most 64 characters.",
+            "description": "The secret's name: an ASCII letter, then ASCII letters, digits, `_` or `-`,\n at most 64 characters.",
             "in": "path",
             "name": "name",
             "required": true,
             "schema": {
-              "description": "The secret's name: an ASCII letter, then letters, digits, `_` or `-`,\n at most 64 characters.",
+              "description": "The secret's name: an ASCII letter, then ASCII letters, digits, `_` or `-`,\n at most 64 characters.",
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$",
               "type": "string"
             },
             "style": "simple"
@@ -44426,12 +44432,15 @@
         "operationId": "set_organization_secret",
         "parameters": [
           {
-            "description": "The secret's name: an ASCII letter, then letters, digits, `_` or `-`,\n at most 64 characters.",
+            "description": "The secret's name: an ASCII letter, then ASCII letters, digits, `_` or `-`,\n at most 64 characters.",
             "in": "path",
             "name": "name",
             "required": true,
             "schema": {
-              "description": "The secret's name: an ASCII letter, then letters, digits, `_` or `-`,\n at most 64 characters.",
+              "description": "The secret's name: an ASCII letter, then ASCII letters, digits, `_` or `-`,\n at most 64 characters.",
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$",
               "type": "string"
             },
             "style": "simple"
