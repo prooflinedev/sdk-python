@@ -1,11 +1,13 @@
 """Published knowledge operations through the scoped MCP server."""
 
+import re
 import warnings
 from uuid import UUID
 
 from pydantic import BaseModel, Field, ValidationError
 
 from ._mcp import AsyncMcpTools, KnowledgeResult, McpTools, _refused, _repository
+from .fixes import _uuid
 
 
 class WalkthroughReference(BaseModel):
@@ -112,6 +114,34 @@ def _walkthrough(result: KnowledgeResult) -> WalkthroughResult:
         raise _refused() from None
 
 
+def _ask_codebase_args(repository: str, question: str, commit: str | None) -> dict[str, str]:
+    # Only ASCII paths qualify, so their character and UTF-8 byte counts agree.
+    if (
+        not isinstance(repository, str)
+        or len(repository) > 1024
+        or not re.fullmatch(r"(?:[A-Za-z0-9._-]+/)+[A-Za-z0-9._-]+", repository)
+        or any(part in (".", "..") for part in repository.split("/"))
+    ):
+        raise ValueError(
+            "repository must be a full path such as owner/repo or group/subgroup/project "
+            "of at most 1024 bytes, with no . or .. segments."
+        )
+    if not isinstance(question, str) or not 1 <= len(question.strip()) <= 4000:
+        raise ValueError("question must contain 1 to 4000 characters after trimming whitespace.")
+    if commit is not None and (
+        not isinstance(commit, str) or not re.fullmatch(r"[0-9a-fA-F]{40}", commit)
+    ):
+        raise ValueError("commit must be a full 40-character hexadecimal SHA.")
+    return {**_repository(repository, commit), "question": question}
+
+
+def _uuid_text(field: str, value: str | UUID) -> str:
+    if isinstance(value, UUID):
+        return str(value)
+    _uuid(field, value)
+    return value
+
+
 def _parked(method: str) -> str:
     return (
         f"{method} is deprecated: the hosted Proofline server refuses it. "
@@ -161,7 +191,7 @@ class KnowledgeClient(McpTools):
     ) -> KnowledgeResult:
         return self._call(
             "ask_codebase",
-            {**_repository(repository, commit), "question": question},
+            _ask_codebase_args(repository, question, commit),
             organization_id=organization_id,
         )
 
@@ -170,16 +200,18 @@ class KnowledgeClient(McpTools):
     ) -> WalkthroughResult:
         """Read a stored walkthrough without requesting one. Refusals raise ProoflineError."""
         result = self._call(
-            "get_walkthrough", {"review_id": str(review_id)}, organization_id=organization_id
+            "get_walkthrough",
+            {"review_id": _uuid_text("review_id", review_id)},
+            organization_id=organization_id,
         )
         return _walkthrough(result)
 
     def get_architecture_document(
-        self, environment_id: str, *, organization_id: str | None = None
+        self, environment_id: str | UUID, *, organization_id: str | None = None
     ) -> KnowledgeResult:
         return self._call(
             "get_architecture_document",
-            {"environment_id": environment_id},
+            {"environment_id": _uuid_text("environment_id", environment_id)},
             organization_id=organization_id,
         )
 
@@ -260,7 +292,7 @@ class AsyncKnowledgeClient(AsyncMcpTools):
     ) -> KnowledgeResult:
         return await self._call(
             "ask_codebase",
-            {**_repository(repository, commit), "question": question},
+            _ask_codebase_args(repository, question, commit),
             organization_id=organization_id,
         )
 
@@ -269,16 +301,18 @@ class AsyncKnowledgeClient(AsyncMcpTools):
     ) -> WalkthroughResult:
         """Read a stored walkthrough without requesting one. Refusals raise ProoflineError."""
         result = await self._call(
-            "get_walkthrough", {"review_id": str(review_id)}, organization_id=organization_id
+            "get_walkthrough",
+            {"review_id": _uuid_text("review_id", review_id)},
+            organization_id=organization_id,
         )
         return _walkthrough(result)
 
     async def get_architecture_document(
-        self, environment_id: str, *, organization_id: str | None = None
+        self, environment_id: str | UUID, *, organization_id: str | None = None
     ) -> KnowledgeResult:
         return await self._call(
             "get_architecture_document",
-            {"environment_id": environment_id},
+            {"environment_id": _uuid_text("environment_id", environment_id)},
             organization_id=organization_id,
         )
 

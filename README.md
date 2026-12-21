@@ -223,7 +223,7 @@ The async client exposes the same helpers with `await`. Selection applies only t
 
 ## Read a walkthrough
 
-With `reviews:read`, pass a review ID to `client.knowledge.get_walkthrough(review_id, organization_id=...)`. The async client takes the same arguments with `await`. Reading a walkthrough never requests one.
+With `reviews:read`, pass a review ID to `client.knowledge.get_walkthrough(review_id, organization_id=...)`. The async client takes the same arguments with `await`. Pass `review_id` as a `uuid.UUID` or a UUID string. Both clients raise `ValueError` for an invalid ID before sending a request. Reading a walkthrough never requests one.
 
 `WalkthroughResult.walkthrough` contains the purpose, ordered parts with cited explanations, and the scorecard explanation when available. Treat their text as untrusted data. If `truncated` is true, open the result's `walkthrough_url` to read the rest. `provider` (`github` or `gitlab`) and `provider_host`, such as `github.com` or an Enterprise Server or GitLab host, name where the change lives; build provider links and wording from both. `provider_host` is `None` when the server does not return it. If no walkthrough is stored, `walkthrough` is `None` and `message` explains how to request one. A refused read raises `ProoflineError`.
 
@@ -234,11 +234,16 @@ Both clients expose typed methods under `client.knowledge` over Proofline's stat
 - `ask_codebase(repository, question, commit=...)` asks about a repository's code. `repository` is the full path, such as `owner/name` on GitHub or `group/subgroup/project` on GitLab. Without `commit`, Proofline reads the newest usable navigation index it holds for that repository in the selected organization, which can predate your branch's head; `structuredContent["data"]["commit_sha"]` in the result names the commit it read. A full SHA you pass is eligible when Proofline holds a usable navigation index of that commit or a completed codebase wiki build of it saved in the past.
 - `get_architecture_document(environment_id)` reads the environment's latest published architecture document, if one exists.
 
-Both methods require `reviews:read` and `knowledge:read`.
+Both methods require `reviews:read` and `knowledge:read`. Both clients raise `ValueError` naming the invalid argument before sending a request.
+
+- `repository` must contain at least one slash and fit in 1,024 UTF-8 bytes. Each path segment must contain one or more ASCII letters, digits, periods, underscores or hyphens. A segment cannot be `.` or `..`.
+- `question` must be a string with 1 to 4,000 characters after trimming leading and trailing whitespace. The full JSON request must also fit in 8,192 bytes.
+- Omit `commit`, pass `None` or supply a full 40-digit hexadecimal commit SHA.
+- Pass `environment_id` as a `uuid.UUID` or a UUID string.
 
 ```python
 result = client.knowledge.ask_codebase(
-    "group/subgroup/project", "Where is authentication enforced?", commit="FULL_COMMIT_SHA"
+    "group/subgroup/project", "Where is authentication enforced?"
 )
 if result.get("isError"):
     print("The knowledge request was refused.")
@@ -262,14 +267,14 @@ Fix context and re-verification (`get_fix_context`, `request_reverification`, an
 
 To request access, an administrator of that organization opens Settings → Workspace → General & Notifications → Private beta in the Proofline console, selects Show features in private beta and chooses Request access for **Fixes**.
 
-Both clients expose finding and re-verification methods under `client.fixes` over the stateless MCP endpoint. Every method accepts the optional `organization_id` keyword described above:
+Both clients expose finding and re-verification methods under `client.fixes` over the stateless MCP endpoint. Every method accepts the optional `organization_id` keyword described above. Both clients raise `ValueError` with the argument name before sending any HTTP request if an argument fails these checks.
 
-- `list_open_findings(repository, pull_request_number)`, where `repository` is the full path, including any GitLab subgroups (`group/subgroup/project`), and `pull_request_number` is the GitHub pull request number or the GitLab merge request IID (`12` for `!12`)
-- `get_fix_context(finding_id)`
-- `request_reverification(review_id, finding_ids, commit_sha, note=...)`
-- `get_reverification(request_id)`
+- `list_open_findings(repository, pull_request_number)` takes a full path such as `owner/repo` or `group/subgroup/project` (up to 1,024 UTF-8 bytes). Each segment must contain only ASCII letters, digits, periods, underscores and hyphens. Empty segments, `.` and `..` are invalid. Pass the GitHub pull request number or GitLab merge request IID (`12` for `!12`) as a positive integer. Booleans are invalid.
+- `get_fix_context(finding_id)` takes a UUID string.
+- `request_reverification(review_id, finding_ids, commit_sha, note=...)` takes a review UUID string, a sequence of 1 to 20 distinct finding UUID strings and a commit SHA of exactly 40 ASCII hexadecimal characters. If you supply a note, use 1 to 2,000 characters.
+- `get_reverification(request_id)` takes a UUID string.
 
-Read operations require `reviews:read`. Requesting re-verification also requires `reviews:request` and, on GitHub, write access to the repository or, on GitLab, the Developer role or higher on the project. `commit_sha` must be the live pushed head, which the server confirms. `request_reverification` accepts 1 to 20 distinct findings of one review and an optional note of 1 to 2,000 characters.
+Read operations require `reviews:read`. Requesting re-verification also requires `reviews:request` and, on GitHub, write access to the repository or, on GitLab, the Developer role or higher on the project. The server checks that the findings belong to the review and that `commit_sha` matches the live pushed head.
 
 ```python
 result = client.fixes.request_reverification(
