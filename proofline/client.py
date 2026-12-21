@@ -59,6 +59,7 @@ from ._generated.models.finding_fix_prompt_type_0 import FindingFixPromptType0
 from ._generated.models.finding_fix_prompt_type_1 import FindingFixPromptType1
 from ._generated.models.patch_review_request import PatchReviewRequest
 from ._generated.models.patch_review_response import PatchReviewResponse
+from ._generated.models.repository_address import RepositoryAddress
 from ._generated.models.repository_guidance import RepositoryGuidance
 from ._generated.models.repository_names import RepositoryNames
 from ._generated.models.rerun_response import RerunResponse
@@ -69,6 +70,7 @@ from ._generated.models.review_routing_view_type_2 import ReviewRoutingViewType2
 from ._generated.models.review_summary import ReviewSummary
 from ._generated.models.run_now_request import RunNowRequest
 from ._generated.models.run_now_response import RunNowResponse
+from ._generated.models.source_provider import SourceProvider
 from ._generated.models.start_session import StartSession
 from ._generated.models.stop_response import StopResponse
 from ._generated.types import UNSET, Response, Unset
@@ -78,6 +80,7 @@ from .exports import ExportDataset, ExportFormat, ExportGroupBy, ExportPage, dec
 from .fixes import AsyncFixesClient, FixesClient
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
 from .outcomes import ReviewOutcome, outcome
+from .remotes import GitRemote, parse_git_remote
 
 T = TypeVar("T")
 AgentSessionPrompt = AgentSessionPromptType0 | AgentSessionPromptType1
@@ -288,6 +291,20 @@ def _export_next_cursor(page: ExportPage, seen: set[str]) -> str | None:
         )
     seen.add(cursor)
     return cursor
+
+
+def _git_remote(remote_url: str, provider: SourceProvider | None, host: str | None) -> GitRemote:
+    remote = parse_git_remote(remote_url, provider=provider)
+    if host is not None:
+        # An SSH config alias (`git@work:group/repo.git`) names no real host: the
+        # caller passes the registered one, and the provider is read from it.
+        remote = parse_git_remote(f"https://{host.strip()}/{remote.full_name}", provider=provider)
+    if remote.provider is None:
+        raise ValueError(
+            f"Cannot tell which provider {remote.host!r} runs; "
+            "pass provider= for a self-managed host."
+        )
+    return remote
 
 
 class ProoflineClient(Operations):
@@ -516,6 +533,20 @@ class ProoflineClient(Operations):
 
     def list_repositories(self, organization_id: UUID) -> RepositoryNames:
         return self._call(list_repositories.sync_detailed, RepositoryNames, organization_id)
+
+    def resolve_git_remote(
+        self,
+        organization_id: UUID,
+        remote_url: str,
+        *,
+        provider: SourceProvider | None = None,
+        host: str | None = None,
+    ) -> RepositoryAddress:
+        """Resolve the repository a Git remote URL, such as `git remote get-url origin`, names."""
+        remote = _git_remote(remote_url, provider, host)
+        return self.resolve_source_repository(
+            organization_id, provider=remote.provider, host=remote.host, full_name=remote.full_name
+        )
 
     def request_review(
         self,
@@ -903,6 +934,20 @@ class AsyncProoflineClient(AsyncOperations):
     async def list_repositories(self, organization_id: UUID) -> RepositoryNames:
         return await self._call(
             list_repositories.asyncio_detailed, RepositoryNames, organization_id
+        )
+
+    async def resolve_git_remote(
+        self,
+        organization_id: UUID,
+        remote_url: str,
+        *,
+        provider: SourceProvider | None = None,
+        host: str | None = None,
+    ) -> RepositoryAddress:
+        """Resolve the repository a Git remote URL, such as `git remote get-url origin`, names."""
+        remote = _git_remote(remote_url, provider, host)
+        return await self.resolve_source_repository(
+            organization_id, provider=remote.provider, host=remote.host, full_name=remote.full_name
         )
 
     async def request_review(
