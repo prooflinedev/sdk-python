@@ -57,6 +57,7 @@ from ._generated.models import (
 from ._transport import VERSION as __version__
 from ._transport import ConfigurationProblem, ProoflineError, RevisionResponse, RunNowRefusal
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
+from .configuration import CitedFile, new_request_id
 from .exports import ExportDataset, ExportFormat, ExportPage
 from .knowledge import KnowledgeResult, WalkthroughResult
 from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
@@ -68,6 +69,7 @@ __all__ = [
     "AssessmentGap",
     "AsyncProoflineClient",
     "CheckGap",
+    "CitedFile",
     "CommitReviewRequest",
     "CommitReviewResponse",
     "ConfigurationPlan",
@@ -129,4 +131,5 @@ __all__ = [
     "WalkthroughResult",
     "__version__",
     "models",
+    "new_request_id",
 ]
