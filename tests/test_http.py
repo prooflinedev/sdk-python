@@ -32,7 +32,7 @@ from proofline import (
 from proofline import client as client_module
 from proofline.knowledge import _walkthrough
 
-from .client_session import MODES, Clock, call, session
+from .client_session import MODES, Clock, call, collect, session
 from .fixtures import (
     ASSESSMENT,
     FINDING,
@@ -42,6 +42,7 @@ from .fixtures import (
     REVIEW,
     TOKEN,
     finding,
+    page,
     review,
 )
 from .http_server import Reply, Request, Server
@@ -539,6 +540,48 @@ def test_sync_transport_connects_to_each_resolved_address_under_the_original_hos
         assert len(server.requests) == 2
 
 
+@MODES
+@pytest.mark.parametrize("bound", ["page_size", "max_pages", "max_items"])
+@pytest.mark.parametrize("value", [True, False, 1.5, "1"])
+async def test_iter_reviews_rejects_non_integer_bounds_before_requests(
+    mode: str, bound: str, value: object
+) -> None:
+    with Server(lambda request, index: Reply(body=page())) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ValueError) as raised:
+                await collect(client, **{bound: value})
+            assert str(raised.value) == (
+                "Pagination requires page_size 1..100, max_pages 1..1000, max_items 1..100000."
+            )
+        assert server.requests == []
+
+
+def test_missing_token(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("PROOFLINE_TOKEN", raising=False)
+    with pytest.raises(ValueError) as error:
+        ProoflineClient()
+    assert str(error.value) == "Pass a Proofline token or set PROOFLINE_TOKEN."
+
+
+@pytest.mark.parametrize("value", ["", " \t", "example\n", "example token", "example\u00a0token"])
+def test_invalid_token_message(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+    expected = (
+        "Proofline token must not contain whitespace."
+        if value
+        else "Pass a Proofline token or set PROOFLINE_TOKEN."
+    )
+    monkeypatch.setenv("PROOFLINE_TOKEN", TOKEN)
+    for token in (value, SecretStr(value)):
+        with pytest.raises(ValueError) as error:
+            ProoflineClient(token)
+        assert str(error.value) == expected
+
+    monkeypatch.setenv("PROOFLINE_TOKEN", value)
+    with pytest.raises(ValueError) as error:
+        ProoflineClient()
+    assert str(error.value) == expected
+
+
 def test_token_environment_and_https_origin_rejection(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PROOFLINE_TOKEN", TOKEN)
     with ProoflineClient() as client:
@@ -711,6 +754,7 @@ async def test_get_walkthrough_keeps_order_and_distinguishes_absence_from_denial
         ("github", "github.acme.example"),
         ("gitlab", "gitlab.acme.example"),
         ("github", None),
+        ("unknown", "github.com"),
     ],
 )
 def test_get_walkthrough_keeps_the_recorded_provider_host(provider: str, host: str | None) -> None:
@@ -724,6 +768,23 @@ def test_get_walkthrough_keeps_the_recorded_provider_host(provider: str, host: s
         data["provider_host"] = host
     read = _walkthrough({"structuredContent": {"ok": True, "data": data}})
     assert (read.provider, read.provider_host) == (provider, host)
+    assert read.message is not None
+    if provider == "github":
+        assert "Request access for PR automation" in read.message
+        assert "Merge request automation" not in read.message
+    elif provider == "gitlab":
+        assert "Request access for Merge request automation" in read.message
+        assert "PR automation" not in read.message
+    else:
+        assert "This review has no stored walkthrough" in read.message
+        assert "In an admitted organization" in read.message
+        assert "an administrator of the organization" in read.message
+        assert "Settings → Workspace → General & Notifications → Private beta" in read.message
+        assert (
+            "Request access for PR automation on GitHub.com and GitHub Enterprise Server"
+            in read.message
+        )
+        assert "Merge request automation on GitLab" in read.message
 
 
 @MODES

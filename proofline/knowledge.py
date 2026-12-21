@@ -76,15 +76,22 @@ class WalkthroughResult(BaseModel):
     def message(self) -> str | None:
         if self.walkthrough is None:
             # The console names the change automation beta in the provider's terms.
-            beta = "Merge request automation" if self.provider == "gitlab" else "PR automation"
+            beta = {"github": "PR automation", "gitlab": "Merge request automation"}.get(
+                self.provider
+            )
+            label = f" ({beta})" if beta else ""
+            request = beta or (
+                "PR automation on GitHub.com and GitHub Enterprise Server "
+                "or Merge request automation on GitLab"
+            )
             return (
                 "This review has no stored walkthrough. Writing a walkthrough is in "
-                f"private beta ({beta}). In an admitted organization, open the "
+                f"private beta{label}. In an admitted organization, open the "
                 "latest review’s Walkthrough tab in the console and choose Write a "
                 "walkthrough. To request access, an administrator of the organization "
                 "opens Settings → Workspace → General & Notifications → Private beta "
                 "in the Proofline console, selects Show features in private beta and "
-                f"chooses Request access for {beta}."
+                f"chooses Request access for {request}."
             )
         return None
 

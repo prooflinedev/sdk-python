@@ -70,9 +70,18 @@ def sync_detailed(
 ) -> Response[CredentialSummary | Problem]:
     """Store a model provider API key
 
-     Stores or rotates an organization's write-only API key for a model provider. The key is stored
-    encrypted and never returned in responses or logs. Requires a browser session holding the Manage
-    models permission.
+     Stores or rotates an organization's write-only API key. Proofline encrypts the key and never returns
+    it in responses or logs. Requires a browser session holding the Manage models permission.
+
+    Standard provider keys require no beta access. For `CUSTOM`, you can rotate the key for a saved
+    connection at the same endpoint even after beta access ends. Without a saved connection, storing a
+    key requires the Custom providers private beta. A new endpoint also requires admission. Admission
+    alone does not configure the endpoint or approve its host.
+
+    If you have Manage models but the organization lacks the required admission, this request returns
+    HTTP 403 with `private_beta_required`. An administrator of that organization can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for Custom providers.
 
     Args:
         org_id (UUID):
@@ -109,9 +118,18 @@ def sync(
 ) -> CredentialSummary | Problem | None:
     """Store a model provider API key
 
-     Stores or rotates an organization's write-only API key for a model provider. The key is stored
-    encrypted and never returned in responses or logs. Requires a browser session holding the Manage
-    models permission.
+     Stores or rotates an organization's write-only API key. Proofline encrypts the key and never returns
+    it in responses or logs. Requires a browser session holding the Manage models permission.
+
+    Standard provider keys require no beta access. For `CUSTOM`, you can rotate the key for a saved
+    connection at the same endpoint even after beta access ends. Without a saved connection, storing a
+    key requires the Custom providers private beta. A new endpoint also requires admission. Admission
+    alone does not configure the endpoint or approve its host.
+
+    If you have Manage models but the organization lacks the required admission, this request returns
+    HTTP 403 with `private_beta_required`. An administrator of that organization can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for Custom providers.
 
     Args:
         org_id (UUID):
@@ -143,9 +161,18 @@ async def asyncio_detailed(
 ) -> Response[CredentialSummary | Problem]:
     """Store a model provider API key
 
-     Stores or rotates an organization's write-only API key for a model provider. The key is stored
-    encrypted and never returned in responses or logs. Requires a browser session holding the Manage
-    models permission.
+     Stores or rotates an organization's write-only API key. Proofline encrypts the key and never returns
+    it in responses or logs. Requires a browser session holding the Manage models permission.
+
+    Standard provider keys require no beta access. For `CUSTOM`, you can rotate the key for a saved
+    connection at the same endpoint even after beta access ends. Without a saved connection, storing a
+    key requires the Custom providers private beta. A new endpoint also requires admission. Admission
+    alone does not configure the endpoint or approve its host.
+
+    If you have Manage models but the organization lacks the required admission, this request returns
+    HTTP 403 with `private_beta_required`. An administrator of that organization can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for Custom providers.
 
     Args:
         org_id (UUID):
@@ -180,9 +207,18 @@ async def asyncio(
 ) -> CredentialSummary | Problem | None:
     """Store a model provider API key
 
-     Stores or rotates an organization's write-only API key for a model provider. The key is stored
-    encrypted and never returned in responses or logs. Requires a browser session holding the Manage
-    models permission.
+     Stores or rotates an organization's write-only API key. Proofline encrypts the key and never returns
+    it in responses or logs. Requires a browser session holding the Manage models permission.
+
+    Standard provider keys require no beta access. For `CUSTOM`, you can rotate the key for a saved
+    connection at the same endpoint even after beta access ends. Without a saved connection, storing a
+    key requires the Custom providers private beta. A new endpoint also requires admission. Admission
+    alone does not configure the endpoint or approve its host.
+
+    If you have Manage models but the organization lacks the required admission, this request returns
+    HTTP 403 with `private_beta_required`. An administrator of that organization can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for Custom providers.
 
     Args:
         org_id (UUID):

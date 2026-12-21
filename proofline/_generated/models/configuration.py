@@ -40,9 +40,6 @@ class Configuration:
              `document_pins` and `scheduled_reviews` entry, and each declared
              `outside_environment_paths` prefix.
              An inherited task model names the immediate fallback task in `inherited_from`.
-             For `inline_comment_ceiling` and `follow_up_inline_comment_limit`,
-             `inherited_from` is `strictness` when the effective level supplies the
-             limit. An explicit number or a ceiling locked to an earlier level omits it.
              Recorded document provenance includes `author_display_name` (falling
              back to the author's login) and the RFC 3339 `written_at` timestamp.
              `redacted` is present and `true` when the setting is protected and its

@@ -81,6 +81,7 @@ from ..models.custom_organization_role_page import CustomOrganizationRolePage
 from ..models.custom_provider_connection import CustomProviderConnection
 from ..models.customer_mcp_server_page import CustomerMcpServerPage
 from ..models.declare_agent_identity import DeclareAgentIdentity
+from ..models.delegated_setup_status import DelegatedSetupStatus
 from ..models.delete_review_rule import DeleteReviewRule
 from ..models.deleted_model_key import DeletedModelKey
 from ..models.deleted_personal_subscription import DeletedPersonalSubscription
@@ -391,6 +392,8 @@ from .default import get_repo_config as operation_get_repo_config
 from .default import get_repo_config_by_name as operation_get_repo_config_by_name
 from .default import get_review_rules_applied as operation_get_review_rules_applied
 from .default import get_scan_ticket_authorization as operation_get_scan_ticket_authorization
+from .default import get_setup_conversation as operation_get_setup_conversation
+from .default import get_setup_status as operation_get_setup_status
 from .default import (
     grant_delivery_target_gate_requirement_exception as operation_grant_delivery_target_gate_requirement_exception,
 )
@@ -1969,6 +1972,32 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RepositoryScanTicketAuthorization, response.parsed)
+
+    def get_setup_conversation(
+        self,
+        org_id: UUID,
+    ) -> SetupConversation:
+        with _transport.operation_errors():
+            response = operation_get_setup_conversation.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupConversation, response.parsed)
+
+    def get_setup_status(
+        self,
+        org_id: UUID,
+    ) -> DelegatedSetupStatus:
+        with _transport.operation_errors():
+            response = operation_get_setup_status.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DelegatedSetupStatus, response.parsed)
 
     def grant_delivery_target_gate_requirement_exception(
         self,
@@ -5555,6 +5584,32 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(RepositoryScanTicketAuthorization, response.parsed)
+
+    async def get_setup_conversation(
+        self,
+        org_id: UUID,
+    ) -> SetupConversation:
+        with _transport.operation_errors():
+            response = await operation_get_setup_conversation.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupConversation, response.parsed)
+
+    async def get_setup_status(
+        self,
+        org_id: UUID,
+    ) -> DelegatedSetupStatus:
+        with _transport.operation_errors():
+            response = await operation_get_setup_status.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DelegatedSetupStatus, response.parsed)
 
     async def grant_delivery_target_gate_requirement_exception(
         self,

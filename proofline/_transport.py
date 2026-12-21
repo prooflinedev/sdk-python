@@ -46,7 +46,7 @@ from ._generated.types import Unset
 from ._sync_http import IO_DEADLINE
 from ._sync_http import Transport as SyncHTTPTransport
 
-VERSION = "12.43.0"
+VERSION = "12.44.0"
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 WEEKDAY = r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)"
 FULL_WEEKDAY = r"(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"
@@ -236,8 +236,10 @@ def token_value(token: str | SecretStr | None) -> SecretStr:
         else SecretStr(token if token is not None else os.environ.get("PROOFLINE_TOKEN", ""))
     )
     value = secret.get_secret_value()
-    if not value or any(character.isspace() for character in value):
+    if not value:
         raise ValueError("Pass a Proofline token or set PROOFLINE_TOKEN.")
+    if any(character.isspace() for character in value):
+        raise ValueError("Proofline token must not contain whitespace.")
     return secret
 
 

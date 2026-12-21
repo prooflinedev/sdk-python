@@ -1,4 +1,4 @@
-"""Use uv 0.13.8, verifying the official release archive before execution."""
+"""Use uv 0.14.0, verifying the official release archive before execution."""
 
 from __future__ import annotations
 
@@ -11,13 +11,13 @@ import tarfile
 from pathlib import Path
 from urllib.request import urlopen
 
-VERSION = "0.13.8"
-# https://github.com/astral-sh/uv/releases/tag/0.13.8
+VERSION = "0.14.0"
+# https://github.com/astral-sh/uv/releases/tag/0.14.0
 CHECKSUMS = {
-    "aarch64-apple-darwin": "6b71028a6b904f2ae3340ef52e595512de807d06c0a20eaef2f692581b246558",
-    "x86_64-apple-darwin": "a04c2ffeac28b2003a2c13caf538ab425fcd7def3e4a41571f4a8fb370a66af3",
-    "aarch64-unknown-linux-gnu": "74f2f5c6024d397481db228db8fc25eed420db192243f88438c118e7e013e585",
-    "x86_64-unknown-linux-gnu": "5acfd9177cfecf0bf87578f059728215ccc884388988f55f7a65041b57387d91",
+    "aarch64-apple-darwin": "9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1",
+    "x86_64-apple-darwin": "07fdb9ee2c47f75a690aa112499a47795d16f4d4c6003e1fb039d129a7f75f45",
+    "aarch64-unknown-linux-gnu": "8c02faed8eca1fba99194a9ee56c4795ff78d894bb28559cc2898257d7a88fef",
+    "x86_64-unknown-linux-gnu": "5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9",
 }
 
 

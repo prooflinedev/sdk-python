@@ -2,6 +2,7 @@
 
 from .accept_link import AcceptLink
 from .accepted_enterprise_link import AcceptedEnterpriseLink
+from .action_target_type_0 import ActionTargetType0
 from .action_unavailability import ActionUnavailability
 from .active_security_policy import ActiveSecurityPolicy
 from .active_security_policy_revision import ActiveSecurityPolicyRevision
@@ -83,6 +84,10 @@ from .azure_verify_report import AzureVerifyReport
 from .azure_verify_state import AzureVerifyState
 from .begin_customer_slack_installation import BeginCustomerSlackInstallation
 from .begin_shared_slack_installation import BeginSharedSlackInstallation
+from .blocker import Blocker
+from .blocker_action import BlockerAction
+from .blocker_code_type_0 import BlockerCodeType0
+from .blocker_owner_type_0 import BlockerOwnerType0
 from .bound_repository import BoundRepository
 from .capability_report import CapabilityReport
 from .change_diagram_kind_view import ChangeDiagramKindView
@@ -112,6 +117,7 @@ from .cloud_watch_alarm_type import CloudWatchAlarmType
 from .cluster_revision_ref import ClusterRevisionRef
 from .code_assessment_status_type_0 import CodeAssessmentStatusType0
 from .code_ceiling_stop import CodeCeilingStop
+from .code_lane_policy import CodeLanePolicy
 from .codebase_environment_question import CodebaseEnvironmentQuestion
 from .codebase_question_answer import CodebaseQuestionAnswer
 from .codebase_question_citation import CodebaseQuestionCitation
@@ -215,6 +221,8 @@ from .declare_agent_identity import DeclareAgentIdentity
 from .deep_review_escalation import DeepReviewEscalation
 from .deep_review_escalation_status import DeepReviewEscalationStatus
 from .delegated_policy import DelegatedPolicy
+from .delegated_setup_status import DelegatedSetupStatus
+from .delegated_setup_status_draft_revisions import DelegatedSetupStatusDraftRevisions
 from .delegated_setup_step import DelegatedSetupStep
 from .delegated_setup_turn import DelegatedSetupTurn
 from .delegated_setup_turn_result_type_0 import DelegatedSetupTurnResultType0
@@ -273,6 +281,7 @@ from .ecs_target import EcsTarget
 from .effective_configuration import EffectiveConfiguration
 from .effective_configuration_settings import EffectiveConfigurationSettings
 from .end_gate_requirement_exception import EndGateRequirementException
+from .enrollment import Enrollment
 from .enterprise_configuration import EnterpriseConfiguration
 from .enterprise_configuration_approval import EnterpriseConfigurationApproval
 from .enterprise_configuration_effective import EnterpriseConfigurationEffective
@@ -293,6 +302,7 @@ from .enterprise_rule_page import EnterpriseRulePage
 from .environment_check import EnvironmentCheck
 from .environment_cloud_provider_type_0 import EnvironmentCloudProviderType0
 from .environment_detail import EnvironmentDetail
+from .environment_evidence_readiness import EnvironmentEvidenceReadiness
 from .environment_list_response import EnvironmentListResponse
 from .environment_setup import EnvironmentSetup
 from .environment_status import EnvironmentStatus
@@ -360,6 +370,8 @@ from .finding_rule_revision_view import FindingRuleRevisionView
 from .finding_support import FindingSupport
 from .finding_validations_export_row import FindingValidationsExportRow
 from .findings_export_row import FindingsExportRow
+from .first_review_candidate_2 import FirstReviewCandidate2
+from .first_review_title import FirstReviewTitle
 from .fix_rule import FixRule
 from .fix_rule_scope import FixRuleScope
 from .fix_rule_update import FixRuleUpdate
@@ -448,6 +460,7 @@ from .key_owned_by_file_problem_type_0 import KeyOwnedByFileProblemType0
 from .kian_inventory_sync_status import KianInventorySyncStatus
 from .kian_sync_state import KianSyncState
 from .kubernetes_workload_kind_v2 import KubernetesWorkloadKindV2
+from .lane import Lane
 from .latent_risk_schedule_deleted import LatentRiskScheduleDeleted
 from .learning_decision_action import LearningDecisionAction
 from .learning_decision_handoff import LearningDecisionHandoff
@@ -507,6 +520,23 @@ from .notification_kind_type_0 import NotificationKindType0
 from .notification_subject_kind_type_0 import NotificationSubjectKindType0
 from .offered_model_catalog import OfferedModelCatalog
 from .offered_models import OfferedModels
+from .onboarding_attention_repository import OnboardingAttentionRepository
+from .onboarding_checks import OnboardingChecks
+from .onboarding_cloud import OnboardingCloud
+from .onboarding_configured_environment import OnboardingConfiguredEnvironment
+from .onboarding_cursor import OnboardingCursor
+from .onboarding_developers import OnboardingDevelopers
+from .onboarding_draft_state import OnboardingDraftState
+from .onboarding_environment_draft import OnboardingEnvironmentDraft
+from .onboarding_environment_step_type_0 import OnboardingEnvironmentStepType0
+from .onboarding_model_check import OnboardingModelCheck
+from .onboarding_model_step import OnboardingModelStep
+from .onboarding_next_step import OnboardingNextStep
+from .onboarding_next_step_plan_config import OnboardingNextStepPlanConfig
+from .onboarding_risk_domain_mode import OnboardingRiskDomainMode
+from .onboarding_rung import OnboardingRung
+from .onboarding_rung_state import OnboardingRungState
+from .onboarding_stage import OnboardingStage
 from .open_finding_counts import OpenFindingCounts
 from .open_item_environment import OpenItemEnvironment
 from .open_items_gap_reason import OpenItemsGapReason
@@ -592,6 +622,7 @@ from .propose_change import ProposeChange
 from .propose_change_parameters import ProposeChangeParameters
 from .prose import Prose
 from .prose_outcome_type_0 import ProseOutcomeType0
+from .protection import Protection
 from .provider_wait import ProviderWait
 from .provider_wait_reason import ProviderWaitReason
 from .pull_request_merge_gate import PullRequestMergeGate
@@ -599,6 +630,7 @@ from .put_delivery_configuration_v2 import PutDeliveryConfigurationV2
 from .put_model_key_request import PutModelKeyRequest
 from .question_status_type_0 import QuestionStatusType0
 from .questions_unavailable_reason import QuestionsUnavailableReason
+from .rds_region_verification import RdsRegionVerification
 from .recheck_list import RecheckList
 from .recheck_record import RecheckRecord
 from .recheck_request import RecheckRequest
@@ -637,6 +669,8 @@ from .repository_override_source import RepositoryOverrideSource
 from .repository_scan_ticket_authorization import RepositoryScanTicketAuthorization
 from .repository_scope import RepositoryScope
 from .request_id_conflict_problem import RequestIdConflictProblem
+from .requested_coverage import RequestedCoverage
+from .requested_coverage_state import RequestedCoverageState
 from .required_connection_v2_type_0 import RequiredConnectionV2Type0
 from .required_connection_v2_type_1 import RequiredConnectionV2Type1
 from .required_connection_v2_type_2 import RequiredConnectionV2Type2
@@ -739,6 +773,9 @@ from .set_aws_versioning_buckets_request import SetAwsVersioningBucketsRequest
 from .set_gate_requirement_policy import SetGateRequirementPolicy
 from .set_gcp_credential_path import SetGcpCredentialPath
 from .set_installer_request import SetInstallerRequest
+from .setup_agent_cloud_evidence import SetupAgentCloudEvidence
+from .setup_agent_recommendation import SetupAgentRecommendation
+from .setup_agent_step_kind_type_0 import SetupAgentStepKindType0
 from .setup_conversation import SetupConversation
 from .setup_conversation_question_type_0 import SetupConversationQuestionType0
 from .setup_exchange import SetupExchange
@@ -746,6 +783,9 @@ from .setup_gap import SetupGap
 from .setup_gap_code import SetupGapCode
 from .setup_gap_scope_type_0 import SetupGapScopeType0
 from .setup_gap_scope_type_1 import SetupGapScopeType1
+from .setup_rail_step import SetupRailStep
+from .setup_rail_step_kind import SetupRailStepKind
+from .setup_rail_step_state_type_0 import SetupRailStepStateType0
 from .setup_run import SetupRun
 from .setup_wait import SetupWait
 from .slack_credentials_accepted import SlackCredentialsAccepted
@@ -781,13 +821,17 @@ from .start_request import StartRequest
 from .start_session import StartSession
 from .started import Started
 from .stop_response import StopResponse
+from .stopped_first_review import StoppedFirstReview
+from .stopped_review_outcome import StoppedReviewOutcome
 from .stored_check_outcome import StoredCheckOutcome
 from .stored_check_result import StoredCheckResult
 from .stored_check_result_source import StoredCheckResultSource
 from .stored_rule import StoredRule
 from .stored_rule_owner import StoredRuleOwner
 from .stored_secret import StoredSecret
+from .subject import Subject
 from .subject_authorization import SubjectAuthorization
+from .subject_kind import SubjectKind
 from .subject_view import SubjectView
 from .submitted_review import SubmittedReview
 from .summary_route import SummaryRoute
@@ -839,6 +883,7 @@ from .walkthrough_view import WalkthroughView
 __all__ = (
     "AcceptedEnterpriseLink",
     "AcceptLink",
+    "ActionTargetType0",
     "ActionUnavailability",
     "ActiveSecurityPolicy",
     "ActiveSecurityPolicyRevision",
@@ -912,6 +957,10 @@ __all__ = (
     "AzureVerifyState",
     "BeginCustomerSlackInstallation",
     "BeginSharedSlackInstallation",
+    "Blocker",
+    "BlockerAction",
+    "BlockerCodeType0",
+    "BlockerOwnerType0",
     "BoundRepository",
     "CapabilityReport",
     "ChangeDiagramKindView",
@@ -945,6 +994,7 @@ __all__ = (
     "CodebaseQuestionCitation",
     "CodebaseQuestionResult",
     "CodeCeilingStop",
+    "CodeLanePolicy",
     "CommentAddressEvaluationView",
     "CommentAddressOutcome",
     "CommentGuidanceKind",
@@ -1044,6 +1094,8 @@ __all__ = (
     "DeepReviewEscalation",
     "DeepReviewEscalationStatus",
     "DelegatedPolicy",
+    "DelegatedSetupStatus",
+    "DelegatedSetupStatusDraftRevisions",
     "DelegatedSetupStep",
     "DelegatedSetupTurn",
     "DelegatedSetupTurnResultType0",
@@ -1100,6 +1152,7 @@ __all__ = (
     "EffectiveConfiguration",
     "EffectiveConfigurationSettings",
     "EndGateRequirementException",
+    "Enrollment",
     "EnterpriseConfiguration",
     "EnterpriseConfigurationApproval",
     "EnterpriseConfigurationEffective",
@@ -1120,6 +1173,7 @@ __all__ = (
     "EnvironmentCheck",
     "EnvironmentCloudProviderType0",
     "EnvironmentDetail",
+    "EnvironmentEvidenceReadiness",
     "EnvironmentListResponse",
     "EnvironmentSetup",
     "EnvironmentStatus",
@@ -1187,6 +1241,8 @@ __all__ = (
     "FindingsExportRow",
     "FindingSupport",
     "FindingValidationsExportRow",
+    "FirstReviewCandidate2",
+    "FirstReviewTitle",
     "FixRule",
     "FixRuleScope",
     "FixRuleUpdate",
@@ -1275,6 +1331,7 @@ __all__ = (
     "KianInventorySyncStatus",
     "KianSyncState",
     "KubernetesWorkloadKindV2",
+    "Lane",
     "LatentRiskScheduleDeleted",
     "LearningDecisionAction",
     "LearningDecisionHandoff",
@@ -1334,6 +1391,23 @@ __all__ = (
     "NotificationSubjectKindType0",
     "OfferedModelCatalog",
     "OfferedModels",
+    "OnboardingAttentionRepository",
+    "OnboardingChecks",
+    "OnboardingCloud",
+    "OnboardingConfiguredEnvironment",
+    "OnboardingCursor",
+    "OnboardingDevelopers",
+    "OnboardingDraftState",
+    "OnboardingEnvironmentDraft",
+    "OnboardingEnvironmentStepType0",
+    "OnboardingModelCheck",
+    "OnboardingModelStep",
+    "OnboardingNextStep",
+    "OnboardingNextStepPlanConfig",
+    "OnboardingRiskDomainMode",
+    "OnboardingRung",
+    "OnboardingRungState",
+    "OnboardingStage",
     "OpenFindingCounts",
     "OpenItemEnvironment",
     "OpenItemsGapReason",
@@ -1419,6 +1493,7 @@ __all__ = (
     "ProposeChangeParameters",
     "Prose",
     "ProseOutcomeType0",
+    "Protection",
     "ProviderWait",
     "ProviderWaitReason",
     "PullRequestMergeGate",
@@ -1426,6 +1501,7 @@ __all__ = (
     "PutModelKeyRequest",
     "QuestionStatusType0",
     "QuestionsUnavailableReason",
+    "RdsRegionVerification",
     "RecheckList",
     "RecheckRecord",
     "RecheckRequest",
@@ -1463,6 +1539,8 @@ __all__ = (
     "RepositoryOverrideSource",
     "RepositoryScanTicketAuthorization",
     "RepositoryScope",
+    "RequestedCoverage",
+    "RequestedCoverageState",
     "RequestIdConflictProblem",
     "RequiredConnectionV2Type0",
     "RequiredConnectionV2Type1",
@@ -1566,6 +1644,9 @@ __all__ = (
     "SetGateRequirementPolicy",
     "SetGcpCredentialPath",
     "SetInstallerRequest",
+    "SetupAgentCloudEvidence",
+    "SetupAgentRecommendation",
+    "SetupAgentStepKindType0",
     "SetupConversation",
     "SetupConversationQuestionType0",
     "SetupExchange",
@@ -1573,6 +1654,9 @@ __all__ = (
     "SetupGapCode",
     "SetupGapScopeType0",
     "SetupGapScopeType1",
+    "SetupRailStep",
+    "SetupRailStepKind",
+    "SetupRailStepStateType0",
     "SetupRun",
     "SetupWait",
     "SlackCredentialsAccepted",
@@ -1607,6 +1691,8 @@ __all__ = (
     "Started",
     "StartRequest",
     "StartSession",
+    "StoppedFirstReview",
+    "StoppedReviewOutcome",
     "StopResponse",
     "StoredCheckOutcome",
     "StoredCheckResult",
@@ -1614,7 +1700,9 @@ __all__ = (
     "StoredRule",
     "StoredRuleOwner",
     "StoredSecret",
+    "Subject",
     "SubjectAuthorization",
+    "SubjectKind",
     "SubjectView",
     "SubmittedReview",
     "SummaryRoute",
