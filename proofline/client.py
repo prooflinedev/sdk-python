@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator, Sequence
 from datetime import datetime, timedelta
 from string import hexdigits
 from time import sleep
@@ -17,7 +17,7 @@ import httpx2
 from anyio import sleep as async_sleep
 from pydantic import SecretStr
 
-from . import _transport
+from . import _transport, batch
 from ._generated.api.default import (
     get_agent_session,
     get_agent_session_prompt,
@@ -67,6 +67,7 @@ from ._generated.models.review_routing_view_type_0 import ReviewRoutingViewType0
 from ._generated.models.review_routing_view_type_1 import ReviewRoutingViewType1
 from ._generated.models.review_routing_view_type_2 import ReviewRoutingViewType2
 from ._generated.models.review_summary import ReviewSummary
+from ._generated.models.run_now_mode import RunNowMode
 from ._generated.models.run_now_request import RunNowRequest
 from ._generated.models.run_now_response import RunNowResponse
 from ._generated.models.start_session import StartSession
@@ -74,6 +75,7 @@ from ._generated.models.stop_response import StopResponse
 from ._generated.types import UNSET, Response, Unset
 from ._mcp import AsyncMcpClient, McpClient
 from ._transport import ProoflineError
+from .batch import ReviewRequest, ReviewRequestOutcome
 from .exports import ExportDataset, ExportFormat, ExportPage, decode_export
 from .fixes import AsyncFixesClient, FixesClient
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
@@ -524,6 +526,30 @@ class ProoflineClient(Operations):
             body=body,
         )
 
+    def request_reviews(
+        self,
+        organization_id: UUID,
+        requests: Sequence[ReviewRequest],
+        *,
+        concurrency: int = 4,
+        mode: RunNowMode | Unset = UNSET,
+    ) -> list[ReviewRequestOutcome]:
+        """Request reviews for several pull requests with bounded concurrency.
+
+        At most `concurrency` requests are in flight at once, and the outcomes
+        come back in the order of `requests`. One refused or failed request does
+        not stop the rest: it keeps its own outcome and the batch goes on. A
+        pull request whose live head already carried a review comes back as
+        `EXISTING` with that review, so a re-run does not start a second one.
+
+        The batch validates every request before it spends one: a repeated
+        pull request, a number below one or a concurrency below one raises
+        `ValueError` and starts no review.
+        """
+        return batch.request_reviews(
+            self, organization_id, requests, concurrency=concurrency, mode=mode
+        )
+
     def request_patch_review(
         self, organization_id: UUID, repository_id: UUID, *, body: PatchReviewRequest
     ) -> PatchReviewResponse:
@@ -909,6 +935,30 @@ class AsyncProoflineClient(AsyncOperations):
             repository_id,
             pull_request_number,
             body=body,
+        )
+
+    async def request_reviews(
+        self,
+        organization_id: UUID,
+        requests: Sequence[ReviewRequest],
+        *,
+        concurrency: int = 4,
+        mode: RunNowMode | Unset = UNSET,
+    ) -> list[ReviewRequestOutcome]:
+        """Request reviews for several pull requests with bounded concurrency.
+
+        At most `concurrency` requests are in flight at once, and the outcomes
+        come back in the order of `requests`. One refused or failed request does
+        not stop the rest: it keeps its own outcome and the batch goes on. A
+        pull request whose live head already carried a review comes back as
+        `EXISTING` with that review, so a re-run does not start a second one.
+
+        The batch validates every request before it spends one: a repeated
+        pull request, a number below one or a concurrency below one raises
+        `ValueError` and starts no review.
+        """
+        return await batch.async_request_reviews(
+            self, organization_id, requests, concurrency=concurrency, mode=mode
         )
 
     async def request_patch_review(
