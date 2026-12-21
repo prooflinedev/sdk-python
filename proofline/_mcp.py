@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, NotRequired, TypedDict, cast
 
 import httpx2
@@ -10,6 +11,7 @@ import httpx2
 from ._transport import ProoflineError
 
 PROTOCOL = "2025-11-25"
+_CANONICAL_UUID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}", re.IGNORECASE)
 
 
 class TextContent(TypedDict):
@@ -39,6 +41,14 @@ def _body(method: str, params: dict[str, Any] | None, identity: int | None) -> b
     if len(data) > 8192:
         raise ValueError("MCP request exceeds 8192 bytes.")
     return data
+
+
+def _call_body(name: str, args: dict[str, Any], organization_id: str | None) -> bytes:
+    if organization_id is not None:
+        if not isinstance(organization_id, str) or not _CANONICAL_UUID.fullmatch(organization_id):
+            raise ValueError("organization_id must be a UUID string.")
+        args = {**args, "organization_id": organization_id}
+    return _body("tools/call", {"name": name, "arguments": args}, 2)
 
 
 def _decode(response: httpx2.Response, identity: int | None) -> dict[str, Any]:
@@ -100,9 +110,7 @@ class McpTools:
     def _call(
         self, name: str, args: dict[str, Any], *, organization_id: str | None = None
     ) -> KnowledgeResult:
-        if organization_id is not None:
-            args = {**args, "organization_id": organization_id}
-        call = _body("tools/call", {"name": name, "arguments": args}, 2)
+        call = _call_body(name, args, organization_id)
         frames = [
             (
                 _body(
@@ -149,9 +157,7 @@ class AsyncMcpTools:
     async def _call(
         self, name: str, args: dict[str, Any], *, organization_id: str | None = None
     ) -> KnowledgeResult:
-        if organization_id is not None:
-            args = {**args, "organization_id": organization_id}
-        call = _body("tools/call", {"name": name, "arguments": args}, 2)
+        call = _call_body(name, args, organization_id)
         frames = [
             (
                 _body(
