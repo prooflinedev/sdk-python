@@ -9,6 +9,8 @@ from uuid import UUID
 
 from ._mcp import AsyncMcpTools, KnowledgeResult, McpTools
 
+_MAX_PULL_REQUEST_NUMBER = (1 << 63) - 1
+
 
 def _open_findings_args(repository: str, pull_request_number: int) -> dict[str, Any]:
     # The path grammar is ASCII, so the character and UTF-8 byte counts agree.
@@ -25,9 +27,11 @@ def _open_findings_args(repository: str, pull_request_number: int) -> dict[str, 
     if (
         not isinstance(pull_request_number, int)
         or isinstance(pull_request_number, bool)
-        or pull_request_number < 1
+        or not 1 <= pull_request_number <= _MAX_PULL_REQUEST_NUMBER
     ):
-        raise ValueError("pull_request_number must be a positive integer.")
+        raise ValueError(
+            f"pull_request_number must be an integer between 1 and {_MAX_PULL_REQUEST_NUMBER}."
+        )
     return {"repository": repository, "pull_request_number": pull_request_number}
 
 
@@ -62,8 +66,12 @@ def _reverification_args(
         raise ValueError("commit_sha must be exactly 40 ASCII hexadecimal characters.")
     args = {"review_id": review_id, "finding_ids": ids, "commit_sha": commit_sha}
     if note is not None:
-        if not isinstance(note, str) or not 1 <= len(note) <= 2000:
-            raise ValueError("note must be a string of 1 to 2000 characters.")
+        if (
+            not isinstance(note, str)
+            or not 1 <= len(note) <= 2000
+            or any(0xD800 <= ord(ch) <= 0xDFFF for ch in note)
+        ):
+            raise ValueError("note must be a string of 1 to 2000 Unicode scalar values.")
         args["note"] = note
     return args
 

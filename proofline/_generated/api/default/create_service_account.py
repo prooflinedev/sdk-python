@@ -68,6 +68,15 @@ def sync_detailed(
 
      Only a customer organization administrator with a fresh browser session can make this change.
 
+    Creating a service account, granting repository access or issuing a key requires admission to the
+    Enterprise IAM private beta. Without admission, an otherwise authorized request returns HTTP 403
+    with `private_beta_required`. An organization administrator can open Settings → Workspace → General
+    & Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for Enterprise IAM.
+
+    Without admission, authorized administrators can still list service accounts, disable accounts and
+    revoke repository grants. Personal API tokens do not require Enterprise IAM.
+
     Args:
         org_id (UUID):
         body (NewServiceAccount):
@@ -102,6 +111,15 @@ def sync(
 
      Only a customer organization administrator with a fresh browser session can make this change.
 
+    Creating a service account, granting repository access or issuing a key requires admission to the
+    Enterprise IAM private beta. Without admission, an otherwise authorized request returns HTTP 403
+    with `private_beta_required`. An organization administrator can open Settings → Workspace → General
+    & Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for Enterprise IAM.
+
+    Without admission, authorized administrators can still list service accounts, disable accounts and
+    revoke repository grants. Personal API tokens do not require Enterprise IAM.
+
     Args:
         org_id (UUID):
         body (NewServiceAccount):
@@ -130,6 +148,15 @@ async def asyncio_detailed(
     """Create a service account
 
      Only a customer organization administrator with a fresh browser session can make this change.
+
+    Creating a service account, granting repository access or issuing a key requires admission to the
+    Enterprise IAM private beta. Without admission, an otherwise authorized request returns HTTP 403
+    with `private_beta_required`. An organization administrator can open Settings → Workspace → General
+    & Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for Enterprise IAM.
+
+    Without admission, authorized administrators can still list service accounts, disable accounts and
+    revoke repository grants. Personal API tokens do not require Enterprise IAM.
 
     Args:
         org_id (UUID):
@@ -162,6 +189,15 @@ async def asyncio(
     """Create a service account
 
      Only a customer organization administrator with a fresh browser session can make this change.
+
+    Creating a service account, granting repository access or issuing a key requires admission to the
+    Enterprise IAM private beta. Without admission, an otherwise authorized request returns HTTP 403
+    with `private_beta_required`. An organization administrator can open Settings → Workspace → General
+    & Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for Enterprise IAM.
+
+    Without admission, authorized administrators can still list service accounts, disable accounts and
+    revoke repository grants. Personal API tokens do not require Enterprise IAM.
 
     Args:
         org_id (UUID):

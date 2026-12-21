@@ -776,8 +776,10 @@ from .set_installer_request import SetInstallerRequest
 from .setup_agent_cloud_evidence import SetupAgentCloudEvidence
 from .setup_agent_recommendation import SetupAgentRecommendation
 from .setup_agent_step_kind_type_0 import SetupAgentStepKindType0
+from .setup_candidates import SetupCandidates
 from .setup_conversation import SetupConversation
 from .setup_conversation_question_type_0 import SetupConversationQuestionType0
+from .setup_deployment_candidate import SetupDeploymentCandidate
 from .setup_exchange import SetupExchange
 from .setup_gap import SetupGap
 from .setup_gap_code import SetupGapCode
@@ -786,6 +788,7 @@ from .setup_gap_scope_type_1 import SetupGapScopeType1
 from .setup_rail_step import SetupRailStep
 from .setup_rail_step_kind import SetupRailStepKind
 from .setup_rail_step_state_type_0 import SetupRailStepStateType0
+from .setup_repository_candidate import SetupRepositoryCandidate
 from .setup_run import SetupRun
 from .setup_wait import SetupWait
 from .slack_credentials_accepted import SlackCredentialsAccepted
@@ -1647,8 +1650,10 @@ __all__ = (
     "SetupAgentCloudEvidence",
     "SetupAgentRecommendation",
     "SetupAgentStepKindType0",
+    "SetupCandidates",
     "SetupConversation",
     "SetupConversationQuestionType0",
+    "SetupDeploymentCandidate",
     "SetupExchange",
     "SetupGap",
     "SetupGapCode",
@@ -1657,6 +1662,7 @@ __all__ = (
     "SetupRailStep",
     "SetupRailStepKind",
     "SetupRailStepStateType0",
+    "SetupRepositoryCandidate",
     "SetupRun",
     "SetupWait",
     "SlackCredentialsAccepted",

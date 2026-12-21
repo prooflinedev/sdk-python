@@ -241,6 +241,7 @@ from ..models.set_aws_versioning_buckets_request import SetAwsVersioningBucketsR
 from ..models.set_gate_requirement_policy import SetGateRequirementPolicy
 from ..models.set_gcp_credential_path import SetGcpCredentialPath
 from ..models.set_installer_request import SetInstallerRequest
+from ..models.setup_candidates import SetupCandidates
 from ..models.setup_conversation import SetupConversation
 from ..models.slack_credentials_accepted import SlackCredentialsAccepted
 from ..models.slack_installation import SlackInstallation
@@ -436,6 +437,7 @@ from .default import list_review_candidates as operation_list_review_candidates
 from .default import list_scan_ticket_destinations as operation_list_scan_ticket_destinations
 from .default import list_scim_tokens as operation_list_scim_tokens
 from .default import list_service_accounts as operation_list_service_accounts
+from .default import list_setup_candidates as operation_list_setup_candidates
 from .default import patch_config as operation_patch_config
 from .default import patch_notification_defaults as operation_patch_notification_defaults
 from .default import patch_repo_config as operation_patch_repo_config
@@ -2644,6 +2646,22 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ServiceAccountInventoryPage, response.parsed)
+
+    def list_setup_candidates(
+        self,
+        org_id: UUID,
+        *,
+        query: None | str | Unset = UNSET,
+    ) -> SetupCandidates:
+        with _transport.operation_errors():
+            response = operation_list_setup_candidates.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                query=query,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupCandidates, response.parsed)
 
     def patch_config(
         self,
@@ -6260,6 +6278,22 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ServiceAccountInventoryPage, response.parsed)
+
+    async def list_setup_candidates(
+        self,
+        org_id: UUID,
+        *,
+        query: None | str | Unset = UNSET,
+    ) -> SetupCandidates:
+        with _transport.operation_errors():
+            response = await operation_list_setup_candidates.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                query=query,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupCandidates, response.parsed)
 
     async def patch_config(
         self,

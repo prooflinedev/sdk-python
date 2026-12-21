@@ -582,6 +582,18 @@ def test_invalid_token_message(monkeypatch: pytest.MonkeyPatch, value: str) -> N
     assert str(error.value) == expected
 
 
+@pytest.mark.parametrize(
+    "value", ["bad\x00token", "bad\x01token", "bad\x7ftoken", "bad\u2014token", "caf\u00e9"]
+)
+def test_token_rejects_control_and_non_ascii(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+    monkeypatch.setenv("PROOFLINE_TOKEN", TOKEN)
+    for token in (value, SecretStr(value)):
+        with pytest.raises(ValueError) as error:
+            ProoflineClient(token)
+        assert str(error.value) == "Proofline token must contain only printable ASCII characters."
+        assert value not in str(error.value)
+
+
 def test_token_environment_and_https_origin_rejection(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PROOFLINE_TOKEN", TOKEN)
     with ProoflineClient() as client:
