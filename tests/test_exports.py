@@ -11,7 +11,7 @@ from uuid import UUID
 import httpx2
 import pytest
 
-from proofline import ProoflineError
+from proofline import ExportGroupBy, ProoflineError
 from proofline._transport import MAX_RESPONSE_BYTES
 from proofline.exports import ExportDataset, decode_export
 
@@ -192,7 +192,11 @@ def export_page() -> httpx2.Response:
 
 
 def run_sync_client(
-    from_time: str, to_time: str, calls: list[object], dataset: str = "reviews"
+    from_time: str,
+    to_time: str,
+    calls: list[object],
+    dataset: str = "reviews",
+    group_by: str | None = None,
 ) -> None:
     from proofline import ProoflineClient
 
@@ -202,11 +206,15 @@ def run_sync_client(
 
     with ProoflineClient("test-token", base_url="http://127.0.0.1:9") as client:
         setattr(client._http, "get", get)
-        client.export_reviews(ORG, dataset, from_time=from_time, to_time=to_time)
+        client.export_reviews(ORG, dataset, from_time=from_time, to_time=to_time, group_by=group_by)
 
 
 def run_async_client(
-    from_time: str, to_time: str, calls: list[object], dataset: str = "reviews"
+    from_time: str,
+    to_time: str,
+    calls: list[object],
+    dataset: str = "reviews",
+    group_by: str | None = None,
 ) -> None:
     from proofline import AsyncProoflineClient
 
@@ -217,7 +225,9 @@ def run_async_client(
     async def run() -> None:
         async with AsyncProoflineClient("test-token", base_url="http://127.0.0.1:9") as client:
             setattr(client._http, "get", get)
-            await client.export_reviews(ORG, dataset, from_time=from_time, to_time=to_time)
+            await client.export_reviews(
+                ORG, dataset, from_time=from_time, to_time=to_time, group_by=group_by
+            )
 
     asyncio.run(run())
 
@@ -269,3 +279,35 @@ def test_each_accepted_dataset_sends_one_request_in_both_clients(dataset: str) -
         calls: list[object] = []
         run(*VALID_WINDOWS[0], calls, dataset)
         assert len(calls) == 1
+
+
+GROUPS = ("repository", "environment", "risk_domain", "severity", "subject_kind")
+
+
+@pytest.mark.parametrize("group_by", ["", "owner"])
+def test_unknown_group_by_fails_before_any_request_in_both_clients(group_by: str) -> None:
+    for run in (run_sync_client, run_async_client):
+        calls: list[object] = []
+        with pytest.raises(ValueError, match="group_by") as error:
+            run(*VALID_WINDOWS[0], calls, "finding_outcomes", group_by)
+        assert calls == []
+        for group in GROUPS:
+            assert group in str(error.value)
+
+
+@pytest.mark.parametrize("dataset", ["reviews", "finding_validations", "spend", "findings"])
+def test_group_by_requires_finding_outcomes_in_both_clients(dataset: str) -> None:
+    for run in (run_sync_client, run_async_client):
+        calls: list[object] = []
+        with pytest.raises(ValueError, match="group_by is only supported for finding_outcomes"):
+            run(*VALID_WINDOWS[0], calls, dataset, "repository")
+        assert calls == []
+
+
+@pytest.mark.parametrize("group_by", GROUPS)
+def test_finding_outcomes_sends_the_selected_group_in_both_clients(group_by: ExportGroupBy) -> None:
+    start, end = VALID_WINDOWS[0]
+    for run in (run_sync_client, run_async_client):
+        calls: list[object] = []
+        run(start, end, calls, "finding_outcomes", group_by)
+        assert calls == [{"from": start, "to": end, "format": "ndjson", "group_by": group_by}]

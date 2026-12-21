@@ -74,7 +74,7 @@ from ._generated.models.stop_response import StopResponse
 from ._generated.types import UNSET, Response, Unset
 from ._mcp import AsyncMcpClient, McpClient
 from ._transport import ProoflineError
-from .exports import ExportDataset, ExportFormat, ExportPage, decode_export
+from .exports import ExportDataset, ExportFormat, ExportGroupBy, ExportPage, decode_export
 from .fixes import AsyncFixesClient, FixesClient
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
 from .outcomes import ReviewOutcome, outcome
@@ -254,6 +254,14 @@ def _export_dataset(dataset: str) -> None:
         raise ValueError(f"Unknown export dataset {dataset!r}. Use one of: {', '.join(datasets)}.")
 
 
+def _export_group_by(dataset: ExportDataset, group_by: str) -> None:
+    if dataset != "finding_outcomes":
+        raise ValueError("group_by is only supported for finding_outcomes.")
+    groups = get_args(ExportGroupBy)
+    if group_by not in groups:
+        raise ValueError(f"Unknown export group_by {group_by!r}. Use one of: {', '.join(groups)}.")
+
+
 def _export_window(from_time: str, to_time: str) -> None:
     start, start_nanos = _export_instant(from_time, "from")
     end, end_nanos = _export_instant(to_time, "to")
@@ -351,7 +359,7 @@ class ProoflineClient(Operations):
         to_time: str,
         format: ExportFormat = "ndjson",
         cursor: str | None = None,
-        group_by: str | None = None,
+        group_by: ExportGroupBy | None = None,
     ) -> ExportPage:
         """Read one export page. Repeat with next_cursor and the same filters."""
         _export_dataset(dataset)
@@ -362,6 +370,7 @@ class ProoflineClient(Operations):
         if cursor is not None:
             params["cursor"] = cursor
         if group_by is not None:
+            _export_group_by(dataset, group_by)
             params["group_by"] = group_by
         try:
             response = self._http.get(
@@ -382,7 +391,7 @@ class ProoflineClient(Operations):
         to_time: str,
         format: ExportFormat = "ndjson",
         cursor: str | None = None,
-        group_by: str | None = None,
+        group_by: ExportGroupBy | None = None,
         max_pages: int = 100,
     ) -> Iterator[ExportPage]:
         """Stream export pages, refusing cursor cycles and incomplete bounded traversals."""
@@ -717,7 +726,7 @@ class AsyncProoflineClient(AsyncOperations):
         to_time: str,
         format: ExportFormat = "ndjson",
         cursor: str | None = None,
-        group_by: str | None = None,
+        group_by: ExportGroupBy | None = None,
     ) -> ExportPage:
         """Read one export page. Repeat with next_cursor and the same filters."""
         _export_dataset(dataset)
@@ -728,6 +737,7 @@ class AsyncProoflineClient(AsyncOperations):
         if cursor is not None:
             params["cursor"] = cursor
         if group_by is not None:
+            _export_group_by(dataset, group_by)
             params["group_by"] = group_by
         try:
             response = await self._http.get(
@@ -748,7 +758,7 @@ class AsyncProoflineClient(AsyncOperations):
         to_time: str,
         format: ExportFormat = "ndjson",
         cursor: str | None = None,
-        group_by: str | None = None,
+        group_by: ExportGroupBy | None = None,
         max_pages: int = 100,
     ) -> AsyncIterator[ExportPage]:
         """Stream export pages, refusing cursor cycles and incomplete bounded traversals."""
