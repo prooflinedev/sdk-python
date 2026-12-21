@@ -22,7 +22,7 @@ When no token is passed, the clients read `PROOFLINE_TOKEN` from the environment
 
 Both Python clients send your token to `https://proofline.sh` by default. They do not use `PROOFLINE_BASE_URL` to choose a server. If you omit `base_url` and the variable names another server or contains an invalid URL, the client warns you once at construction. An unset or empty variable produces no warning. To use another server, pass `base_url` explicitly.
 
-With `AsyncProoflineClient`, use `await` for a single result, such as `await client.list_reviews(organization_id)` for one page. Use `async for` with `iter_reviews` to read individual reviews across pages, or with `iter_export_pages` to read export pages. The async client supports asyncio and Trio. For a Trio application, install Trio alongside the SDK.
+With `AsyncProoflineClient`, use `await` for a single result, such as `await client.list_reviews(organization_id)` for one page. Use `async for` with `iter_reviews` to read individual reviews across pages, or with `iter_export_pages` to read export pages, or with `iter_pull_request_reviews` to read one pull request's history. The async client supports asyncio and Trio. For a Trio application, install Trio alongside the SDK.
 
 ```python
 import asyncio
@@ -63,6 +63,27 @@ with ProoflineClient() as client:
 ```
 
 A provider object ID can replace `full_name` on the same host. For later requests, use the returned Proofline `repository_id`, which also resolves on its own within the organization.
+
+## Read one pull request's history
+
+`iter_pull_request_reviews` streams every review run recorded for one pull request, following the service's continuation cursors. It keeps your filters on every request, refuses a repeated or missing cursor instead of looping, and stops at the page and item bounds you set.
+
+```python
+import os
+from uuid import UUID
+
+from proofline import ProoflineClient
+
+with ProoflineClient() as client:
+    for review in client.iter_pull_request_reviews(
+        UUID(os.environ["PROOFLINE_ORGANIZATION_ID"]),
+        "group/project",
+        7,
+        page_size=50,
+        filters={"status": "COMPLETED"},
+    ):
+        print(review.id)
+```
 
 ## Review arguments
 
