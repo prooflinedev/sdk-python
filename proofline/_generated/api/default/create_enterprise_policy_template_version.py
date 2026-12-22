@@ -69,9 +69,18 @@ def sync_detailed(
 ) -> Response[PolicyTemplateView | Problem]:
     """Create an immutable version of an enterprise policy template
 
-     Appends an immutable version of the same policy kind when expected_version matches the template's
-    current version. Requires an enterprise administrator browser session; bearer, agent and setup
-    tokens are refused.
+     Appends an immutable version of the same policy kind when `expected_version` matches the template's
+    current version.
+
+    Requires an enterprise administrator browser session; bearer, agent and setup tokens are refused.
+    Proofline checks for an active organization admitted to the Enterprise IAM private beta. It
+    qualifies if it has an accepted link to the enterprise or the acting administrator is a member of
+    that organization. An invitation alone does not establish a link. If no organization qualifies,
+    otherwise eligible callers receive HTTP 403 with `private_beta_required`.
+
+    To request access, an organization administrator opens the relevant organization’s Settings →
+    Workspace → General & Notifications → Private beta, selects Show features in private beta if the
+    list is collapsed, then chooses Request access for Enterprise IAM.
 
     Args:
         enterprise (UUID):
@@ -108,9 +117,18 @@ def sync(
 ) -> PolicyTemplateView | Problem | None:
     """Create an immutable version of an enterprise policy template
 
-     Appends an immutable version of the same policy kind when expected_version matches the template's
-    current version. Requires an enterprise administrator browser session; bearer, agent and setup
-    tokens are refused.
+     Appends an immutable version of the same policy kind when `expected_version` matches the template's
+    current version.
+
+    Requires an enterprise administrator browser session; bearer, agent and setup tokens are refused.
+    Proofline checks for an active organization admitted to the Enterprise IAM private beta. It
+    qualifies if it has an accepted link to the enterprise or the acting administrator is a member of
+    that organization. An invitation alone does not establish a link. If no organization qualifies,
+    otherwise eligible callers receive HTTP 403 with `private_beta_required`.
+
+    To request access, an organization administrator opens the relevant organization’s Settings →
+    Workspace → General & Notifications → Private beta, selects Show features in private beta if the
+    list is collapsed, then chooses Request access for Enterprise IAM.
 
     Args:
         enterprise (UUID):
@@ -142,9 +160,18 @@ async def asyncio_detailed(
 ) -> Response[PolicyTemplateView | Problem]:
     """Create an immutable version of an enterprise policy template
 
-     Appends an immutable version of the same policy kind when expected_version matches the template's
-    current version. Requires an enterprise administrator browser session; bearer, agent and setup
-    tokens are refused.
+     Appends an immutable version of the same policy kind when `expected_version` matches the template's
+    current version.
+
+    Requires an enterprise administrator browser session; bearer, agent and setup tokens are refused.
+    Proofline checks for an active organization admitted to the Enterprise IAM private beta. It
+    qualifies if it has an accepted link to the enterprise or the acting administrator is a member of
+    that organization. An invitation alone does not establish a link. If no organization qualifies,
+    otherwise eligible callers receive HTTP 403 with `private_beta_required`.
+
+    To request access, an organization administrator opens the relevant organization’s Settings →
+    Workspace → General & Notifications → Private beta, selects Show features in private beta if the
+    list is collapsed, then chooses Request access for Enterprise IAM.
 
     Args:
         enterprise (UUID):
@@ -179,9 +206,18 @@ async def asyncio(
 ) -> PolicyTemplateView | Problem | None:
     """Create an immutable version of an enterprise policy template
 
-     Appends an immutable version of the same policy kind when expected_version matches the template's
-    current version. Requires an enterprise administrator browser session; bearer, agent and setup
-    tokens are refused.
+     Appends an immutable version of the same policy kind when `expected_version` matches the template's
+    current version.
+
+    Requires an enterprise administrator browser session; bearer, agent and setup tokens are refused.
+    Proofline checks for an active organization admitted to the Enterprise IAM private beta. It
+    qualifies if it has an accepted link to the enterprise or the acting administrator is a member of
+    that organization. An invitation alone does not establish a link. If no organization qualifies,
+    otherwise eligible callers receive HTTP 403 with `private_beta_required`.
+
+    To request access, an organization administrator opens the relevant organization’s Settings →
+    Workspace → General & Notifications → Private beta, selects Show features in private beta if the
+    list is collapsed, then chooses Request access for Enterprise IAM.
 
     Args:
         enterprise (UUID):

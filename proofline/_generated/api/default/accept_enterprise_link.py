@@ -67,9 +67,16 @@ def sync_detailed(
     """Accept an enterprise invitation
 
      The organization's GitHub owner or GitLab root Owner accepts the invitation and selects the policies
-    to delegate. Requires a browser session and Enterprise IAM beta access. Delegating ROLE requires
-    sign-in within the last 24 hours. A changed settings revision returns 409 when settings_revision is
-    supplied.
+    to delegate. Acceptance requires a browser session and beta access for the invited organization.
+    Delegating ROLE requires sign-in within the last 24 hours. A changed settings revision returns 409
+    when settings_revision is supplied.
+
+    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
+
+    After access ends, organization owners can still decline invitations and unlink the enterprise.
 
     Args:
         org_id (UUID):
@@ -104,9 +111,16 @@ def sync(
     """Accept an enterprise invitation
 
      The organization's GitHub owner or GitLab root Owner accepts the invitation and selects the policies
-    to delegate. Requires a browser session and Enterprise IAM beta access. Delegating ROLE requires
-    sign-in within the last 24 hours. A changed settings revision returns 409 when settings_revision is
-    supplied.
+    to delegate. Acceptance requires a browser session and beta access for the invited organization.
+    Delegating ROLE requires sign-in within the last 24 hours. A changed settings revision returns 409
+    when settings_revision is supplied.
+
+    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
+
+    After access ends, organization owners can still decline invitations and unlink the enterprise.
 
     Args:
         org_id (UUID):
@@ -136,9 +150,16 @@ async def asyncio_detailed(
     """Accept an enterprise invitation
 
      The organization's GitHub owner or GitLab root Owner accepts the invitation and selects the policies
-    to delegate. Requires a browser session and Enterprise IAM beta access. Delegating ROLE requires
-    sign-in within the last 24 hours. A changed settings revision returns 409 when settings_revision is
-    supplied.
+    to delegate. Acceptance requires a browser session and beta access for the invited organization.
+    Delegating ROLE requires sign-in within the last 24 hours. A changed settings revision returns 409
+    when settings_revision is supplied.
+
+    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
+
+    After access ends, organization owners can still decline invitations and unlink the enterprise.
 
     Args:
         org_id (UUID):
@@ -171,9 +192,16 @@ async def asyncio(
     """Accept an enterprise invitation
 
      The organization's GitHub owner or GitLab root Owner accepts the invitation and selects the policies
-    to delegate. Requires a browser session and Enterprise IAM beta access. Delegating ROLE requires
-    sign-in within the last 24 hours. A changed settings revision returns 409 when settings_revision is
-    supplied.
+    to delegate. Acceptance requires a browser session and beta access for the invited organization.
+    Delegating ROLE requires sign-in within the last 24 hours. A changed settings revision returns 409
+    when settings_revision is supplied.
+
+    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
+
+    After access ends, organization owners can still decline invitations and unlink the enterprise.
 
     Args:
         org_id (UUID):

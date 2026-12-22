@@ -81,8 +81,9 @@ def sync_detailed(
     organization administrator and a verified root group Owner with access to the selected project. This
     write returns 404 unless the organization is admitted to the private beta. Workspace lists this beta
     as Merge request automation for GitLab and PR automation for GitHub.com and GitHub Enterprise
-    Server. In Settings → Workspace → General & Notifications → Private beta, an organization
-    administrator can select Request access on the matching row.
+    Server. An organization administrator can open Settings → Workspace → General & Notifications →
+    Private beta. If the list is collapsed, select Show features in private beta. Then select Request
+    access on the matching row.
 
     Args:
         org_id (UUID):
@@ -127,8 +128,9 @@ def sync(
     organization administrator and a verified root group Owner with access to the selected project. This
     write returns 404 unless the organization is admitted to the private beta. Workspace lists this beta
     as Merge request automation for GitLab and PR automation for GitHub.com and GitHub Enterprise
-    Server. In Settings → Workspace → General & Notifications → Private beta, an organization
-    administrator can select Request access on the matching row.
+    Server. An organization administrator can open Settings → Workspace → General & Notifications →
+    Private beta. If the list is collapsed, select Show features in private beta. Then select Request
+    access on the matching row.
 
     Args:
         org_id (UUID):
@@ -168,8 +170,9 @@ async def asyncio_detailed(
     organization administrator and a verified root group Owner with access to the selected project. This
     write returns 404 unless the organization is admitted to the private beta. Workspace lists this beta
     as Merge request automation for GitLab and PR automation for GitHub.com and GitHub Enterprise
-    Server. In Settings → Workspace → General & Notifications → Private beta, an organization
-    administrator can select Request access on the matching row.
+    Server. An organization administrator can open Settings → Workspace → General & Notifications →
+    Private beta. If the list is collapsed, select Show features in private beta. Then select Request
+    access on the matching row.
 
     Args:
         org_id (UUID):
@@ -212,8 +215,9 @@ async def asyncio(
     organization administrator and a verified root group Owner with access to the selected project. This
     write returns 404 unless the organization is admitted to the private beta. Workspace lists this beta
     as Merge request automation for GitLab and PR automation for GitHub.com and GitHub Enterprise
-    Server. In Settings → Workspace → General & Notifications → Private beta, an organization
-    administrator can select Request access on the matching row.
+    Server. An organization administrator can open Settings → Workspace → General & Notifications →
+    Private beta. If the list is collapsed, select Show features in private beta. Then select Request
+    access on the matching row.
 
     Args:
         org_id (UUID):

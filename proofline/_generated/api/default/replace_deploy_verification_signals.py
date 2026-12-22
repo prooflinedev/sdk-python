@@ -78,7 +78,9 @@ def sync_detailed(
      Replaces the telemetry signals Verify reads after each deployment in this environment, up to 10
     signals. Supply `expected_signal_ids` from your prior read to refuse concurrent changes with 409.
     Requires `MANAGE_ENVIRONMENTS` and admission to the Verify private beta; an unadmitted organization
-    receives 403 with `private_beta_required`. Returns the active signals, oldest first.
+    receives HTTP 403 with `private_beta_required`. An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for Verify. Returns the active signals, oldest first.
 
     Args:
         org_id (UUID): Organization that owns the environment.
@@ -118,7 +120,9 @@ def sync(
      Replaces the telemetry signals Verify reads after each deployment in this environment, up to 10
     signals. Supply `expected_signal_ids` from your prior read to refuse concurrent changes with 409.
     Requires `MANAGE_ENVIRONMENTS` and admission to the Verify private beta; an unadmitted organization
-    receives 403 with `private_beta_required`. Returns the active signals, oldest first.
+    receives HTTP 403 with `private_beta_required`. An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for Verify. Returns the active signals, oldest first.
 
     Args:
         org_id (UUID): Organization that owns the environment.
@@ -153,7 +157,9 @@ async def asyncio_detailed(
      Replaces the telemetry signals Verify reads after each deployment in this environment, up to 10
     signals. Supply `expected_signal_ids` from your prior read to refuse concurrent changes with 409.
     Requires `MANAGE_ENVIRONMENTS` and admission to the Verify private beta; an unadmitted organization
-    receives 403 with `private_beta_required`. Returns the active signals, oldest first.
+    receives HTTP 403 with `private_beta_required`. An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for Verify. Returns the active signals, oldest first.
 
     Args:
         org_id (UUID): Organization that owns the environment.
@@ -191,7 +197,9 @@ async def asyncio(
      Replaces the telemetry signals Verify reads after each deployment in this environment, up to 10
     signals. Supply `expected_signal_ids` from your prior read to refuse concurrent changes with 409.
     Requires `MANAGE_ENVIRONMENTS` and admission to the Verify private beta; an unadmitted organization
-    receives 403 with `private_beta_required`. Returns the active signals, oldest first.
+    receives HTTP 403 with `private_beta_required`. An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for Verify. Returns the active signals, oldest first.
 
     Args:
         org_id (UUID): Organization that owns the environment.

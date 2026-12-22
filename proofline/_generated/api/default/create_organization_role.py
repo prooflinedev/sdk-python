@@ -66,8 +66,14 @@ def sync_detailed(
 ) -> Response[Problem | RoleMutationView]:
     """Create a custom organization role
 
-     Creates a role at version 1. Requires a fresh browser session with permission to manage roles and
-    Enterprise IAM beta access.
+     Creates a role at version 1. Requires a fresh browser session with permission to manage roles.
+
+    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
+
+    After access ends, authorized users can still list roles and revoke grants.
 
     Args:
         org_id (UUID):
@@ -101,8 +107,14 @@ def sync(
 ) -> Problem | RoleMutationView | None:
     """Create a custom organization role
 
-     Creates a role at version 1. Requires a fresh browser session with permission to manage roles and
-    Enterprise IAM beta access.
+     Creates a role at version 1. Requires a fresh browser session with permission to manage roles.
+
+    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
+
+    After access ends, authorized users can still list roles and revoke grants.
 
     Args:
         org_id (UUID):
@@ -131,8 +143,14 @@ async def asyncio_detailed(
 ) -> Response[Problem | RoleMutationView]:
     """Create a custom organization role
 
-     Creates a role at version 1. Requires a fresh browser session with permission to manage roles and
-    Enterprise IAM beta access.
+     Creates a role at version 1. Requires a fresh browser session with permission to manage roles.
+
+    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
+
+    After access ends, authorized users can still list roles and revoke grants.
 
     Args:
         org_id (UUID):
@@ -164,8 +182,14 @@ async def asyncio(
 ) -> Problem | RoleMutationView | None:
     """Create a custom organization role
 
-     Creates a role at version 1. Requires a fresh browser session with permission to manage roles and
-    Enterprise IAM beta access.
+     Creates a role at version 1. Requires a fresh browser session with permission to manage roles.
+
+    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
+
+    After access ends, authorized users can still list roles and revoke grants.
 
     Args:
         org_id (UUID):

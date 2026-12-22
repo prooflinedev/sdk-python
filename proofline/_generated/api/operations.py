@@ -581,9 +581,16 @@ class Operations:
         """Accept an enterprise invitation
 
         The organization's GitHub owner or GitLab root Owner accepts the invitation and selects the policies
-        to delegate. Requires a browser session and Enterprise IAM beta access. Delegating ROLE requires
-        sign-in within the last 24 hours. A changed settings revision returns 409 when settings_revision is
-        supplied.
+        to delegate. Acceptance requires a browser session and beta access for the invited organization.
+        Delegating ROLE requires sign-in within the last 24 hours. A changed settings revision returns 409
+        when settings_revision is supplied.
+
+        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+        General & Notifications → Private beta, select Show features in private beta if the list is
+        collapsed, then select Request access for Enterprise IAM.
+
+        After access ends, organization owners can still decline invitations and unlink the enterprise.
         """
         with _transport.operation_errors():
             response = operation_accept_enterprise_link.sync_detailed(
@@ -630,11 +637,21 @@ class Operations:
     ) -> PolicyApplicationsView:
         """Apply an enterprise policy template version to linked organizations
 
-        Applies one exact immutable template version to the named linked organizations, each in its own
-        transaction under the organization's settings lock while rechecking administrator grant, accepted
-        link and policy-kind delegation. Returns per-organization outcomes and records refusals in each
-        organization's audit trail. Requires an enterprise administrator browser session; bearer, agent and
-        setup tokens are refused.
+        Applies one exact immutable template version to the named linked organizations. Proofline checks
+        admission before applying the version to any organization. After admission, each organization's
+        transaction rechecks the administrator grant, accepted link and policy-kind delegation under its
+        settings lock. HTTP 200 reports per-organization outcomes: `CHANGED`, `UNCHANGED`, `NOT_DELEGATED`
+        or `FAILED`. A delegation refusal appears in that organization's audit trail.
+
+        Requires an enterprise administrator browser session; bearer, agent and setup tokens are refused.
+        Proofline checks for an active organization admitted to the Enterprise IAM private beta. It
+        qualifies if it has an accepted link to the enterprise or the acting administrator is a member of
+        that organization. An invitation alone does not establish a link. If no organization qualifies,
+        otherwise eligible callers receive HTTP 403 with `private_beta_required`.
+
+        To request access, an organization administrator opens the relevant organization’s Settings →
+        Workspace → General & Notifications → Private beta, selects Show features in private beta if the
+        list is collapsed, then chooses Request access for Enterprise IAM.
         """
         with _transport.operation_errors():
             response = operation_apply_enterprise_policy_template.sync_detailed(
@@ -864,7 +881,15 @@ class Operations:
         """Configure organization OIDC SSO
 
         Save or update an organization's OIDC single sign-on connection. Requires a fresh full browser
-        session for an organization administrator and admission to the Enterprise IAM private beta.
+        session for an organization administrator.
+
+        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+        General & Notifications → Private beta, select Show features in private beta if the list is
+        collapsed, then select Request access for Enterprise IAM.
+
+        After access ends, authorized users can still read SSO status and organization administrators can
+        disable SSO enforcement.
         """
         with _transport.operation_errors():
             response = operation_configure_organization_sso.sync_detailed(
@@ -990,7 +1015,12 @@ class Operations:
         """Adding a legacy code review schedule is unavailable
 
         This operation returns `409 Conflict` after the browser session, authorization, and Scheduled scans
-        private beta checks pass.
+        private beta checks pass. Without admission to the Scheduled scans private beta, otherwise
+        authorized callers receive HTTP 403 with `private_beta_required`. An organization administrator can
+        open Settings → Workspace → General & Notifications → Private beta, select Show features in private
+        beta if the list is collapsed, then select Request access for Scheduled scans. Listing retained
+        cadences and deleting a retained legacy schedule (`DELETE
+        /v2/orgs/{org_id}/audit-cadences/{cadence_id}`) remain available without Scheduled scans admission.
 
         To change a repository's schedules, plan a change to `scheduled_reviews` with `POST
         /v2/orgs/{org_id}/repos/{repo_id}/config:plan`. Apply the plan with `PATCH` or `PUT` to
@@ -1135,8 +1165,17 @@ class Operations:
     ) -> PolicyTemplateView:
         """Create an enterprise policy template
 
-        Creates a versioned retention or role policy template at version 1 for an admitted enterprise.
+        Creates a retention or custom role policy template with immutable version 1.
+
         Requires an enterprise administrator browser session; bearer, agent and setup tokens are refused.
+        Proofline checks for an active organization admitted to the Enterprise IAM private beta. It
+        qualifies if it has an accepted link to the enterprise or the acting administrator is a member of
+        that organization. An invitation alone does not establish a link. If no organization qualifies,
+        otherwise eligible callers receive HTTP 403 with `private_beta_required`.
+
+        To request access, an organization administrator opens the relevant organization’s Settings →
+        Workspace → General & Notifications → Private beta, selects Show features in private beta if the
+        list is collapsed, then chooses Request access for Enterprise IAM.
         """
         with _transport.operation_errors():
             response = operation_create_enterprise_policy_template.sync_detailed(
@@ -1157,9 +1196,18 @@ class Operations:
     ) -> PolicyTemplateView:
         """Create an immutable version of an enterprise policy template
 
-        Appends an immutable version of the same policy kind when expected_version matches the template's
-        current version. Requires an enterprise administrator browser session; bearer, agent and setup
-        tokens are refused.
+        Appends an immutable version of the same policy kind when `expected_version` matches the template's
+        current version.
+
+        Requires an enterprise administrator browser session; bearer, agent and setup tokens are refused.
+        Proofline checks for an active organization admitted to the Enterprise IAM private beta. It
+        qualifies if it has an accepted link to the enterprise or the acting administrator is a member of
+        that organization. An invitation alone does not establish a link. If no organization qualifies,
+        otherwise eligible callers receive HTTP 403 with `private_beta_required`.
+
+        To request access, an organization administrator opens the relevant organization’s Settings →
+        Workspace → General & Notifications → Private beta, selects Show features in private beta if the
+        list is collapsed, then chooses Request access for Enterprise IAM.
         """
         with _transport.operation_errors():
             response = operation_create_enterprise_policy_template_version.sync_detailed(
@@ -1247,8 +1295,15 @@ class Operations:
         """Create an enterprise SSO connection
 
         Create and bind an enterprise SAML or OIDC single sign-on connection for an organization. Requires a
-        fresh full browser session for an organization administrator and admission to the Enterprise IAM
-        private beta.
+        fresh full browser session for an organization administrator.
+
+        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+        General & Notifications → Private beta, select Show features in private beta if the list is
+        collapsed, then select Request access for Enterprise IAM.
+
+        After access ends, authorized users can still read SSO status and organization administrators can
+        disable SSO enforcement.
         """
         with _transport.operation_errors():
             response = operation_create_organization_enterprise_sso_connection.sync_detailed(
@@ -1268,8 +1323,14 @@ class Operations:
     ) -> RoleMutationView:
         """Create a custom organization role
 
-        Creates a role at version 1. Requires a fresh browser session with permission to manage roles and
-        Enterprise IAM beta access.
+        Creates a role at version 1. Requires a fresh browser session with permission to manage roles.
+
+        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+        General & Notifications → Private beta, select Show features in private beta if the list is
+        collapsed, then select Request access for Enterprise IAM.
+
+        After access ends, authorized users can still list roles and revoke grants.
         """
         with _transport.operation_errors():
             response = operation_create_organization_role.sync_detailed(
@@ -1958,8 +2019,11 @@ class Operations:
 
         Dismisses a stopped legacy schedule that needs confirmation. The reviews it started stay. Requires
         admission to the Scheduled scans private beta and a browser session of an organization
-        administrator. An organization administrator can request access in Settings → Workspace → General &
-        Notifications → Private beta.
+        administrator. Without admission, otherwise authorized callers receive HTTP 403 with
+        `private_beta_required`. An organization administrator can open Settings → Workspace → General &
+        Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+        select Request access for Scheduled scans. Listing scheduled reviews remains available without
+        Scheduled scans admission.
         """
         with _transport.operation_errors():
             response = operation_dismiss_scheduled_review_confirmation.sync_detailed(
@@ -1980,8 +2044,15 @@ class Operations:
         """Enable organization SSO enforcement
 
         Require members of an organization to hold a live single sign-on assertion. Requires a fresh full
-        browser session for an organization administrator holding a live assertion and admission to the
-        Enterprise IAM private beta.
+        browser session for an organization administrator holding a live assertion.
+
+        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+        General & Notifications → Private beta, select Show features in private beta if the list is
+        collapsed, then select Request access for Enterprise IAM.
+
+        After access ends, authorized users can still read SSO status and organization administrators can
+        disable SSO enforcement.
         """
         with _transport.operation_errors():
             response = operation_enable_organization_sso_enforcement.sync_detailed(
@@ -2807,8 +2878,14 @@ class Operations:
         """Grant an organization role
 
         Grants the role to a directory member or team at the expected role version. Administrator grants
-        require elevated authority. Requires a fresh browser session with permission to manage roles and
-        Enterprise IAM beta access.
+        require elevated authority. Requires a fresh browser session with permission to manage roles.
+
+        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+        General & Notifications → Private beta, select Show features in private beta if the list is
+        collapsed, then select Request access for Enterprise IAM.
+
+        After access ends, authorized users can still list roles and revoke grants.
         """
         with _transport.operation_errors():
             response = operation_grant_organization_role.sync_detailed(
@@ -2860,8 +2937,17 @@ class Operations:
     ) -> InvitationView:
         """Invite an organization to an enterprise
 
-        An enterprise administrator can invite an organization by ID from a browser session with Enterprise
-        IAM beta access. The invitation grants no access before the organization's owner accepts.
+        An enterprise administrator can invite an organization by ID from a browser session. The enterprise
+        must have a link to an active organization with beta access, or the administrator must belong to
+        one. The invitation grants no access before the organization's owner accepts.
+
+        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+        General & Notifications → Private beta, select Show features in private beta if the list is
+        collapsed, then select Request access for Enterprise IAM.
+
+        After access ends, enterprise administrators can still withdraw invitations and unlink
+        organizations.
         """
         with _transport.operation_errors():
             response = operation_invite_enterprise_organization.sync_detailed(
@@ -2882,8 +2968,15 @@ class Operations:
         """Issue an SSO domain ownership challenge
 
         Issue or read the DNS TXT domain ownership challenge for an organization's enterprise SSO domain.
-        Requires a fresh full browser session for an organization administrator and admission to the
-        Enterprise IAM private beta.
+        Requires a fresh full browser session for an organization administrator.
+
+        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+        General & Notifications → Private beta, select Show features in private beta if the list is
+        collapsed, then select Request access for Enterprise IAM.
+
+        After access ends, authorized users can still read SSO status and organization administrators can
+        disable SSO enforcement.
         """
         with _transport.operation_errors():
             response = operation_issue_sso_domain_challenge.sync_detailed(
@@ -3923,7 +4016,18 @@ class Operations:
         repository_id. Returns the base revision, changes by key, validation results and required approval
         categories, and saves nothing. A key the pinned file declares is refused as `key_owned_by_file` with
         its path, commit and line, and a key a higher layer locks as `key_locked`. The result equals the
-        organization and repository plan routes'.
+        organization and repository plan routes'. Ordinary settings require no private beta admission. An
+        otherwise authorized request receives HTTP 403 with the problem code `private_beta_required` when a
+        change needs admission to a private beta the organization lacks: Enterprise IAM to change
+        `api_key_policy`, Verify to set `delivery_stall_threshold_minutes`, Fixes to turn on
+        `fix_generation_enabled`, Custom providers to select a `CUSTOM` proof binding without a saved
+        connection, the automation private beta (listed in Workspace as PR automation for GitHub.com and
+        GitHub Enterprise Server organizations and Merge request automation for GitLab organizations) to
+        newly set `pull_request_description` to `PLACEHOLDER` or enable `path_labels`, `reviewer_routing`,
+        `post_merge_actions` or `issue_enrichment`, Scheduled scans to change `scheduled_reviews`, or
+        External context to add new pins in `document_pins`. An organization administrator can open Settings
+        → Workspace → General & Notifications → Private beta, select Show features in private beta if the
+        list is collapsed, then select Request access for the matching feature.
         """
         with _transport.operation_errors():
             response = operation_plan_configuration.sync_detailed(
@@ -4041,7 +4145,14 @@ class Operations:
         where an administrator approves it in a fresh browser session. Send a new `request_id` UUID with
         each proposal; repeating a request with the same `request_id` returns the same proposal. An
         `expected_revision` that the value has moved past refuses the proposal. It needs an approved CLI or
-        MCP sign-in with `org:configure` and no repository restriction.
+        MCP sign-in with `org:configure` and no repository restriction. Operations gated behind a private
+        beta (such as Agentic QA, Custom providers, Enterprise IAM, External context, Fixes, Investigations,
+        PR automation on GitHub.com and GitHub Enterprise Server or Merge request automation on GitLab,
+        Scheduled scans, Slack or Verify) return HTTP 403 with the problem code `private_beta_required` when
+        the organization lacks the matching admission; ordinary configuration operations require no private
+        beta admission. An organization administrator can open Settings → Workspace → General &
+        Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+        select Request access for the matching feature.
         """
         with _transport.operation_errors():
             response = operation_propose_configuration_change.sync_detailed(
@@ -4157,9 +4268,9 @@ class Operations:
         root group Owner. Enabling a check or editing an active check requires admission to the private
         beta. Without admission, these saves return 403 with `private_beta_required`. An authorized
         administrator can still disable a saved check. Workspace lists this beta as Merge request automation
-        for GitLab and PR automation for GitHub.com and GitHub Enterprise Server. In Settings → Workspace →
-        General & Notifications → Private beta, an organization administrator can select Request access on
-        the matching row.
+        for GitLab and PR automation for GitHub.com and GitHub Enterprise Server. An organization
+        administrator can open Settings → Workspace → General & Notifications → Private beta. If the list is
+        collapsed, select Show features in private beta. Then select Request access on the matching row.
         """
         with _transport.operation_errors():
             response = operation_put_organization_premerge_check.sync_detailed(
@@ -4216,8 +4327,9 @@ class Operations:
         admission to the private beta. Without admission, these saves return 403 with
         `private_beta_required`. An authorized administrator can still disable a saved check. Workspace
         lists this beta as Merge request automation for GitLab and PR automation for GitHub.com and GitHub
-        Enterprise Server. In Settings → Workspace → General & Notifications → Private beta, an organization
-        administrator can select Request access on the matching row.
+        Enterprise Server. An organization administrator can open Settings → Workspace → General &
+        Notifications → Private beta. If the list is collapsed, select Show features in private beta. Then
+        select Request access on the matching row.
         """
         with _transport.operation_errors():
             response = operation_put_repository_premerge_check.sync_detailed(
@@ -4482,7 +4594,9 @@ class Operations:
         Replaces the telemetry signals Verify reads after each deployment in this environment, up to 10
         signals. Supply `expected_signal_ids` from your prior read to refuse concurrent changes with 409.
         Requires `MANAGE_ENVIRONMENTS` and admission to the Verify private beta; an unadmitted organization
-        receives 403 with `private_beta_required`. Returns the active signals, oldest first.
+        receives HTTP 403 with `private_beta_required`. An organization administrator can open Settings →
+        Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+        is collapsed, then select Request access for Verify. Returns the active signals, oldest first.
         """
         with _transport.operation_errors():
             response = operation_replace_deploy_verification_signals.sync_detailed(
@@ -5206,7 +5320,9 @@ class Operations:
 
         Sets how many minutes merged changes may wait behind a failed deployment in this environment before
         Proofline alerts (30 to 10080). Requires `MANAGE_ENVIRONMENTS` and admission to the Verify private
-        beta; an unadmitted organization receives 403 with `private_beta_required`.
+        beta; an unadmitted organization receives HTTP 403 with `private_beta_required`. An organization
+        administrator can open Settings → Workspace → General & Notifications → Private beta, select Show
+        features in private beta if the list is collapsed, then select Request access for Verify.
         """
         with _transport.operation_errors():
             response = operation_set_environment_delivery_stall_threshold.sync_detailed(
@@ -5475,7 +5591,12 @@ class Operations:
         """Changing a legacy code review schedule is unavailable
 
         This operation returns `409 Conflict` after the browser session, authorization, and Scheduled scans
-        private beta checks pass.
+        private beta checks pass. Without admission to the Scheduled scans private beta, otherwise
+        authorized callers receive HTTP 403 with `private_beta_required`. An organization administrator can
+        open Settings → Workspace → General & Notifications → Private beta, select Show features in private
+        beta if the list is collapsed, then select Request access for Scheduled scans. Listing retained
+        cadences and deleting a retained legacy schedule (`DELETE
+        /v2/orgs/{org_id}/audit-cadences/{cadence_id}`) remain available without Scheduled scans admission.
 
         To change a repository's schedules, plan a change to `scheduled_reviews` with `POST
         /v2/orgs/{org_id}/repos/{repo_id}/config:plan`. Apply the plan with `PATCH` or `PUT` to
@@ -5591,7 +5712,14 @@ class Operations:
 
         Replaces the name, capabilities and archive status at the expected role version. Enterprise
         templates lock the roles they manage. Requires a fresh browser session with permission to manage
-        roles and Enterprise IAM beta access.
+        roles.
+
+        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+        General & Notifications → Private beta, select Show features in private beta if the list is
+        collapsed, then select Request access for Enterprise IAM.
+
+        After access ends, authorized users can still list roles and revoke grants.
         """
         with _transport.operation_errors():
             response = operation_update_organization_role.sync_detailed(
@@ -5774,8 +5902,9 @@ class Operations:
         organization administrator and a verified root group Owner with access to the selected project. This
         write returns 404 unless the organization is admitted to the private beta. Workspace lists this beta
         as Merge request automation for GitLab and PR automation for GitHub.com and GitHub Enterprise
-        Server. In Settings → Workspace → General & Notifications → Private beta, an organization
-        administrator can select Request access on the matching row.
+        Server. An organization administrator can open Settings → Workspace → General & Notifications →
+        Private beta. If the list is collapsed, select Show features in private beta. Then select Request
+        access on the matching row.
         """
         with _transport.operation_errors():
             response = operation_update_repository_scorecard_preferences.sync_detailed(
@@ -6025,9 +6154,16 @@ class AsyncOperations:
         """Accept an enterprise invitation
 
         The organization's GitHub owner or GitLab root Owner accepts the invitation and selects the policies
-        to delegate. Requires a browser session and Enterprise IAM beta access. Delegating ROLE requires
-        sign-in within the last 24 hours. A changed settings revision returns 409 when settings_revision is
-        supplied.
+        to delegate. Acceptance requires a browser session and beta access for the invited organization.
+        Delegating ROLE requires sign-in within the last 24 hours. A changed settings revision returns 409
+        when settings_revision is supplied.
+
+        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+        General & Notifications → Private beta, select Show features in private beta if the list is
+        collapsed, then select Request access for Enterprise IAM.
+
+        After access ends, organization owners can still decline invitations and unlink the enterprise.
         """
         with _transport.operation_errors():
             response = await operation_accept_enterprise_link.asyncio_detailed(
@@ -6074,11 +6210,21 @@ class AsyncOperations:
     ) -> PolicyApplicationsView:
         """Apply an enterprise policy template version to linked organizations
 
-        Applies one exact immutable template version to the named linked organizations, each in its own
-        transaction under the organization's settings lock while rechecking administrator grant, accepted
-        link and policy-kind delegation. Returns per-organization outcomes and records refusals in each
-        organization's audit trail. Requires an enterprise administrator browser session; bearer, agent and
-        setup tokens are refused.
+        Applies one exact immutable template version to the named linked organizations. Proofline checks
+        admission before applying the version to any organization. After admission, each organization's
+        transaction rechecks the administrator grant, accepted link and policy-kind delegation under its
+        settings lock. HTTP 200 reports per-organization outcomes: `CHANGED`, `UNCHANGED`, `NOT_DELEGATED`
+        or `FAILED`. A delegation refusal appears in that organization's audit trail.
+
+        Requires an enterprise administrator browser session; bearer, agent and setup tokens are refused.
+        Proofline checks for an active organization admitted to the Enterprise IAM private beta. It
+        qualifies if it has an accepted link to the enterprise or the acting administrator is a member of
+        that organization. An invitation alone does not establish a link. If no organization qualifies,
+        otherwise eligible callers receive HTTP 403 with `private_beta_required`.
+
+        To request access, an organization administrator opens the relevant organization’s Settings →
+        Workspace → General & Notifications → Private beta, selects Show features in private beta if the
+        list is collapsed, then chooses Request access for Enterprise IAM.
         """
         with _transport.operation_errors():
             response = await operation_apply_enterprise_policy_template.asyncio_detailed(
@@ -6308,7 +6454,15 @@ class AsyncOperations:
         """Configure organization OIDC SSO
 
         Save or update an organization's OIDC single sign-on connection. Requires a fresh full browser
-        session for an organization administrator and admission to the Enterprise IAM private beta.
+        session for an organization administrator.
+
+        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+        General & Notifications → Private beta, select Show features in private beta if the list is
+        collapsed, then select Request access for Enterprise IAM.
+
+        After access ends, authorized users can still read SSO status and organization administrators can
+        disable SSO enforcement.
         """
         with _transport.operation_errors():
             response = await operation_configure_organization_sso.asyncio_detailed(
@@ -6434,7 +6588,12 @@ class AsyncOperations:
         """Adding a legacy code review schedule is unavailable
 
         This operation returns `409 Conflict` after the browser session, authorization, and Scheduled scans
-        private beta checks pass.
+        private beta checks pass. Without admission to the Scheduled scans private beta, otherwise
+        authorized callers receive HTTP 403 with `private_beta_required`. An organization administrator can
+        open Settings → Workspace → General & Notifications → Private beta, select Show features in private
+        beta if the list is collapsed, then select Request access for Scheduled scans. Listing retained
+        cadences and deleting a retained legacy schedule (`DELETE
+        /v2/orgs/{org_id}/audit-cadences/{cadence_id}`) remain available without Scheduled scans admission.
 
         To change a repository's schedules, plan a change to `scheduled_reviews` with `POST
         /v2/orgs/{org_id}/repos/{repo_id}/config:plan`. Apply the plan with `PATCH` or `PUT` to
@@ -6579,8 +6738,17 @@ class AsyncOperations:
     ) -> PolicyTemplateView:
         """Create an enterprise policy template
 
-        Creates a versioned retention or role policy template at version 1 for an admitted enterprise.
+        Creates a retention or custom role policy template with immutable version 1.
+
         Requires an enterprise administrator browser session; bearer, agent and setup tokens are refused.
+        Proofline checks for an active organization admitted to the Enterprise IAM private beta. It
+        qualifies if it has an accepted link to the enterprise or the acting administrator is a member of
+        that organization. An invitation alone does not establish a link. If no organization qualifies,
+        otherwise eligible callers receive HTTP 403 with `private_beta_required`.
+
+        To request access, an organization administrator opens the relevant organization’s Settings →
+        Workspace → General & Notifications → Private beta, selects Show features in private beta if the
+        list is collapsed, then chooses Request access for Enterprise IAM.
         """
         with _transport.operation_errors():
             response = await operation_create_enterprise_policy_template.asyncio_detailed(
@@ -6601,9 +6769,18 @@ class AsyncOperations:
     ) -> PolicyTemplateView:
         """Create an immutable version of an enterprise policy template
 
-        Appends an immutable version of the same policy kind when expected_version matches the template's
-        current version. Requires an enterprise administrator browser session; bearer, agent and setup
-        tokens are refused.
+        Appends an immutable version of the same policy kind when `expected_version` matches the template's
+        current version.
+
+        Requires an enterprise administrator browser session; bearer, agent and setup tokens are refused.
+        Proofline checks for an active organization admitted to the Enterprise IAM private beta. It
+        qualifies if it has an accepted link to the enterprise or the acting administrator is a member of
+        that organization. An invitation alone does not establish a link. If no organization qualifies,
+        otherwise eligible callers receive HTTP 403 with `private_beta_required`.
+
+        To request access, an organization administrator opens the relevant organization’s Settings →
+        Workspace → General & Notifications → Private beta, selects Show features in private beta if the
+        list is collapsed, then chooses Request access for Enterprise IAM.
         """
         with _transport.operation_errors():
             response = await operation_create_enterprise_policy_template_version.asyncio_detailed(
@@ -6691,8 +6868,15 @@ class AsyncOperations:
         """Create an enterprise SSO connection
 
         Create and bind an enterprise SAML or OIDC single sign-on connection for an organization. Requires a
-        fresh full browser session for an organization administrator and admission to the Enterprise IAM
-        private beta.
+        fresh full browser session for an organization administrator.
+
+        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+        General & Notifications → Private beta, select Show features in private beta if the list is
+        collapsed, then select Request access for Enterprise IAM.
+
+        After access ends, authorized users can still read SSO status and organization administrators can
+        disable SSO enforcement.
         """
         with _transport.operation_errors():
             response = (
@@ -6714,8 +6898,14 @@ class AsyncOperations:
     ) -> RoleMutationView:
         """Create a custom organization role
 
-        Creates a role at version 1. Requires a fresh browser session with permission to manage roles and
-        Enterprise IAM beta access.
+        Creates a role at version 1. Requires a fresh browser session with permission to manage roles.
+
+        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+        General & Notifications → Private beta, select Show features in private beta if the list is
+        collapsed, then select Request access for Enterprise IAM.
+
+        After access ends, authorized users can still list roles and revoke grants.
         """
         with _transport.operation_errors():
             response = await operation_create_organization_role.asyncio_detailed(
@@ -7404,8 +7594,11 @@ class AsyncOperations:
 
         Dismisses a stopped legacy schedule that needs confirmation. The reviews it started stay. Requires
         admission to the Scheduled scans private beta and a browser session of an organization
-        administrator. An organization administrator can request access in Settings → Workspace → General &
-        Notifications → Private beta.
+        administrator. Without admission, otherwise authorized callers receive HTTP 403 with
+        `private_beta_required`. An organization administrator can open Settings → Workspace → General &
+        Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+        select Request access for Scheduled scans. Listing scheduled reviews remains available without
+        Scheduled scans admission.
         """
         with _transport.operation_errors():
             response = await operation_dismiss_scheduled_review_confirmation.asyncio_detailed(
@@ -7426,8 +7619,15 @@ class AsyncOperations:
         """Enable organization SSO enforcement
 
         Require members of an organization to hold a live single sign-on assertion. Requires a fresh full
-        browser session for an organization administrator holding a live assertion and admission to the
-        Enterprise IAM private beta.
+        browser session for an organization administrator holding a live assertion.
+
+        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+        General & Notifications → Private beta, select Show features in private beta if the list is
+        collapsed, then select Request access for Enterprise IAM.
+
+        After access ends, authorized users can still read SSO status and organization administrators can
+        disable SSO enforcement.
         """
         with _transport.operation_errors():
             response = await operation_enable_organization_sso_enforcement.asyncio_detailed(
@@ -8257,8 +8457,14 @@ class AsyncOperations:
         """Grant an organization role
 
         Grants the role to a directory member or team at the expected role version. Administrator grants
-        require elevated authority. Requires a fresh browser session with permission to manage roles and
-        Enterprise IAM beta access.
+        require elevated authority. Requires a fresh browser session with permission to manage roles.
+
+        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+        General & Notifications → Private beta, select Show features in private beta if the list is
+        collapsed, then select Request access for Enterprise IAM.
+
+        After access ends, authorized users can still list roles and revoke grants.
         """
         with _transport.operation_errors():
             response = await operation_grant_organization_role.asyncio_detailed(
@@ -8310,8 +8516,17 @@ class AsyncOperations:
     ) -> InvitationView:
         """Invite an organization to an enterprise
 
-        An enterprise administrator can invite an organization by ID from a browser session with Enterprise
-        IAM beta access. The invitation grants no access before the organization's owner accepts.
+        An enterprise administrator can invite an organization by ID from a browser session. The enterprise
+        must have a link to an active organization with beta access, or the administrator must belong to
+        one. The invitation grants no access before the organization's owner accepts.
+
+        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+        General & Notifications → Private beta, select Show features in private beta if the list is
+        collapsed, then select Request access for Enterprise IAM.
+
+        After access ends, enterprise administrators can still withdraw invitations and unlink
+        organizations.
         """
         with _transport.operation_errors():
             response = await operation_invite_enterprise_organization.asyncio_detailed(
@@ -8332,8 +8547,15 @@ class AsyncOperations:
         """Issue an SSO domain ownership challenge
 
         Issue or read the DNS TXT domain ownership challenge for an organization's enterprise SSO domain.
-        Requires a fresh full browser session for an organization administrator and admission to the
-        Enterprise IAM private beta.
+        Requires a fresh full browser session for an organization administrator.
+
+        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+        General & Notifications → Private beta, select Show features in private beta if the list is
+        collapsed, then select Request access for Enterprise IAM.
+
+        After access ends, authorized users can still read SSO status and organization administrators can
+        disable SSO enforcement.
         """
         with _transport.operation_errors():
             response = await operation_issue_sso_domain_challenge.asyncio_detailed(
@@ -9375,7 +9597,18 @@ class AsyncOperations:
         repository_id. Returns the base revision, changes by key, validation results and required approval
         categories, and saves nothing. A key the pinned file declares is refused as `key_owned_by_file` with
         its path, commit and line, and a key a higher layer locks as `key_locked`. The result equals the
-        organization and repository plan routes'.
+        organization and repository plan routes'. Ordinary settings require no private beta admission. An
+        otherwise authorized request receives HTTP 403 with the problem code `private_beta_required` when a
+        change needs admission to a private beta the organization lacks: Enterprise IAM to change
+        `api_key_policy`, Verify to set `delivery_stall_threshold_minutes`, Fixes to turn on
+        `fix_generation_enabled`, Custom providers to select a `CUSTOM` proof binding without a saved
+        connection, the automation private beta (listed in Workspace as PR automation for GitHub.com and
+        GitHub Enterprise Server organizations and Merge request automation for GitLab organizations) to
+        newly set `pull_request_description` to `PLACEHOLDER` or enable `path_labels`, `reviewer_routing`,
+        `post_merge_actions` or `issue_enrichment`, Scheduled scans to change `scheduled_reviews`, or
+        External context to add new pins in `document_pins`. An organization administrator can open Settings
+        → Workspace → General & Notifications → Private beta, select Show features in private beta if the
+        list is collapsed, then select Request access for the matching feature.
         """
         with _transport.operation_errors():
             response = await operation_plan_configuration.asyncio_detailed(
@@ -9493,7 +9726,14 @@ class AsyncOperations:
         where an administrator approves it in a fresh browser session. Send a new `request_id` UUID with
         each proposal; repeating a request with the same `request_id` returns the same proposal. An
         `expected_revision` that the value has moved past refuses the proposal. It needs an approved CLI or
-        MCP sign-in with `org:configure` and no repository restriction.
+        MCP sign-in with `org:configure` and no repository restriction. Operations gated behind a private
+        beta (such as Agentic QA, Custom providers, Enterprise IAM, External context, Fixes, Investigations,
+        PR automation on GitHub.com and GitHub Enterprise Server or Merge request automation on GitLab,
+        Scheduled scans, Slack or Verify) return HTTP 403 with the problem code `private_beta_required` when
+        the organization lacks the matching admission; ordinary configuration operations require no private
+        beta admission. An organization administrator can open Settings → Workspace → General &
+        Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+        select Request access for the matching feature.
         """
         with _transport.operation_errors():
             response = await operation_propose_configuration_change.asyncio_detailed(
@@ -9609,9 +9849,9 @@ class AsyncOperations:
         root group Owner. Enabling a check or editing an active check requires admission to the private
         beta. Without admission, these saves return 403 with `private_beta_required`. An authorized
         administrator can still disable a saved check. Workspace lists this beta as Merge request automation
-        for GitLab and PR automation for GitHub.com and GitHub Enterprise Server. In Settings → Workspace →
-        General & Notifications → Private beta, an organization administrator can select Request access on
-        the matching row.
+        for GitLab and PR automation for GitHub.com and GitHub Enterprise Server. An organization
+        administrator can open Settings → Workspace → General & Notifications → Private beta. If the list is
+        collapsed, select Show features in private beta. Then select Request access on the matching row.
         """
         with _transport.operation_errors():
             response = await operation_put_organization_premerge_check.asyncio_detailed(
@@ -9668,8 +9908,9 @@ class AsyncOperations:
         admission to the private beta. Without admission, these saves return 403 with
         `private_beta_required`. An authorized administrator can still disable a saved check. Workspace
         lists this beta as Merge request automation for GitLab and PR automation for GitHub.com and GitHub
-        Enterprise Server. In Settings → Workspace → General & Notifications → Private beta, an organization
-        administrator can select Request access on the matching row.
+        Enterprise Server. An organization administrator can open Settings → Workspace → General &
+        Notifications → Private beta. If the list is collapsed, select Show features in private beta. Then
+        select Request access on the matching row.
         """
         with _transport.operation_errors():
             response = await operation_put_repository_premerge_check.asyncio_detailed(
@@ -9934,7 +10175,9 @@ class AsyncOperations:
         Replaces the telemetry signals Verify reads after each deployment in this environment, up to 10
         signals. Supply `expected_signal_ids` from your prior read to refuse concurrent changes with 409.
         Requires `MANAGE_ENVIRONMENTS` and admission to the Verify private beta; an unadmitted organization
-        receives 403 with `private_beta_required`. Returns the active signals, oldest first.
+        receives HTTP 403 with `private_beta_required`. An organization administrator can open Settings →
+        Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+        is collapsed, then select Request access for Verify. Returns the active signals, oldest first.
         """
         with _transport.operation_errors():
             response = await operation_replace_deploy_verification_signals.asyncio_detailed(
@@ -10658,7 +10901,9 @@ class AsyncOperations:
 
         Sets how many minutes merged changes may wait behind a failed deployment in this environment before
         Proofline alerts (30 to 10080). Requires `MANAGE_ENVIRONMENTS` and admission to the Verify private
-        beta; an unadmitted organization receives 403 with `private_beta_required`.
+        beta; an unadmitted organization receives HTTP 403 with `private_beta_required`. An organization
+        administrator can open Settings → Workspace → General & Notifications → Private beta, select Show
+        features in private beta if the list is collapsed, then select Request access for Verify.
         """
         with _transport.operation_errors():
             response = await operation_set_environment_delivery_stall_threshold.asyncio_detailed(
@@ -10927,7 +11172,12 @@ class AsyncOperations:
         """Changing a legacy code review schedule is unavailable
 
         This operation returns `409 Conflict` after the browser session, authorization, and Scheduled scans
-        private beta checks pass.
+        private beta checks pass. Without admission to the Scheduled scans private beta, otherwise
+        authorized callers receive HTTP 403 with `private_beta_required`. An organization administrator can
+        open Settings → Workspace → General & Notifications → Private beta, select Show features in private
+        beta if the list is collapsed, then select Request access for Scheduled scans. Listing retained
+        cadences and deleting a retained legacy schedule (`DELETE
+        /v2/orgs/{org_id}/audit-cadences/{cadence_id}`) remain available without Scheduled scans admission.
 
         To change a repository's schedules, plan a change to `scheduled_reviews` with `POST
         /v2/orgs/{org_id}/repos/{repo_id}/config:plan`. Apply the plan with `PATCH` or `PUT` to
@@ -11043,7 +11293,14 @@ class AsyncOperations:
 
         Replaces the name, capabilities and archive status at the expected role version. Enterprise
         templates lock the roles they manage. Requires a fresh browser session with permission to manage
-        roles and Enterprise IAM beta access.
+        roles.
+
+        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+        General & Notifications → Private beta, select Show features in private beta if the list is
+        collapsed, then select Request access for Enterprise IAM.
+
+        After access ends, authorized users can still list roles and revoke grants.
         """
         with _transport.operation_errors():
             response = await operation_update_organization_role.asyncio_detailed(
@@ -11226,8 +11483,9 @@ class AsyncOperations:
         organization administrator and a verified root group Owner with access to the selected project. This
         write returns 404 unless the organization is admitted to the private beta. Workspace lists this beta
         as Merge request automation for GitLab and PR automation for GitHub.com and GitHub Enterprise
-        Server. In Settings → Workspace → General & Notifications → Private beta, an organization
-        administrator can select Request access on the matching row.
+        Server. An organization administrator can open Settings → Workspace → General & Notifications →
+        Private beta. If the list is collapsed, select Show features in private beta. Then select Request
+        access on the matching row.
         """
         with _transport.operation_errors():
             response = await operation_update_repository_scorecard_preferences.asyncio_detailed(

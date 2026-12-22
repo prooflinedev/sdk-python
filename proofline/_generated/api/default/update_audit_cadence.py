@@ -75,7 +75,12 @@ def sync_detailed(
     """Changing a legacy code review schedule is unavailable
 
      This operation returns `409 Conflict` after the browser session, authorization, and Scheduled scans
-    private beta checks pass.
+    private beta checks pass. Without admission to the Scheduled scans private beta, otherwise
+    authorized callers receive HTTP 403 with `private_beta_required`. An organization administrator can
+    open Settings → Workspace → General & Notifications → Private beta, select Show features in private
+    beta if the list is collapsed, then select Request access for Scheduled scans. Listing retained
+    cadences and deleting a retained legacy schedule (`DELETE /v2/orgs/{org_id}/audit-
+    cadences/{cadence_id}`) remain available without Scheduled scans admission.
 
     To change a repository's schedules, plan a change to `scheduled_reviews` with `POST
     /v2/orgs/{org_id}/repos/{repo_id}/config:plan`. Apply the plan with `PATCH` or `PUT` to
@@ -121,7 +126,12 @@ def sync(
     """Changing a legacy code review schedule is unavailable
 
      This operation returns `409 Conflict` after the browser session, authorization, and Scheduled scans
-    private beta checks pass.
+    private beta checks pass. Without admission to the Scheduled scans private beta, otherwise
+    authorized callers receive HTTP 403 with `private_beta_required`. An organization administrator can
+    open Settings → Workspace → General & Notifications → Private beta, select Show features in private
+    beta if the list is collapsed, then select Request access for Scheduled scans. Listing retained
+    cadences and deleting a retained legacy schedule (`DELETE /v2/orgs/{org_id}/audit-
+    cadences/{cadence_id}`) remain available without Scheduled scans admission.
 
     To change a repository's schedules, plan a change to `scheduled_reviews` with `POST
     /v2/orgs/{org_id}/repos/{repo_id}/config:plan`. Apply the plan with `PATCH` or `PUT` to
@@ -162,7 +172,12 @@ async def asyncio_detailed(
     """Changing a legacy code review schedule is unavailable
 
      This operation returns `409 Conflict` after the browser session, authorization, and Scheduled scans
-    private beta checks pass.
+    private beta checks pass. Without admission to the Scheduled scans private beta, otherwise
+    authorized callers receive HTTP 403 with `private_beta_required`. An organization administrator can
+    open Settings → Workspace → General & Notifications → Private beta, select Show features in private
+    beta if the list is collapsed, then select Request access for Scheduled scans. Listing retained
+    cadences and deleting a retained legacy schedule (`DELETE /v2/orgs/{org_id}/audit-
+    cadences/{cadence_id}`) remain available without Scheduled scans admission.
 
     To change a repository's schedules, plan a change to `scheduled_reviews` with `POST
     /v2/orgs/{org_id}/repos/{repo_id}/config:plan`. Apply the plan with `PATCH` or `PUT` to
@@ -206,7 +221,12 @@ async def asyncio(
     """Changing a legacy code review schedule is unavailable
 
      This operation returns `409 Conflict` after the browser session, authorization, and Scheduled scans
-    private beta checks pass.
+    private beta checks pass. Without admission to the Scheduled scans private beta, otherwise
+    authorized callers receive HTTP 403 with `private_beta_required`. An organization administrator can
+    open Settings → Workspace → General & Notifications → Private beta, select Show features in private
+    beta if the list is collapsed, then select Request access for Scheduled scans. Listing retained
+    cadences and deleting a retained legacy schedule (`DELETE /v2/orgs/{org_id}/audit-
+    cadences/{cadence_id}`) remain available without Scheduled scans admission.
 
     To change a repository's schedules, plan a change to `scheduled_reviews` with `POST
     /v2/orgs/{org_id}/repos/{repo_id}/config:plan`. Apply the plan with `PATCH` or `PUT` to

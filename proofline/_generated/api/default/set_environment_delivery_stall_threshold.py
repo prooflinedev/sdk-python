@@ -71,7 +71,9 @@ def sync_detailed(
 
      Sets how many minutes merged changes may wait behind a failed deployment in this environment before
     Proofline alerts (30 to 10080). Requires `MANAGE_ENVIRONMENTS` and admission to the Verify private
-    beta; an unadmitted organization receives 403 with `private_beta_required`.
+    beta; an unadmitted organization receives HTTP 403 with `private_beta_required`. An organization
+    administrator can open Settings → Workspace → General & Notifications → Private beta, select Show
+    features in private beta if the list is collapsed, then select Request access for Verify.
 
     Args:
         org_id (UUID): Organization that owns the environment.
@@ -110,7 +112,9 @@ def sync(
 
      Sets how many minutes merged changes may wait behind a failed deployment in this environment before
     Proofline alerts (30 to 10080). Requires `MANAGE_ENVIRONMENTS` and admission to the Verify private
-    beta; an unadmitted organization receives 403 with `private_beta_required`.
+    beta; an unadmitted organization receives HTTP 403 with `private_beta_required`. An organization
+    administrator can open Settings → Workspace → General & Notifications → Private beta, select Show
+    features in private beta if the list is collapsed, then select Request access for Verify.
 
     Args:
         org_id (UUID): Organization that owns the environment.
@@ -144,7 +148,9 @@ async def asyncio_detailed(
 
      Sets how many minutes merged changes may wait behind a failed deployment in this environment before
     Proofline alerts (30 to 10080). Requires `MANAGE_ENVIRONMENTS` and admission to the Verify private
-    beta; an unadmitted organization receives 403 with `private_beta_required`.
+    beta; an unadmitted organization receives HTTP 403 with `private_beta_required`. An organization
+    administrator can open Settings → Workspace → General & Notifications → Private beta, select Show
+    features in private beta if the list is collapsed, then select Request access for Verify.
 
     Args:
         org_id (UUID): Organization that owns the environment.
@@ -181,7 +187,9 @@ async def asyncio(
 
      Sets how many minutes merged changes may wait behind a failed deployment in this environment before
     Proofline alerts (30 to 10080). Requires `MANAGE_ENVIRONMENTS` and admission to the Verify private
-    beta; an unadmitted organization receives 403 with `private_beta_required`.
+    beta; an unadmitted organization receives HTTP 403 with `private_beta_required`. An organization
+    administrator can open Settings → Workspace → General & Notifications → Private beta, select Show
+    features in private beta if the list is collapsed, then select Request access for Verify.
 
     Args:
         org_id (UUID): Organization that owns the environment.

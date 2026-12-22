@@ -66,8 +66,17 @@ def sync_detailed(
 ) -> Response[PolicyTemplateView | Problem]:
     """Create an enterprise policy template
 
-     Creates a versioned retention or role policy template at version 1 for an admitted enterprise.
+     Creates a retention or custom role policy template with immutable version 1.
+
     Requires an enterprise administrator browser session; bearer, agent and setup tokens are refused.
+    Proofline checks for an active organization admitted to the Enterprise IAM private beta. It
+    qualifies if it has an accepted link to the enterprise or the acting administrator is a member of
+    that organization. An invitation alone does not establish a link. If no organization qualifies,
+    otherwise eligible callers receive HTTP 403 with `private_beta_required`.
+
+    To request access, an organization administrator opens the relevant organization’s Settings →
+    Workspace → General & Notifications → Private beta, selects Show features in private beta if the
+    list is collapsed, then chooses Request access for Enterprise IAM.
 
     Args:
         enterprise (UUID):
@@ -101,8 +110,17 @@ def sync(
 ) -> PolicyTemplateView | Problem | None:
     """Create an enterprise policy template
 
-     Creates a versioned retention or role policy template at version 1 for an admitted enterprise.
+     Creates a retention or custom role policy template with immutable version 1.
+
     Requires an enterprise administrator browser session; bearer, agent and setup tokens are refused.
+    Proofline checks for an active organization admitted to the Enterprise IAM private beta. It
+    qualifies if it has an accepted link to the enterprise or the acting administrator is a member of
+    that organization. An invitation alone does not establish a link. If no organization qualifies,
+    otherwise eligible callers receive HTTP 403 with `private_beta_required`.
+
+    To request access, an organization administrator opens the relevant organization’s Settings →
+    Workspace → General & Notifications → Private beta, selects Show features in private beta if the
+    list is collapsed, then chooses Request access for Enterprise IAM.
 
     Args:
         enterprise (UUID):
@@ -131,8 +149,17 @@ async def asyncio_detailed(
 ) -> Response[PolicyTemplateView | Problem]:
     """Create an enterprise policy template
 
-     Creates a versioned retention or role policy template at version 1 for an admitted enterprise.
+     Creates a retention or custom role policy template with immutable version 1.
+
     Requires an enterprise administrator browser session; bearer, agent and setup tokens are refused.
+    Proofline checks for an active organization admitted to the Enterprise IAM private beta. It
+    qualifies if it has an accepted link to the enterprise or the acting administrator is a member of
+    that organization. An invitation alone does not establish a link. If no organization qualifies,
+    otherwise eligible callers receive HTTP 403 with `private_beta_required`.
+
+    To request access, an organization administrator opens the relevant organization’s Settings →
+    Workspace → General & Notifications → Private beta, selects Show features in private beta if the
+    list is collapsed, then chooses Request access for Enterprise IAM.
 
     Args:
         enterprise (UUID):
@@ -164,8 +191,17 @@ async def asyncio(
 ) -> PolicyTemplateView | Problem | None:
     """Create an enterprise policy template
 
-     Creates a versioned retention or role policy template at version 1 for an admitted enterprise.
+     Creates a retention or custom role policy template with immutable version 1.
+
     Requires an enterprise administrator browser session; bearer, agent and setup tokens are refused.
+    Proofline checks for an active organization admitted to the Enterprise IAM private beta. It
+    qualifies if it has an accepted link to the enterprise or the acting administrator is a member of
+    that organization. An invitation alone does not establish a link. If no organization qualifies,
+    otherwise eligible callers receive HTTP 403 with `private_beta_required`.
+
+    To request access, an organization administrator opens the relevant organization’s Settings →
+    Workspace → General & Notifications → Private beta, selects Show features in private beta if the
+    list is collapsed, then chooses Request access for Enterprise IAM.
 
     Args:
         enterprise (UUID):

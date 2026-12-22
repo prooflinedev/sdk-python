@@ -61,8 +61,11 @@ def sync_detailed(
 
      Dismisses a stopped legacy schedule that needs confirmation. The reviews it started stay. Requires
     admission to the Scheduled scans private beta and a browser session of an organization
-    administrator. An organization administrator can request access in Settings → Workspace → General &
-    Notifications → Private beta.
+    administrator. Without admission, otherwise authorized callers receive HTTP 403 with
+    `private_beta_required`. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for Scheduled scans. Listing scheduled reviews remains available without
+    Scheduled scans admission.
 
     Args:
         org_id (UUID):
@@ -98,8 +101,11 @@ def sync(
 
      Dismisses a stopped legacy schedule that needs confirmation. The reviews it started stay. Requires
     admission to the Scheduled scans private beta and a browser session of an organization
-    administrator. An organization administrator can request access in Settings → Workspace → General &
-    Notifications → Private beta.
+    administrator. Without admission, otherwise authorized callers receive HTTP 403 with
+    `private_beta_required`. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for Scheduled scans. Listing scheduled reviews remains available without
+    Scheduled scans admission.
 
     Args:
         org_id (UUID):
@@ -130,8 +136,11 @@ async def asyncio_detailed(
 
      Dismisses a stopped legacy schedule that needs confirmation. The reviews it started stay. Requires
     admission to the Scheduled scans private beta and a browser session of an organization
-    administrator. An organization administrator can request access in Settings → Workspace → General &
-    Notifications → Private beta.
+    administrator. Without admission, otherwise authorized callers receive HTTP 403 with
+    `private_beta_required`. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for Scheduled scans. Listing scheduled reviews remains available without
+    Scheduled scans admission.
 
     Args:
         org_id (UUID):
@@ -165,8 +174,11 @@ async def asyncio(
 
      Dismisses a stopped legacy schedule that needs confirmation. The reviews it started stay. Requires
     admission to the Scheduled scans private beta and a browser session of an organization
-    administrator. An organization administrator can request access in Settings → Workspace → General &
-    Notifications → Private beta.
+    administrator. Without admission, otherwise authorized callers receive HTTP 403 with
+    `private_beta_required`. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for Scheduled scans. Listing scheduled reviews remains available without
+    Scheduled scans admission.
 
     Args:
         org_id (UUID):
