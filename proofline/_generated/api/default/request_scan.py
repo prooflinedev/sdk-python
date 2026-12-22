@@ -76,12 +76,19 @@ def sync_detailed(
     """Request a whole-repository review of a revision
 
      Reviews the whole repository at one commit, resolved once from `ref` or named by `commit_sha`, and
-    records that resolution. Whole-repository reviews are in private beta: an organization that is not
-    admitted gets 403 with the problem code `private_beta_required`. GitHub requires current repository
-    write access. On GitLab, the connected root group's Owner must have project read access and name the
-    default branch as `ref`. The organization's on-demand limit caps `budget_credits`. A limit of 0
-    turns on-demand reviews off. Sending the same `request_id` again returns the first resolution.
-    Results remain in Proofline and are never posted to the source host.
+    records that resolution. Starting a new whole-repository review requires admission to the Scheduled
+    scans private beta, including an on-demand run that supplies a single `commit_sha`; ordinary pull
+    request, merge request and patch change reviews are generally available and separate. Without
+    admission, an otherwise eligible caller gets HTTP 403 with the problem code `private_beta_required`,
+    distinct from a disabled on-demand budget, repository access failures or replaying a matching
+    request. An administrator of the organization can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    choose Request access for Scheduled scans. GitHub requires current repository write access. On
+    GitLab, the connected root group's Owner must have project read access and name the default branch
+    as `ref`. The organization's on-demand limit caps `budget_credits`. A limit of 0 turns on-demand
+    reviews off separately from beta admission. Sending the same `request_id` again returns the first
+    recorded resolution rather than starting a new review. Results remain in Proofline and are never
+    posted to the source host.
 
     Args:
         org_id (UUID):
@@ -120,12 +127,19 @@ def sync(
     """Request a whole-repository review of a revision
 
      Reviews the whole repository at one commit, resolved once from `ref` or named by `commit_sha`, and
-    records that resolution. Whole-repository reviews are in private beta: an organization that is not
-    admitted gets 403 with the problem code `private_beta_required`. GitHub requires current repository
-    write access. On GitLab, the connected root group's Owner must have project read access and name the
-    default branch as `ref`. The organization's on-demand limit caps `budget_credits`. A limit of 0
-    turns on-demand reviews off. Sending the same `request_id` again returns the first resolution.
-    Results remain in Proofline and are never posted to the source host.
+    records that resolution. Starting a new whole-repository review requires admission to the Scheduled
+    scans private beta, including an on-demand run that supplies a single `commit_sha`; ordinary pull
+    request, merge request and patch change reviews are generally available and separate. Without
+    admission, an otherwise eligible caller gets HTTP 403 with the problem code `private_beta_required`,
+    distinct from a disabled on-demand budget, repository access failures or replaying a matching
+    request. An administrator of the organization can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    choose Request access for Scheduled scans. GitHub requires current repository write access. On
+    GitLab, the connected root group's Owner must have project read access and name the default branch
+    as `ref`. The organization's on-demand limit caps `budget_credits`. A limit of 0 turns on-demand
+    reviews off separately from beta admission. Sending the same `request_id` again returns the first
+    recorded resolution rather than starting a new review. Results remain in Proofline and are never
+    posted to the source host.
 
     Args:
         org_id (UUID):
@@ -159,12 +173,19 @@ async def asyncio_detailed(
     """Request a whole-repository review of a revision
 
      Reviews the whole repository at one commit, resolved once from `ref` or named by `commit_sha`, and
-    records that resolution. Whole-repository reviews are in private beta: an organization that is not
-    admitted gets 403 with the problem code `private_beta_required`. GitHub requires current repository
-    write access. On GitLab, the connected root group's Owner must have project read access and name the
-    default branch as `ref`. The organization's on-demand limit caps `budget_credits`. A limit of 0
-    turns on-demand reviews off. Sending the same `request_id` again returns the first resolution.
-    Results remain in Proofline and are never posted to the source host.
+    records that resolution. Starting a new whole-repository review requires admission to the Scheduled
+    scans private beta, including an on-demand run that supplies a single `commit_sha`; ordinary pull
+    request, merge request and patch change reviews are generally available and separate. Without
+    admission, an otherwise eligible caller gets HTTP 403 with the problem code `private_beta_required`,
+    distinct from a disabled on-demand budget, repository access failures or replaying a matching
+    request. An administrator of the organization can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    choose Request access for Scheduled scans. GitHub requires current repository write access. On
+    GitLab, the connected root group's Owner must have project read access and name the default branch
+    as `ref`. The organization's on-demand limit caps `budget_credits`. A limit of 0 turns on-demand
+    reviews off separately from beta admission. Sending the same `request_id` again returns the first
+    recorded resolution rather than starting a new review. Results remain in Proofline and are never
+    posted to the source host.
 
     Args:
         org_id (UUID):
@@ -201,12 +222,19 @@ async def asyncio(
     """Request a whole-repository review of a revision
 
      Reviews the whole repository at one commit, resolved once from `ref` or named by `commit_sha`, and
-    records that resolution. Whole-repository reviews are in private beta: an organization that is not
-    admitted gets 403 with the problem code `private_beta_required`. GitHub requires current repository
-    write access. On GitLab, the connected root group's Owner must have project read access and name the
-    default branch as `ref`. The organization's on-demand limit caps `budget_credits`. A limit of 0
-    turns on-demand reviews off. Sending the same `request_id` again returns the first resolution.
-    Results remain in Proofline and are never posted to the source host.
+    records that resolution. Starting a new whole-repository review requires admission to the Scheduled
+    scans private beta, including an on-demand run that supplies a single `commit_sha`; ordinary pull
+    request, merge request and patch change reviews are generally available and separate. Without
+    admission, an otherwise eligible caller gets HTTP 403 with the problem code `private_beta_required`,
+    distinct from a disabled on-demand budget, repository access failures or replaying a matching
+    request. An administrator of the organization can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    choose Request access for Scheduled scans. GitHub requires current repository write access. On
+    GitLab, the connected root group's Owner must have project read access and name the default branch
+    as `ref`. The organization's on-demand limit caps `budget_credits`. A limit of 0 turns on-demand
+    reviews off separately from beta admission. Sending the same `request_id` again returns the first
+    recorded resolution rather than starting a new review. Results remain in Proofline and are never
+    posted to the source host.
 
     Args:
         org_id (UUID):

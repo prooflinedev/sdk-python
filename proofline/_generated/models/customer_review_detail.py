@@ -265,9 +265,9 @@ class CustomerReviewDetail:
         review_comment_url (None | str | Unset): Link to the pull request review Proofline submitted on GitHub. Null for
             GitLab or when no
              GitHub review link is available.
-        review_cost_microcredits (int | None | Unset): The review work within the total, excluding the separately billed
-            PR
-             walkthrough. Visible to the same callers as the total.
+        review_cost_microcredits (int | None | Unset): The review's share of the total, excluding the separately billed
+             walkthrough for a pull request or GitLab merge request. Visible to
+             the same callers as the total.
         review_retracted_at (datetime.datetime | None | Unset): When a submitted pull request review was marked
             retracted, a marker
              only older versions set. Null otherwise.
@@ -335,13 +335,14 @@ class CustomerReviewDetail:
              when the address names another review, several or none. Null on every
              read but the one by review identifier, and for a review with no
              numbered run address.
-        has_step_walkthrough (bool | None | Unset): Whether this pull request review recorded a walkthrough attempt at
-             its pinned head, in either the older stepped form or the form the
-             review writes, including an attempt that wrote none. Use
-             `has_walkthrough` to learn whether a walkthrough is stored.
-        has_walkthrough (bool | None | Unset): Whether this pull request review has a stored walkthrough at its
-             pinned head, written by the review itself or in the older stepped
-             form. `get_walkthrough` reads it. Absent for other review kinds.
+        has_step_walkthrough (bool | None | Unset): Whether this pull request or GitLab merge request review recorded a
+             walkthrough attempt at the reviewed head. This includes requested
+             walkthroughs and attempts during the review, even if neither produced
+             a walkthrough. Use `has_walkthrough` to check whether one is stored.
+        has_walkthrough (bool | None | Unset): Whether this pull request or GitLab merge request has a walkthrough
+             stored at the reviewed head. `get_walkthrough` reads both requested
+             walkthroughs and those written during the review. Absent for other
+             review kinds.
         source_provider_host (None | str | Unset): Host the repository is recorded on: `github.com`, a GitHub Enterprise
             Server host or a
              GitLab host. Pair it with `source_provider` for provider wording and links. Null when no
