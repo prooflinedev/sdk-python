@@ -119,6 +119,37 @@ Pass the head of the pull request or merge request, not the commit a CI job chec
 - In a GitLab merge request pipeline on GitLab.com or a self-managed instance, pass `CI_MERGE_REQUEST_SOURCE_BRANCH_SHA` when it is set, and `CI_COMMIT_SHA` otherwise. In a merged results pipeline `CI_COMMIT_SHA` is a merge commit that Proofline never reviewed, so a wait on it ends `INCOMPLETE` with `HEAD_COMMIT_MISMATCH`.
 - In a GitHub Actions `pull_request` workflow, `GITHUB_SHA` is the merge commit. Pass the pull request head, `github.event.pull_request.head.sha`.
 
+## Find a pull request's review in CI
+
+Pass the repository name without its owner and the pull request number to
+`iter_reviews`. Use the repository UUID as a second filter to disambiguate
+repositories with the same name. Pin the check to the commit that triggered
+the job, even if another commit arrives while the pages are being read.
+
+```python
+runs = client.iter_reviews(
+    organization_id,
+    pull_request=("project", 12),
+    filters={"repository": repository_id, "exclude_status": "SUPERSEDED"},
+)
+matches = [run for run in runs if run.head_commit_sha == target]
+```
+
+The [executable CI example](tests/test_ci_example.py) shows one conservative
+policy. It reads the current PR head from the source host after listing runs
+and again after reading the review. If the head moved, stop this job and let the new commit's job look it up.
+If no run matches, retry the lookup for the same commit within a deadline. If several match, require an explicit review ID.
+For one match, call `wait_for_review` with `head_commit_sha=target` and
+`timeout=0` for one read. Retry pending work within a bounded job deadline.
+Only pass a completed review for this repository and PR with no environment
+or code findings, no unfinished code assessment and no blocking gates.
+Publish the result on the exact target SHA. A branch can move even after
+the last head check. Treat SDK errors as failures, never as an empty result.
+
+With `AsyncProoflineClient`, use `async for`. The same `page_size`,
+`max_pages` and `max_items` bounds apply. Exceeding the traversal bounds
+raises `urn:proofline:sdk:pagination-limit`.
+
 ## Review exports
 
 Analytics exports are in private beta. When the organization selected for the call is not admitted, the call raises `ProoflineError` with HTTP status `403` and `code` `"private_beta_required"`.

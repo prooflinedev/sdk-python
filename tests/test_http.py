@@ -594,6 +594,102 @@ def test_token_rejects_control_and_non_ascii(monkeypatch: pytest.MonkeyPatch, va
         assert value not in str(error.value)
 
 
+@MODES
+@pytest.mark.parametrize(
+    "cursor",
+    [UNSET, None, "", 0, False, {}, 7, "more"],
+    ids=["missing", "null", "empty", "zero", "false", "object", "number", "string"],
+)
+async def test_pull_request_final_cursor(mode: str, cursor: Any) -> None:
+    body = page()
+    if cursor is UNSET:
+        del body["next_cursor"]
+    else:
+        body["next_cursor"] = cursor
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url) as client:
+            try:
+                if cursor is UNSET or cursor is None:
+                    runs = await collect(client, pull_request=("name", 42))
+                    assert [run.id for run in runs] == [REVIEW]
+                else:
+                    with pytest.raises(ProoflineError) as raised:
+                        await collect(client, pull_request=("name", 42))
+                    assert raised.value.type == "urn:proofline:sdk:invalid-response"
+            finally:
+                assert len(server.requests) == 1
+                path = urlsplit(server.requests[0].path).path
+                assert path == f"/api/v1/organizations/{ORG}/reviews/pr/name/42"
+
+
+@MODES
+async def test_invalid_page_never_yields_a_review(mode: str) -> None:
+    with Server(lambda request, index: Reply(body=page(cursor="unexpected"))) as server:
+        async with session(mode, server.url) as client:
+            runs = client.iter_reviews(ORG, pull_request=("name", 42))
+            with pytest.raises(ProoflineError) as raised:
+                if hasattr(runs, "__aiter__"):
+                    await anext(runs)
+                else:
+                    next(runs)
+            assert raised.value.type == "urn:proofline:sdk:invalid-response"
+        assert len(server.requests) == 1
+
+
+@MODES
+async def test_pull_request_iteration_keeps_its_scope_filters_and_bounds(mode: str) -> None:
+    ids = [UUID(int=REVIEW.int + n) for n in range(3)]
+
+    def respond(request: Request, index: int) -> Reply:
+        body = page(cursor=f"next-{index + 1}", truncated=True) if index < 2 else page()
+        body["items"][0]["id"] = str(ids[index])
+        return Reply(body=body)
+
+    filters = {"repository": REPOSITORY, "status": "COMPLETED"}
+    scope = {"pull_request": ("name", 42), "page_size": 2, "filters": filters}
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            assert [item.id for item in await collect(client, **scope)] == ids
+        assert len(server.requests) == 3
+    for index, request in enumerate(server.requests):
+        parts = urlsplit(request.path)
+        assert parts.path == f"/api/v1/organizations/{ORG}/reviews/pr/name/42"
+        query = parse_qs(parts.query)
+        assert query["repository"] == [str(REPOSITORY)]
+        assert query["status"] == ["COMPLETED"]
+        assert query["limit"] == ["2"]
+        assert query.get("cursor") == (None if index == 0 else [f"next-{index}"])
+    assert filters == {"repository": REPOSITORY, "status": "COMPLETED"}
+    for bound in ({"max_pages": 2}, {"max_items": 1}):
+        with Server(respond) as server:
+            async with session(mode, server.url) as client:
+                with pytest.raises(ProoflineError) as raised:
+                    await collect(client, **scope, **bound)
+                assert raised.value.type == "urn:proofline:sdk:pagination-limit"
+            assert len(server.requests) == 2
+    with Server(lambda request, index: Reply(body=page(cursor="same", truncated=True))) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await collect(client, pull_request=("name", 42))
+            assert raised.value.type == "urn:proofline:sdk:invalid-pagination"
+        assert len(server.requests) == 2
+
+
+@MODES
+@pytest.mark.parametrize(
+    "pull_request",
+    [(), ("name",), "ab", ("", 42), (" ", 42), (".", 42), ("..", 42), ("name", 0), ("name", True)],
+)
+async def test_pull_request_iteration_validates_scope_before_requests(
+    mode: str, pull_request: Any
+) -> None:
+    with Server(lambda request, index: Reply(body=page())) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ValueError, match="pull_request must be"):
+                await collect(client, pull_request=pull_request)
+        assert server.requests == []
+
+
 def test_token_environment_and_https_origin_rejection(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PROOFLINE_TOKEN", TOKEN)
     with ProoflineClient() as client:

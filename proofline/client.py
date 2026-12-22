@@ -177,6 +177,21 @@ def _page_limits(page_size: int, max_pages: int, max_items: int) -> None:
             )
 
 
+def _pull_request(value: tuple[str, int] | None) -> None:
+    if value is None:
+        return
+    if (
+        not isinstance(value, tuple)
+        or len(value) != 2
+        or not isinstance(value[0], str)
+        or not value[0].strip()
+        or value[0].strip() in (".", "..")
+        or type(value[1]) is not int
+        or value[1] < 1
+    ):
+        raise ValueError("pull_request must be a repository name and a positive number.")
+
+
 def _head_commit(value: str | None) -> None:
     # Only a full SHA names one exact commit; a branch or an abbreviation does not.
     if value is not None and (
@@ -191,7 +206,7 @@ def _next_cursor(page: ReviewPage, seen: set[str]) -> str | None:
     if not isinstance(page.truncated, bool):
         raise _transport.invalid_response()
     if not page.truncated:
-        if isinstance(page.next_cursor, str) and page.next_cursor:
+        if page.next_cursor is not None and not isinstance(page.next_cursor, Unset):
             raise _transport.invalid_response()
         return None
     cursor = page.next_cursor
@@ -658,8 +673,15 @@ class ProoflineClient(Operations):
         max_pages: int = 100,
         max_items: int = 10_000,
         filters: ReviewFilters | None = None,
+        pull_request: tuple[str, int] | None = None,
     ) -> Iterator[ReviewSummary]:
+        """Stream reviews, refusing cursor cycles and incomplete bounded traversals.
+
+        pull_request is a repository name without its owner and a pull request
+        number. It limits the iteration to that pull request's review runs.
+        """
         _page_limits(page_size, max_pages, max_items)
+        _pull_request(pull_request)
         params: ReviewFilters = {}
         if filters:
             params.update(filters)
@@ -670,13 +692,18 @@ class ProoflineClient(Operations):
             seen.add(cursor)
         count = 0
         for _ in range(max_pages):
-            page = self.list_reviews(organization_id, **params)
+            if pull_request is None:
+                page = self.list_reviews(organization_id, **params)
+            else:
+                page = self.list_pull_request_reviews(
+                    organization_id, *pull_request, filters=params
+                )
+            cursor = _next_cursor(page, seen)
             for item in page.items:
                 if count == max_items:
                     raise _review_item_limit(max_items)
                 yield item
                 count += 1
-            cursor = _next_cursor(page, seen)
             if cursor is None:
                 return
             params["cursor"] = cursor
@@ -1130,8 +1157,15 @@ class AsyncProoflineClient(AsyncOperations):
         max_pages: int = 100,
         max_items: int = 10_000,
         filters: ReviewFilters | None = None,
+        pull_request: tuple[str, int] | None = None,
     ) -> AsyncIterator[ReviewSummary]:
+        """Stream reviews, refusing cursor cycles and incomplete bounded traversals.
+
+        pull_request is a repository name without its owner and a pull request
+        number. It limits the iteration to that pull request's review runs.
+        """
         _page_limits(page_size, max_pages, max_items)
+        _pull_request(pull_request)
         params: ReviewFilters = {}
         if filters:
             params.update(filters)
@@ -1142,13 +1176,18 @@ class AsyncProoflineClient(AsyncOperations):
             seen.add(cursor)
         count = 0
         for _ in range(max_pages):
-            page = await self.list_reviews(organization_id, **params)
+            if pull_request is None:
+                page = await self.list_reviews(organization_id, **params)
+            else:
+                page = await self.list_pull_request_reviews(
+                    organization_id, *pull_request, filters=params
+                )
+            cursor = _next_cursor(page, seen)
             for item in page.items:
                 if count == max_items:
                     raise _review_item_limit(max_items)
                 yield item
                 count += 1
-            cursor = _next_cursor(page, seen)
             if cursor is None:
                 return
             params["cursor"] = cursor
