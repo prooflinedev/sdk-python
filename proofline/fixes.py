@@ -97,9 +97,13 @@ class FixesClient(McpTools):
     ) -> KnowledgeResult:
         """Requires the Fixes private beta.
 
-        Without access, the MCP tool result has ``isError: true`` and the error code
-        ``PRIVATE_BETA_REQUIRED``. An organization administrator can request access under
+        Without access, the MCP tool result has ``isError: True`` and the error code
+        ``PRIVATE_BETA_REQUIRED``.
+
+        An organization administrator can open the Proofline console and go to
         Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
         """
         _uuid("finding_id", finding_id)
         return self._call(
@@ -117,9 +121,13 @@ class FixesClient(McpTools):
     ) -> KnowledgeResult:
         """Requires the Fixes private beta.
 
-        Without access, the MCP tool result has ``isError: true`` and the error code
-        ``PRIVATE_BETA_REQUIRED``. An organization administrator can request access under
+        Without access, the MCP tool result has ``isError: True`` and the error code
+        ``PRIVATE_BETA_REQUIRED``.
+
+        An organization administrator can open the Proofline console and go to
         Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
         """
         args = _reverification_args(review_id, finding_ids, commit_sha, note)
         return self._call("request_reverification", args, organization_id=organization_id)
@@ -129,9 +137,13 @@ class FixesClient(McpTools):
     ) -> KnowledgeResult:
         """Requires the Fixes private beta.
 
-        Without access, the MCP tool result has ``isError: true`` and the error code
-        ``PRIVATE_BETA_REQUIRED``. An organization administrator can request access under
+        Without access, the MCP tool result has ``isError: True`` and the error code
+        ``PRIVATE_BETA_REQUIRED``.
+
+        An organization administrator can open the Proofline console and go to
         Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
         """
         _uuid("request_id", request_id)
         return self._call(
@@ -160,9 +172,13 @@ class AsyncFixesClient(AsyncMcpTools):
     ) -> KnowledgeResult:
         """Requires the Fixes private beta.
 
-        Without access, the MCP tool result has ``isError: true`` and the error code
-        ``PRIVATE_BETA_REQUIRED``. An organization administrator can request access under
+        Without access, the MCP tool result has ``isError: True`` and the error code
+        ``PRIVATE_BETA_REQUIRED``.
+
+        An organization administrator can open the Proofline console and go to
         Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
         """
         _uuid("finding_id", finding_id)
         return await self._call(
@@ -180,9 +196,13 @@ class AsyncFixesClient(AsyncMcpTools):
     ) -> KnowledgeResult:
         """Requires the Fixes private beta.
 
-        Without access, the MCP tool result has ``isError: true`` and the error code
-        ``PRIVATE_BETA_REQUIRED``. An organization administrator can request access under
+        Without access, the MCP tool result has ``isError: True`` and the error code
+        ``PRIVATE_BETA_REQUIRED``.
+
+        An organization administrator can open the Proofline console and go to
         Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
         """
         args = _reverification_args(review_id, finding_ids, commit_sha, note)
         return await self._call("request_reverification", args, organization_id=organization_id)
@@ -192,9 +212,13 @@ class AsyncFixesClient(AsyncMcpTools):
     ) -> KnowledgeResult:
         """Requires the Fixes private beta.
 
-        Without access, the MCP tool result has ``isError: true`` and the error code
-        ``PRIVATE_BETA_REQUIRED``. An organization administrator can request access under
+        Without access, the MCP tool result has ``isError: True`` and the error code
+        ``PRIVATE_BETA_REQUIRED``.
+
+        An organization administrator can open the Proofline console and go to
         Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
         """
         _uuid("request_id", request_id)
         return await self._call(

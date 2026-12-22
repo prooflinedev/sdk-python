@@ -112,10 +112,19 @@ def sync_detailed(
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal. Changing `scheduled_reviews` requires a browser session as one of the customer's own
-    organization administrators. An otherwise authorized caller gets 403 with the problem code
-    `private_beta_required` if the organization lacks admission to the Scheduled scans private beta, or
-    to the PR automation private beta when the change sets `pull_request_description` to `PLACEHOLDER`.
+    proposal. Ordinary settings require no private beta admission. Changing `scheduled_reviews` requires
+    a browser session as one of the customer's own organization administrators (leaving it unchanged
+    needs no admission). An otherwise authorized caller gets 403 with the problem code
+    `private_beta_required` (distinct from `scope_required` or approval requirements) if the
+    organization lacks admission to the Scheduled scans private beta when changing `scheduled_reviews`,
+    to the private beta Workspace lists as Merge request automation for GitLab organizations and PR
+    automation for GitHub.com and GitHub Enterprise Server organizations when newly setting
+    `pull_request_description` to `PLACEHOLDER` (retaining a saved `PLACEHOLDER`, setting `OFF` or
+    clearing the override needs no admission), or to the External context private beta when adding new
+    pins in `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
+    Enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without Merge
+    request automation or PR automation admission is reported in `validation` (turning them off or
+    leaving them unchanged needs no admission).
 
     Args:
         org_id (UUID):
@@ -160,10 +169,19 @@ def sync(
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal. Changing `scheduled_reviews` requires a browser session as one of the customer's own
-    organization administrators. An otherwise authorized caller gets 403 with the problem code
-    `private_beta_required` if the organization lacks admission to the Scheduled scans private beta, or
-    to the PR automation private beta when the change sets `pull_request_description` to `PLACEHOLDER`.
+    proposal. Ordinary settings require no private beta admission. Changing `scheduled_reviews` requires
+    a browser session as one of the customer's own organization administrators (leaving it unchanged
+    needs no admission). An otherwise authorized caller gets 403 with the problem code
+    `private_beta_required` (distinct from `scope_required` or approval requirements) if the
+    organization lacks admission to the Scheduled scans private beta when changing `scheduled_reviews`,
+    to the private beta Workspace lists as Merge request automation for GitLab organizations and PR
+    automation for GitHub.com and GitHub Enterprise Server organizations when newly setting
+    `pull_request_description` to `PLACEHOLDER` (retaining a saved `PLACEHOLDER`, setting `OFF` or
+    clearing the override needs no admission), or to the External context private beta when adding new
+    pins in `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
+    Enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without Merge
+    request automation or PR automation admission is reported in `validation` (turning them off or
+    leaving them unchanged needs no admission).
 
     Args:
         org_id (UUID):
@@ -199,10 +217,19 @@ async def asyncio_detailed(
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal. Changing `scheduled_reviews` requires a browser session as one of the customer's own
-    organization administrators. An otherwise authorized caller gets 403 with the problem code
-    `private_beta_required` if the organization lacks admission to the Scheduled scans private beta, or
-    to the PR automation private beta when the change sets `pull_request_description` to `PLACEHOLDER`.
+    proposal. Ordinary settings require no private beta admission. Changing `scheduled_reviews` requires
+    a browser session as one of the customer's own organization administrators (leaving it unchanged
+    needs no admission). An otherwise authorized caller gets 403 with the problem code
+    `private_beta_required` (distinct from `scope_required` or approval requirements) if the
+    organization lacks admission to the Scheduled scans private beta when changing `scheduled_reviews`,
+    to the private beta Workspace lists as Merge request automation for GitLab organizations and PR
+    automation for GitHub.com and GitHub Enterprise Server organizations when newly setting
+    `pull_request_description` to `PLACEHOLDER` (retaining a saved `PLACEHOLDER`, setting `OFF` or
+    clearing the override needs no admission), or to the External context private beta when adding new
+    pins in `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
+    Enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without Merge
+    request automation or PR automation admission is reported in `validation` (turning them off or
+    leaving them unchanged needs no admission).
 
     Args:
         org_id (UUID):
@@ -245,10 +272,19 @@ async def asyncio(
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal. Changing `scheduled_reviews` requires a browser session as one of the customer's own
-    organization administrators. An otherwise authorized caller gets 403 with the problem code
-    `private_beta_required` if the organization lacks admission to the Scheduled scans private beta, or
-    to the PR automation private beta when the change sets `pull_request_description` to `PLACEHOLDER`.
+    proposal. Ordinary settings require no private beta admission. Changing `scheduled_reviews` requires
+    a browser session as one of the customer's own organization administrators (leaving it unchanged
+    needs no admission). An otherwise authorized caller gets 403 with the problem code
+    `private_beta_required` (distinct from `scope_required` or approval requirements) if the
+    organization lacks admission to the Scheduled scans private beta when changing `scheduled_reviews`,
+    to the private beta Workspace lists as Merge request automation for GitLab organizations and PR
+    automation for GitHub.com and GitHub Enterprise Server organizations when newly setting
+    `pull_request_description` to `PLACEHOLDER` (retaining a saved `PLACEHOLDER`, setting `OFF` or
+    clearing the override needs no admission), or to the External context private beta when adding new
+    pins in `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
+    Enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without Merge
+    request automation or PR automation admission is reported in `validation` (turning them off or
+    leaving them unchanged needs no admission).
 
     Args:
         org_id (UUID):

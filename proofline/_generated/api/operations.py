@@ -3790,10 +3790,20 @@ class Operations:
 
         Takes a set map and an unset list. Supply the exact quoted configuration revision in If-Match and a
         request UUID in Idempotency-Key. An authorized retry returns the original revision. A sensitive
-        change returns an approval link. Changing `api_key_policy` requires admission to the Enterprise IAM
-        private beta, and setting `delivery_stall_threshold_minutes` requires admission to the Verify
-        private beta: an organization that is not admitted gets 403 with the problem code
-        `private_beta_required`.
+        change returns an approval link (409), and a stale revision returns 412. Ordinary settings require
+        no private beta admission. Changing `api_key_policy` requires admission to the Enterprise IAM
+        private beta (leaving it unchanged needs no admission), setting `delivery_stall_threshold_minutes`
+        requires admission to the Verify private beta (clearing or omitting it needs no admission), turning
+        on `fix_generation_enabled` requires admission to the Fixes private beta (retaining an already-on
+        value or turning it off needs no admission), changing model bindings to select a `CUSTOM` proof
+        binding without a saved connection requires admission to the Custom providers private beta (keeping
+        an unchanged binding, using a saved connection or leaving `CUSTOM` needs no admission), and newly
+        setting `pull_request_description` to `PLACEHOLDER` requires admission to the private beta Workspace
+        lists as Merge request automation for GitLab organizations and PR automation for GitHub.com and
+        GitHub Enterprise Server organizations (retaining a saved `PLACEHOLDER`, setting `OFF` or clearing
+        it needs no admission): an otherwise authorized organization that lacks the needed admission gets
+        403 with the problem code `private_beta_required`, distinct from `scope_required`, approval and
+        revision failures.
         """
         with _transport.operation_errors():
             response = operation_patch_config.sync_detailed(
@@ -3854,10 +3864,18 @@ class Operations:
 
         Takes a set map and an unset list. Supply the exact quoted configuration revision in If-Match and a
         request UUID in Idempotency-Key. An authorized retry returns the original revision. A sensitive
-        change returns an approval link. Changing `scheduled_reviews` requires a browser session as one of
-        the customer's own organization administrators. An otherwise authorized caller gets 403 with the
-        problem code `private_beta_required` if the organization lacks admission to the Scheduled scans
-        private beta.
+        change returns an approval link (409), and a stale revision returns 412. Ordinary settings require
+        no private beta admission. Changing `scheduled_reviews` requires a browser session as one of the
+        customer's own organization administrators (leaving it unchanged needs no admission; a direct
+        `scheduled_reviews` patch enforces this check even when unchanged). An otherwise authorized caller
+        gets 403 with the problem code `private_beta_required` (distinct from `scope_required`, approval and
+        revision failures) if the organization lacks admission to the Scheduled scans private beta for
+        `scheduled_reviews`, to the private beta Workspace lists as Merge request automation for GitLab
+        organizations and PR automation for GitHub.com and GitHub Enterprise Server organizations when newly
+        setting `pull_request_description` to `PLACEHOLDER` or enabling `path_labels`, `reviewer_routing`,
+        `post_merge_actions` or `issue_enrichment` (retaining a saved value, setting `OFF` or clearing the
+        override needs no admission), or to the External context private beta when adding new pins in
+        `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
         """
         with _transport.operation_errors():
             response = operation_patch_repo_config.sync_detailed(
@@ -3932,11 +3950,19 @@ class Operations:
 
         Previews a replacement or patch and returns the base revision, changes by key, validation results
         and required approval categories. The preview hides protected values and saves no change or
-        proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, setting
-        `delivery_stall_threshold_minutes` requires admission to the Verify private beta, turning on
-        `fix_generation_enabled` requires admission to the Fixes private beta, and setting
-        `pull_request_description` to `PLACEHOLDER` requires admission to the PR automation private beta: an
-        organization that is not admitted gets 403 with the problem code `private_beta_required`.
+        proposal. Ordinary settings require no private beta admission. Changing `api_key_policy` requires
+        admission to the Enterprise IAM private beta (leaving it unchanged needs no admission), setting
+        `delivery_stall_threshold_minutes` requires admission to the Verify private beta (clearing or
+        omitting it needs no admission), turning on `fix_generation_enabled` requires admission to the Fixes
+        private beta (retaining an already-on value or turning it off needs no admission), changing model
+        bindings to select a `CUSTOM` proof binding without a saved connection requires admission to the
+        Custom providers private beta (keeping an unchanged binding, using a saved connection or leaving
+        `CUSTOM` needs no admission), and newly setting `pull_request_description` to `PLACEHOLDER` requires
+        admission to the private beta Workspace lists as Merge request automation for GitLab organizations
+        and PR automation for GitHub.com and GitHub Enterprise Server organizations (retaining a saved
+        `PLACEHOLDER`, setting `OFF` or clearing it needs no admission): an otherwise authorized
+        organization that lacks the needed admission gets 403 with the problem code `private_beta_required`,
+        distinct from `scope_required` or approval requirements.
         """
         with _transport.operation_errors():
             response = operation_plan_organization_configuration.sync_detailed(
@@ -3959,10 +3985,19 @@ class Operations:
 
         Previews a replacement or patch and returns the base revision, changes by key, validation results
         and required approval categories. The preview hides protected values and saves no change or
-        proposal. Changing `scheduled_reviews` requires a browser session as one of the customer's own
-        organization administrators. An otherwise authorized caller gets 403 with the problem code
-        `private_beta_required` if the organization lacks admission to the Scheduled scans private beta, or
-        to the PR automation private beta when the change sets `pull_request_description` to `PLACEHOLDER`.
+        proposal. Ordinary settings require no private beta admission. Changing `scheduled_reviews` requires
+        a browser session as one of the customer's own organization administrators (leaving it unchanged
+        needs no admission). An otherwise authorized caller gets 403 with the problem code
+        `private_beta_required` (distinct from `scope_required` or approval requirements) if the
+        organization lacks admission to the Scheduled scans private beta when changing `scheduled_reviews`,
+        to the private beta Workspace lists as Merge request automation for GitLab organizations and PR
+        automation for GitHub.com and GitHub Enterprise Server organizations when newly setting
+        `pull_request_description` to `PLACEHOLDER` (retaining a saved `PLACEHOLDER`, setting `OFF` or
+        clearing the override needs no admission), or to the External context private beta when adding new
+        pins in `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
+        Enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without Merge
+        request automation or PR automation admission is reported in `validation` (turning them off or
+        leaving them unchanged needs no admission).
         """
         with _transport.operation_errors():
             response = operation_plan_repository_configuration.sync_detailed(
@@ -4388,10 +4423,20 @@ class Operations:
 
         Takes the complete override map. Supply the exact quoted configuration revision in If-Match and a
         request UUID in Idempotency-Key. An authorized retry returns the original revision. A sensitive
-        change returns an approval link. Changing `api_key_policy` requires admission to the Enterprise IAM
-        private beta, and setting `delivery_stall_threshold_minutes` requires admission to the Verify
-        private beta: an organization that is not admitted gets 403 with the problem code
-        `private_beta_required`.
+        change returns an approval link (409), and a stale revision returns 412. Ordinary settings require
+        no private beta admission. Changing `api_key_policy` requires admission to the Enterprise IAM
+        private beta (leaving it unchanged needs no admission), setting `delivery_stall_threshold_minutes`
+        requires admission to the Verify private beta (clearing or omitting it needs no admission), turning
+        on `fix_generation_enabled` requires admission to the Fixes private beta (retaining an already-on
+        value or turning it off needs no admission), changing model bindings to select a `CUSTOM` proof
+        binding without a saved connection requires admission to the Custom providers private beta (keeping
+        an unchanged binding, using a saved connection or leaving `CUSTOM` needs no admission), and newly
+        setting `pull_request_description` to `PLACEHOLDER` requires admission to the private beta Workspace
+        lists as Merge request automation for GitLab organizations and PR automation for GitHub.com and
+        GitHub Enterprise Server organizations (retaining a saved `PLACEHOLDER`, setting `OFF` or clearing
+        it needs no admission): an otherwise authorized organization that lacks the needed admission gets
+        403 with the problem code `private_beta_required`, distinct from `scope_required`, approval and
+        revision failures.
         """
         with _transport.operation_errors():
             response = operation_replace_config.sync_detailed(
@@ -4445,10 +4490,18 @@ class Operations:
 
         Takes the complete override map. Supply the exact quoted configuration revision in If-Match and a
         request UUID in Idempotency-Key. An authorized retry returns the original revision. A sensitive
-        change returns an approval link. Changing `scheduled_reviews` requires a browser session as one of
-        the customer's own organization administrators. An otherwise authorized caller gets 403 with the
-        problem code `private_beta_required` if the organization lacks admission to the Scheduled scans
-        private beta.
+        change returns an approval link (409), and a stale revision returns 412. Ordinary settings require
+        no private beta admission. Changing `scheduled_reviews` requires a browser session as one of the
+        customer's own organization administrators (leaving it unchanged needs no admission). An otherwise
+        authorized caller gets 403 with the problem code `private_beta_required` (distinct from
+        `scope_required`, approval and revision failures) if the organization lacks admission to the
+        Scheduled scans private beta when changing `scheduled_reviews`, to the private beta Workspace lists
+        as Merge request automation for GitLab organizations and PR automation for GitHub.com and GitHub
+        Enterprise Server organizations when newly setting `pull_request_description` to `PLACEHOLDER` or
+        enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or `issue_enrichment` (retaining a
+        saved value, setting `OFF` or clearing the override needs no admission), or to the External context
+        private beta when adding new pins in `document_pins` (retaining existing pins by ID or removing
+        saved pins needs no admission).
         """
         with _transport.operation_errors():
             response = operation_replace_repo_config.sync_detailed(
@@ -9159,10 +9212,20 @@ class AsyncOperations:
 
         Takes a set map and an unset list. Supply the exact quoted configuration revision in If-Match and a
         request UUID in Idempotency-Key. An authorized retry returns the original revision. A sensitive
-        change returns an approval link. Changing `api_key_policy` requires admission to the Enterprise IAM
-        private beta, and setting `delivery_stall_threshold_minutes` requires admission to the Verify
-        private beta: an organization that is not admitted gets 403 with the problem code
-        `private_beta_required`.
+        change returns an approval link (409), and a stale revision returns 412. Ordinary settings require
+        no private beta admission. Changing `api_key_policy` requires admission to the Enterprise IAM
+        private beta (leaving it unchanged needs no admission), setting `delivery_stall_threshold_minutes`
+        requires admission to the Verify private beta (clearing or omitting it needs no admission), turning
+        on `fix_generation_enabled` requires admission to the Fixes private beta (retaining an already-on
+        value or turning it off needs no admission), changing model bindings to select a `CUSTOM` proof
+        binding without a saved connection requires admission to the Custom providers private beta (keeping
+        an unchanged binding, using a saved connection or leaving `CUSTOM` needs no admission), and newly
+        setting `pull_request_description` to `PLACEHOLDER` requires admission to the private beta Workspace
+        lists as Merge request automation for GitLab organizations and PR automation for GitHub.com and
+        GitHub Enterprise Server organizations (retaining a saved `PLACEHOLDER`, setting `OFF` or clearing
+        it needs no admission): an otherwise authorized organization that lacks the needed admission gets
+        403 with the problem code `private_beta_required`, distinct from `scope_required`, approval and
+        revision failures.
         """
         with _transport.operation_errors():
             response = await operation_patch_config.asyncio_detailed(
@@ -9223,10 +9286,18 @@ class AsyncOperations:
 
         Takes a set map and an unset list. Supply the exact quoted configuration revision in If-Match and a
         request UUID in Idempotency-Key. An authorized retry returns the original revision. A sensitive
-        change returns an approval link. Changing `scheduled_reviews` requires a browser session as one of
-        the customer's own organization administrators. An otherwise authorized caller gets 403 with the
-        problem code `private_beta_required` if the organization lacks admission to the Scheduled scans
-        private beta.
+        change returns an approval link (409), and a stale revision returns 412. Ordinary settings require
+        no private beta admission. Changing `scheduled_reviews` requires a browser session as one of the
+        customer's own organization administrators (leaving it unchanged needs no admission; a direct
+        `scheduled_reviews` patch enforces this check even when unchanged). An otherwise authorized caller
+        gets 403 with the problem code `private_beta_required` (distinct from `scope_required`, approval and
+        revision failures) if the organization lacks admission to the Scheduled scans private beta for
+        `scheduled_reviews`, to the private beta Workspace lists as Merge request automation for GitLab
+        organizations and PR automation for GitHub.com and GitHub Enterprise Server organizations when newly
+        setting `pull_request_description` to `PLACEHOLDER` or enabling `path_labels`, `reviewer_routing`,
+        `post_merge_actions` or `issue_enrichment` (retaining a saved value, setting `OFF` or clearing the
+        override needs no admission), or to the External context private beta when adding new pins in
+        `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
         """
         with _transport.operation_errors():
             response = await operation_patch_repo_config.asyncio_detailed(
@@ -9301,11 +9372,19 @@ class AsyncOperations:
 
         Previews a replacement or patch and returns the base revision, changes by key, validation results
         and required approval categories. The preview hides protected values and saves no change or
-        proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, setting
-        `delivery_stall_threshold_minutes` requires admission to the Verify private beta, turning on
-        `fix_generation_enabled` requires admission to the Fixes private beta, and setting
-        `pull_request_description` to `PLACEHOLDER` requires admission to the PR automation private beta: an
-        organization that is not admitted gets 403 with the problem code `private_beta_required`.
+        proposal. Ordinary settings require no private beta admission. Changing `api_key_policy` requires
+        admission to the Enterprise IAM private beta (leaving it unchanged needs no admission), setting
+        `delivery_stall_threshold_minutes` requires admission to the Verify private beta (clearing or
+        omitting it needs no admission), turning on `fix_generation_enabled` requires admission to the Fixes
+        private beta (retaining an already-on value or turning it off needs no admission), changing model
+        bindings to select a `CUSTOM` proof binding without a saved connection requires admission to the
+        Custom providers private beta (keeping an unchanged binding, using a saved connection or leaving
+        `CUSTOM` needs no admission), and newly setting `pull_request_description` to `PLACEHOLDER` requires
+        admission to the private beta Workspace lists as Merge request automation for GitLab organizations
+        and PR automation for GitHub.com and GitHub Enterprise Server organizations (retaining a saved
+        `PLACEHOLDER`, setting `OFF` or clearing it needs no admission): an otherwise authorized
+        organization that lacks the needed admission gets 403 with the problem code `private_beta_required`,
+        distinct from `scope_required` or approval requirements.
         """
         with _transport.operation_errors():
             response = await operation_plan_organization_configuration.asyncio_detailed(
@@ -9328,10 +9407,19 @@ class AsyncOperations:
 
         Previews a replacement or patch and returns the base revision, changes by key, validation results
         and required approval categories. The preview hides protected values and saves no change or
-        proposal. Changing `scheduled_reviews` requires a browser session as one of the customer's own
-        organization administrators. An otherwise authorized caller gets 403 with the problem code
-        `private_beta_required` if the organization lacks admission to the Scheduled scans private beta, or
-        to the PR automation private beta when the change sets `pull_request_description` to `PLACEHOLDER`.
+        proposal. Ordinary settings require no private beta admission. Changing `scheduled_reviews` requires
+        a browser session as one of the customer's own organization administrators (leaving it unchanged
+        needs no admission). An otherwise authorized caller gets 403 with the problem code
+        `private_beta_required` (distinct from `scope_required` or approval requirements) if the
+        organization lacks admission to the Scheduled scans private beta when changing `scheduled_reviews`,
+        to the private beta Workspace lists as Merge request automation for GitLab organizations and PR
+        automation for GitHub.com and GitHub Enterprise Server organizations when newly setting
+        `pull_request_description` to `PLACEHOLDER` (retaining a saved `PLACEHOLDER`, setting `OFF` or
+        clearing the override needs no admission), or to the External context private beta when adding new
+        pins in `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
+        Enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without Merge
+        request automation or PR automation admission is reported in `validation` (turning them off or
+        leaving them unchanged needs no admission).
         """
         with _transport.operation_errors():
             response = await operation_plan_repository_configuration.asyncio_detailed(
@@ -9757,10 +9845,20 @@ class AsyncOperations:
 
         Takes the complete override map. Supply the exact quoted configuration revision in If-Match and a
         request UUID in Idempotency-Key. An authorized retry returns the original revision. A sensitive
-        change returns an approval link. Changing `api_key_policy` requires admission to the Enterprise IAM
-        private beta, and setting `delivery_stall_threshold_minutes` requires admission to the Verify
-        private beta: an organization that is not admitted gets 403 with the problem code
-        `private_beta_required`.
+        change returns an approval link (409), and a stale revision returns 412. Ordinary settings require
+        no private beta admission. Changing `api_key_policy` requires admission to the Enterprise IAM
+        private beta (leaving it unchanged needs no admission), setting `delivery_stall_threshold_minutes`
+        requires admission to the Verify private beta (clearing or omitting it needs no admission), turning
+        on `fix_generation_enabled` requires admission to the Fixes private beta (retaining an already-on
+        value or turning it off needs no admission), changing model bindings to select a `CUSTOM` proof
+        binding without a saved connection requires admission to the Custom providers private beta (keeping
+        an unchanged binding, using a saved connection or leaving `CUSTOM` needs no admission), and newly
+        setting `pull_request_description` to `PLACEHOLDER` requires admission to the private beta Workspace
+        lists as Merge request automation for GitLab organizations and PR automation for GitHub.com and
+        GitHub Enterprise Server organizations (retaining a saved `PLACEHOLDER`, setting `OFF` or clearing
+        it needs no admission): an otherwise authorized organization that lacks the needed admission gets
+        403 with the problem code `private_beta_required`, distinct from `scope_required`, approval and
+        revision failures.
         """
         with _transport.operation_errors():
             response = await operation_replace_config.asyncio_detailed(
@@ -9814,10 +9912,18 @@ class AsyncOperations:
 
         Takes the complete override map. Supply the exact quoted configuration revision in If-Match and a
         request UUID in Idempotency-Key. An authorized retry returns the original revision. A sensitive
-        change returns an approval link. Changing `scheduled_reviews` requires a browser session as one of
-        the customer's own organization administrators. An otherwise authorized caller gets 403 with the
-        problem code `private_beta_required` if the organization lacks admission to the Scheduled scans
-        private beta.
+        change returns an approval link (409), and a stale revision returns 412. Ordinary settings require
+        no private beta admission. Changing `scheduled_reviews` requires a browser session as one of the
+        customer's own organization administrators (leaving it unchanged needs no admission). An otherwise
+        authorized caller gets 403 with the problem code `private_beta_required` (distinct from
+        `scope_required`, approval and revision failures) if the organization lacks admission to the
+        Scheduled scans private beta when changing `scheduled_reviews`, to the private beta Workspace lists
+        as Merge request automation for GitLab organizations and PR automation for GitHub.com and GitHub
+        Enterprise Server organizations when newly setting `pull_request_description` to `PLACEHOLDER` or
+        enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or `issue_enrichment` (retaining a
+        saved value, setting `OFF` or clearing the override needs no admission), or to the External context
+        private beta when adding new pins in `document_pins` (retaining existing pins by ID or removing
+        saved pins needs no admission).
         """
         with _transport.operation_errors():
             response = await operation_replace_repo_config.asyncio_detailed(

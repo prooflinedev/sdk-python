@@ -202,10 +202,18 @@ def sync_detailed(
 
      Takes a set map and an unset list. Supply the exact quoted configuration revision in If-Match and a
     request UUID in Idempotency-Key. An authorized retry returns the original revision. A sensitive
-    change returns an approval link. Changing `scheduled_reviews` requires a browser session as one of
-    the customer's own organization administrators. An otherwise authorized caller gets 403 with the
-    problem code `private_beta_required` if the organization lacks admission to the Scheduled scans
-    private beta.
+    change returns an approval link (409), and a stale revision returns 412. Ordinary settings require
+    no private beta admission. Changing `scheduled_reviews` requires a browser session as one of the
+    customer's own organization administrators (leaving it unchanged needs no admission; a direct
+    `scheduled_reviews` patch enforces this check even when unchanged). An otherwise authorized caller
+    gets 403 with the problem code `private_beta_required` (distinct from `scope_required`, approval and
+    revision failures) if the organization lacks admission to the Scheduled scans private beta for
+    `scheduled_reviews`, to the private beta Workspace lists as Merge request automation for GitLab
+    organizations and PR automation for GitHub.com and GitHub Enterprise Server organizations when newly
+    setting `pull_request_description` to `PLACEHOLDER` or enabling `path_labels`, `reviewer_routing`,
+    `post_merge_actions` or `issue_enrichment` (retaining a saved value, setting `OFF` or clearing the
+    override needs no admission), or to the External context private beta when adding new pins in
+    `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
 
     Args:
         org_id (UUID):
@@ -259,10 +267,18 @@ def sync(
 
      Takes a set map and an unset list. Supply the exact quoted configuration revision in If-Match and a
     request UUID in Idempotency-Key. An authorized retry returns the original revision. A sensitive
-    change returns an approval link. Changing `scheduled_reviews` requires a browser session as one of
-    the customer's own organization administrators. An otherwise authorized caller gets 403 with the
-    problem code `private_beta_required` if the organization lacks admission to the Scheduled scans
-    private beta.
+    change returns an approval link (409), and a stale revision returns 412. Ordinary settings require
+    no private beta admission. Changing `scheduled_reviews` requires a browser session as one of the
+    customer's own organization administrators (leaving it unchanged needs no admission; a direct
+    `scheduled_reviews` patch enforces this check even when unchanged). An otherwise authorized caller
+    gets 403 with the problem code `private_beta_required` (distinct from `scope_required`, approval and
+    revision failures) if the organization lacks admission to the Scheduled scans private beta for
+    `scheduled_reviews`, to the private beta Workspace lists as Merge request automation for GitLab
+    organizations and PR automation for GitHub.com and GitHub Enterprise Server organizations when newly
+    setting `pull_request_description` to `PLACEHOLDER` or enabling `path_labels`, `reviewer_routing`,
+    `post_merge_actions` or `issue_enrichment` (retaining a saved value, setting `OFF` or clearing the
+    override needs no admission), or to the External context private beta when adding new pins in
+    `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
 
     Args:
         org_id (UUID):
@@ -310,10 +326,18 @@ async def asyncio_detailed(
 
      Takes a set map and an unset list. Supply the exact quoted configuration revision in If-Match and a
     request UUID in Idempotency-Key. An authorized retry returns the original revision. A sensitive
-    change returns an approval link. Changing `scheduled_reviews` requires a browser session as one of
-    the customer's own organization administrators. An otherwise authorized caller gets 403 with the
-    problem code `private_beta_required` if the organization lacks admission to the Scheduled scans
-    private beta.
+    change returns an approval link (409), and a stale revision returns 412. Ordinary settings require
+    no private beta admission. Changing `scheduled_reviews` requires a browser session as one of the
+    customer's own organization administrators (leaving it unchanged needs no admission; a direct
+    `scheduled_reviews` patch enforces this check even when unchanged). An otherwise authorized caller
+    gets 403 with the problem code `private_beta_required` (distinct from `scope_required`, approval and
+    revision failures) if the organization lacks admission to the Scheduled scans private beta for
+    `scheduled_reviews`, to the private beta Workspace lists as Merge request automation for GitLab
+    organizations and PR automation for GitHub.com and GitHub Enterprise Server organizations when newly
+    setting `pull_request_description` to `PLACEHOLDER` or enabling `path_labels`, `reviewer_routing`,
+    `post_merge_actions` or `issue_enrichment` (retaining a saved value, setting `OFF` or clearing the
+    override needs no admission), or to the External context private beta when adding new pins in
+    `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
 
     Args:
         org_id (UUID):
@@ -365,10 +389,18 @@ async def asyncio(
 
      Takes a set map and an unset list. Supply the exact quoted configuration revision in If-Match and a
     request UUID in Idempotency-Key. An authorized retry returns the original revision. A sensitive
-    change returns an approval link. Changing `scheduled_reviews` requires a browser session as one of
-    the customer's own organization administrators. An otherwise authorized caller gets 403 with the
-    problem code `private_beta_required` if the organization lacks admission to the Scheduled scans
-    private beta.
+    change returns an approval link (409), and a stale revision returns 412. Ordinary settings require
+    no private beta admission. Changing `scheduled_reviews` requires a browser session as one of the
+    customer's own organization administrators (leaving it unchanged needs no admission; a direct
+    `scheduled_reviews` patch enforces this check even when unchanged). An otherwise authorized caller
+    gets 403 with the problem code `private_beta_required` (distinct from `scope_required`, approval and
+    revision failures) if the organization lacks admission to the Scheduled scans private beta for
+    `scheduled_reviews`, to the private beta Workspace lists as Merge request automation for GitLab
+    organizations and PR automation for GitHub.com and GitHub Enterprise Server organizations when newly
+    setting `pull_request_description` to `PLACEHOLDER` or enabling `path_labels`, `reviewer_routing`,
+    `post_merge_actions` or `issue_enrichment` (retaining a saved value, setting `OFF` or clearing the
+    override needs no admission), or to the External context private beta when adding new pins in
+    `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
 
     Args:
         org_id (UUID):
