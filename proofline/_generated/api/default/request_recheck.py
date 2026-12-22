@@ -72,9 +72,14 @@ def sync_detailed(
     converges on the same review. A fix is re-checked at its pull request's projected head, through the
     same admission as a push, so a repeated request returns the same attempt; a request never retries a
     decided attempt. `outcome` is `pending`, `found`, `not_found` (no counterexample, which does not
-    establish safety) or `not_established` with its `reason`. Requires GitHub write access, or the
-    Developer role or higher on the GitLab project. Evidence is re-checked from a console session; a
-    token gets 403.
+    establish safety) or `not_established` with its `reason`. Finding and fix re-checks require
+    admission to the Fixes private beta; without it, an otherwise authorized caller gets 403 with
+    problem code `private_beta_required` (an organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, and choose Request access for Fixes). Finding and fix requests also require
+    `reviews:request` and GitHub write access, or the Developer role or higher on the GitLab project.
+    Evidence re-checks are independent of the Fixes private beta and require a qualifying console
+    session with permission to manage cloud trust; an API token gets 403.
 
     Args:
         org_id (UUID):
@@ -114,9 +119,14 @@ def sync(
     converges on the same review. A fix is re-checked at its pull request's projected head, through the
     same admission as a push, so a repeated request returns the same attempt; a request never retries a
     decided attempt. `outcome` is `pending`, `found`, `not_found` (no counterexample, which does not
-    establish safety) or `not_established` with its `reason`. Requires GitHub write access, or the
-    Developer role or higher on the GitLab project. Evidence is re-checked from a console session; a
-    token gets 403.
+    establish safety) or `not_established` with its `reason`. Finding and fix re-checks require
+    admission to the Fixes private beta; without it, an otherwise authorized caller gets 403 with
+    problem code `private_beta_required` (an organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, and choose Request access for Fixes). Finding and fix requests also require
+    `reviews:request` and GitHub write access, or the Developer role or higher on the GitLab project.
+    Evidence re-checks are independent of the Fixes private beta and require a qualifying console
+    session with permission to manage cloud trust; an API token gets 403.
 
     Args:
         org_id (UUID):
@@ -151,9 +161,14 @@ async def asyncio_detailed(
     converges on the same review. A fix is re-checked at its pull request's projected head, through the
     same admission as a push, so a repeated request returns the same attempt; a request never retries a
     decided attempt. `outcome` is `pending`, `found`, `not_found` (no counterexample, which does not
-    establish safety) or `not_established` with its `reason`. Requires GitHub write access, or the
-    Developer role or higher on the GitLab project. Evidence is re-checked from a console session; a
-    token gets 403.
+    establish safety) or `not_established` with its `reason`. Finding and fix re-checks require
+    admission to the Fixes private beta; without it, an otherwise authorized caller gets 403 with
+    problem code `private_beta_required` (an organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, and choose Request access for Fixes). Finding and fix requests also require
+    `reviews:request` and GitHub write access, or the Developer role or higher on the GitLab project.
+    Evidence re-checks are independent of the Fixes private beta and require a qualifying console
+    session with permission to manage cloud trust; an API token gets 403.
 
     Args:
         org_id (UUID):
@@ -191,9 +206,14 @@ async def asyncio(
     converges on the same review. A fix is re-checked at its pull request's projected head, through the
     same admission as a push, so a repeated request returns the same attempt; a request never retries a
     decided attempt. `outcome` is `pending`, `found`, `not_found` (no counterexample, which does not
-    establish safety) or `not_established` with its `reason`. Requires GitHub write access, or the
-    Developer role or higher on the GitLab project. Evidence is re-checked from a console session; a
-    token gets 403.
+    establish safety) or `not_established` with its `reason`. Finding and fix re-checks require
+    admission to the Fixes private beta; without it, an otherwise authorized caller gets 403 with
+    problem code `private_beta_required` (an organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, and choose Request access for Fixes). Finding and fix requests also require
+    `reviews:request` and GitHub write access, or the Developer role or higher on the GitLab project.
+    Evidence re-checks are independent of the Fixes private beta and require a qualifying console
+    session with permission to manage cloud trust; an API token gets 403.
 
     Args:
         org_id (UUID):

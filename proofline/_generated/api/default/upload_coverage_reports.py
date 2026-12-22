@@ -81,12 +81,18 @@ def sync_detailed(
     """Upload coverage reports
 
      Records LCOV, Cobertura, JaCoCo or Go coverage reports for an exact commit in the connected
-    repository. Uploads require private beta admission. Organizations outside the beta get 403 with the
-    problem code `private_beta_required`. Use a repository-restricted token whose holder has current
-    write access (Developer or higher on a hosted project), or a recent full platform administrator
-    browser session with a connection that can read the repository. A branch, tag, abbreviated SHA,
-    missing commit or unreadable report gets 422 and stores nothing. Retrying the same reports for the
-    same commit returns the original report.
+    repository. Uploads require admission to the PR automation private beta on GitHub.com and GitHub
+    Enterprise Server, named Merge request automation on GitLab. An organization that is not admitted
+    gets HTTP 403 with the problem code `private_beta_required`, even when the token has
+    `coverage:write`. A missing scope is a separate refusal. An administrator of the selected
+    organization can open Settings → Workspace → General & Notifications → Private beta, select Show
+    features in private beta if the list is collapsed, then select Request access for PR automation on
+    GitHub.com and GitHub Enterprise Server or Merge request automation on GitLab. Use a repository-
+    restricted token whose holder has current write access (Developer or higher on a hosted project), or
+    a recent full platform administrator browser session with a connection that can read the repository.
+    A branch, tag, abbreviated SHA, missing commit or unreadable report gets 422 and stores nothing.
+    Retrying the same reports for the same commit returns the original report. Uploading a report does
+    not enable a retired coverage check.
 
     Args:
         org_id (UUID):
@@ -125,12 +131,18 @@ def sync(
     """Upload coverage reports
 
      Records LCOV, Cobertura, JaCoCo or Go coverage reports for an exact commit in the connected
-    repository. Uploads require private beta admission. Organizations outside the beta get 403 with the
-    problem code `private_beta_required`. Use a repository-restricted token whose holder has current
-    write access (Developer or higher on a hosted project), or a recent full platform administrator
-    browser session with a connection that can read the repository. A branch, tag, abbreviated SHA,
-    missing commit or unreadable report gets 422 and stores nothing. Retrying the same reports for the
-    same commit returns the original report.
+    repository. Uploads require admission to the PR automation private beta on GitHub.com and GitHub
+    Enterprise Server, named Merge request automation on GitLab. An organization that is not admitted
+    gets HTTP 403 with the problem code `private_beta_required`, even when the token has
+    `coverage:write`. A missing scope is a separate refusal. An administrator of the selected
+    organization can open Settings → Workspace → General & Notifications → Private beta, select Show
+    features in private beta if the list is collapsed, then select Request access for PR automation on
+    GitHub.com and GitHub Enterprise Server or Merge request automation on GitLab. Use a repository-
+    restricted token whose holder has current write access (Developer or higher on a hosted project), or
+    a recent full platform administrator browser session with a connection that can read the repository.
+    A branch, tag, abbreviated SHA, missing commit or unreadable report gets 422 and stores nothing.
+    Retrying the same reports for the same commit returns the original report. Uploading a report does
+    not enable a retired coverage check.
 
     Args:
         org_id (UUID):
@@ -164,12 +176,18 @@ async def asyncio_detailed(
     """Upload coverage reports
 
      Records LCOV, Cobertura, JaCoCo or Go coverage reports for an exact commit in the connected
-    repository. Uploads require private beta admission. Organizations outside the beta get 403 with the
-    problem code `private_beta_required`. Use a repository-restricted token whose holder has current
-    write access (Developer or higher on a hosted project), or a recent full platform administrator
-    browser session with a connection that can read the repository. A branch, tag, abbreviated SHA,
-    missing commit or unreadable report gets 422 and stores nothing. Retrying the same reports for the
-    same commit returns the original report.
+    repository. Uploads require admission to the PR automation private beta on GitHub.com and GitHub
+    Enterprise Server, named Merge request automation on GitLab. An organization that is not admitted
+    gets HTTP 403 with the problem code `private_beta_required`, even when the token has
+    `coverage:write`. A missing scope is a separate refusal. An administrator of the selected
+    organization can open Settings → Workspace → General & Notifications → Private beta, select Show
+    features in private beta if the list is collapsed, then select Request access for PR automation on
+    GitHub.com and GitHub Enterprise Server or Merge request automation on GitLab. Use a repository-
+    restricted token whose holder has current write access (Developer or higher on a hosted project), or
+    a recent full platform administrator browser session with a connection that can read the repository.
+    A branch, tag, abbreviated SHA, missing commit or unreadable report gets 422 and stores nothing.
+    Retrying the same reports for the same commit returns the original report. Uploading a report does
+    not enable a retired coverage check.
 
     Args:
         org_id (UUID):
@@ -206,12 +224,18 @@ async def asyncio(
     """Upload coverage reports
 
      Records LCOV, Cobertura, JaCoCo or Go coverage reports for an exact commit in the connected
-    repository. Uploads require private beta admission. Organizations outside the beta get 403 with the
-    problem code `private_beta_required`. Use a repository-restricted token whose holder has current
-    write access (Developer or higher on a hosted project), or a recent full platform administrator
-    browser session with a connection that can read the repository. A branch, tag, abbreviated SHA,
-    missing commit or unreadable report gets 422 and stores nothing. Retrying the same reports for the
-    same commit returns the original report.
+    repository. Uploads require admission to the PR automation private beta on GitHub.com and GitHub
+    Enterprise Server, named Merge request automation on GitLab. An organization that is not admitted
+    gets HTTP 403 with the problem code `private_beta_required`, even when the token has
+    `coverage:write`. A missing scope is a separate refusal. An administrator of the selected
+    organization can open Settings → Workspace → General & Notifications → Private beta, select Show
+    features in private beta if the list is collapsed, then select Request access for PR automation on
+    GitHub.com and GitHub Enterprise Server or Merge request automation on GitLab. Use a repository-
+    restricted token whose holder has current write access (Developer or higher on a hosted project), or
+    a recent full platform administrator browser session with a connection that can read the repository.
+    A branch, tag, abbreviated SHA, missing commit or unreadable report gets 422 and stores nothing.
+    Retrying the same reports for the same commit returns the original report. Uploading a report does
+    not enable a retired coverage check.
 
     Args:
         org_id (UUID):
