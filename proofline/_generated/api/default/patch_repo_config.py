@@ -213,7 +213,10 @@ def sync_detailed(
     setting `pull_request_description` to `PLACEHOLDER` or enabling `path_labels`, `reviewer_routing`,
     `post_merge_actions` or `issue_enrichment` (retaining a saved value, setting `OFF` or clearing the
     override needs no admission), or to the External context private beta when adding new pins in
-    `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
+    `document_pins` (retaining existing pins by ID or removing saved pins needs no admission). An
+    organization administrator can open Settings → Workspace → General & Notifications → Private beta,
+    select Show features in private beta if the list is collapsed, then select Request access for the
+    matching feature.
 
     Args:
         org_id (UUID):
@@ -278,7 +281,10 @@ def sync(
     setting `pull_request_description` to `PLACEHOLDER` or enabling `path_labels`, `reviewer_routing`,
     `post_merge_actions` or `issue_enrichment` (retaining a saved value, setting `OFF` or clearing the
     override needs no admission), or to the External context private beta when adding new pins in
-    `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
+    `document_pins` (retaining existing pins by ID or removing saved pins needs no admission). An
+    organization administrator can open Settings → Workspace → General & Notifications → Private beta,
+    select Show features in private beta if the list is collapsed, then select Request access for the
+    matching feature.
 
     Args:
         org_id (UUID):
@@ -337,7 +343,10 @@ async def asyncio_detailed(
     setting `pull_request_description` to `PLACEHOLDER` or enabling `path_labels`, `reviewer_routing`,
     `post_merge_actions` or `issue_enrichment` (retaining a saved value, setting `OFF` or clearing the
     override needs no admission), or to the External context private beta when adding new pins in
-    `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
+    `document_pins` (retaining existing pins by ID or removing saved pins needs no admission). An
+    organization administrator can open Settings → Workspace → General & Notifications → Private beta,
+    select Show features in private beta if the list is collapsed, then select Request access for the
+    matching feature.
 
     Args:
         org_id (UUID):
@@ -400,7 +409,10 @@ async def asyncio(
     setting `pull_request_description` to `PLACEHOLDER` or enabling `path_labels`, `reviewer_routing`,
     `post_merge_actions` or `issue_enrichment` (retaining a saved value, setting `OFF` or clearing the
     override needs no admission), or to the External context private beta when adding new pins in
-    `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
+    `document_pins` (retaining existing pins by ID or removing saved pins needs no admission). An
+    organization administrator can open Settings → Workspace → General & Notifications → Private beta,
+    select Show features in private beta if the list is collapsed, then select Request access for the
+    matching feature.
 
     Args:
         org_id (UUID):

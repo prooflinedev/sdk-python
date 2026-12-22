@@ -207,7 +207,9 @@ def sync_detailed(
     GitHub Enterprise Server organizations (retaining a saved `PLACEHOLDER`, setting `OFF` or clearing
     it needs no admission): an otherwise authorized organization that lacks the needed admission gets
     403 with the problem code `private_beta_required`, distinct from `scope_required`, approval and
-    revision failures.
+    revision failures. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -271,7 +273,9 @@ def sync(
     GitHub Enterprise Server organizations (retaining a saved `PLACEHOLDER`, setting `OFF` or clearing
     it needs no admission): an otherwise authorized organization that lacks the needed admission gets
     403 with the problem code `private_beta_required`, distinct from `scope_required`, approval and
-    revision failures.
+    revision failures. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -329,7 +333,9 @@ async def asyncio_detailed(
     GitHub Enterprise Server organizations (retaining a saved `PLACEHOLDER`, setting `OFF` or clearing
     it needs no admission): an otherwise authorized organization that lacks the needed admission gets
     403 with the problem code `private_beta_required`, distinct from `scope_required`, approval and
-    revision failures.
+    revision failures. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -391,7 +397,9 @@ async def asyncio(
     GitHub Enterprise Server organizations (retaining a saved `PLACEHOLDER`, setting `OFF` or clearing
     it needs no admission): an otherwise authorized organization that lacks the needed admission gets
     403 with the problem code `private_beta_required`, distinct from `scope_required`, approval and
-    revision failures.
+    revision failures. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for the matching feature.
 
     Args:
         org_id (UUID):

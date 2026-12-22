@@ -116,7 +116,9 @@ def sync_detailed(
     and PR automation for GitHub.com and GitHub Enterprise Server organizations (retaining a saved
     `PLACEHOLDER`, setting `OFF` or clearing it needs no admission): an otherwise authorized
     organization that lacks the needed admission gets 403 with the problem code `private_beta_required`,
-    distinct from `scope_required` or approval requirements.
+    distinct from `scope_required` or approval requirements. An organization administrator can open
+    Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+    if the list is collapsed, then select Request access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -170,7 +172,9 @@ def sync(
     and PR automation for GitHub.com and GitHub Enterprise Server organizations (retaining a saved
     `PLACEHOLDER`, setting `OFF` or clearing it needs no admission): an otherwise authorized
     organization that lacks the needed admission gets 403 with the problem code `private_beta_required`,
-    distinct from `scope_required` or approval requirements.
+    distinct from `scope_required` or approval requirements. An organization administrator can open
+    Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+    if the list is collapsed, then select Request access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -215,7 +219,9 @@ async def asyncio_detailed(
     and PR automation for GitHub.com and GitHub Enterprise Server organizations (retaining a saved
     `PLACEHOLDER`, setting `OFF` or clearing it needs no admission): an otherwise authorized
     organization that lacks the needed admission gets 403 with the problem code `private_beta_required`,
-    distinct from `scope_required` or approval requirements.
+    distinct from `scope_required` or approval requirements. An organization administrator can open
+    Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+    if the list is collapsed, then select Request access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -267,7 +273,9 @@ async def asyncio(
     and PR automation for GitHub.com and GitHub Enterprise Server organizations (retaining a saved
     `PLACEHOLDER`, setting `OFF` or clearing it needs no admission): an otherwise authorized
     organization that lacks the needed admission gets 403 with the problem code `private_beta_required`,
-    distinct from `scope_required` or approval requirements.
+    distinct from `scope_required` or approval requirements. An organization administrator can open
+    Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+    if the list is collapsed, then select Request access for the matching feature.
 
     Args:
         org_id (UUID):

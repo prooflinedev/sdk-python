@@ -124,7 +124,9 @@ def sync_detailed(
     pins in `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
     Enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without Merge
     request automation or PR automation admission is reported in `validation` (turning them off or
-    leaving them unchanged needs no admission).
+    leaving them unchanged needs no admission). An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -181,7 +183,9 @@ def sync(
     pins in `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
     Enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without Merge
     request automation or PR automation admission is reported in `validation` (turning them off or
-    leaving them unchanged needs no admission).
+    leaving them unchanged needs no admission). An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -229,7 +233,9 @@ async def asyncio_detailed(
     pins in `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
     Enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without Merge
     request automation or PR automation admission is reported in `validation` (turning them off or
-    leaving them unchanged needs no admission).
+    leaving them unchanged needs no admission). An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -284,7 +290,9 @@ async def asyncio(
     pins in `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
     Enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without Merge
     request automation or PR automation admission is reported in `validation` (turning them off or
-    leaving them unchanged needs no admission).
+    leaving them unchanged needs no admission). An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for the matching feature.
 
     Args:
         org_id (UUID):

@@ -2166,10 +2166,12 @@ class Operations:
         `AWS_AMPLIFY`. `commit_sha` must be a full 40-character lowercase commit SHA; a branch, tag or
         abbreviated SHA gets 400. Verify is in private beta. An organization outside the beta starts no new
         verification, but this read can still return provider deployment observations and previously
-        recorded verifications within the caller's access. An unverified entry records a deployment without
-        qualifying verification. `recorded: false` or an absent entry means this read returned no matching
-        deployment record. It does not show that no deployment happened. A repository outside the token's
-        repository restriction or organization returns 404.
+        recorded verifications within the caller's access. An organization administrator can open Settings →
+        Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+        is collapsed, then select Request access for Verify. An unverified entry records a deployment
+        without qualifying verification. `recorded: false` or an absent entry means this read returned no
+        matching deployment record. It does not show that no deployment happened. A repository outside the
+        token's repository restriction or organization returns 404.
         """
         with _transport.operation_errors():
             response = operation_get_commit_deploy_verifications.sync_detailed(
@@ -3901,7 +3903,9 @@ class Operations:
         GitHub Enterprise Server organizations (retaining a saved `PLACEHOLDER`, setting `OFF` or clearing
         it needs no admission): an otherwise authorized organization that lacks the needed admission gets
         403 with the problem code `private_beta_required`, distinct from `scope_required`, approval and
-        revision failures.
+        revision failures. An organization administrator can open Settings → Workspace → General &
+        Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+        select Request access for the matching feature.
         """
         with _transport.operation_errors():
             response = operation_patch_config.sync_detailed(
@@ -3973,7 +3977,10 @@ class Operations:
         setting `pull_request_description` to `PLACEHOLDER` or enabling `path_labels`, `reviewer_routing`,
         `post_merge_actions` or `issue_enrichment` (retaining a saved value, setting `OFF` or clearing the
         override needs no admission), or to the External context private beta when adding new pins in
-        `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
+        `document_pins` (retaining existing pins by ID or removing saved pins needs no admission). An
+        organization administrator can open Settings → Workspace → General & Notifications → Private beta,
+        select Show features in private beta if the list is collapsed, then select Request access for the
+        matching feature.
         """
         with _transport.operation_errors():
             response = operation_patch_repo_config.sync_detailed(
@@ -4071,7 +4078,9 @@ class Operations:
         and PR automation for GitHub.com and GitHub Enterprise Server organizations (retaining a saved
         `PLACEHOLDER`, setting `OFF` or clearing it needs no admission): an otherwise authorized
         organization that lacks the needed admission gets 403 with the problem code `private_beta_required`,
-        distinct from `scope_required` or approval requirements.
+        distinct from `scope_required` or approval requirements. An organization administrator can open
+        Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+        if the list is collapsed, then select Request access for the matching feature.
         """
         with _transport.operation_errors():
             response = operation_plan_organization_configuration.sync_detailed(
@@ -4106,7 +4115,9 @@ class Operations:
         pins in `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
         Enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without Merge
         request automation or PR automation admission is reported in `validation` (turning them off or
-        leaving them unchanged needs no admission).
+        leaving them unchanged needs no admission). An organization administrator can open Settings →
+        Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+        is collapsed, then select Request access for the matching feature.
         """
         with _transport.operation_errors():
             response = operation_plan_repository_configuration.sync_detailed(
@@ -4558,7 +4569,9 @@ class Operations:
         GitHub Enterprise Server organizations (retaining a saved `PLACEHOLDER`, setting `OFF` or clearing
         it needs no admission): an otherwise authorized organization that lacks the needed admission gets
         403 with the problem code `private_beta_required`, distinct from `scope_required`, approval and
-        revision failures.
+        revision failures. An organization administrator can open Settings → Workspace → General &
+        Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+        select Request access for the matching feature.
         """
         with _transport.operation_errors():
             response = operation_replace_config.sync_detailed(
@@ -4625,7 +4638,9 @@ class Operations:
         enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or `issue_enrichment` (retaining a
         saved value, setting `OFF` or clearing the override needs no admission), or to the External context
         private beta when adding new pins in `document_pins` (retaining existing pins by ID or removing
-        saved pins needs no admission).
+        saved pins needs no admission). An organization administrator can open Settings → Workspace →
+        General & Notifications → Private beta, select Show features in private beta if the list is
+        collapsed, then select Request access for the matching feature.
         """
         with _transport.operation_errors():
             response = operation_replace_repo_config.sync_detailed(
@@ -5338,12 +5353,14 @@ class Operations:
         Saves the Slack channel for new problems found by environment checks. Requires an organization
         administrator with a fresh browser session and admission to the Scheduled scans private beta.
         Proofline refuses bearer, agent and setup tokens. If admission is missing, the save returns 403 with
-        `private_beta_required` before contacting Slack. If the organization has no Slack connection, it
-        returns 409 with `slack_connection_required`. Before saving, Proofline asks Slack to verify that the
-        channel is active and belongs only to the connected workspace. The Proofline app must have joined
-        the channel and be able to read it. The save replaces any earlier channel, resumes posting after a
-        clear and queues one catch-up for current problems without a notice. Proofline records the save in
-        the audit log.
+        `private_beta_required` before contacting Slack. An organization administrator can open Settings →
+        Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+        is collapsed, then select Request access for Scheduled scans. If the organization has no Slack
+        connection, it returns 409 with `slack_connection_required`. Before saving, Proofline asks Slack to
+        verify that the channel is active and belongs only to the connected workspace. The Proofline app
+        must have joined the channel and be able to read it. The save replaces any earlier channel, resumes
+        posting after a clear and queues one catch-up for current problems without a notice. Proofline
+        records the save in the audit log.
         """
         with _transport.operation_errors():
             response = operation_set_existing_problem_channel.sync_detailed(
@@ -5391,11 +5408,13 @@ class Operations:
         channel. Proofline answers questions in that channel for this environment. Requires an organization
         administrator with a fresh browser session and admission to the Investigations private beta.
         Proofline refuses bearer, agent and setup tokens. If admission is missing, the save returns 403 with
-        `private_beta_required` before contacting Slack. If the organization has no Slack connection, it
-        returns 409 with `slack_connection_required`. Before saving, Proofline asks Slack to verify that the
-        channel is active and belongs only to the connected workspace. The Proofline app must have joined
-        the channel and be able to read it. The save replaces any earlier override and is recorded in the
-        audit log.
+        `private_beta_required` before contacting Slack. An organization administrator can open Settings →
+        Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+        is collapsed, then select Request access for Investigations. If the organization has no Slack
+        connection, it returns 409 with `slack_connection_required`. Before saving, Proofline asks Slack to
+        verify that the channel is active and belongs only to the connected workspace. The Proofline app
+        must have joined the channel and be able to read it. The save replaces any earlier override and is
+        recorded in the audit log.
         """
         with _transport.operation_errors():
             response = operation_set_investigations_channel.sync_detailed(
@@ -7728,10 +7747,12 @@ class AsyncOperations:
         `AWS_AMPLIFY`. `commit_sha` must be a full 40-character lowercase commit SHA; a branch, tag or
         abbreviated SHA gets 400. Verify is in private beta. An organization outside the beta starts no new
         verification, but this read can still return provider deployment observations and previously
-        recorded verifications within the caller's access. An unverified entry records a deployment without
-        qualifying verification. `recorded: false` or an absent entry means this read returned no matching
-        deployment record. It does not show that no deployment happened. A repository outside the token's
-        repository restriction or organization returns 404.
+        recorded verifications within the caller's access. An organization administrator can open Settings →
+        Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+        is collapsed, then select Request access for Verify. An unverified entry records a deployment
+        without qualifying verification. `recorded: false` or an absent entry means this read returned no
+        matching deployment record. It does not show that no deployment happened. A repository outside the
+        token's repository restriction or organization returns 404.
         """
         with _transport.operation_errors():
             response = await operation_get_commit_deploy_verifications.asyncio_detailed(
@@ -9467,7 +9488,9 @@ class AsyncOperations:
         GitHub Enterprise Server organizations (retaining a saved `PLACEHOLDER`, setting `OFF` or clearing
         it needs no admission): an otherwise authorized organization that lacks the needed admission gets
         403 with the problem code `private_beta_required`, distinct from `scope_required`, approval and
-        revision failures.
+        revision failures. An organization administrator can open Settings → Workspace → General &
+        Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+        select Request access for the matching feature.
         """
         with _transport.operation_errors():
             response = await operation_patch_config.asyncio_detailed(
@@ -9539,7 +9562,10 @@ class AsyncOperations:
         setting `pull_request_description` to `PLACEHOLDER` or enabling `path_labels`, `reviewer_routing`,
         `post_merge_actions` or `issue_enrichment` (retaining a saved value, setting `OFF` or clearing the
         override needs no admission), or to the External context private beta when adding new pins in
-        `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
+        `document_pins` (retaining existing pins by ID or removing saved pins needs no admission). An
+        organization administrator can open Settings → Workspace → General & Notifications → Private beta,
+        select Show features in private beta if the list is collapsed, then select Request access for the
+        matching feature.
         """
         with _transport.operation_errors():
             response = await operation_patch_repo_config.asyncio_detailed(
@@ -9637,7 +9663,9 @@ class AsyncOperations:
         and PR automation for GitHub.com and GitHub Enterprise Server organizations (retaining a saved
         `PLACEHOLDER`, setting `OFF` or clearing it needs no admission): an otherwise authorized
         organization that lacks the needed admission gets 403 with the problem code `private_beta_required`,
-        distinct from `scope_required` or approval requirements.
+        distinct from `scope_required` or approval requirements. An organization administrator can open
+        Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+        if the list is collapsed, then select Request access for the matching feature.
         """
         with _transport.operation_errors():
             response = await operation_plan_organization_configuration.asyncio_detailed(
@@ -9672,7 +9700,9 @@ class AsyncOperations:
         pins in `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
         Enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without Merge
         request automation or PR automation admission is reported in `validation` (turning them off or
-        leaving them unchanged needs no admission).
+        leaving them unchanged needs no admission). An organization administrator can open Settings →
+        Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+        is collapsed, then select Request access for the matching feature.
         """
         with _transport.operation_errors():
             response = await operation_plan_repository_configuration.asyncio_detailed(
@@ -10124,7 +10154,9 @@ class AsyncOperations:
         GitHub Enterprise Server organizations (retaining a saved `PLACEHOLDER`, setting `OFF` or clearing
         it needs no admission): an otherwise authorized organization that lacks the needed admission gets
         403 with the problem code `private_beta_required`, distinct from `scope_required`, approval and
-        revision failures.
+        revision failures. An organization administrator can open Settings → Workspace → General &
+        Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+        select Request access for the matching feature.
         """
         with _transport.operation_errors():
             response = await operation_replace_config.asyncio_detailed(
@@ -10191,7 +10223,9 @@ class AsyncOperations:
         enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or `issue_enrichment` (retaining a
         saved value, setting `OFF` or clearing the override needs no admission), or to the External context
         private beta when adding new pins in `document_pins` (retaining existing pins by ID or removing
-        saved pins needs no admission).
+        saved pins needs no admission). An organization administrator can open Settings → Workspace →
+        General & Notifications → Private beta, select Show features in private beta if the list is
+        collapsed, then select Request access for the matching feature.
         """
         with _transport.operation_errors():
             response = await operation_replace_repo_config.asyncio_detailed(
@@ -10904,12 +10938,14 @@ class AsyncOperations:
         Saves the Slack channel for new problems found by environment checks. Requires an organization
         administrator with a fresh browser session and admission to the Scheduled scans private beta.
         Proofline refuses bearer, agent and setup tokens. If admission is missing, the save returns 403 with
-        `private_beta_required` before contacting Slack. If the organization has no Slack connection, it
-        returns 409 with `slack_connection_required`. Before saving, Proofline asks Slack to verify that the
-        channel is active and belongs only to the connected workspace. The Proofline app must have joined
-        the channel and be able to read it. The save replaces any earlier channel, resumes posting after a
-        clear and queues one catch-up for current problems without a notice. Proofline records the save in
-        the audit log.
+        `private_beta_required` before contacting Slack. An organization administrator can open Settings →
+        Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+        is collapsed, then select Request access for Scheduled scans. If the organization has no Slack
+        connection, it returns 409 with `slack_connection_required`. Before saving, Proofline asks Slack to
+        verify that the channel is active and belongs only to the connected workspace. The Proofline app
+        must have joined the channel and be able to read it. The save replaces any earlier channel, resumes
+        posting after a clear and queues one catch-up for current problems without a notice. Proofline
+        records the save in the audit log.
         """
         with _transport.operation_errors():
             response = await operation_set_existing_problem_channel.asyncio_detailed(
@@ -10957,11 +10993,13 @@ class AsyncOperations:
         channel. Proofline answers questions in that channel for this environment. Requires an organization
         administrator with a fresh browser session and admission to the Investigations private beta.
         Proofline refuses bearer, agent and setup tokens. If admission is missing, the save returns 403 with
-        `private_beta_required` before contacting Slack. If the organization has no Slack connection, it
-        returns 409 with `slack_connection_required`. Before saving, Proofline asks Slack to verify that the
-        channel is active and belongs only to the connected workspace. The Proofline app must have joined
-        the channel and be able to read it. The save replaces any earlier override and is recorded in the
-        audit log.
+        `private_beta_required` before contacting Slack. An organization administrator can open Settings →
+        Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+        is collapsed, then select Request access for Investigations. If the organization has no Slack
+        connection, it returns 409 with `slack_connection_required`. Before saving, Proofline asks Slack to
+        verify that the channel is active and belongs only to the connected workspace. The Proofline app
+        must have joined the channel and be able to read it. The save replaces any earlier override and is
+        recorded in the audit log.
         """
         with _transport.operation_errors():
             response = await operation_set_investigations_channel.asyncio_detailed(
