@@ -128,6 +128,9 @@ def mapped_errors() -> Iterator[None]:
         yield
     except httpcore2.TimeoutException:
         raise httpx2.ReadTimeout("The request deadline expired.") from None
+    except httpcore2.ProxyError as error:
+        # The proxy answered CONNECT with a non-2xx status; the message names it.
+        raise httpx2.ProxyError(str(error)) from None
     except (httpcore2.NetworkError, httpcore2.ProtocolError):
         raise httpx2.TransportError("The HTTP transport failed.") from None
 
@@ -146,8 +149,28 @@ class ResponseStream(httpx2.SyncByteStream):
 
 
 class Transport(httpx2.BaseTransport):
-    def __init__(self) -> None:
-        self._pool = httpcore2.ConnectionPool(
+    def __init__(self, proxy: httpx2.Proxy | None = None) -> None:
+        self._pool: httpcore2.ConnectionPool
+        if proxy is None:
+            self._pool = httpcore2.ConnectionPool(
+                ssl_context=httpcore2.default_ssl_context(),
+                network_backend=NetworkBackend(),
+                max_connections=100,
+                max_keepalive_connections=20,
+                keepalive_expiry=5,
+            )
+            return
+        # The same bounded backend connects to the proxy, and the CONNECT exchange
+        # and the TLS handshake inside the tunnel read through the bounded stream.
+        # The origin's host name is resolved by the proxy, never on this host.
+        self._pool = httpcore2.HTTPProxy(
+            proxy_url=httpcore2.URL(
+                scheme=proxy.url.raw_scheme,
+                host=proxy.url.raw_host,
+                port=proxy.url.port,
+                target=proxy.url.raw_path,
+            ),
+            proxy_auth=proxy.raw_auth,
             ssl_context=httpcore2.default_ssl_context(),
             network_backend=NetworkBackend(),
             max_connections=100,
