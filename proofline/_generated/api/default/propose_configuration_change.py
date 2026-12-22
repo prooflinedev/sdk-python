@@ -89,11 +89,11 @@ def sync_detailed(
     MCP sign-in with `org:configure` and no repository restriction. Operations gated behind a private
     beta (such as Agentic QA, Custom providers, Enterprise IAM, External context, Fixes, Investigations,
     PR automation on GitHub.com and GitHub Enterprise Server or Merge request automation on GitLab,
-    Scheduled scans, Slack or Verify) return HTTP 403 with the problem code `private_beta_required` when
-    the organization lacks the matching admission; ordinary configuration operations require no private
-    beta admission. An organization administrator can open Settings → Workspace → General &
-    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
-    select Request access for the matching feature.
+    Scheduled scans or Verify) return HTTP 403 with the problem code `private_beta_required` when the
+    organization lacks the matching admission; ordinary configuration operations require no private beta
+    admission. An organization administrator can open Settings → Workspace → General & Notifications →
+    Private beta, select Show features in private beta if the list is collapsed, then select Request
+    access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -135,11 +135,11 @@ def sync(
     MCP sign-in with `org:configure` and no repository restriction. Operations gated behind a private
     beta (such as Agentic QA, Custom providers, Enterprise IAM, External context, Fixes, Investigations,
     PR automation on GitHub.com and GitHub Enterprise Server or Merge request automation on GitLab,
-    Scheduled scans, Slack or Verify) return HTTP 403 with the problem code `private_beta_required` when
-    the organization lacks the matching admission; ordinary configuration operations require no private
-    beta admission. An organization administrator can open Settings → Workspace → General &
-    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
-    select Request access for the matching feature.
+    Scheduled scans or Verify) return HTTP 403 with the problem code `private_beta_required` when the
+    organization lacks the matching admission; ordinary configuration operations require no private beta
+    admission. An organization administrator can open Settings → Workspace → General & Notifications →
+    Private beta, select Show features in private beta if the list is collapsed, then select Request
+    access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -176,11 +176,11 @@ async def asyncio_detailed(
     MCP sign-in with `org:configure` and no repository restriction. Operations gated behind a private
     beta (such as Agentic QA, Custom providers, Enterprise IAM, External context, Fixes, Investigations,
     PR automation on GitHub.com and GitHub Enterprise Server or Merge request automation on GitLab,
-    Scheduled scans, Slack or Verify) return HTTP 403 with the problem code `private_beta_required` when
-    the organization lacks the matching admission; ordinary configuration operations require no private
-    beta admission. An organization administrator can open Settings → Workspace → General &
-    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
-    select Request access for the matching feature.
+    Scheduled scans or Verify) return HTTP 403 with the problem code `private_beta_required` when the
+    organization lacks the matching admission; ordinary configuration operations require no private beta
+    admission. An organization administrator can open Settings → Workspace → General & Notifications →
+    Private beta, select Show features in private beta if the list is collapsed, then select Request
+    access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -220,11 +220,11 @@ async def asyncio(
     MCP sign-in with `org:configure` and no repository restriction. Operations gated behind a private
     beta (such as Agentic QA, Custom providers, Enterprise IAM, External context, Fixes, Investigations,
     PR automation on GitHub.com and GitHub Enterprise Server or Merge request automation on GitLab,
-    Scheduled scans, Slack or Verify) return HTTP 403 with the problem code `private_beta_required` when
-    the organization lacks the matching admission; ordinary configuration operations require no private
-    beta admission. An organization administrator can open Settings → Workspace → General &
-    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
-    select Request access for the matching feature.
+    Scheduled scans or Verify) return HTTP 403 with the problem code `private_beta_required` when the
+    organization lacks the matching admission; ordinary configuration operations require no private beta
+    admission. An organization administrator can open Settings → Workspace → General & Notifications →
+    Private beta, select Show features in private beta if the list is collapsed, then select Request
+    access for the matching feature.
 
     Args:
         org_id (UUID):

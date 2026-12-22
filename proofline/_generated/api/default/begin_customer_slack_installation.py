@@ -69,12 +69,6 @@ def sync_detailed(
      Reserve an installation for a workspace and channel before submitting credentials. Requires a fresh
     administrator browser session.
 
-    The organization must have access to the Slack private beta. Without admission, an otherwise
-    authorized request returns HTTP 403 with `private_beta_required`. An organization administrator can
-    open Settings → Workspace → General & Notifications → Private beta, select Show features in private
-    beta if the list is collapsed, then select Request access for Slack. After access ends, authorized
-    administrators can still disconnect Slack or cancel an unfinished installation.
-
     Args:
         org_id (UUID):
         body (BeginCustomerSlackInstallation):
@@ -110,12 +104,6 @@ def sync(
      Reserve an installation for a workspace and channel before submitting credentials. Requires a fresh
     administrator browser session.
 
-    The organization must have access to the Slack private beta. Without admission, an otherwise
-    authorized request returns HTTP 403 with `private_beta_required`. An organization administrator can
-    open Settings → Workspace → General & Notifications → Private beta, select Show features in private
-    beta if the list is collapsed, then select Request access for Slack. After access ends, authorized
-    administrators can still disconnect Slack or cancel an unfinished installation.
-
     Args:
         org_id (UUID):
         body (BeginCustomerSlackInstallation):
@@ -145,12 +133,6 @@ async def asyncio_detailed(
 
      Reserve an installation for a workspace and channel before submitting credentials. Requires a fresh
     administrator browser session.
-
-    The organization must have access to the Slack private beta. Without admission, an otherwise
-    authorized request returns HTTP 403 with `private_beta_required`. An organization administrator can
-    open Settings → Workspace → General & Notifications → Private beta, select Show features in private
-    beta if the list is collapsed, then select Request access for Slack. After access ends, authorized
-    administrators can still disconnect Slack or cancel an unfinished installation.
 
     Args:
         org_id (UUID):
@@ -184,12 +166,6 @@ async def asyncio(
 
      Reserve an installation for a workspace and channel before submitting credentials. Requires a fresh
     administrator browser session.
-
-    The organization must have access to the Slack private beta. Without admission, an otherwise
-    authorized request returns HTTP 403 with `private_beta_required`. An organization administrator can
-    open Settings → Workspace → General & Notifications → Private beta, select Show features in private
-    beta if the list is collapsed, then select Request access for Slack. After access ends, authorized
-    administrators can still disconnect Slack or cancel an unfinished installation.
 
     Args:
         org_id (UUID):

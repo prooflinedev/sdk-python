@@ -71,13 +71,13 @@ def sync_detailed(
 
      Saves the Slack channel for this environment's alert investigations in place of the organization's
     channel. Proofline answers questions in that channel for this environment. Requires an organization
-    administrator with a fresh browser session and admission to both the Investigations private beta and
-    the Slack private beta; bearer, agent and setup tokens are refused. If either admission is missing,
-    the save returns 403 with `private_beta_required` before contacting Slack. If the organization has
-    no Slack connection, it returns 409 with `slack_connection_required`. Before saving, Proofline asks
-    Slack to verify that the channel is active and belongs only to the connected workspace. The
-    Proofline app must have joined the channel and be able to read it. The save replaces any earlier
-    override and is recorded in the audit log.
+    administrator with a fresh browser session and admission to the Investigations private beta.
+    Proofline refuses bearer, agent and setup tokens. If admission is missing, the save returns 403 with
+    `private_beta_required` before contacting Slack. If the organization has no Slack connection, it
+    returns 409 with `slack_connection_required`. Before saving, Proofline asks Slack to verify that the
+    channel is active and belongs only to the connected workspace. The Proofline app must have joined
+    the channel and be able to read it. The save replaces any earlier override and is recorded in the
+    audit log.
 
     Args:
         org_id (UUID): Organization that owns the environment.
@@ -117,13 +117,13 @@ def sync(
 
      Saves the Slack channel for this environment's alert investigations in place of the organization's
     channel. Proofline answers questions in that channel for this environment. Requires an organization
-    administrator with a fresh browser session and admission to both the Investigations private beta and
-    the Slack private beta; bearer, agent and setup tokens are refused. If either admission is missing,
-    the save returns 403 with `private_beta_required` before contacting Slack. If the organization has
-    no Slack connection, it returns 409 with `slack_connection_required`. Before saving, Proofline asks
-    Slack to verify that the channel is active and belongs only to the connected workspace. The
-    Proofline app must have joined the channel and be able to read it. The save replaces any earlier
-    override and is recorded in the audit log.
+    administrator with a fresh browser session and admission to the Investigations private beta.
+    Proofline refuses bearer, agent and setup tokens. If admission is missing, the save returns 403 with
+    `private_beta_required` before contacting Slack. If the organization has no Slack connection, it
+    returns 409 with `slack_connection_required`. Before saving, Proofline asks Slack to verify that the
+    channel is active and belongs only to the connected workspace. The Proofline app must have joined
+    the channel and be able to read it. The save replaces any earlier override and is recorded in the
+    audit log.
 
     Args:
         org_id (UUID): Organization that owns the environment.
@@ -158,13 +158,13 @@ async def asyncio_detailed(
 
      Saves the Slack channel for this environment's alert investigations in place of the organization's
     channel. Proofline answers questions in that channel for this environment. Requires an organization
-    administrator with a fresh browser session and admission to both the Investigations private beta and
-    the Slack private beta; bearer, agent and setup tokens are refused. If either admission is missing,
-    the save returns 403 with `private_beta_required` before contacting Slack. If the organization has
-    no Slack connection, it returns 409 with `slack_connection_required`. Before saving, Proofline asks
-    Slack to verify that the channel is active and belongs only to the connected workspace. The
-    Proofline app must have joined the channel and be able to read it. The save replaces any earlier
-    override and is recorded in the audit log.
+    administrator with a fresh browser session and admission to the Investigations private beta.
+    Proofline refuses bearer, agent and setup tokens. If admission is missing, the save returns 403 with
+    `private_beta_required` before contacting Slack. If the organization has no Slack connection, it
+    returns 409 with `slack_connection_required`. Before saving, Proofline asks Slack to verify that the
+    channel is active and belongs only to the connected workspace. The Proofline app must have joined
+    the channel and be able to read it. The save replaces any earlier override and is recorded in the
+    audit log.
 
     Args:
         org_id (UUID): Organization that owns the environment.
@@ -202,13 +202,13 @@ async def asyncio(
 
      Saves the Slack channel for this environment's alert investigations in place of the organization's
     channel. Proofline answers questions in that channel for this environment. Requires an organization
-    administrator with a fresh browser session and admission to both the Investigations private beta and
-    the Slack private beta; bearer, agent and setup tokens are refused. If either admission is missing,
-    the save returns 403 with `private_beta_required` before contacting Slack. If the organization has
-    no Slack connection, it returns 409 with `slack_connection_required`. Before saving, Proofline asks
-    Slack to verify that the channel is active and belongs only to the connected workspace. The
-    Proofline app must have joined the channel and be able to read it. The save replaces any earlier
-    override and is recorded in the audit log.
+    administrator with a fresh browser session and admission to the Investigations private beta.
+    Proofline refuses bearer, agent and setup tokens. If admission is missing, the save returns 403 with
+    `private_beta_required` before contacting Slack. If the organization has no Slack connection, it
+    returns 409 with `slack_connection_required`. Before saving, Proofline asks Slack to verify that the
+    channel is active and belongs only to the connected workspace. The Proofline app must have joined
+    the channel and be able to read it. The save replaces any earlier override and is recorded in the
+    audit log.
 
     Args:
         org_id (UUID): Organization that owns the environment.

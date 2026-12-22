@@ -59,10 +59,9 @@ def sync_detailed(
      Removes the saved New problems channel and stops posting: notices, follow-ups and catch-ups that
     have not been sent yet post nothing, and the Inbox no longer shows the setup task that asks for a
     channel until one is saved again. Requires an organization administrator with a fresh browser
-    session, and requires neither the Scheduled scans nor the Slack private beta, so an administrator
-    can withdraw saved delivery after either beta ends; bearer, agent and setup tokens are refused.
-    Returns the cleared channel view whether or not a channel was saved; removing one is recorded in the
-    audit log.
+    session. Administrators can withdraw saved delivery after Scheduled scans access ends. Proofline
+    refuses bearer, agent and setup tokens. Returns the cleared channel view whether or not a channel
+    was saved; removing one is recorded in the audit log.
 
     Args:
         org_id (UUID): Organization whose existing-problems channel is changed.
@@ -96,10 +95,9 @@ def sync(
      Removes the saved New problems channel and stops posting: notices, follow-ups and catch-ups that
     have not been sent yet post nothing, and the Inbox no longer shows the setup task that asks for a
     channel until one is saved again. Requires an organization administrator with a fresh browser
-    session, and requires neither the Scheduled scans nor the Slack private beta, so an administrator
-    can withdraw saved delivery after either beta ends; bearer, agent and setup tokens are refused.
-    Returns the cleared channel view whether or not a channel was saved; removing one is recorded in the
-    audit log.
+    session. Administrators can withdraw saved delivery after Scheduled scans access ends. Proofline
+    refuses bearer, agent and setup tokens. Returns the cleared channel view whether or not a channel
+    was saved; removing one is recorded in the audit log.
 
     Args:
         org_id (UUID): Organization whose existing-problems channel is changed.
@@ -128,10 +126,9 @@ async def asyncio_detailed(
      Removes the saved New problems channel and stops posting: notices, follow-ups and catch-ups that
     have not been sent yet post nothing, and the Inbox no longer shows the setup task that asks for a
     channel until one is saved again. Requires an organization administrator with a fresh browser
-    session, and requires neither the Scheduled scans nor the Slack private beta, so an administrator
-    can withdraw saved delivery after either beta ends; bearer, agent and setup tokens are refused.
-    Returns the cleared channel view whether or not a channel was saved; removing one is recorded in the
-    audit log.
+    session. Administrators can withdraw saved delivery after Scheduled scans access ends. Proofline
+    refuses bearer, agent and setup tokens. Returns the cleared channel view whether or not a channel
+    was saved; removing one is recorded in the audit log.
 
     Args:
         org_id (UUID): Organization whose existing-problems channel is changed.
@@ -163,10 +160,9 @@ async def asyncio(
      Removes the saved New problems channel and stops posting: notices, follow-ups and catch-ups that
     have not been sent yet post nothing, and the Inbox no longer shows the setup task that asks for a
     channel until one is saved again. Requires an organization administrator with a fresh browser
-    session, and requires neither the Scheduled scans nor the Slack private beta, so an administrator
-    can withdraw saved delivery after either beta ends; bearer, agent and setup tokens are refused.
-    Returns the cleared channel view whether or not a channel was saved; removing one is recorded in the
-    audit log.
+    session. Administrators can withdraw saved delivery after Scheduled scans access ends. Proofline
+    refuses bearer, agent and setup tokens. Returns the cleared channel view whether or not a channel
+    was saved; removing one is recorded in the audit log.
 
     Args:
         org_id (UUID): Organization whose existing-problems channel is changed.

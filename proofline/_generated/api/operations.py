@@ -724,12 +724,6 @@ class Operations:
 
         Reserve an installation for a workspace and channel before submitting credentials. Requires a fresh
         administrator browser session.
-
-        The organization must have access to the Slack private beta. Without admission, an otherwise
-        authorized request returns HTTP 403 with `private_beta_required`. An organization administrator can
-        open Settings → Workspace → General & Notifications → Private beta, select Show features in private
-        beta if the list is collapsed, then select Request access for Slack. After access ends, authorized
-        administrators can still disconnect Slack or cancel an unfinished installation.
         """
         with _transport.operation_errors():
             response = operation_begin_customer_slack_installation.sync_detailed(
@@ -750,7 +744,7 @@ class Operations:
         """Start installing the shared Slack app
 
         Returns the pending installation and sets the browser cookie for Slack consent. Requires a fresh
-        administrator browser session and admission to the Slack private beta.
+        administrator browser session.
         """
         with _transport.operation_errors():
             response = operation_begin_shared_slack_installation.sync_detailed(
@@ -835,10 +829,9 @@ class Operations:
         Removes the saved New problems channel and stops posting: notices, follow-ups and catch-ups that
         have not been sent yet post nothing, and the Inbox no longer shows the setup task that asks for a
         channel until one is saved again. Requires an organization administrator with a fresh browser
-        session, and requires neither the Scheduled scans nor the Slack private beta, so an administrator
-        can withdraw saved delivery after either beta ends; bearer, agent and setup tokens are refused.
-        Returns the cleared channel view whether or not a channel was saved; removing one is recorded in the
-        audit log.
+        session. Administrators can withdraw saved delivery after Scheduled scans access ends. Proofline
+        refuses bearer, agent and setup tokens. Returns the cleared channel view whether or not a channel
+        was saved; removing one is recorded in the audit log.
         """
         with _transport.operation_errors():
             response = operation_clear_existing_problem_channel.sync_detailed(
@@ -960,12 +953,6 @@ class Operations:
         """Set the Slack delivery channel
 
         Choose a channel the installed Slack app has joined. Requires a fresh administrator browser session.
-
-        The organization must have access to the Slack private beta. Without admission, an otherwise
-        authorized request returns HTTP 403 with `private_beta_required`. An organization administrator can
-        open Settings → Workspace → General & Notifications → Private beta, select Show features in private
-        beta if the list is collapsed, then select Request access for Slack. After access ends, authorized
-        administrators can still disconnect Slack or cancel an unfinished installation.
         """
         with _transport.operation_errors():
             response = operation_connect_slack.sync_detailed(
@@ -4148,11 +4135,11 @@ class Operations:
         MCP sign-in with `org:configure` and no repository restriction. Operations gated behind a private
         beta (such as Agentic QA, Custom providers, Enterprise IAM, External context, Fixes, Investigations,
         PR automation on GitHub.com and GitHub Enterprise Server or Merge request automation on GitLab,
-        Scheduled scans, Slack or Verify) return HTTP 403 with the problem code `private_beta_required` when
-        the organization lacks the matching admission; ordinary configuration operations require no private
-        beta admission. An organization administrator can open Settings → Workspace → General &
-        Notifications → Private beta, select Show features in private beta if the list is collapsed, then
-        select Request access for the matching feature.
+        Scheduled scans or Verify) return HTTP 403 with the problem code `private_beta_required` when the
+        organization lacks the matching admission; ordinary configuration operations require no private beta
+        admission. An organization administrator can open Settings → Workspace → General & Notifications →
+        Private beta, select Show features in private beta if the list is collapsed, then select Request
+        access for the matching feature.
         """
         with _transport.operation_errors():
             response = operation_propose_configuration_change.sync_detailed(
@@ -4528,7 +4515,12 @@ class Operations:
         Saves up to 20 CloudWatch alarms that Proofline reads through one linked AWS connection's read role
         in one region. The environment's watches in other connections and regions are unchanged. Requires a
         fresh browser session of an administrator with cloud trust permission and admission to the
-        Investigations private beta; bearer, agent and setup tokens are refused.
+        Investigations private beta; bearer, agent and setup tokens are refused. Without admission, an
+        otherwise authorized request returns HTTP 403 with `private_beta_required`. An organization
+        administrator can open Settings → Workspace → General & Notifications → Private beta, select Show
+        features in private beta if the list is collapsed, then select Request access for Investigations.
+        Clearing a saved watch with `DELETE` (`clear_alarm_watch`) remains available without Investigations
+        private beta admission.
         """
         with _transport.operation_errors():
             response = operation_replace_alarm_watch.sync_detailed(
@@ -5344,15 +5336,14 @@ class Operations:
         """Set the New problems channel
 
         Saves the Slack channel for new problems found by environment checks. Requires an organization
-        administrator with a fresh browser session and admission to both the Scheduled scans private beta
-        and the Slack private beta; bearer, agent and setup tokens are refused. If either admission is
-        missing, the save returns 403 with `private_beta_required` before contacting Slack. If the
-        organization has no Slack connection, it returns 409 with `slack_connection_required`. Before
-        saving, Proofline asks Slack to verify that the channel is active and belongs only to the connected
-        workspace. The Proofline app must have joined the channel and be able to read it. The save replaces
-        any earlier channel, resumes posting after a clear and queues one catch-up for current problems
-        without a notice. Proofline records the save in the audit log. If Slack admission ends, notices,
-        follow-ups and catch-ups stop.
+        administrator with a fresh browser session and admission to the Scheduled scans private beta.
+        Proofline refuses bearer, agent and setup tokens. If admission is missing, the save returns 403 with
+        `private_beta_required` before contacting Slack. If the organization has no Slack connection, it
+        returns 409 with `slack_connection_required`. Before saving, Proofline asks Slack to verify that the
+        channel is active and belongs only to the connected workspace. The Proofline app must have joined
+        the channel and be able to read it. The save replaces any earlier channel, resumes posting after a
+        clear and queues one catch-up for current problems without a notice. Proofline records the save in
+        the audit log.
         """
         with _transport.operation_errors():
             response = operation_set_existing_problem_channel.sync_detailed(
@@ -5398,13 +5389,13 @@ class Operations:
 
         Saves the Slack channel for this environment's alert investigations in place of the organization's
         channel. Proofline answers questions in that channel for this environment. Requires an organization
-        administrator with a fresh browser session and admission to both the Investigations private beta and
-        the Slack private beta; bearer, agent and setup tokens are refused. If either admission is missing,
-        the save returns 403 with `private_beta_required` before contacting Slack. If the organization has
-        no Slack connection, it returns 409 with `slack_connection_required`. Before saving, Proofline asks
-        Slack to verify that the channel is active and belongs only to the connected workspace. The
-        Proofline app must have joined the channel and be able to read it. The save replaces any earlier
-        override and is recorded in the audit log.
+        administrator with a fresh browser session and admission to the Investigations private beta.
+        Proofline refuses bearer, agent and setup tokens. If admission is missing, the save returns 403 with
+        `private_beta_required` before contacting Slack. If the organization has no Slack connection, it
+        returns 409 with `slack_connection_required`. Before saving, Proofline asks Slack to verify that the
+        channel is active and belongs only to the connected workspace. The Proofline app must have joined
+        the channel and be able to read it. The save replaces any earlier override and is recorded in the
+        audit log.
         """
         with _transport.operation_errors():
             response = operation_set_investigations_channel.sync_detailed(
@@ -5500,12 +5491,6 @@ class Operations:
 
         Only the administrator who started this installation can supply its bot token and signing secret.
         Neither value is returned. Requires a fresh administrator browser session.
-
-        The organization must have access to the Slack private beta. Without admission, an otherwise
-        authorized request returns HTTP 403 with `private_beta_required`. An organization administrator can
-        open Settings → Workspace → General & Notifications → Private beta, select Show features in private
-        beta if the list is collapsed, then select Request access for Slack. After access ends, authorized
-        administrators can still disconnect Slack or cancel an unfinished installation.
         """
         with _transport.operation_errors():
             response = operation_supply_slack_credentials.sync_detailed(
@@ -6297,12 +6282,6 @@ class AsyncOperations:
 
         Reserve an installation for a workspace and channel before submitting credentials. Requires a fresh
         administrator browser session.
-
-        The organization must have access to the Slack private beta. Without admission, an otherwise
-        authorized request returns HTTP 403 with `private_beta_required`. An organization administrator can
-        open Settings → Workspace → General & Notifications → Private beta, select Show features in private
-        beta if the list is collapsed, then select Request access for Slack. After access ends, authorized
-        administrators can still disconnect Slack or cancel an unfinished installation.
         """
         with _transport.operation_errors():
             response = await operation_begin_customer_slack_installation.asyncio_detailed(
@@ -6323,7 +6302,7 @@ class AsyncOperations:
         """Start installing the shared Slack app
 
         Returns the pending installation and sets the browser cookie for Slack consent. Requires a fresh
-        administrator browser session and admission to the Slack private beta.
+        administrator browser session.
         """
         with _transport.operation_errors():
             response = await operation_begin_shared_slack_installation.asyncio_detailed(
@@ -6408,10 +6387,9 @@ class AsyncOperations:
         Removes the saved New problems channel and stops posting: notices, follow-ups and catch-ups that
         have not been sent yet post nothing, and the Inbox no longer shows the setup task that asks for a
         channel until one is saved again. Requires an organization administrator with a fresh browser
-        session, and requires neither the Scheduled scans nor the Slack private beta, so an administrator
-        can withdraw saved delivery after either beta ends; bearer, agent and setup tokens are refused.
-        Returns the cleared channel view whether or not a channel was saved; removing one is recorded in the
-        audit log.
+        session. Administrators can withdraw saved delivery after Scheduled scans access ends. Proofline
+        refuses bearer, agent and setup tokens. Returns the cleared channel view whether or not a channel
+        was saved; removing one is recorded in the audit log.
         """
         with _transport.operation_errors():
             response = await operation_clear_existing_problem_channel.asyncio_detailed(
@@ -6533,12 +6511,6 @@ class AsyncOperations:
         """Set the Slack delivery channel
 
         Choose a channel the installed Slack app has joined. Requires a fresh administrator browser session.
-
-        The organization must have access to the Slack private beta. Without admission, an otherwise
-        authorized request returns HTTP 403 with `private_beta_required`. An organization administrator can
-        open Settings → Workspace → General & Notifications → Private beta, select Show features in private
-        beta if the list is collapsed, then select Request access for Slack. After access ends, authorized
-        administrators can still disconnect Slack or cancel an unfinished installation.
         """
         with _transport.operation_errors():
             response = await operation_connect_slack.asyncio_detailed(
@@ -9729,11 +9701,11 @@ class AsyncOperations:
         MCP sign-in with `org:configure` and no repository restriction. Operations gated behind a private
         beta (such as Agentic QA, Custom providers, Enterprise IAM, External context, Fixes, Investigations,
         PR automation on GitHub.com and GitHub Enterprise Server or Merge request automation on GitLab,
-        Scheduled scans, Slack or Verify) return HTTP 403 with the problem code `private_beta_required` when
-        the organization lacks the matching admission; ordinary configuration operations require no private
-        beta admission. An organization administrator can open Settings → Workspace → General &
-        Notifications → Private beta, select Show features in private beta if the list is collapsed, then
-        select Request access for the matching feature.
+        Scheduled scans or Verify) return HTTP 403 with the problem code `private_beta_required` when the
+        organization lacks the matching admission; ordinary configuration operations require no private beta
+        admission. An organization administrator can open Settings → Workspace → General & Notifications →
+        Private beta, select Show features in private beta if the list is collapsed, then select Request
+        access for the matching feature.
         """
         with _transport.operation_errors():
             response = await operation_propose_configuration_change.asyncio_detailed(
@@ -10109,7 +10081,12 @@ class AsyncOperations:
         Saves up to 20 CloudWatch alarms that Proofline reads through one linked AWS connection's read role
         in one region. The environment's watches in other connections and regions are unchanged. Requires a
         fresh browser session of an administrator with cloud trust permission and admission to the
-        Investigations private beta; bearer, agent and setup tokens are refused.
+        Investigations private beta; bearer, agent and setup tokens are refused. Without admission, an
+        otherwise authorized request returns HTTP 403 with `private_beta_required`. An organization
+        administrator can open Settings → Workspace → General & Notifications → Private beta, select Show
+        features in private beta if the list is collapsed, then select Request access for Investigations.
+        Clearing a saved watch with `DELETE` (`clear_alarm_watch`) remains available without Investigations
+        private beta admission.
         """
         with _transport.operation_errors():
             response = await operation_replace_alarm_watch.asyncio_detailed(
@@ -10925,15 +10902,14 @@ class AsyncOperations:
         """Set the New problems channel
 
         Saves the Slack channel for new problems found by environment checks. Requires an organization
-        administrator with a fresh browser session and admission to both the Scheduled scans private beta
-        and the Slack private beta; bearer, agent and setup tokens are refused. If either admission is
-        missing, the save returns 403 with `private_beta_required` before contacting Slack. If the
-        organization has no Slack connection, it returns 409 with `slack_connection_required`. Before
-        saving, Proofline asks Slack to verify that the channel is active and belongs only to the connected
-        workspace. The Proofline app must have joined the channel and be able to read it. The save replaces
-        any earlier channel, resumes posting after a clear and queues one catch-up for current problems
-        without a notice. Proofline records the save in the audit log. If Slack admission ends, notices,
-        follow-ups and catch-ups stop.
+        administrator with a fresh browser session and admission to the Scheduled scans private beta.
+        Proofline refuses bearer, agent and setup tokens. If admission is missing, the save returns 403 with
+        `private_beta_required` before contacting Slack. If the organization has no Slack connection, it
+        returns 409 with `slack_connection_required`. Before saving, Proofline asks Slack to verify that the
+        channel is active and belongs only to the connected workspace. The Proofline app must have joined
+        the channel and be able to read it. The save replaces any earlier channel, resumes posting after a
+        clear and queues one catch-up for current problems without a notice. Proofline records the save in
+        the audit log.
         """
         with _transport.operation_errors():
             response = await operation_set_existing_problem_channel.asyncio_detailed(
@@ -10979,13 +10955,13 @@ class AsyncOperations:
 
         Saves the Slack channel for this environment's alert investigations in place of the organization's
         channel. Proofline answers questions in that channel for this environment. Requires an organization
-        administrator with a fresh browser session and admission to both the Investigations private beta and
-        the Slack private beta; bearer, agent and setup tokens are refused. If either admission is missing,
-        the save returns 403 with `private_beta_required` before contacting Slack. If the organization has
-        no Slack connection, it returns 409 with `slack_connection_required`. Before saving, Proofline asks
-        Slack to verify that the channel is active and belongs only to the connected workspace. The
-        Proofline app must have joined the channel and be able to read it. The save replaces any earlier
-        override and is recorded in the audit log.
+        administrator with a fresh browser session and admission to the Investigations private beta.
+        Proofline refuses bearer, agent and setup tokens. If admission is missing, the save returns 403 with
+        `private_beta_required` before contacting Slack. If the organization has no Slack connection, it
+        returns 409 with `slack_connection_required`. Before saving, Proofline asks Slack to verify that the
+        channel is active and belongs only to the connected workspace. The Proofline app must have joined
+        the channel and be able to read it. The save replaces any earlier override and is recorded in the
+        audit log.
         """
         with _transport.operation_errors():
             response = await operation_set_investigations_channel.asyncio_detailed(
@@ -11081,12 +11057,6 @@ class AsyncOperations:
 
         Only the administrator who started this installation can supply its bot token and signing secret.
         Neither value is returned. Requires a fresh administrator browser session.
-
-        The organization must have access to the Slack private beta. Without admission, an otherwise
-        authorized request returns HTTP 403 with `private_beta_required`. An organization administrator can
-        open Settings → Workspace → General & Notifications → Private beta, select Show features in private
-        beta if the list is collapsed, then select Request access for Slack. After access ends, authorized
-        administrators can still disconnect Slack or cancel an unfinished installation.
         """
         with _transport.operation_errors():
             response = await operation_supply_slack_credentials.asyncio_detailed(

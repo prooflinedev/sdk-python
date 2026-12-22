@@ -67,15 +67,14 @@ def sync_detailed(
     """Set the New problems channel
 
      Saves the Slack channel for new problems found by environment checks. Requires an organization
-    administrator with a fresh browser session and admission to both the Scheduled scans private beta
-    and the Slack private beta; bearer, agent and setup tokens are refused. If either admission is
-    missing, the save returns 403 with `private_beta_required` before contacting Slack. If the
-    organization has no Slack connection, it returns 409 with `slack_connection_required`. Before
-    saving, Proofline asks Slack to verify that the channel is active and belongs only to the connected
-    workspace. The Proofline app must have joined the channel and be able to read it. The save replaces
-    any earlier channel, resumes posting after a clear and queues one catch-up for current problems
-    without a notice. Proofline records the save in the audit log. If Slack admission ends, notices,
-    follow-ups and catch-ups stop.
+    administrator with a fresh browser session and admission to the Scheduled scans private beta.
+    Proofline refuses bearer, agent and setup tokens. If admission is missing, the save returns 403 with
+    `private_beta_required` before contacting Slack. If the organization has no Slack connection, it
+    returns 409 with `slack_connection_required`. Before saving, Proofline asks Slack to verify that the
+    channel is active and belongs only to the connected workspace. The Proofline app must have joined
+    the channel and be able to read it. The save replaces any earlier channel, resumes posting after a
+    clear and queues one catch-up for current problems without a notice. Proofline records the save in
+    the audit log.
 
     Args:
         org_id (UUID): Organization whose existing-problems channel is changed.
@@ -111,15 +110,14 @@ def sync(
     """Set the New problems channel
 
      Saves the Slack channel for new problems found by environment checks. Requires an organization
-    administrator with a fresh browser session and admission to both the Scheduled scans private beta
-    and the Slack private beta; bearer, agent and setup tokens are refused. If either admission is
-    missing, the save returns 403 with `private_beta_required` before contacting Slack. If the
-    organization has no Slack connection, it returns 409 with `slack_connection_required`. Before
-    saving, Proofline asks Slack to verify that the channel is active and belongs only to the connected
-    workspace. The Proofline app must have joined the channel and be able to read it. The save replaces
-    any earlier channel, resumes posting after a clear and queues one catch-up for current problems
-    without a notice. Proofline records the save in the audit log. If Slack admission ends, notices,
-    follow-ups and catch-ups stop.
+    administrator with a fresh browser session and admission to the Scheduled scans private beta.
+    Proofline refuses bearer, agent and setup tokens. If admission is missing, the save returns 403 with
+    `private_beta_required` before contacting Slack. If the organization has no Slack connection, it
+    returns 409 with `slack_connection_required`. Before saving, Proofline asks Slack to verify that the
+    channel is active and belongs only to the connected workspace. The Proofline app must have joined
+    the channel and be able to read it. The save replaces any earlier channel, resumes posting after a
+    clear and queues one catch-up for current problems without a notice. Proofline records the save in
+    the audit log.
 
     Args:
         org_id (UUID): Organization whose existing-problems channel is changed.
@@ -150,15 +148,14 @@ async def asyncio_detailed(
     """Set the New problems channel
 
      Saves the Slack channel for new problems found by environment checks. Requires an organization
-    administrator with a fresh browser session and admission to both the Scheduled scans private beta
-    and the Slack private beta; bearer, agent and setup tokens are refused. If either admission is
-    missing, the save returns 403 with `private_beta_required` before contacting Slack. If the
-    organization has no Slack connection, it returns 409 with `slack_connection_required`. Before
-    saving, Proofline asks Slack to verify that the channel is active and belongs only to the connected
-    workspace. The Proofline app must have joined the channel and be able to read it. The save replaces
-    any earlier channel, resumes posting after a clear and queues one catch-up for current problems
-    without a notice. Proofline records the save in the audit log. If Slack admission ends, notices,
-    follow-ups and catch-ups stop.
+    administrator with a fresh browser session and admission to the Scheduled scans private beta.
+    Proofline refuses bearer, agent and setup tokens. If admission is missing, the save returns 403 with
+    `private_beta_required` before contacting Slack. If the organization has no Slack connection, it
+    returns 409 with `slack_connection_required`. Before saving, Proofline asks Slack to verify that the
+    channel is active and belongs only to the connected workspace. The Proofline app must have joined
+    the channel and be able to read it. The save replaces any earlier channel, resumes posting after a
+    clear and queues one catch-up for current problems without a notice. Proofline records the save in
+    the audit log.
 
     Args:
         org_id (UUID): Organization whose existing-problems channel is changed.
@@ -192,15 +189,14 @@ async def asyncio(
     """Set the New problems channel
 
      Saves the Slack channel for new problems found by environment checks. Requires an organization
-    administrator with a fresh browser session and admission to both the Scheduled scans private beta
-    and the Slack private beta; bearer, agent and setup tokens are refused. If either admission is
-    missing, the save returns 403 with `private_beta_required` before contacting Slack. If the
-    organization has no Slack connection, it returns 409 with `slack_connection_required`. Before
-    saving, Proofline asks Slack to verify that the channel is active and belongs only to the connected
-    workspace. The Proofline app must have joined the channel and be able to read it. The save replaces
-    any earlier channel, resumes posting after a clear and queues one catch-up for current problems
-    without a notice. Proofline records the save in the audit log. If Slack admission ends, notices,
-    follow-ups and catch-ups stop.
+    administrator with a fresh browser session and admission to the Scheduled scans private beta.
+    Proofline refuses bearer, agent and setup tokens. If admission is missing, the save returns 403 with
+    `private_beta_required` before contacting Slack. If the organization has no Slack connection, it
+    returns 409 with `slack_connection_required`. Before saving, Proofline asks Slack to verify that the
+    channel is active and belongs only to the connected workspace. The Proofline app must have joined
+    the channel and be able to read it. The save replaces any earlier channel, resumes posting after a
+    clear and queues one catch-up for current problems without a notice. Proofline records the save in
+    the audit log.
 
     Args:
         org_id (UUID): Organization whose existing-problems channel is changed.
