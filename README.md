@@ -20,7 +20,7 @@ with ProoflineClient(os.environ["PROOFLINE_TOKEN"]) as client:
 
 When no token is passed, the clients read `PROOFLINE_TOKEN` from the environment, keep the token in memory, and redact it from diagnostic output.
 
-With `AsyncProoflineClient`, use `await` for a single result, such as `await client.list_reviews(organization_id)` for one page. Use `async for` with `iter_reviews` to read individual reviews across pages, or with `iter_export_pages` to read export pages. The async client supports asyncio and Trio. For a Trio application, install Trio alongside the SDK.
+With `AsyncProoflineClient`, use `await` for a single result, such as `await client.list_reviews(organization_id)` for one page. Use `async for` with `iter_reviews` to read individual reviews across pages, or with `iter_export_pages` to read export pages, or with `iter_pull_request_reviews` to read one pull request's history. The async client supports asyncio and Trio. For a Trio application, install Trio alongside the SDK.
 
 ```python
 import asyncio
@@ -61,6 +61,27 @@ with ProoflineClient() as client:
 ```
 
 A provider object ID can replace `full_name` on the same host. For later requests, use the returned Proofline `repository_id`, which also resolves on its own within the organization.
+
+## Read one pull request's history
+
+`iter_pull_request_reviews` streams every review run recorded for one pull request, following the service's continuation cursors. It keeps your filters on every request, refuses a repeated or missing cursor instead of looping, and stops at the page and item bounds you set.
+
+```python
+import os
+from uuid import UUID
+
+from proofline import ProoflineClient
+
+with ProoflineClient() as client:
+    for review in client.iter_pull_request_reviews(
+        UUID(os.environ["PROOFLINE_ORGANIZATION_ID"]),
+        "group/project",
+        7,
+        page_size=50,
+        filters={"status": "COMPLETED"},
+    ):
+        print(review.id)
+```
 
 ## Errors and refusals
 
