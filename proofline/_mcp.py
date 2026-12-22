@@ -37,7 +37,15 @@ def _body(method: str, params: dict[str, Any] | None, identity: int | None) -> b
         value["id"] = identity
     if params is not None:
         value["params"] = params
-    data = json.dumps(value).encode("utf-8")
+
+    try:
+        data = json.dumps(
+            value,
+            ensure_ascii=False,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValueError("MCP request must contain valid Unicode.") from None
     if len(data) > 8192:
         raise ValueError("MCP request exceeds 8192 bytes.")
     return data
