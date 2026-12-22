@@ -95,6 +95,12 @@ class FixesClient(McpTools):
     def get_fix_context(
         self, finding_id: str, *, organization_id: str | None = None
     ) -> KnowledgeResult:
+        """Requires the Fixes private beta.
+
+        Without access, the MCP tool result has ``isError: true`` and the error code
+        ``PRIVATE_BETA_REQUIRED``. An organization administrator can request access under
+        Settings → Workspace → General & Notifications → Private beta.
+        """
         _uuid("finding_id", finding_id)
         return self._call(
             "get_fix_context", {"finding_id": finding_id}, organization_id=organization_id
@@ -109,12 +115,24 @@ class FixesClient(McpTools):
         note: str | None = None,
         organization_id: str | None = None,
     ) -> KnowledgeResult:
+        """Requires the Fixes private beta.
+
+        Without access, the MCP tool result has ``isError: true`` and the error code
+        ``PRIVATE_BETA_REQUIRED``. An organization administrator can request access under
+        Settings → Workspace → General & Notifications → Private beta.
+        """
         args = _reverification_args(review_id, finding_ids, commit_sha, note)
         return self._call("request_reverification", args, organization_id=organization_id)
 
     def get_reverification(
         self, request_id: str, *, organization_id: str | None = None
     ) -> KnowledgeResult:
+        """Requires the Fixes private beta.
+
+        Without access, the MCP tool result has ``isError: true`` and the error code
+        ``PRIVATE_BETA_REQUIRED``. An organization administrator can request access under
+        Settings → Workspace → General & Notifications → Private beta.
+        """
         _uuid("request_id", request_id)
         return self._call(
             "get_reverification", {"request_id": request_id}, organization_id=organization_id
@@ -140,6 +158,12 @@ class AsyncFixesClient(AsyncMcpTools):
     async def get_fix_context(
         self, finding_id: str, *, organization_id: str | None = None
     ) -> KnowledgeResult:
+        """Requires the Fixes private beta.
+
+        Without access, the MCP tool result has ``isError: true`` and the error code
+        ``PRIVATE_BETA_REQUIRED``. An organization administrator can request access under
+        Settings → Workspace → General & Notifications → Private beta.
+        """
         _uuid("finding_id", finding_id)
         return await self._call(
             "get_fix_context", {"finding_id": finding_id}, organization_id=organization_id
@@ -154,12 +178,24 @@ class AsyncFixesClient(AsyncMcpTools):
         note: str | None = None,
         organization_id: str | None = None,
     ) -> KnowledgeResult:
+        """Requires the Fixes private beta.
+
+        Without access, the MCP tool result has ``isError: true`` and the error code
+        ``PRIVATE_BETA_REQUIRED``. An organization administrator can request access under
+        Settings → Workspace → General & Notifications → Private beta.
+        """
         args = _reverification_args(review_id, finding_ids, commit_sha, note)
         return await self._call("request_reverification", args, organization_id=organization_id)
 
     async def get_reverification(
         self, request_id: str, *, organization_id: str | None = None
     ) -> KnowledgeResult:
+        """Requires the Fixes private beta.
+
+        Without access, the MCP tool result has ``isError: true`` and the error code
+        ``PRIVATE_BETA_REQUIRED``. An organization administrator can request access under
+        Settings → Workspace → General & Notifications → Private beta.
+        """
         _uuid("request_id", request_id)
         return await self._call(
             "get_reverification", {"request_id": request_id}, organization_id=organization_id

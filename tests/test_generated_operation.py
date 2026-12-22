@@ -150,12 +150,14 @@ def test_generated_revision_round_trip(tmp_path: Path) -> None:
             "responses": {"200": response},
         }
 
+    description = r'Read a value containing """ and \n literally.'
     spec["paths"]["/api/v2/example/{item}"] = {
         "parameters": [
             {"name": "item", "in": "path", "required": True, "schema": {"type": "integer"}}
         ],
         "get": {
             "operationId": "read_example",
+            "description": description,
             "tags": ["samples"],
             "responses": {
                 "200": {**response, "headers": {"eTaG": {"schema": {"type": "string"}}}},
@@ -167,7 +169,7 @@ def test_generated_revision_round_trip(tmp_path: Path) -> None:
     (tmp_path / "openapi.public.json").write_text(json.dumps(spec))
     subprocess.run([sys.executable, "scripts/generate.py"], cwd=tmp_path, check=True)
     # Import both clients from the newly generated package in a fresh interpreter.
-    probe = """
+    probe = f"""
 import asyncio
 import inspect
 import sys
@@ -179,6 +181,7 @@ async def result(call):
     return await call if inspect.isawaitable(call) else call
 
 async def round_trip(client):
+    assert inspect.getdoc(client.read_example) == {description!r}
     key = UUID(sys.argv[2])
     read = await result(client.read_example(7))
     assert read.body.answer == "seven"

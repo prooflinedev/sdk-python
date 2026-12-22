@@ -580,6 +580,29 @@ async def test_a_review_that_names_no_head_never_completes_for_a_named_commit(
 
 
 @MODES
+async def test_wait_rejects_invalid_ids_before_any_request(mode: str) -> None:
+    with Server(lambda request, index: Reply(body=review())) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ValueError, match="organization_id"):
+                await call(client, "wait_for_review", "org/../../admin", REVIEW)
+            with pytest.raises(ValueError, match="review_id"):
+                await call(client, "wait_for_review", ORG, "not-a-uuid")
+        assert server.requests == []
+
+
+@MODES
+async def test_wait_normalizes_uuid_strings(mode: str) -> None:
+    with Server(lambda request, index: Reply(body=review())) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG.hex, str(REVIEW), timeout=0)
+        assert len(server.requests) == 1
+        assert server.requests[0].path == f"/api/v1/organizations/{ORG}/reviews/{REVIEW}"
+        assert result.status == "COMPLETED"
+        assert result.review.id == REVIEW
+        assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
+
+
+@MODES
 async def test_head_commit_must_be_a_full_sha_before_any_request(mode: str) -> None:
     refused = [
         "main",
@@ -689,3 +712,21 @@ async def test_wait_evaluates_review_decoded_at_the_deadline(
                 assert result.review.id == REVIEW
         assert len(server.requests) == 1
         assert clock.delays == []
+
+
+@MODES
+async def test_wait_refuses_boolean_and_non_numeric_timeouts_before_http(mode: str) -> None:
+    with Server(lambda request, index: Reply(body=review_at("d" * 64))) as server:
+        async with session(mode, server.url) as client:
+            for value in (True, False, "30", None, float("nan"), float("inf"), -1):
+                with pytest.raises(ValueError, match="timeout"):
+                    await call(client, "wait_for_review", ORG, REVIEW, timeout=value)
+            assert server.requests == []
+
+
+@pytest.mark.parametrize("value", [True, False, "30", None, 0, float("nan")])
+def test_client_refuses_boolean_and_non_numeric_http_timeouts(value: Any) -> None:
+    with pytest.raises(ValueError, match="timeout"):
+        ProoflineClient("t" * 20, timeout=value)
+    with pytest.raises(ValueError, match="timeout"):
+        AsyncProoflineClient("t" * 20, timeout=value)

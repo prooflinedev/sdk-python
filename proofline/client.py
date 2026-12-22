@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import math
-import re
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
-from datetime import datetime, timedelta
+from datetime import timedelta
 from string import hexdigits
 from time import sleep
 from types import TracebackType
@@ -74,8 +73,18 @@ from ._generated.models.stop_response import StopResponse
 from ._generated.types import UNSET, Response, Unset
 from ._mcp import AsyncMcpClient, McpClient
 from ._transport import ProoflineError
-from .exports import ExportDataset, ExportFormat, ExportGroupBy, ExportPage, decode_export
-from .fixes import AsyncFixesClient, FixesClient
+from .exports import (
+    _FRACTION,
+    _NAIVE_INSTANT,
+    _RFC3339,
+    ExportDataset,
+    ExportFormat,
+    ExportGroupBy,
+    ExportPage,
+    _parse_export_instant,
+    decode_export,
+)
+from .fixes import AsyncFixesClient, FixesClient, _uuid
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
 from .outcomes import ReviewOutcome, outcome
 
@@ -133,16 +142,24 @@ def _decoded(
     return cast(T, response.parsed)
 
 
+def _finite_seconds(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
 def _configuration(
     token: str | SecretStr | None, base_url: str, timeout: float
 ) -> AuthenticatedClient:
-    if not math.isfinite(timeout) or timeout <= 0:
+    if not _finite_seconds(timeout) or timeout <= 0:
         raise ValueError("The HTTP timeout must be a finite positive number of seconds.")
     return AuthenticatedClient(
         base_url=_transport.base_url(base_url),
         token=_transport.token_value(token),
         timeout=httpx2.Timeout(timeout),
     )
+
+
+def _as_uuid(field: str, value: UUID | str) -> UUID:
+    return value if isinstance(value, UUID) else _uuid(field, value)
 
 
 def _review_url(base_url: str, organization_id: UUID, review_id: UUID) -> str:
@@ -216,36 +233,10 @@ def _export_page_limit(max_pages: int) -> None:
         raise ValueError("Export pagination requires max_pages 1..1000.")
 
 
-# RFC3339 only: a calendar date, a time, and an explicit offset. ISO week dates
-# (2026-W50-4T00:00:00Z) and other ISO 8601 forms are not accepted here.
-RFC3339 = re.compile(r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})")
-NAIVE_INSTANT = re.compile(r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?")
-
-
-FRACTION = re.compile(r"\.(\d+)")
-
-
-def _export_instant(value: str, name: str) -> tuple[datetime, int]:
-    if not isinstance(value, str) or not (
-        RFC3339.fullmatch(value) or NAIVE_INSTANT.fullmatch(value)
-    ):
-        raise ValueError(f"Export {name} must be an RFC3339 timestamp.")
-    if NAIVE_INSTANT.fullmatch(value):
-        raise ValueError(f"Export {name} must include a timezone.")
-    # datetime keeps microseconds only; carry the digits past the sixth as
-    # nanoseconds so ordering stays exact for sub-microsecond timestamps, and
-    # hand the parser a fraction it can represent.
-    fraction = FRACTION.search(value)
-    digits = fraction.group(1) if fraction else ""
-    extra = int(digits[6:9].ljust(3, "0")) if len(digits) > 6 else 0
-    parsable = value
-    if fraction is not None and len(digits) > 6:
-        parsable = f"{value[: fraction.start()]}.{digits[:6]}{value[fraction.end() :]}"
-    try:
-        instant = datetime.fromisoformat(parsable.replace("z", "Z").replace("Z", "+00:00"))
-    except ValueError:
-        raise ValueError(f"Export {name} must be an RFC3339 timestamp.") from None
-    return instant, extra
+# Kept on proofline.client for backwards compatibility with existing module imports.
+RFC3339 = _RFC3339
+NAIVE_INSTANT = _NAIVE_INSTANT
+FRACTION = _FRACTION
 
 
 def _export_dataset(dataset: str) -> None:
@@ -263,16 +254,13 @@ def _export_group_by(dataset: ExportDataset, group_by: str) -> None:
 
 
 def _export_window(from_time: str, to_time: str) -> None:
-    start, start_nanos = _export_instant(from_time, "from")
-    end, end_nanos = _export_instant(to_time, "to")
+    start, start_nanos = _parse_export_instant(from_time, "from")
+    end, end_nanos = _parse_export_instant(to_time, "to")
     if end < start or (end == start and end_nanos <= start_nanos):
         raise ValueError("Export windows must end after they start.")
-    if start_nanos or end_nanos:
-        # A timestamp finer than a microsecond is compared by the API, which
-        # keeps nanosecond precision; the span check here would be off by the
-        # truncated fraction, so leave the length of the window to the service.
-        return
-    if end - start > timedelta(days=31):
+    span_micros = (end - start) // timedelta(microseconds=1)
+    span_nanos = span_micros * 1_000 + end_nanos - start_nanos
+    if span_nanos > 31 * 86_400 * 1_000_000_000:
         raise ValueError("Export windows cover at most 31 days.")
 
 
@@ -352,7 +340,7 @@ class ProoflineClient(Operations):
 
     def export_reviews(
         self,
-        organization_id: UUID,
+        organization_id: UUID | str,
         dataset: ExportDataset,
         *,
         from_time: str,
@@ -361,7 +349,14 @@ class ProoflineClient(Operations):
         cursor: str | None = None,
         group_by: ExportGroupBy | None = None,
     ) -> ExportPage:
-        """Read one export page. Repeat with next_cursor and the same filters."""
+        """Read one export page. Pass ``next_cursor`` as ``cursor`` and keep the same filters.
+
+        This requires the PR automation private beta on GitHub.com and GitHub Enterprise Server
+        or Merge request automation on GitLab. Without access, the API returns 403
+        ``private_beta_required``. An organization administrator can request access under
+        Settings → Workspace → General & Notifications → Private beta.
+        """
+        organization_id = _as_uuid("organization_id", organization_id)
         _export_dataset(dataset)
         if format not in ("csv", "ndjson"):
             raise ValueError("Export format must be csv or ndjson.")
@@ -384,7 +379,7 @@ class ProoflineClient(Operations):
 
     def iter_export_pages(
         self,
-        organization_id: UUID,
+        organization_id: UUID | str,
         dataset: ExportDataset,
         *,
         from_time: str,
@@ -394,7 +389,16 @@ class ProoflineClient(Operations):
         group_by: ExportGroupBy | None = None,
         max_pages: int = 100,
     ) -> Iterator[ExportPage]:
-        """Stream export pages, refusing cursor cycles and incomplete bounded traversals."""
+        """Follow an export's cursors to stream its pages.
+
+        The iterator raises an error if a cursor repeats or if a cursor remains after
+        ``max_pages`` pages.
+
+        This requires the PR automation private beta on GitHub.com and GitHub Enterprise Server
+        or Merge request automation on GitLab. Without access, the API returns 403
+        ``private_beta_required``. An organization administrator can request access under
+        Settings → Workspace → General & Notifications → Private beta.
+        """
         _export_page_limit(max_pages)
         seen = {cursor} if cursor is not None else set()
         for _ in range(max_pages):
@@ -487,6 +491,16 @@ class ProoflineClient(Operations):
     def get_agent_session_prompt(
         self, organization_id: UUID, finding_id: UUID
     ) -> AgentSessionPrompt:
+        """Get the prompt for a coding agent to fix a finding.
+
+        This requires the Fixes private beta. Without access, the API returns 403
+        ``private_beta_required``.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
+        """
         return self._call(
             get_agent_session_prompt.sync_detailed,
             _AGENT_SESSION_PROMPT_MODELS,
@@ -497,11 +511,31 @@ class ProoflineClient(Operations):
     def start_agent_session(
         self, organization_id: UUID, finding_id: UUID, *, body: StartSession
     ) -> AgentSession:
+        """Start a coding agent session to fix a finding.
+
+        This requires the Fixes private beta. Without access, the API returns 403
+        ``private_beta_required``.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
+        """
         return self._call(
             start_agent_session.sync_detailed, AgentSession, organization_id, finding_id, body=body
         )
 
     def get_finding_fix_prompt(self, organization_id: UUID, finding_id: UUID) -> FindingFixPrompt:
+        """Get a prompt to fix a finding.
+
+        This requires the Fixes private beta. Without access, the API returns 403
+        ``private_beta_required``.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
+        """
         return self._call(
             get_finding_fix_prompt.sync_detailed,
             _FINDING_FIX_PROMPT_MODELS,
@@ -537,6 +571,16 @@ class ProoflineClient(Operations):
     def request_patch_review(
         self, organization_id: UUID, repository_id: UUID, *, body: PatchReviewRequest
     ) -> PatchReviewResponse:
+        """Request a patch review.
+
+        Supplying ``verify_finding_ids`` requires the Fixes private beta. Without access,
+        the API returns 403 ``private_beta_required`` for that request.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
+        """
         return self._call(
             request_patch_review.sync_detailed,
             PatchReviewResponse,
@@ -548,6 +592,13 @@ class ProoflineClient(Operations):
     def upload_coverage_reports(
         self, organization_id: UUID, repository_id: UUID, *, body: CoverageUploadRequest
     ) -> CoverageUploadResponse:
+        """Upload coverage reports.
+
+        This requires the PR automation private beta on GitHub.com and GitHub Enterprise Server
+        or Merge request automation on GitLab. Without access, the API returns 403
+        ``private_beta_required``. An organization administrator can request access under
+        Settings → Workspace → General & Notifications → Private beta.
+        """
         return self._call(
             upload_coverage_reports.sync_detailed,
             CoverageUploadResponse,
@@ -618,8 +669,8 @@ class ProoflineClient(Operations):
 
     def wait_for_review(
         self,
-        organization_id: UUID,
-        review_id: UUID,
+        organization_id: UUID | str,
+        review_id: UUID | str,
         *,
         timeout: float = 300,
         head_commit_sha: str | None = None,
@@ -633,9 +684,11 @@ class ProoflineClient(Operations):
         another head ends the wait on that read and is never COMPLETED.
         """
 
-        if not math.isfinite(timeout) or timeout < 0:
+        if not _finite_seconds(timeout) or timeout < 0:
             raise ValueError("The review timeout must be a finite nonnegative number of seconds.")
         _head_commit(head_commit_sha)
+        organization_id = _as_uuid("organization_id", organization_id)
+        review_id = _as_uuid("review_id", review_id)
         url = _review_url(self._base_url, organization_id, review_id)
         last: CustomerReviewDetail | None = None
         interval = 5.0
@@ -719,7 +772,7 @@ class AsyncProoflineClient(AsyncOperations):
 
     async def export_reviews(
         self,
-        organization_id: UUID,
+        organization_id: UUID | str,
         dataset: ExportDataset,
         *,
         from_time: str,
@@ -728,7 +781,14 @@ class AsyncProoflineClient(AsyncOperations):
         cursor: str | None = None,
         group_by: ExportGroupBy | None = None,
     ) -> ExportPage:
-        """Read one export page. Repeat with next_cursor and the same filters."""
+        """Read one export page. Pass ``next_cursor`` as ``cursor`` and keep the same filters.
+
+        This requires the PR automation private beta on GitHub.com and GitHub Enterprise Server
+        or Merge request automation on GitLab. Without access, the API returns 403
+        ``private_beta_required``. An organization administrator can request access under
+        Settings → Workspace → General & Notifications → Private beta.
+        """
+        organization_id = _as_uuid("organization_id", organization_id)
         _export_dataset(dataset)
         if format not in ("csv", "ndjson"):
             raise ValueError("Export format must be csv or ndjson.")
@@ -751,7 +811,7 @@ class AsyncProoflineClient(AsyncOperations):
 
     async def iter_export_pages(
         self,
-        organization_id: UUID,
+        organization_id: UUID | str,
         dataset: ExportDataset,
         *,
         from_time: str,
@@ -761,7 +821,16 @@ class AsyncProoflineClient(AsyncOperations):
         group_by: ExportGroupBy | None = None,
         max_pages: int = 100,
     ) -> AsyncIterator[ExportPage]:
-        """Stream export pages, refusing cursor cycles and incomplete bounded traversals."""
+        """Follow an export's cursors to stream its pages.
+
+        The iterator raises an error if a cursor repeats or if a cursor remains after
+        ``max_pages`` pages.
+
+        This requires the PR automation private beta on GitHub.com and GitHub Enterprise Server
+        or Merge request automation on GitLab. Without access, the API returns 403
+        ``private_beta_required``. An organization administrator can request access under
+        Settings → Workspace → General & Notifications → Private beta.
+        """
         _export_page_limit(max_pages)
         seen = {cursor} if cursor is not None else set()
         for _ in range(max_pages):
@@ -865,6 +934,16 @@ class AsyncProoflineClient(AsyncOperations):
     async def get_agent_session_prompt(
         self, organization_id: UUID, finding_id: UUID
     ) -> AgentSessionPrompt:
+        """Get the prompt for a coding agent to fix a finding.
+
+        This requires the Fixes private beta. Without access, the API returns 403
+        ``private_beta_required``.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
+        """
         return await self._call(
             get_agent_session_prompt.asyncio_detailed,
             _AGENT_SESSION_PROMPT_MODELS,
@@ -875,6 +954,16 @@ class AsyncProoflineClient(AsyncOperations):
     async def start_agent_session(
         self, organization_id: UUID, finding_id: UUID, *, body: StartSession
     ) -> AgentSession:
+        """Start a coding agent session to fix a finding.
+
+        This requires the Fixes private beta. Without access, the API returns 403
+        ``private_beta_required``.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
+        """
         return await self._call(
             start_agent_session.asyncio_detailed,
             AgentSession,
@@ -886,6 +975,16 @@ class AsyncProoflineClient(AsyncOperations):
     async def get_finding_fix_prompt(
         self, organization_id: UUID, finding_id: UUID
     ) -> FindingFixPrompt:
+        """Get a prompt to fix a finding.
+
+        This requires the Fixes private beta. Without access, the API returns 403
+        ``private_beta_required``.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
+        """
         return await self._call(
             get_finding_fix_prompt.asyncio_detailed,
             _FINDING_FIX_PROMPT_MODELS,
@@ -925,6 +1024,16 @@ class AsyncProoflineClient(AsyncOperations):
     async def request_patch_review(
         self, organization_id: UUID, repository_id: UUID, *, body: PatchReviewRequest
     ) -> PatchReviewResponse:
+        """Request a patch review.
+
+        Supplying ``verify_finding_ids`` requires the Fixes private beta. Without access,
+        the API returns 403 ``private_beta_required`` for that request.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
+        """
         return await self._call(
             request_patch_review.asyncio_detailed,
             PatchReviewResponse,
@@ -936,6 +1045,13 @@ class AsyncProoflineClient(AsyncOperations):
     async def upload_coverage_reports(
         self, organization_id: UUID, repository_id: UUID, *, body: CoverageUploadRequest
     ) -> CoverageUploadResponse:
+        """Upload coverage reports.
+
+        This requires the PR automation private beta on GitHub.com and GitHub Enterprise Server
+        or Merge request automation on GitLab. Without access, the API returns 403
+        ``private_beta_required``. An organization administrator can request access under
+        Settings → Workspace → General & Notifications → Private beta.
+        """
         return await self._call(
             upload_coverage_reports.asyncio_detailed,
             CoverageUploadResponse,
@@ -1010,15 +1126,17 @@ class AsyncProoflineClient(AsyncOperations):
 
     async def wait_for_review(
         self,
-        organization_id: UUID,
-        review_id: UUID,
+        organization_id: UUID | str,
+        review_id: UUID | str,
         *,
         timeout: float = 300,
         head_commit_sha: str | None = None,
     ) -> ReviewOutcome:
-        if not math.isfinite(timeout) or timeout < 0:
+        if not _finite_seconds(timeout) or timeout < 0:
             raise ValueError("The review timeout must be a finite nonnegative number of seconds.")
         _head_commit(head_commit_sha)
+        organization_id = _as_uuid("organization_id", organization_id)
+        review_id = _as_uuid("review_id", review_id)
         url = _review_url(self._base_url, organization_id, review_id)
         last: CustomerReviewDetail | None = None
         interval = 5.0

@@ -126,8 +126,14 @@ def _ask_codebase_args(repository: str, question: str, commit: str | None) -> di
             "repository must be a full path such as owner/repo or group/subgroup/project "
             "of at most 1024 bytes, with no . or .. segments."
         )
-    if not isinstance(question, str) or not 1 <= len(question.strip()) <= 4000:
-        raise ValueError("question must contain 1 to 4000 characters after trimming whitespace.")
+    if (
+        not isinstance(question, str)
+        or not 1 <= len(question.strip()) <= 4000
+        or any(0xD800 <= ord(ch) <= 0xDFFF for ch in question)
+    ):
+        raise ValueError(
+            "question must contain 1 to 4000 Unicode scalar values after trimming whitespace."
+        )
     if commit is not None and (
         not isinstance(commit, str) or not re.fullmatch(r"[0-9a-fA-F]{40}", commit)
     ):

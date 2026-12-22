@@ -46,7 +46,7 @@ from ._generated.types import Unset
 from ._sync_http import IO_DEADLINE
 from ._sync_http import Transport as SyncHTTPTransport
 
-VERSION = "13.0.0"
+VERSION = "13.1.0"
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 WEEKDAY = r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)"
 FULL_WEEKDAY = r"(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"
@@ -252,10 +252,10 @@ def base_url(value: str) -> str:
             not parts.hostname
             or parts.username is not None
             or parts.password is not None
-            or parts.query
-            or parts.fragment
+            or "?" in value
+            or "#" in value
             or parts.path not in ("", "/")
-            or any(ord(character) <= 32 for character in value)
+            or any(ord(character) <= 32 or character == "\x7f" for character in value)
         ):
             raise ValueError
         try:

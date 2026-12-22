@@ -66,7 +66,16 @@ def sync_detailed(
 ) -> Response[Problem | TelemetryConnectionView]:
     """Connect a telemetry provider with write-only credentials
 
-     Only an organization administrator with a fresh browser session can make this change.
+     Only an organization administrator with a fresh browser session can make this change. The
+    organization must have access to the Investigations private beta.
+
+    If access is required and the organization lacks it, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An administrator of that organization can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for Investigations.
+
+    Without admission, administrators can still disconnect a provider, unlink an environment or rotate
+    credentials on an active connection that signs webhooks.
 
     Args:
         org_id (UUID):
@@ -100,7 +109,16 @@ def sync(
 ) -> Problem | TelemetryConnectionView | None:
     """Connect a telemetry provider with write-only credentials
 
-     Only an organization administrator with a fresh browser session can make this change.
+     Only an organization administrator with a fresh browser session can make this change. The
+    organization must have access to the Investigations private beta.
+
+    If access is required and the organization lacks it, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An administrator of that organization can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for Investigations.
+
+    Without admission, administrators can still disconnect a provider, unlink an environment or rotate
+    credentials on an active connection that signs webhooks.
 
     Args:
         org_id (UUID):
@@ -129,7 +147,16 @@ async def asyncio_detailed(
 ) -> Response[Problem | TelemetryConnectionView]:
     """Connect a telemetry provider with write-only credentials
 
-     Only an organization administrator with a fresh browser session can make this change.
+     Only an organization administrator with a fresh browser session can make this change. The
+    organization must have access to the Investigations private beta.
+
+    If access is required and the organization lacks it, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An administrator of that organization can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for Investigations.
+
+    Without admission, administrators can still disconnect a provider, unlink an environment or rotate
+    credentials on an active connection that signs webhooks.
 
     Args:
         org_id (UUID):
@@ -161,7 +188,16 @@ async def asyncio(
 ) -> Problem | TelemetryConnectionView | None:
     """Connect a telemetry provider with write-only credentials
 
-     Only an organization administrator with a fresh browser session can make this change.
+     Only an organization administrator with a fresh browser session can make this change. The
+    organization must have access to the Investigations private beta.
+
+    If access is required and the organization lacks it, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An administrator of that organization can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for Investigations.
+
+    Without admission, administrators can still disconnect a provider, unlink an environment or rotate
+    credentials on an active connection that signs webhooks.
 
     Args:
         org_id (UUID):

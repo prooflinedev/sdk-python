@@ -36,10 +36,15 @@ class {{ prefix }}Operations:
 {% else %}
 {% set variants = [(endpoint.name, has_etag)] %}
 {% endif %}
+{% set docs = [endpoint.summary, endpoint.description] | select | map("safe_for_docstring") | join("\n\n") %}
 {% for method_name, etag in variants %}
     {{ "async " if prefix else "" }}def {{ method_name }}(self,
         {{ arguments(endpoint, include_client=False) | indent(8) }}
     ) -> {{ "_transport.RevisionResponse[" ~ result ~ "]" if etag else result }}:
+{% if docs %}
+        """{{ docs | wordwrap(100, break_long_words=false, break_on_hyphens=false) | indent(8) }}
+        """
+{% endif %}
         with _transport.operation_errors():
             response = {{ "await " if prefix else "" }}operation_{{ endpoint.name }}.{{ function }}(
                 client=self._api,

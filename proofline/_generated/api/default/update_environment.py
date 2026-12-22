@@ -75,11 +75,15 @@ def sync_detailed(
     Turning on `alarm_intake_enabled` requires admission to the Investigations private beta. Turning on
     `deploy_checks_enabled`, `rollout_checks_enabled`, `expectation_reports_enabled` or
     `verification_check_runs_enabled` requires admission to the Verify private beta. Enabling switches
-    in both groups requires both admissions. If a required admission is missing, the request returns 403
-    with `private_beta_required`.
+    in both groups requires both admissions.
 
     Turning switches off, resending saved values and changing unrelated settings do not require either
     admission. Validation and provider restrictions still apply.
+
+    If a required admission is missing, an otherwise authorized request returns HTTP 403 with
+    `private_beta_required`. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta. If the list is collapsed, select Show features in private beta. Choose
+    Request access for each required feature.
 
     Args:
         org_id (UUID):
@@ -122,11 +126,15 @@ def sync(
     Turning on `alarm_intake_enabled` requires admission to the Investigations private beta. Turning on
     `deploy_checks_enabled`, `rollout_checks_enabled`, `expectation_reports_enabled` or
     `verification_check_runs_enabled` requires admission to the Verify private beta. Enabling switches
-    in both groups requires both admissions. If a required admission is missing, the request returns 403
-    with `private_beta_required`.
+    in both groups requires both admissions.
 
     Turning switches off, resending saved values and changing unrelated settings do not require either
     admission. Validation and provider restrictions still apply.
+
+    If a required admission is missing, an otherwise authorized request returns HTTP 403 with
+    `private_beta_required`. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta. If the list is collapsed, select Show features in private beta. Choose
+    Request access for each required feature.
 
     Args:
         org_id (UUID):
@@ -164,11 +172,15 @@ async def asyncio_detailed(
     Turning on `alarm_intake_enabled` requires admission to the Investigations private beta. Turning on
     `deploy_checks_enabled`, `rollout_checks_enabled`, `expectation_reports_enabled` or
     `verification_check_runs_enabled` requires admission to the Verify private beta. Enabling switches
-    in both groups requires both admissions. If a required admission is missing, the request returns 403
-    with `private_beta_required`.
+    in both groups requires both admissions.
 
     Turning switches off, resending saved values and changing unrelated settings do not require either
     admission. Validation and provider restrictions still apply.
+
+    If a required admission is missing, an otherwise authorized request returns HTTP 403 with
+    `private_beta_required`. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta. If the list is collapsed, select Show features in private beta. Choose
+    Request access for each required feature.
 
     Args:
         org_id (UUID):
@@ -209,11 +221,15 @@ async def asyncio(
     Turning on `alarm_intake_enabled` requires admission to the Investigations private beta. Turning on
     `deploy_checks_enabled`, `rollout_checks_enabled`, `expectation_reports_enabled` or
     `verification_check_runs_enabled` requires admission to the Verify private beta. Enabling switches
-    in both groups requires both admissions. If a required admission is missing, the request returns 403
-    with `private_beta_required`.
+    in both groups requires both admissions.
 
     Turning switches off, resending saved values and changing unrelated settings do not require either
     admission. Validation and provider restrictions still apply.
+
+    If a required admission is missing, an otherwise authorized request returns HTTP 403 with
+    `private_beta_required`. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta. If the list is collapsed, select Show features in private beta. Choose
+    Request access for each required feature.
 
     Args:
         org_id (UUID):

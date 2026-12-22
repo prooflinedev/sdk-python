@@ -87,8 +87,11 @@ def sync_detailed(
      Returns one memory file the signed-in person can read, with the commits that changed it. Supply
     change_sha from the history to read that revision's diff, with history_cursor set to the page's
     history_position, or pass next_history_cursor to page through older history. Says whether the file
-    is a retired policy. Requires the Memory private beta; organization, CI job and service account
-    tokens are refused.
+    is a retired policy. Organization, CI job and service account tokens are refused. The organization
+    must have access to the Memory private beta. Without access, an otherwise authorized request returns
+    HTTP 403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Memory.
 
     Args:
         org_id (UUID):
@@ -133,8 +136,11 @@ def sync(
      Returns one memory file the signed-in person can read, with the commits that changed it. Supply
     change_sha from the history to read that revision's diff, with history_cursor set to the page's
     history_position, or pass next_history_cursor to page through older history. Says whether the file
-    is a retired policy. Requires the Memory private beta; organization, CI job and service account
-    tokens are refused.
+    is a retired policy. Organization, CI job and service account tokens are refused. The organization
+    must have access to the Memory private beta. Without access, an otherwise authorized request returns
+    HTTP 403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Memory.
 
     Args:
         org_id (UUID):
@@ -174,8 +180,11 @@ async def asyncio_detailed(
      Returns one memory file the signed-in person can read, with the commits that changed it. Supply
     change_sha from the history to read that revision's diff, with history_cursor set to the page's
     history_position, or pass next_history_cursor to page through older history. Says whether the file
-    is a retired policy. Requires the Memory private beta; organization, CI job and service account
-    tokens are refused.
+    is a retired policy. Organization, CI job and service account tokens are refused. The organization
+    must have access to the Memory private beta. Without access, an otherwise authorized request returns
+    HTTP 403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Memory.
 
     Args:
         org_id (UUID):
@@ -218,8 +227,11 @@ async def asyncio(
      Returns one memory file the signed-in person can read, with the commits that changed it. Supply
     change_sha from the history to read that revision's diff, with history_cursor set to the page's
     history_position, or pass next_history_cursor to page through older history. Says whether the file
-    is a retired policy. Requires the Memory private beta; organization, CI job and service account
-    tokens are refused.
+    is a retired policy. Organization, CI job and service account tokens are refused. The organization
+    must have access to the Memory private beta. Without access, an otherwise authorized request returns
+    HTTP 403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Memory.
 
     Args:
         org_id (UUID):

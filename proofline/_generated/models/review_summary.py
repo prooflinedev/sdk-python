@@ -81,7 +81,9 @@ class ReviewSummary:
             queued in the
              group, in number order. Absent for every other kind, and until
              Proofline has read the group's members.
-        publication_detail (None | str | Unset): Why a publication was refused, or how one failed. Server text.
+        publication_detail (None | str | Unset): Why a refused publication did not reach the change and how to change
+             that. Always present when `publication` is `PUBLICATION_REFUSED`, null
+             otherwise.
         pull_request_author_avatar_url (None | str | Unset): Avatar URL from the GitHub pull request record. Null for
             GitLab and when GitHub supplied no
              avatar. Use the returned URL because a login-derived URL may not work for bots or enterprise

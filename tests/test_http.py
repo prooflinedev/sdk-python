@@ -605,13 +605,21 @@ def test_token_environment_and_https_origin_rejection(monkeypatch: pytest.Monkey
         "http://127.0.0.1.example",
         "https://user:password@example.com",
         "https://example.com?token=secret",
+        "https://proofline.sh?",
+        "https://proofline.sh#",
+        "https://proofline.sh/?",
+        "https://proofline.sh/#",
+        "https://proofline.sh\x7f",
         "https://example.com/api/v1",
         " https://example.com",
     ]:
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError) as error:
             ProoflineClient(TOKEN, base_url=origin)
-    with ProoflineClient(TOKEN, base_url="http://[::1]:8080"):
-        pass
+        assert str(error.value) == "Use an HTTPS origin, or HTTP with a literal loopback address."
+    for origin in ["https://proofline.sh", "http://127.0.0.1:8080", "http://[::1]:8080"]:
+        for suffix in ("", "/"):
+            with ProoflineClient(TOKEN, base_url=origin + suffix) as client:
+                assert client._base_url == origin
 
 
 @MODES

@@ -67,9 +67,13 @@ def sync_detailed(
     """Grant or replace an automatic fix rule
 
      Grants or replaces the live automatic fix rule for one environment and repository pair, leaving
-    other pairs untouched. Repeating the same scope returns the live rule. Requires a recent browser
-    session of an organization owner and admission to the Fixes private beta; API tokens and delegated
-    administrators are refused.
+    other pairs untouched. Repeating the same scope returns the live rule. Only an organization owner
+    with a recent browser session can grant a rule. Proofline refuses API tokens and delegated
+    administrators. Requires admission to the Fixes private beta. Without admission, an otherwise
+    authorized request returns HTTP 403 with `private_beta_required`. Authorized callers can still list
+    rules and owners can revoke them after admission ends. An organization administrator can open
+    Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+    if the list is collapsed, then select Request access for Fixes.
 
     Args:
         org_id (UUID):
@@ -106,9 +110,13 @@ def sync(
     """Grant or replace an automatic fix rule
 
      Grants or replaces the live automatic fix rule for one environment and repository pair, leaving
-    other pairs untouched. Repeating the same scope returns the live rule. Requires a recent browser
-    session of an organization owner and admission to the Fixes private beta; API tokens and delegated
-    administrators are refused.
+    other pairs untouched. Repeating the same scope returns the live rule. Only an organization owner
+    with a recent browser session can grant a rule. Proofline refuses API tokens and delegated
+    administrators. Requires admission to the Fixes private beta. Without admission, an otherwise
+    authorized request returns HTTP 403 with `private_beta_required`. Authorized callers can still list
+    rules and owners can revoke them after admission ends. An organization administrator can open
+    Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+    if the list is collapsed, then select Request access for Fixes.
 
     Args:
         org_id (UUID):
@@ -140,9 +148,13 @@ async def asyncio_detailed(
     """Grant or replace an automatic fix rule
 
      Grants or replaces the live automatic fix rule for one environment and repository pair, leaving
-    other pairs untouched. Repeating the same scope returns the live rule. Requires a recent browser
-    session of an organization owner and admission to the Fixes private beta; API tokens and delegated
-    administrators are refused.
+    other pairs untouched. Repeating the same scope returns the live rule. Only an organization owner
+    with a recent browser session can grant a rule. Proofline refuses API tokens and delegated
+    administrators. Requires admission to the Fixes private beta. Without admission, an otherwise
+    authorized request returns HTTP 403 with `private_beta_required`. Authorized callers can still list
+    rules and owners can revoke them after admission ends. An organization administrator can open
+    Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+    if the list is collapsed, then select Request access for Fixes.
 
     Args:
         org_id (UUID):
@@ -177,9 +189,13 @@ async def asyncio(
     """Grant or replace an automatic fix rule
 
      Grants or replaces the live automatic fix rule for one environment and repository pair, leaving
-    other pairs untouched. Repeating the same scope returns the live rule. Requires a recent browser
-    session of an organization owner and admission to the Fixes private beta; API tokens and delegated
-    administrators are refused.
+    other pairs untouched. Repeating the same scope returns the live rule. Only an organization owner
+    with a recent browser session can grant a rule. Proofline refuses API tokens and delegated
+    administrators. Requires admission to the Fixes private beta. Without admission, an otherwise
+    authorized request returns HTTP 403 with `private_beta_required`. Authorized callers can still list
+    rules and owners can revoke them after admission ends. An organization administrator can open
+    Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+    if the list is collapsed, then select Request access for Fixes.
 
     Args:
         org_id (UUID):
