@@ -170,6 +170,43 @@ def _review_url(base_url: str, organization_id: UUID, review_id: UUID) -> str:
     )
 
 
+def _ascii_control(character: str) -> bool:
+    return ord(character) < 32 or ord(character) == 127
+
+
+def _review_coordinate(field: str, value: object) -> None:
+    if (
+        not isinstance(value, str)
+        or not value.strip()
+        or value in (".", "..")
+        or any(_ascii_control(c) for c in value)
+    ):
+        raise ValueError(
+            f"{field} must be a nonblank string without ASCII control characters "
+            "and cannot be '.' or '..'."
+        )
+
+
+def _review_number(field: str, value: object, maximum: int = (1 << 63) - 1) -> None:
+    if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= maximum:
+        raise ValueError(f"{field} must be an integer between 1 and {maximum}.")
+
+
+def _review_filters(filters: ReviewFilters | None) -> None:
+    if filters is None:
+        return
+    cursor = filters.get("cursor")
+    if cursor is not None and (
+        not isinstance(cursor, str)
+        or not cursor
+        or any(c.isspace() or _ascii_control(c) for c in cursor)
+    ):
+        raise ValueError("cursor must be a nonempty string without whitespace or ASCII controls.")
+    limit = filters.get("limit")
+    if limit is not None:
+        _review_number("limit", limit, maximum=100)
+
+
 def _page_limits(page_size: int, max_pages: int, max_items: int) -> None:
     for value, maximum in ((page_size, 100), (max_pages, 1_000), (max_items, 100_000)):
         if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= maximum:
@@ -432,6 +469,7 @@ class ProoflineClient(Operations):
         raise _export_pages_exhausted(max_pages)
 
     def list_reviews(self, organization_id: UUID, **filters: Unpack[ReviewFilters]) -> ReviewPage:
+        _review_filters(filters)
         return self._call(list_reviews.sync_detailed, ReviewPage, organization_id, **filters)
 
     def list_pull_request_reviews(
@@ -442,6 +480,9 @@ class ProoflineClient(Operations):
         *,
         filters: ReviewFilters | None = None,
     ) -> ReviewPage:
+        _review_coordinate("repository", repository)
+        _review_number("pull_request_number", pull_request_number)
+        _review_filters(filters)
         params = dict(filters or {})
         params["repository_query"] = params.pop("repository", None)
         return self._call(
@@ -456,6 +497,9 @@ class ProoflineClient(Operations):
     def get_pull_request_review(
         self, organization_id: UUID, repository: str, pull_request_number: int, run_number: int
     ) -> CustomerReviewDetail:
+        _review_coordinate("repository", repository)
+        _review_number("pull_request_number", pull_request_number)
+        _review_number("run_number", run_number)
         return self._call(
             get_pull_request_review.sync_detailed,
             CustomerReviewDetail,
@@ -466,6 +510,7 @@ class ProoflineClient(Operations):
         )
 
     def get_deployment_review(self, organization_id: UUID, public_key: str) -> CustomerReviewDetail:
+        _review_coordinate("public_key", public_key)
         return self._call(
             get_deployment_review.sync_detailed, CustomerReviewDetail, organization_id, public_key
         )
@@ -573,6 +618,9 @@ class ProoflineClient(Operations):
         *,
         body: RunNowRequest | Unset = UNSET,
     ) -> RunNowResponse:
+        if not isinstance(repository_id, UUID):
+            _review_coordinate("repository_id", repository_id)
+        _review_number("pull_request_number", pull_request_number)
         return self._call(
             request_review.sync_detailed,
             RunNowResponse,
@@ -663,6 +711,7 @@ class ProoflineClient(Operations):
         max_items: int = 10_000,
         filters: ReviewFilters | None = None,
     ) -> Iterator[ReviewSummary]:
+        _review_filters(filters)
         _page_limits(page_size, max_pages, max_items)
         params: ReviewFilters = {}
         if filters:
@@ -884,6 +933,7 @@ class AsyncProoflineClient(AsyncOperations):
     async def list_reviews(
         self, organization_id: UUID, **filters: Unpack[ReviewFilters]
     ) -> ReviewPage:
+        _review_filters(filters)
         return await self._call(
             list_reviews.asyncio_detailed, ReviewPage, organization_id, **filters
         )
@@ -896,6 +946,9 @@ class AsyncProoflineClient(AsyncOperations):
         *,
         filters: ReviewFilters | None = None,
     ) -> ReviewPage:
+        _review_coordinate("repository", repository)
+        _review_number("pull_request_number", pull_request_number)
+        _review_filters(filters)
         params = dict(filters or {})
         params["repository_query"] = params.pop("repository", None)
         return await self._call(
@@ -910,6 +963,9 @@ class AsyncProoflineClient(AsyncOperations):
     async def get_pull_request_review(
         self, organization_id: UUID, repository: str, pull_request_number: int, run_number: int
     ) -> CustomerReviewDetail:
+        _review_coordinate("repository", repository)
+        _review_number("pull_request_number", pull_request_number)
+        _review_number("run_number", run_number)
         return await self._call(
             get_pull_request_review.asyncio_detailed,
             CustomerReviewDetail,
@@ -922,6 +978,7 @@ class AsyncProoflineClient(AsyncOperations):
     async def get_deployment_review(
         self, organization_id: UUID, public_key: str
     ) -> CustomerReviewDetail:
+        _review_coordinate("public_key", public_key)
         return await self._call(
             get_deployment_review.asyncio_detailed,
             CustomerReviewDetail,
@@ -1044,6 +1101,9 @@ class AsyncProoflineClient(AsyncOperations):
         *,
         body: RunNowRequest | Unset = UNSET,
     ) -> RunNowResponse:
+        if not isinstance(repository_id, UUID):
+            _review_coordinate("repository_id", repository_id)
+        _review_number("pull_request_number", pull_request_number)
         return await self._call(
             request_review.asyncio_detailed,
             RunNowResponse,
@@ -1138,6 +1198,7 @@ class AsyncProoflineClient(AsyncOperations):
         max_items: int = 10_000,
         filters: ReviewFilters | None = None,
     ) -> AsyncIterator[ReviewSummary]:
+        _review_filters(filters)
         _page_limits(page_size, max_pages, max_items)
         params: ReviewFilters = {}
         if filters:

@@ -14,6 +14,7 @@ from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 import anyio
 import httpx2
@@ -538,6 +539,46 @@ def test_sync_transport_connects_to_each_resolved_address_under_the_original_hos
             with pytest.raises(httpx2.TransportError):
                 client.get(f"http://127.0.0.1:{closed_port}/finding")
         assert len(server.requests) == 2
+
+
+@MODES
+@pytest.mark.parametrize(
+    ("field", "values"),
+    [
+        ("cursor", ["", "   ", "a b", "a\u00a0b", "a\nb", "a\x00b", "a\x7fb", 1, True]),
+        ("limit", [0, -1, 101, True, False, 1.5, "1"]),
+    ],
+)
+async def test_invalid_review_filters_send_no_requests(
+    mode: str, field: str, values: list[object]
+) -> None:
+    with Server(lambda request, index: Reply(body=page())) as server:
+        async with session(mode, server.url) as client:
+            for value in values:
+                filters = {field: value}
+                with pytest.raises(ValueError, match=field):
+                    await call(client, "list_reviews", ORG, **filters)
+                with pytest.raises(ValueError, match=field):
+                    await call(
+                        client, "list_pull_request_reviews", ORG, "repo/name", 42, filters=filters
+                    )
+                with pytest.raises(ValueError, match=field):
+                    await collect(client, filters=filters)
+        assert server.requests == []
+
+
+@MODES
+async def test_review_filters_preserve_opaque_cursors_and_page_size(mode: str) -> None:
+    cursor = "a+/b==&%2F?"
+    with Server(lambda request, index: Reply(body=page())) as server:
+        async with session(mode, server.url) as client:
+            await call(client, "list_reviews", ORG, cursor=cursor, limit=1)
+            filters = {"cursor": cursor, "limit": 100}
+            await call(client, "list_pull_request_reviews", ORG, "repo/name", 42, filters=filters)
+            await collect(client, filters=filters, page_size=7)
+        assert [parse_qs(urlsplit(req.path).query) for req in server.requests] == [
+            {"cursor": [cursor], "limit": [str(limit)]} for limit in (1, 100, 7)
+        ]
 
 
 @MODES

@@ -57,6 +57,54 @@ from .http_server import Reply, Request, Server
 
 
 @MODES
+async def test_invalid_review_coordinates_send_no_requests(mode: str) -> None:
+    with Server(lambda request, index: Reply(body=page())) as server:
+        async with session(mode, server.url) as client:
+            for value in ("..", ".", "", "   ", "a\x00b", "a\nb", "a\x7fb", 1, None):
+                with pytest.raises(ValueError, match="public_key"):
+                    await call(client, "get_deployment_review", ORG, value)
+                with pytest.raises(ValueError, match="repository"):
+                    await call(client, "list_pull_request_reviews", ORG, value, 42)
+                with pytest.raises(ValueError, match="repository"):
+                    await call(client, "get_pull_request_review", ORG, value, 42, 3)
+                with pytest.raises(ValueError, match="repository"):
+                    await call(client, "request_review", ORG, value, 42)
+        assert server.requests == []
+
+
+@MODES
+async def test_invalid_review_numbers_send_no_requests(mode: str) -> None:
+    with Server(lambda request, index: Reply(body=page())) as server:
+        async with session(mode, server.url) as client:
+            for value in (0, -1, True, False, 1 << 63, 1.5, "1", None):
+                with pytest.raises(ValueError, match="pull_request_number"):
+                    await call(client, "list_pull_request_reviews", ORG, "repo/name", value)
+                with pytest.raises(ValueError, match="pull_request_number"):
+                    await call(client, "get_pull_request_review", ORG, "repo/name", value, 3)
+                with pytest.raises(ValueError, match="pull_request_number"):
+                    await call(client, "request_review", ORG, REPOSITORY, value)
+                with pytest.raises(ValueError, match="run_number"):
+                    await call(client, "get_pull_request_review", ORG, "repo/name", 42, value)
+        assert server.requests == []
+
+
+@MODES
+async def test_review_paths_preserve_coordinates_and_number_bounds(mode: str) -> None:
+    maximum = (1 << 63) - 1
+    with Server(lambda request, index: Reply(body=review())) as server:
+        async with session(mode, server.url) as client:
+            await call(client, "get_pull_request_review", ORG, " org/repo ", maximum, 1)
+            await call(client, "get_pull_request_review", ORG, ".repo", 1, maximum)
+            await call(client, "get_deployment_review", ORG, " key/1? ")
+        prefix = f"/api/v1/organizations/{ORG}/reviews"
+        assert [req.path for req in server.requests] == [
+            f"{prefix}/pr/%20org%2Frepo%20/{maximum}/runs/1",
+            f"{prefix}/pr/.repo/1/runs/{maximum}",
+            f"{prefix}/deployments/%20key%2F1%3F%20",
+        ]
+
+
+@MODES
 async def test_all_public_operations_use_generated_models_and_scoped_paths(mode: str) -> None:
     metadata = Path(__file__).resolve().parents[1] / "pyproject.toml"
     package_version = tomllib.loads(metadata.read_text())["project"]["version"]
