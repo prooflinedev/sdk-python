@@ -318,6 +318,38 @@ def _export_next_cursor(page: ExportPage, seen: set[str]) -> str | None:
     return cursor
 
 
+async def _encode_json_chunks(
+    value: object,
+    chunks: list[bytes],
+    encoder: json.JSONEncoder,
+    chunk_size: int,
+) -> None:
+    if isinstance(value, str):
+        chunks.append(b'"')
+        for start in range(0, len(value), chunk_size):
+            chunks.append(encoder.encode(value[start : start + chunk_size])[1:-1].encode("utf-8"))
+            await checkpoint()
+        chunks.append(b'"')
+    elif isinstance(value, dict):
+        chunks.append(b"{")
+        for index, (key, item) in enumerate(value.items()):
+            if index:
+                chunks.append(b",")
+            await _encode_json_chunks(key, chunks, encoder, chunk_size)
+            chunks.append(b":")
+            await _encode_json_chunks(item, chunks, encoder, chunk_size)
+        chunks.append(b"}")
+    elif isinstance(value, list):
+        chunks.append(b"[")
+        for index, item in enumerate(value):
+            if index:
+                chunks.append(b",")
+            await _encode_json_chunks(item, chunks, encoder, chunk_size)
+        chunks.append(b"]")
+    else:
+        chunks.append(encoder.encode(value).encode("utf-8"))
+
+
 class ProoflineClient(Operations):
     """Synchronous typed HTTP operations.
 
@@ -1222,35 +1254,7 @@ class AsyncProoflineClient(AsyncOperations):
             encoder = json.JSONEncoder(ensure_ascii=False, separators=(",", ":"), allow_nan=False)
             chunk_size = 128 * 1024
 
-            async def encode(value: object) -> None:
-                if isinstance(value, str):
-                    chunks.append(b'"')
-                    for start in range(0, len(value), chunk_size):
-                        chunks.append(
-                            encoder.encode(value[start : start + chunk_size])[1:-1].encode("utf-8")
-                        )
-                        await checkpoint()
-                    chunks.append(b'"')
-                elif isinstance(value, dict):
-                    chunks.append(b"{")
-                    for index, (key, item) in enumerate(value.items()):
-                        if index:
-                            chunks.append(b",")
-                        await encode(key)
-                        chunks.append(b":")
-                        await encode(item)
-                    chunks.append(b"}")
-                elif isinstance(value, list):
-                    chunks.append(b"[")
-                    for index, item in enumerate(value):
-                        if index:
-                            chunks.append(b",")
-                        await encode(item)
-                    chunks.append(b"]")
-                else:
-                    chunks.append(encoder.encode(value).encode("utf-8"))
-
-            await encode(kwargs.pop("json"))
+            await _encode_json_chunks(kwargs.pop("json"), chunks, encoder, chunk_size)
 
             async def content() -> AsyncIterator[bytes]:
                 for chunk in chunks:

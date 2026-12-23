@@ -1,4 +1,6 @@
+import gc
 import json
+import tracemalloc
 from functools import partial
 
 import anyio
@@ -157,5 +159,109 @@ def test_coverage_upload_cancellation_during_request(backend: str) -> None:
                     await entered.wait()
                     group.cancel_scope.cancel()
         assert calls == 1
+
+    anyio.run(check, backend=backend)
+
+
+@pytest.mark.parametrize("backend", ["asyncio", "trio"])
+def test_successful_upload_reclaims_encoded_buffers_without_cyclic_gc(backend: str) -> None:
+    async def check() -> None:
+        receipt = {
+            "report_id": str(REVIEW),
+            "tested_sha": "a" * 40,
+            "created": True,
+            "formats": ["LCOV"],
+            "instrumented_lines": 1,
+            "covered_lines": 1,
+        }
+
+        async def respond(request: httpx2.Request) -> httpx2.Response:
+            _ = request.content
+            return httpx2.Response(201, json=receipt)
+
+        body = CoverageUploadRequest(
+            reports=[UploadedReport(content="x" * (2 * 1024 * 1024), name="coverage")],
+            tested_sha="a" * 40,
+        )
+        async with AsyncProoflineClient(TOKEN, base_url="http://127.0.0.1") as client:
+            async with httpx2.AsyncClient(
+                base_url="http://127.0.0.1", transport=httpx2.MockTransport(respond)
+            ) as http:
+                client._api.set_async_httpx_client(http)
+                await client.upload_coverage_reports(ORG, REPOSITORY, body=body)
+                gc.collect()
+                was_enabled = gc.isenabled()
+                gc.disable()
+                try:
+                    tracemalloc.start()
+                    baseline = tracemalloc.get_traced_memory()[0]
+                    await client.upload_coverage_reports(ORG, REPOSITORY, body=body)
+                    retained = tracemalloc.get_traced_memory()[0] - baseline
+                finally:
+                    tracemalloc.stop()
+                    if was_enabled:
+                        gc.enable()
+                    gc.collect()
+        assert retained < 256 * 1024
+
+    anyio.run(check, backend=backend)
+
+
+@pytest.mark.parametrize("backend", ["asyncio", "trio"])
+def test_cancelled_upload_reclaims_encoded_buffers_without_cyclic_gc(backend: str) -> None:
+    async def check() -> None:
+        from proofline import client as client_module
+
+        called = False
+
+        async def respond(request: httpx2.Request) -> httpx2.Response:
+            nonlocal called
+            called = True
+            return httpx2.Response(500)
+
+        body = CoverageUploadRequest(
+            reports=[UploadedReport(content="x" * (2 * 1024 * 1024), name="coverage")],
+            tested_sha="a" * 40,
+        )
+        real_checkpoint = client_module.checkpoint
+        calls = 0
+        scopes: list[anyio.CancelScope] = []
+
+        async def cancel_after_checkpoints() -> None:
+            nonlocal calls
+            calls += 1
+            if calls == 5:
+                scopes[0].cancel()
+            await real_checkpoint()
+
+        client_module.checkpoint = cancel_after_checkpoints
+        try:
+            async with AsyncProoflineClient(TOKEN, base_url="http://127.0.0.1") as client:
+                async with httpx2.AsyncClient(
+                    base_url="http://127.0.0.1", transport=httpx2.MockTransport(respond)
+                ) as http:
+                    client._api.set_async_httpx_client(http)
+                    gc.collect()
+                    was_enabled = gc.isenabled()
+                    gc.disable()
+                    try:
+                        tracemalloc.start()
+                        baseline = tracemalloc.get_traced_memory()[0]
+                        with anyio.CancelScope() as scope:
+                            scopes.append(scope)
+                            await client.upload_coverage_reports(ORG, REPOSITORY, body=body)
+                        await anyio.sleep(0)
+                        await anyio.sleep(0)
+                        retained = tracemalloc.get_traced_memory()[0] - baseline
+                    finally:
+                        tracemalloc.stop()
+                        if was_enabled:
+                            gc.enable()
+                        gc.collect()
+        finally:
+            client_module.checkpoint = real_checkpoint
+        assert calls == 5
+        assert not called
+        assert retained < 256 * 1024
 
     anyio.run(check, backend=backend)
