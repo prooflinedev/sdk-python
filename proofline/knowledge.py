@@ -73,6 +73,15 @@ class WalkthroughResult(BaseModel):
     head_commit_sha: str | None = None
     walkthrough_url: str | None = None
     walkthrough: Walkthrough | None
+    """``None`` when the review has no stored walkthrough. To request one, open
+    ``walkthrough_url`` and choose **Write a walkthrough**. Your organization needs
+    access to the **PR automation** private beta on GitHub.com and GitHub Enterprise
+    Server or the **Merge request automation** private beta on GitLab.
+
+    To request access, an administrator of the organization opens
+    **Settings → Workspace → General & Notifications → Private beta** in the Proofline
+    console, selects **Show features in private beta** if the list is collapsed and
+    chooses **Request access** for that feature."""
 
     @property
     def message(self) -> str | None:
@@ -204,7 +213,17 @@ class KnowledgeClient(McpTools):
     def get_walkthrough(
         self, review_id: str | UUID, *, organization_id: str | None = None
     ) -> WalkthroughResult:
-        """Read a stored walkthrough without requesting one. Refusals raise ProoflineError."""
+        """Read a stored walkthrough without requesting one. Refusals raise ProoflineError.
+
+        Reading a stored walkthrough does not require a private beta. Generating one
+        requires the **PR automation** private beta on GitHub.com and GitHub Enterprise
+        Server or the **Merge request automation** private beta on GitLab.
+
+        To request access, an administrator of the organization opens
+        **Settings → Workspace → General & Notifications → Private beta** in the Proofline
+        console, selects **Show features in private beta** if the list is collapsed and
+        chooses **Request access** for that feature.
+        """
         result = self._call(
             "get_walkthrough",
             {"review_id": _uuid_text("review_id", review_id)},
@@ -305,7 +324,17 @@ class AsyncKnowledgeClient(AsyncMcpTools):
     async def get_walkthrough(
         self, review_id: str | UUID, *, organization_id: str | None = None
     ) -> WalkthroughResult:
-        """Read a stored walkthrough without requesting one. Refusals raise ProoflineError."""
+        """Read a stored walkthrough without requesting one. Refusals raise ProoflineError.
+
+        Reading a stored walkthrough does not require a private beta. Generating one
+        requires the **PR automation** private beta on GitHub.com and GitHub Enterprise
+        Server or the **Merge request automation** private beta on GitLab.
+
+        To request access, an administrator of the organization opens
+        **Settings → Workspace → General & Notifications → Private beta** in the Proofline
+        console, selects **Show features in private beta** if the list is collapsed and
+        chooses **Request access** for that feature.
+        """
         result = await self._call(
             "get_walkthrough",
             {"review_id": _uuid_text("review_id", review_id)},
