@@ -6,11 +6,12 @@ import json
 import re
 from dataclasses import dataclass
 from datetime import datetime
+from io import StringIO
 from typing import Any, Literal
 
 import httpx2
 
-from ._csv import parse_csv
+from ._csv import MAX_CSV_RECORDS, parse_csv
 from ._transport import MAX_RESPONSE_BYTES, ProoflineError
 
 ExportDataset = Literal["reviews", "finding_outcomes", "finding_validations", "spend", "findings"]
@@ -20,6 +21,7 @@ ExportGroupBy = Literal["repository", "environment", "risk_domain", "severity", 
 # Version 2 of the finding datasets adds code-lane rows. Version 1 stays accepted from servers
 # that have not moved to version 2.
 _VERSIONS: dict[str, tuple[str, ...]] = {"findings": ("1", "2"), "finding_validations": ("1", "2")}
+MAX_EXPORT_ROWS = MAX_CSV_RECORDS - 1
 
 # RFC3339 only: a calendar date, a time, and an explicit offset. ISO week dates
 # (2026-W50-4T00:00:00Z) and other ISO 8601 forms are not accepted here.
@@ -106,7 +108,13 @@ def decode_export(
                 raise ValueError
             rows = [dict(zip(columns, row, strict=True)) for row in records]
         else:
-            rows = [json.loads(line) for line in text.split("\n") if line.strip()]
+            rows = []
+            for line in StringIO(text):
+                if not line.strip():
+                    continue
+                if len(rows) >= MAX_EXPORT_ROWS:
+                    raise ValueError("NDJSON export has too many rows.")
+                rows.append(json.loads(line))
         if any(
             not isinstance(row, dict) or str(row.get("dataset_version")) != version for row in rows
         ):
