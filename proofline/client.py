@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 import re
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
@@ -15,6 +16,7 @@ from uuid import UUID
 
 import httpx2
 from anyio import sleep as async_sleep
+from anyio.lowlevel import checkpoint
 from pydantic import SecretStr
 
 from . import _transport
@@ -926,13 +928,55 @@ class AsyncProoflineClient(AsyncOperations):
     async def upload_coverage_reports(
         self, organization_id: UUID, repository_id: UUID, *, body: CoverageUploadRequest
     ) -> CoverageUploadResponse:
-        return await self._call(
-            upload_coverage_reports.asyncio_detailed,
-            CoverageUploadResponse,
-            organization_id,
-            repository_id,
-            body=body,
-        )
+        with _transport.operation_errors():
+            kwargs = upload_coverage_reports._get_kwargs(organization_id, repository_id, body=body)
+            chunks: list[bytes] = []
+            encoder = json.JSONEncoder(ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+            chunk_size = 128 * 1024
+
+            async def encode(value: object) -> None:
+                if isinstance(value, str):
+                    chunks.append(b'"')
+                    for start in range(0, len(value), chunk_size):
+                        chunks.append(
+                            encoder.encode(value[start : start + chunk_size])[1:-1].encode("utf-8")
+                        )
+                        await checkpoint()
+                    chunks.append(b'"')
+                elif isinstance(value, dict):
+                    chunks.append(b"{")
+                    for index, (key, item) in enumerate(value.items()):
+                        if index:
+                            chunks.append(b",")
+                        await encode(key)
+                        chunks.append(b":")
+                        await encode(item)
+                    chunks.append(b"}")
+                elif isinstance(value, list):
+                    chunks.append(b"[")
+                    for index, item in enumerate(value):
+                        if index:
+                            chunks.append(b",")
+                        await encode(item)
+                    chunks.append(b"]")
+                else:
+                    chunks.append(encoder.encode(value).encode("utf-8"))
+
+            await encode(kwargs.pop("json"))
+
+            async def content() -> AsyncIterator[bytes]:
+                for chunk in chunks:
+                    yield chunk
+
+            headers = kwargs.pop("headers")
+            headers["Content-Length"] = str(sum(map(len, chunks)))
+            response = await self._api.get_async_httpx_client().request(
+                **kwargs, headers=headers, content=content()
+            )
+            return _decoded(
+                upload_coverage_reports._build_response(client=self._api, response=response),
+                CoverageUploadResponse,
+            )
 
     async def request_file_review(
         self, organization_id: UUID, repository_id: UUID, *, body: FileReviewRequest
