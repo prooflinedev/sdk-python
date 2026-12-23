@@ -57,6 +57,41 @@ from .http_server import Reply, Request, Server
 
 
 @MODES
+async def test_invalid_generated_paths_send_no_requests(mode: str) -> None:
+    with Server(lambda request, index: Reply(body={})) as server:
+        async with session(mode, server.url) as client:
+            for value in ("not-a-uuid", f"-{ORG.hex}", 1, None):
+                with pytest.raises(ValueError, match="org_id"):
+                    await call(client, "describe_configuration_operation", value, "get")
+                with pytest.raises(ValueError, match="repo_id"):
+                    await call(client, "get_repo_config_with_revision", ORG, value)
+            for value in (".", "..", "", "  ", "a/b", "a\\b", "a\x00b", "a\nb", "a\x7fb", 1, None):
+                with pytest.raises(ValueError, match="operation"):
+                    await call(client, "describe_configuration_operation", ORG, value)
+            for value in (0, -1, True, False, 1 << 63, 1.5, "1", None):
+                with pytest.raises(ValueError, match="number"):
+                    await call(client, "list_open_findings", ORG, REPOSITORY, value)
+        assert server.requests == []
+
+
+@MODES
+async def test_valid_generated_paths_preserve_segments_and_number_bounds(mode: str) -> None:
+    maximum = (1 << 63) - 1
+    with Server(lambda request, index: Reply(status=403, body={"type": "forbidden"})) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError):
+                await call(client, "describe_configuration_operation", str(ORG), " .get? ")
+            for number in (1, maximum):
+                with pytest.raises(ProoflineError):
+                    await call(client, "list_open_findings", ORG, REPOSITORY, number)
+        assert [req.path for req in server.requests] == [
+            f"/v2/orgs/{ORG}/config/operations/%20.get%3F%20",
+            f"/v2/orgs/{ORG}/repos/{REPOSITORY}/pulls/1/open-findings",
+            f"/v2/orgs/{ORG}/repos/{REPOSITORY}/pulls/{maximum}/open-findings",
+        ]
+
+
+@MODES
 async def test_invalid_review_coordinates_send_no_requests(mode: str) -> None:
     with Server(lambda request, index: Reply(body=page())) as server:
         async with session(mode, server.url) as client:

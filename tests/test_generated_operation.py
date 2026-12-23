@@ -183,6 +183,9 @@ async def result(call):
 async def round_trip(client):
     assert inspect.getdoc(client.read_example) == {description!r}
     key = UUID(sys.argv[2])
+    for item in (0, -1, True, 1.5, 1 << 63):
+        with pytest.raises(ValueError, match="item"):
+            await result(client.read_example(item))
     read = await result(client.read_example(7))
     assert read.body.answer == "seven"
     assert read.etag == '"rev-7"'
@@ -245,6 +248,11 @@ asyncio.run(run())
                 check=True,
             )
         assert not target.requests
+    assert [request.path for request in peer.requests if request.method == "GET"] == [
+        "/api/v2/example/7",
+        "/api/v2/example/9",
+        "/api/v2/example/8",
+    ] * 2
     writes = []
     for request in peer.requests:
         headers = {name.lower(): value for name, value in request.headers.items()}
