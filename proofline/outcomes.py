@@ -6,12 +6,21 @@ from dataclasses import dataclass, field
 from typing import Literal
 from uuid import UUID
 
+from . import _transport
+from ._generated.models.approved_verification_type_0 import ApprovedVerificationType0
+from ._generated.models.approved_verification_type_1 import ApprovedVerificationType1
+from ._generated.models.approved_verification_type_2 import ApprovedVerificationType2
 from ._generated.models.customer_code_assessment import CustomerCodeAssessment
 from ._generated.models.customer_review_detail import CustomerReviewDetail
+from ._generated.models.verification_provider import VerificationProvider
 from ._generated.types import Unset
 from ._transport import ProoflineError
 
 OutcomeStatus = Literal["COMPLETED", "INCOMPLETE", "FAILED", "STOPPED", "TIMED_OUT"]
+VerificationStatus = Literal["APPROVAL_REQUIRED", "WATCHING", "VERDICT"]
+ApprovedVerification = (
+    ApprovedVerificationType0 | ApprovedVerificationType1 | ApprovedVerificationType2
+)
 COMPLETE_CHECKS = frozenset(("READY", "BLOCKED", "NOT_APPLICABLE"))
 COMPLETE_LIFECYCLES = frozenset(("GATING", "SHADOW", "QUARANTINED", "RETIRED"))
 _KNOWN_ASSESSMENTS = frozenset(
@@ -50,6 +59,23 @@ class ReviewOutcome:
     review: CustomerReviewDetail | None = field(default=None, repr=False)
     gaps: tuple[AssessmentGap, ...] = field(default=(), repr=False)
     reason: str | None = None
+
+
+@dataclass(frozen=True)
+class ConnectionVerification:
+    """Where one verification request stands. state is the server's own word."""
+
+    status: VerificationStatus
+    idempotency_key: UUID
+    provider: VerificationProvider
+    connection_id: UUID
+    approval_id: str | None = None
+    approval_url: str | None = None
+    approval_categories: tuple[str, ...] = ()
+    verification_generation: int | None = None
+    verification_watch: Literal["FAST", "SLOW"] | None = None
+    state: str | None = None
+    detail: str | None = field(default=None, repr=False)
 
 
 def text(value: object) -> str | None:
@@ -258,3 +284,67 @@ def outcome(
         return ReviewOutcome(status, review_url, review, tuple(gaps))
     gaps.append(AssessmentGap(None, "UNKNOWN", (head_gap,)))
     return ReviewOutcome(status, review_url, review, tuple(gaps), _HEAD_REASONS[head_gap])
+
+
+def approval_pending(
+    error: ProoflineError,
+    idempotency_key: UUID,
+    provider: VerificationProvider,
+    connection_id: UUID,
+) -> ConnectionVerification | None:
+    proposal = error.configuration_problem
+    if error.status != 409 or not isinstance(proposal, _transport.ApprovalRequiredProblem):
+        return None
+    return ConnectionVerification(
+        "APPROVAL_REQUIRED",
+        idempotency_key,
+        provider,
+        connection_id,
+        approval_id=proposal.approval_id,
+        approval_url=proposal.approval_url,
+        approval_categories=tuple(proposal.approval_categories),
+    )
+
+
+def verified(
+    result: ApprovedVerification,
+    idempotency_key: UUID,
+    provider: VerificationProvider,
+    connection_id: UUID,
+) -> ConnectionVerification:
+    # An answer about another provider or connection says nothing about this one.
+    # The generated parser copies verification_generation and detail without
+    # checking their types, so both are checked here.
+    if isinstance(result, ApprovedVerificationType0):
+        if (
+            provider != result.provider
+            or connection_id != result.connection_id
+            or type(result.verification_generation) is not int
+        ):
+            raise _transport.invalid_response()
+        return ConnectionVerification(
+            "WATCHING",
+            idempotency_key,
+            provider,
+            connection_id,
+            verification_generation=result.verification_generation,
+            verification_watch=result.verification_watch,
+        )
+    if not isinstance(result, (ApprovedVerificationType1, ApprovedVerificationType2)):
+        raise _transport.invalid_response()
+    report = result.report
+    detail = None if isinstance(report.detail, Unset) else report.detail
+    if (
+        provider != result.provider
+        or connection_id != report.connection_id
+        or not isinstance(detail, str | None)
+    ):
+        raise _transport.invalid_response()
+    return ConnectionVerification(
+        "VERDICT",
+        idempotency_key,
+        provider,
+        connection_id,
+        state=str(report.state),
+        detail=detail,
+    )
