@@ -128,6 +128,29 @@ Pass the head of the pull request or merge request, not the commit a CI job chec
 - In a GitLab merge request pipeline on GitLab.com or a self-managed instance, pass `CI_MERGE_REQUEST_SOURCE_BRANCH_SHA` when it is set, and `CI_COMMIT_SHA` otherwise. In a merged results pipeline `CI_COMMIT_SHA` is a merge commit that Proofline never reviewed, so a wait on it ends `INCOMPLETE` with `HEAD_COMMIT_MISMATCH`.
 - In a GitHub Actions `pull_request` workflow, `GITHUB_SHA` is the merge commit. Pass the pull request head, `github.event.pull_request.head.sha`.
 
+## Verify a cloud connection
+
+`request_connection_verification` requests verification of an AWS, Google Cloud or Azure connection and reports where the request stands as one `ConnectionVerification`. It sends one request and does not poll or wait. The async client exposes the same helper with `await`.
+
+```python
+result = client.request_connection_verification(organization_id, "GCP", connection_id)
+if result.status == "APPROVAL_REQUIRED":
+    print(f"Ask an administrator to approve: {result.approval_url}")
+    print(f"Then ask again with idempotency_key={result.idempotency_key}")
+elif result.status == "WATCHING":
+    print(f"Watch {result.verification_generation} started ({result.verification_watch}).")
+else:
+    print(result.state, result.detail)
+```
+
+- A request the server records as an approval proposal returns `APPROVAL_REQUIRED`. `approval_url` is the browser link where an administrator reviews the proposal; it comes from the server's `409` together with `approval_id` and `approval_categories`.
+- The server answers `200` only after browser approval. For AWS that answer becomes `WATCHING` with `verification_generation` and a `FAST` or `SLOW` `verification_watch`. That is a receipt for a watch whose verdict arrives later, not a verdict.
+- For Google Cloud and Azure, `VERDICT` carries `state` in the server's own word (`USABLE`, `PENDING`, `FAILING` or `EMPTY` for GCP; `PENDING`, `VERIFIED` or `REFUSED` for Azure) and `detail`, which is server text or `None`. For the full report, call `verify_connection`.
+- Keep the returned `idempotency_key` and pass it back as `idempotency_key=`, with the same provider and connection, to ask about the same proposal. A call without a key sends a new key, which cannot recover an earlier proposal.
+- Known limit: the public contract says to repeat the same request with the same key to recover the original proposal, but does not say what that repeat returns after approval. The helper reports whatever the server answers and promises no verdict on a repeat. It was not tested against a live server.
+- Any other problem, including a `409` `request_id_conflict`, raises `ProoflineError` unchanged. A `200` for a different provider or connection, or one whose `verification_generation` or `detail` has the wrong type, raises `urn:proofline:sdk:invalid-response`. Invalid arguments raise `ValueError` before any request.
+- The token needs the `org:configure` scope.
+
 ## Review exports
 
 Analytics exports are in private beta. When the organization selected for the call is not admitted, the call raises `ProoflineError` with HTTP status `403` and `code` `"private_beta_required"`.

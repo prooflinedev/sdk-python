@@ -10,7 +10,7 @@ from time import sleep
 from types import TracebackType
 from typing import Any, Self, TypedDict, TypeVar, Unpack, cast, get_args
 from urllib.parse import quote
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx2
 from anyio import sleep as async_sleep
@@ -70,6 +70,8 @@ from ._generated.models.run_now_request import RunNowRequest
 from ._generated.models.run_now_response import RunNowResponse
 from ._generated.models.start_session import StartSession
 from ._generated.models.stop_response import StopResponse
+from ._generated.models.verification_provider import VerificationProvider
+from ._generated.models.verify_connection_request import VerifyConnectionRequest
 from ._generated.types import UNSET, Response, Unset
 from ._mcp import AsyncMcpClient, McpClient
 from ._transport import ProoflineError
@@ -87,7 +89,13 @@ from .exports import (
 )
 from .fixes import AsyncFixesClient, FixesClient, _uuid
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
-from .outcomes import ReviewOutcome, outcome
+from .outcomes import (
+    ConnectionVerification,
+    ReviewOutcome,
+    approval_pending,
+    outcome,
+    verified,
+)
 
 T = TypeVar("T")
 AgentSessionPrompt = AgentSessionPromptType0 | AgentSessionPromptType1
@@ -161,6 +169,14 @@ def _configuration(
 
 def _as_uuid(field: str, value: UUID | str) -> UUID:
     return value if isinstance(value, UUID) else _uuid(field, value)
+
+
+def _verification_provider(value: VerificationProvider | str) -> VerificationProvider:
+    if isinstance(value, VerificationProvider):
+        return value
+    if isinstance(value, str) and value in ("AWS", "GCP", "AZURE"):
+        return VerificationProvider(value)
+    raise ValueError("provider must be AWS, GCP or AZURE.")
 
 
 def _review_url(base_url: str, organization_id: UUID, review_id: UUID) -> str:
@@ -820,6 +836,52 @@ class ProoflineClient(Operations):
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
 
+    def request_connection_verification(
+        self,
+        organization_id: UUID | str,
+        provider: VerificationProvider | str,
+        connection_id: UUID | str,
+        *,
+        idempotency_key: UUID | str | None = None,
+    ) -> ConnectionVerification:
+        """Request verification of a cloud connection and report where it stands.
+
+        A request the server records as an approval proposal returns
+        APPROVAL_REQUIRED with approval_url, the browser link where an
+        administrator reviews it. This method sends one request and does not
+        poll or wait.
+
+        The server's answer after browser approval is WATCHING for AWS: a receipt
+        for a watch whose verdict arrives later, not a verdict. For GCP and AZURE
+        it is VERDICT with state in the server's own word.
+
+        A call without idempotency_key sends a new key, which cannot recover an
+        earlier proposal. Pass the returned idempotency_key back, with the same
+        provider and connection, to ask about the same proposal.
+
+        Known limit: the public contract does not say what a repeat with the same
+        key returns after approval, and this helper was not tested against a live
+        server. It reports whatever the server answers and promises no verdict on
+        a repeat.
+        """
+
+        organization_id = _as_uuid("organization_id", organization_id)
+        provider = _verification_provider(provider)
+        connection_id = _as_uuid("connection_id", connection_id)
+        key = uuid4() if idempotency_key is None else _as_uuid("idempotency_key", idempotency_key)
+        try:
+            result = self.verify_connection(
+                organization_id,
+                body=VerifyConnectionRequest(connection_id=connection_id, provider=provider),
+                idempotency_key=key,
+            )
+        except ProoflineError as error:
+            pending = approval_pending(error, key, provider, connection_id)
+            if pending is None:
+                raise
+            return pending
+        return verified(result, key, provider, connection_id)
+
 
 class AsyncProoflineClient(AsyncOperations):
     def __init__(
@@ -1334,3 +1396,49 @@ class AsyncProoflineClient(AsyncOperations):
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
+
+    async def request_connection_verification(
+        self,
+        organization_id: UUID | str,
+        provider: VerificationProvider | str,
+        connection_id: UUID | str,
+        *,
+        idempotency_key: UUID | str | None = None,
+    ) -> ConnectionVerification:
+        """Request verification of a cloud connection and report where it stands.
+
+        A request the server records as an approval proposal returns
+        APPROVAL_REQUIRED with approval_url, the browser link where an
+        administrator reviews it. This method sends one request and does not
+        poll or wait.
+
+        The server's answer after browser approval is WATCHING for AWS: a receipt
+        for a watch whose verdict arrives later, not a verdict. For GCP and AZURE
+        it is VERDICT with state in the server's own word.
+
+        A call without idempotency_key sends a new key, which cannot recover an
+        earlier proposal. Pass the returned idempotency_key back, with the same
+        provider and connection, to ask about the same proposal.
+
+        Known limit: the public contract does not say what a repeat with the same
+        key returns after approval, and this helper was not tested against a live
+        server. It reports whatever the server answers and promises no verdict on
+        a repeat.
+        """
+
+        organization_id = _as_uuid("organization_id", organization_id)
+        provider = _verification_provider(provider)
+        connection_id = _as_uuid("connection_id", connection_id)
+        key = uuid4() if idempotency_key is None else _as_uuid("idempotency_key", idempotency_key)
+        try:
+            result = await self.verify_connection(
+                organization_id,
+                body=VerifyConnectionRequest(connection_id=connection_id, provider=provider),
+                idempotency_key=key,
+            )
+        except ProoflineError as error:
+            pending = approval_pending(error, key, provider, connection_id)
+            if pending is None:
+                raise
+            return pending
+        return verified(result, key, provider, connection_id)
