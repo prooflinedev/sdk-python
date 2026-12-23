@@ -56,6 +56,7 @@ from ._generated.models import (
 )
 from ._transport import VERSION as __version__
 from ._transport import ConfigurationProblem, ProoflineError, RevisionResponse, RunNowRefusal
+from .annotations import review_annotations
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
 from .exports import ExportDataset, ExportFormat, ExportGroupBy, ExportPage
 from .knowledge import KnowledgeResult, WalkthroughResult
@@ -130,4 +131,5 @@ __all__ = [
     "WalkthroughResult",
     "__version__",
     "models",
+    "review_annotations",
 ]
