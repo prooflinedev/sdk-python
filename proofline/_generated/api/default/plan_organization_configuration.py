@@ -104,11 +104,21 @@ def sync_detailed(
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, setting
-    `delivery_stall_threshold_minutes` requires admission to the Verify private beta, turning on
-    `fix_generation_enabled` requires admission to the Fixes private beta, and setting
-    `pull_request_description` to `PLACEHOLDER` requires admission to the PR automation private beta: an
-    organization that is not admitted gets 403 with the problem code `private_beta_required`.
+    proposal. Ordinary settings require no private beta admission. Changing `api_key_policy` requires
+    admission to the Enterprise IAM private beta (leaving it unchanged needs no admission), setting
+    `delivery_stall_threshold_minutes` requires admission to the Verify private beta (clearing or
+    omitting it needs no admission), turning on `fix_generation_enabled` requires admission to the Fixes
+    private beta (retaining an already-on value or turning it off needs no admission), changing model
+    bindings to select a `CUSTOM` proof binding without a saved connection requires admission to the
+    Custom providers private beta (keeping an unchanged binding, using a saved connection or leaving
+    `CUSTOM` needs no admission), and newly setting `pull_request_description` to `PLACEHOLDER` requires
+    admission to the private beta Workspace lists as Merge request automation for GitLab organizations
+    and PR automation for GitHub.com and GitHub Enterprise Server organizations (retaining a saved
+    `PLACEHOLDER`, setting `OFF` or clearing it needs no admission): an otherwise authorized
+    organization that lacks the needed admission gets 403 with the problem code `private_beta_required`,
+    distinct from `scope_required` or approval requirements. An organization administrator can open
+    Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+    if the list is collapsed, then select Request access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -150,11 +160,21 @@ def sync(
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, setting
-    `delivery_stall_threshold_minutes` requires admission to the Verify private beta, turning on
-    `fix_generation_enabled` requires admission to the Fixes private beta, and setting
-    `pull_request_description` to `PLACEHOLDER` requires admission to the PR automation private beta: an
-    organization that is not admitted gets 403 with the problem code `private_beta_required`.
+    proposal. Ordinary settings require no private beta admission. Changing `api_key_policy` requires
+    admission to the Enterprise IAM private beta (leaving it unchanged needs no admission), setting
+    `delivery_stall_threshold_minutes` requires admission to the Verify private beta (clearing or
+    omitting it needs no admission), turning on `fix_generation_enabled` requires admission to the Fixes
+    private beta (retaining an already-on value or turning it off needs no admission), changing model
+    bindings to select a `CUSTOM` proof binding without a saved connection requires admission to the
+    Custom providers private beta (keeping an unchanged binding, using a saved connection or leaving
+    `CUSTOM` needs no admission), and newly setting `pull_request_description` to `PLACEHOLDER` requires
+    admission to the private beta Workspace lists as Merge request automation for GitLab organizations
+    and PR automation for GitHub.com and GitHub Enterprise Server organizations (retaining a saved
+    `PLACEHOLDER`, setting `OFF` or clearing it needs no admission): an otherwise authorized
+    organization that lacks the needed admission gets 403 with the problem code `private_beta_required`,
+    distinct from `scope_required` or approval requirements. An organization administrator can open
+    Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+    if the list is collapsed, then select Request access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -187,11 +207,21 @@ async def asyncio_detailed(
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, setting
-    `delivery_stall_threshold_minutes` requires admission to the Verify private beta, turning on
-    `fix_generation_enabled` requires admission to the Fixes private beta, and setting
-    `pull_request_description` to `PLACEHOLDER` requires admission to the PR automation private beta: an
-    organization that is not admitted gets 403 with the problem code `private_beta_required`.
+    proposal. Ordinary settings require no private beta admission. Changing `api_key_policy` requires
+    admission to the Enterprise IAM private beta (leaving it unchanged needs no admission), setting
+    `delivery_stall_threshold_minutes` requires admission to the Verify private beta (clearing or
+    omitting it needs no admission), turning on `fix_generation_enabled` requires admission to the Fixes
+    private beta (retaining an already-on value or turning it off needs no admission), changing model
+    bindings to select a `CUSTOM` proof binding without a saved connection requires admission to the
+    Custom providers private beta (keeping an unchanged binding, using a saved connection or leaving
+    `CUSTOM` needs no admission), and newly setting `pull_request_description` to `PLACEHOLDER` requires
+    admission to the private beta Workspace lists as Merge request automation for GitLab organizations
+    and PR automation for GitHub.com and GitHub Enterprise Server organizations (retaining a saved
+    `PLACEHOLDER`, setting `OFF` or clearing it needs no admission): an otherwise authorized
+    organization that lacks the needed admission gets 403 with the problem code `private_beta_required`,
+    distinct from `scope_required` or approval requirements. An organization administrator can open
+    Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+    if the list is collapsed, then select Request access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -231,11 +261,21 @@ async def asyncio(
 
      Previews a replacement or patch and returns the base revision, changes by key, validation results
     and required approval categories. The preview hides protected values and saves no change or
-    proposal. Changing `api_key_policy` requires admission to the Enterprise IAM private beta, setting
-    `delivery_stall_threshold_minutes` requires admission to the Verify private beta, turning on
-    `fix_generation_enabled` requires admission to the Fixes private beta, and setting
-    `pull_request_description` to `PLACEHOLDER` requires admission to the PR automation private beta: an
-    organization that is not admitted gets 403 with the problem code `private_beta_required`.
+    proposal. Ordinary settings require no private beta admission. Changing `api_key_policy` requires
+    admission to the Enterprise IAM private beta (leaving it unchanged needs no admission), setting
+    `delivery_stall_threshold_minutes` requires admission to the Verify private beta (clearing or
+    omitting it needs no admission), turning on `fix_generation_enabled` requires admission to the Fixes
+    private beta (retaining an already-on value or turning it off needs no admission), changing model
+    bindings to select a `CUSTOM` proof binding without a saved connection requires admission to the
+    Custom providers private beta (keeping an unchanged binding, using a saved connection or leaving
+    `CUSTOM` needs no admission), and newly setting `pull_request_description` to `PLACEHOLDER` requires
+    admission to the private beta Workspace lists as Merge request automation for GitLab organizations
+    and PR automation for GitHub.com and GitHub Enterprise Server organizations (retaining a saved
+    `PLACEHOLDER`, setting `OFF` or clearing it needs no admission): an otherwise authorized
+    organization that lacks the needed admission gets 403 with the problem code `private_beta_required`,
+    distinct from `scope_required` or approval requirements. An organization administrator can open
+    Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+    if the list is collapsed, then select Request access for the matching feature.
 
     Args:
         org_id (UUID):

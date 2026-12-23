@@ -355,6 +355,19 @@ async def test_export_iterator_validates_bound_before_requests(mode: str, bound:
 
 
 @MODES
+@pytest.mark.parametrize("cursor", ["", "   ", "a b", "a\nb", "x" * 8193, 42, ["a"]])
+async def test_export_cursor_is_validated_before_requests(mode: str, cursor: Any) -> None:
+    kwargs = {"from_time": "2026-10-01T00:00:00Z", "to_time": "2026-10-25T00:00:00Z"}
+    with Server(lambda request, index: Reply(body={})) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ValueError, match="Export cursor"):
+                await call(client, "export_reviews", ORG, "reviews", cursor=cursor, **kwargs)
+            with pytest.raises(ValueError, match="Export cursor"):
+                await next_export(client.iter_export_pages(ORG, "reviews", cursor=cursor, **kwargs))
+        assert not server.requests
+
+
+@MODES
 @pytest.mark.parametrize(
     ("cursors", "resume", "yielded"),
     [

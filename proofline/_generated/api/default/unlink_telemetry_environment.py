@@ -62,7 +62,8 @@ def sync_detailed(
 ) -> Response[Problem | TelemetryConnectionView]:
     """Unlink a telemetry connection from an environment
 
-     Only an organization administrator with a fresh browser session can make this change.
+     Only an organization administrator with a fresh browser session can make this change. You can unlink
+    an environment after access to Investigations ends.
 
     Args:
         org_id (UUID):
@@ -99,7 +100,8 @@ def sync(
 ) -> Problem | TelemetryConnectionView | None:
     """Unlink a telemetry connection from an environment
 
-     Only an organization administrator with a fresh browser session can make this change.
+     Only an organization administrator with a fresh browser session can make this change. You can unlink
+    an environment after access to Investigations ends.
 
     Args:
         org_id (UUID):
@@ -131,7 +133,8 @@ async def asyncio_detailed(
 ) -> Response[Problem | TelemetryConnectionView]:
     """Unlink a telemetry connection from an environment
 
-     Only an organization administrator with a fresh browser session can make this change.
+     Only an organization administrator with a fresh browser session can make this change. You can unlink
+    an environment after access to Investigations ends.
 
     Args:
         org_id (UUID):
@@ -166,7 +169,8 @@ async def asyncio(
 ) -> Problem | TelemetryConnectionView | None:
     """Unlink a telemetry connection from an environment
 
-     Only an organization administrator with a fresh browser session can make this change.
+     Only an organization administrator with a fresh browser session can make this change. You can unlink
+    an environment after access to Investigations ends.
 
     Args:
         org_id (UUID):

@@ -59,7 +59,8 @@ def sync_detailed(
 ) -> Response[Problem | TelemetryDisconnected]:
     """Disconnect a telemetry provider
 
-     Only an organization administrator with a fresh browser session can make this change.
+     Only an organization administrator with a fresh browser session can make this change. You can
+    disconnect a provider after access to Investigations ends.
 
     Args:
         org_id (UUID):
@@ -93,7 +94,8 @@ def sync(
 ) -> Problem | TelemetryDisconnected | None:
     """Disconnect a telemetry provider
 
-     Only an organization administrator with a fresh browser session can make this change.
+     Only an organization administrator with a fresh browser session can make this change. You can
+    disconnect a provider after access to Investigations ends.
 
     Args:
         org_id (UUID):
@@ -122,7 +124,8 @@ async def asyncio_detailed(
 ) -> Response[Problem | TelemetryDisconnected]:
     """Disconnect a telemetry provider
 
-     Only an organization administrator with a fresh browser session can make this change.
+     Only an organization administrator with a fresh browser session can make this change. You can
+    disconnect a provider after access to Investigations ends.
 
     Args:
         org_id (UUID):
@@ -154,7 +157,8 @@ async def asyncio(
 ) -> Problem | TelemetryDisconnected | None:
     """Disconnect a telemetry provider
 
-     Only an organization administrator with a fresh browser session can make this change.
+     Only an organization administrator with a fresh browser session can make this change. You can
+    disconnect a provider after access to Investigations ends.
 
     Args:
         org_id (UUID):

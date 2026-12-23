@@ -73,10 +73,12 @@ def sync_detailed(
     `AWS_AMPLIFY`. `commit_sha` must be a full 40-character lowercase commit SHA; a branch, tag or
     abbreviated SHA gets 400. Verify is in private beta. An organization outside the beta starts no new
     verification, but this read can still return provider deployment observations and previously
-    recorded verifications within the caller's access. An unverified entry records a deployment without
-    qualifying verification. `recorded: false` or an absent entry means this read returned no matching
-    deployment record. It does not show that no deployment happened. A repository outside the token's
-    repository restriction or organization returns 404.
+    recorded verifications within the caller's access. An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for Verify. An unverified entry records a deployment
+    without qualifying verification. `recorded: false` or an absent entry means this read returned no
+    matching deployment record. It does not show that no deployment happened. A repository outside the
+    token's repository restriction or organization returns 404.
 
     Args:
         org_id (UUID):
@@ -125,10 +127,12 @@ def sync(
     `AWS_AMPLIFY`. `commit_sha` must be a full 40-character lowercase commit SHA; a branch, tag or
     abbreviated SHA gets 400. Verify is in private beta. An organization outside the beta starts no new
     verification, but this read can still return provider deployment observations and previously
-    recorded verifications within the caller's access. An unverified entry records a deployment without
-    qualifying verification. `recorded: false` or an absent entry means this read returned no matching
-    deployment record. It does not show that no deployment happened. A repository outside the token's
-    repository restriction or organization returns 404.
+    recorded verifications within the caller's access. An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for Verify. An unverified entry records a deployment
+    without qualifying verification. `recorded: false` or an absent entry means this read returned no
+    matching deployment record. It does not show that no deployment happened. A repository outside the
+    token's repository restriction or organization returns 404.
 
     Args:
         org_id (UUID):
@@ -172,10 +176,12 @@ async def asyncio_detailed(
     `AWS_AMPLIFY`. `commit_sha` must be a full 40-character lowercase commit SHA; a branch, tag or
     abbreviated SHA gets 400. Verify is in private beta. An organization outside the beta starts no new
     verification, but this read can still return provider deployment observations and previously
-    recorded verifications within the caller's access. An unverified entry records a deployment without
-    qualifying verification. `recorded: false` or an absent entry means this read returned no matching
-    deployment record. It does not show that no deployment happened. A repository outside the token's
-    repository restriction or organization returns 404.
+    recorded verifications within the caller's access. An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for Verify. An unverified entry records a deployment
+    without qualifying verification. `recorded: false` or an absent entry means this read returned no
+    matching deployment record. It does not show that no deployment happened. A repository outside the
+    token's repository restriction or organization returns 404.
 
     Args:
         org_id (UUID):
@@ -222,10 +228,12 @@ async def asyncio(
     `AWS_AMPLIFY`. `commit_sha` must be a full 40-character lowercase commit SHA; a branch, tag or
     abbreviated SHA gets 400. Verify is in private beta. An organization outside the beta starts no new
     verification, but this read can still return provider deployment observations and previously
-    recorded verifications within the caller's access. An unverified entry records a deployment without
-    qualifying verification. `recorded: false` or an absent entry means this read returned no matching
-    deployment record. It does not show that no deployment happened. A repository outside the token's
-    repository restriction or organization returns 404.
+    recorded verifications within the caller's access. An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for Verify. An unverified entry records a deployment
+    without qualifying verification. `recorded: false` or an absent entry means this read returned no
+    matching deployment record. It does not show that no deployment happened. A repository outside the
+    token's repository restriction or organization returns 404.
 
     Args:
         org_id (UUID):

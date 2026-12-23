@@ -82,7 +82,9 @@ def sync_detailed(
     with every protected value withheld, the prompt digest a start names, and the ID and vendor of each
     active connection that allowlists the target repository. Requires access to every repository in the
     review. Coding-agent sessions are in the Fixes private beta: an organization that is not admitted
-    gets 403 with the problem code `private_beta_required`.
+    gets HTTP 403 with the problem code `private_beta_required`. An organization administrator can open
+    Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+    if the list is collapsed, then select Request access for Fixes.
 
     Args:
         org_id (UUID):
@@ -120,7 +122,9 @@ def sync(
     with every protected value withheld, the prompt digest a start names, and the ID and vendor of each
     active connection that allowlists the target repository. Requires access to every repository in the
     review. Coding-agent sessions are in the Fixes private beta: an organization that is not admitted
-    gets 403 with the problem code `private_beta_required`.
+    gets HTTP 403 with the problem code `private_beta_required`. An organization administrator can open
+    Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+    if the list is collapsed, then select Request access for Fixes.
 
     Args:
         org_id (UUID):
@@ -153,7 +157,9 @@ async def asyncio_detailed(
     with every protected value withheld, the prompt digest a start names, and the ID and vendor of each
     active connection that allowlists the target repository. Requires access to every repository in the
     review. Coding-agent sessions are in the Fixes private beta: an organization that is not admitted
-    gets 403 with the problem code `private_beta_required`.
+    gets HTTP 403 with the problem code `private_beta_required`. An organization administrator can open
+    Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+    if the list is collapsed, then select Request access for Fixes.
 
     Args:
         org_id (UUID):
@@ -189,7 +195,9 @@ async def asyncio(
     with every protected value withheld, the prompt digest a start names, and the ID and vendor of each
     active connection that allowlists the target repository. Requires access to every repository in the
     review. Coding-agent sessions are in the Fixes private beta: an organization that is not admitted
-    gets 403 with the problem code `private_beta_required`.
+    gets HTTP 403 with the problem code `private_beta_required`. An organization administrator can open
+    Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+    if the list is collapsed, then select Request access for Fixes.
 
     Args:
         org_id (UUID):

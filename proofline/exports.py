@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal
@@ -14,10 +15,61 @@ from ._transport import MAX_RESPONSE_BYTES, ProoflineError
 
 ExportDataset = Literal["reviews", "finding_outcomes", "finding_validations", "spend", "findings"]
 ExportFormat = Literal["csv", "ndjson"]
+ExportGroupBy = Literal["repository", "environment", "risk_domain", "severity", "subject_kind"]
 
 # Version 2 of the finding datasets adds code-lane rows. Version 1 stays accepted from servers
 # that have not moved to version 2.
 _VERSIONS: dict[str, tuple[str, ...]] = {"findings": ("1", "2"), "finding_validations": ("1", "2")}
+
+# RFC3339 only: a calendar date, a time, and an explicit offset. ISO week dates
+# (2026-W50-4T00:00:00Z) and other ISO 8601 forms are not accepted here.
+_RFC3339 = re.compile(
+    r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)",
+    re.ASCII,
+)
+_NAIVE_INSTANT = re.compile(r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?", re.ASCII)
+_FRACTION = re.compile(r"\.(\d+)", re.ASCII)
+
+# The server refuses a longer cursor.
+_MAX_CURSOR_BYTES = 8_192
+
+
+def _parse_export_instant(value: str, name: str) -> tuple[datetime, int]:
+    if (
+        not isinstance(value, str)
+        or len(value) > 64
+        or not (_RFC3339.fullmatch(value) or _NAIVE_INSTANT.fullmatch(value))
+    ):
+        raise ValueError(f"Export {name} must be an RFC3339 timestamp.")
+    if _NAIVE_INSTANT.fullmatch(value):
+        raise ValueError(f"Export {name} must include a timezone.")
+    # datetime keeps only microseconds. Carry the remaining nanoseconds
+    # separately so window comparisons stay exact.
+    fraction = _FRACTION.search(value)
+    digits = fraction.group(1) if fraction else ""
+    extra = int(digits[6:9].ljust(3, "0")) if len(digits) > 6 else 0
+    parsable = value
+    if fraction is not None and len(digits) > 6:
+        parsable = f"{value[: fraction.start()]}.{digits[:6]}{value[fraction.end() :]}"
+    try:
+        instant = datetime.fromisoformat(parsable.replace("z", "Z").replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError(f"Export {name} must be an RFC3339 timestamp.") from None
+    return instant, extra
+
+
+def _export_cursor(cursor: object) -> None:
+    # The message never repeats the cursor, which is signed server state.
+    if (
+        not isinstance(cursor, str)
+        or not cursor
+        or any(ord(character) <= 0x20 or ord(character) == 0x7F for character in cursor)
+        or len(cursor.encode("utf-8")) > _MAX_CURSOR_BYTES
+    ):
+        raise ValueError(
+            "Export cursor must be a non-empty string of at most 8192 bytes "
+            "without whitespace or control characters."
+        )
 
 
 @dataclass(frozen=True)
@@ -43,8 +95,7 @@ def decode_export(
         ):
             raise ValueError
         horizon = response.headers["x-proofline-export-settled-until"]
-        if datetime.fromisoformat(horizon.replace("Z", "+00:00")).tzinfo is None:
-            raise ValueError
+        _parse_export_instant(horizon, "settled-until")
         text = response.content.decode("utf-8")
         if format == "csv":
             records = parse_csv(text)

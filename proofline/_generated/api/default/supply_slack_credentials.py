@@ -70,8 +70,7 @@ def sync_detailed(
     """Supply credentials for a customer Slack app
 
      Only the administrator who started this installation can supply its bot token and signing secret.
-    Neither value is returned. Requires a fresh administrator browser session and admission to the Slack
-    private beta.
+    Neither value is returned. Requires a fresh administrator browser session.
 
     Args:
         org_id (UUID):
@@ -109,8 +108,7 @@ def sync(
     """Supply credentials for a customer Slack app
 
      Only the administrator who started this installation can supply its bot token and signing secret.
-    Neither value is returned. Requires a fresh administrator browser session and admission to the Slack
-    private beta.
+    Neither value is returned. Requires a fresh administrator browser session.
 
     Args:
         org_id (UUID):
@@ -143,8 +141,7 @@ async def asyncio_detailed(
     """Supply credentials for a customer Slack app
 
      Only the administrator who started this installation can supply its bot token and signing secret.
-    Neither value is returned. Requires a fresh administrator browser session and admission to the Slack
-    private beta.
+    Neither value is returned. Requires a fresh administrator browser session.
 
     Args:
         org_id (UUID):
@@ -180,8 +177,7 @@ async def asyncio(
     """Supply credentials for a customer Slack app
 
      Only the administrator who started this installation can supply its bot token and signing secret.
-    Neither value is returned. Requires a fresh administrator browser session and admission to the Slack
-    private beta.
+    Neither value is returned. Requires a fresh administrator browser session.
 
     Args:
         org_id (UUID):

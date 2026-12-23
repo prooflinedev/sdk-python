@@ -11,21 +11,88 @@ from uuid import UUID
 import httpx2
 import pytest
 
-from proofline import ProoflineError
+from proofline import ExportGroupBy, ProoflineError
 from proofline._transport import MAX_RESPONSE_BYTES
 from proofline.exports import ExportDataset, decode_export
 
 
-def response(text: str) -> httpx2.Response:
+def response(text: str, *, settled_until: str | None = "2026-11-16T00:00:00Z") -> httpx2.Response:
+    headers = {
+        "Content-Type": "text/csv",
+        "X-Proofline-Export-Version": "1",
+    }
+    if settled_until is not None:
+        headers["X-Proofline-Export-Settled-Until"] = settled_until
     return httpx2.Response(
         200,
         content=text.encode(),
-        headers={
-            "Content-Type": "text/csv",
-            "X-Proofline-Export-Version": "1",
-            "X-Proofline-Export-Settled-Until": "2026-11-16T00:00:00Z",
-        },
+        headers=httpx2.Headers(headers, encoding="utf-8"),
     )
+
+
+@pytest.mark.parametrize(
+    "settled_until",
+    [
+        "2026-11-16T00:00:00z",
+        "2026-11-16t00:00:00z",
+        "2026-11-16t00:00:00Z",
+        "2026-11-16T00:00:00Z",
+        "2026-11-16T00:00:00+00:00",
+        "2026-11-16T00:00:00-05:30",
+        "2026-11-16T00:00:00+05:30",
+        "2026-11-16T00:00:00.5Z",
+        "2026-11-16T00:00:00.123456789Z",
+        "2026-11-16T00:00:00.123456789+05:30",
+        "2026-11-16T00:00:00." + "0" * 43 + "Z",
+    ],
+)
+def test_settled_until_accepts_rfc3339_including_lowercase_z(settled_until: str) -> None:
+    page = decode_export(
+        response("dataset_version,claim\n1,ok\n", settled_until=settled_until),
+        "csv",
+        "reviews",
+    )
+    assert page.settled_until == settled_until
+    assert page.rows == [{"dataset_version": "1", "claim": "ok"}]
+
+
+@pytest.mark.parametrize(
+    "settled_until",
+    [
+        None,
+        "",
+        "2026-11-16T00:00:00",
+        "2026-11-16",
+        "not-a-timestamp",
+        "2026-W50-4T00:00:00Z",
+        "20260101T000000Z",
+        "2026-01-01T00:00+00:00",
+        "2026-01-01T00:00Z",
+        "2026-11-16T00:00:00+00",
+        "2026-11-16T00:00:00+0000",
+        "2026-11-16T00:00:00+00:60",
+        "2026-11-16T00:00:00+24:00",
+        "2026-11-16 00:00:00Z",
+        "2026-11-16 00:00:00+00:00",
+        "202٦-11-16T00:00:00Z",
+        "2026-11-16T00:00:00.000000٠٠١Z",
+        "2026-02-30T00:00:00Z",
+        "2026-02-29T00:00:00Z",
+        "2026-11-16T00:00:00." + "0" * 44 + "Z",
+    ],
+)
+def test_settled_until_rejects_missing_naive_and_malformed_values(
+    settled_until: str | None,
+) -> None:
+    with pytest.raises(ProoflineError) as caught:
+        decode_export(
+            response("dataset_version,claim\n1,ok\n", settled_until=settled_until),
+            "csv",
+            "reviews",
+        )
+    assert caught.value.type == "urn:proofline:sdk:invalid-response"
+    assert caught.value.status == 200
+    assert caught.value.detail == "The export body or metadata is invalid."
 
 
 @pytest.mark.parametrize("size", [131_072, 131_073, 150_000])
@@ -151,10 +218,13 @@ def test_export_refuses_an_unusable_window_before_any_request(from_time: str) ->
             )
 
 
-ORG = UUID("00000000-0000-0000-0000-000000000001")
+ORG = UUID("abcdef01-2345-6789-abcd-ef0123456789")
 
 VALID_WINDOWS = [
+    ("2026-11-01T00:00:00." + "0" * 43 + "Z", "2026-11-01T00:00:00.000000001Z"),
     ("2026-11-01T00:00:00Z", "2026-12-02T00:00:00Z"),
+    ("2026-11-01T00:00:00.000000001Z", "2026-12-02T00:00:00.000000001Z"),
+    ("2026-11-01T00:00:00.000000002Z", "2026-12-02T00:00:00.000000001Z"),
     ("2026-11-01T00:00:00+05:30", "2026-11-08T00:00:00+05:30"),
     ("2026-11-01t00:00:00z", "2026-11-01T00:00:01Z"),
     ("2026-11-01T00:00:00.500Z", "2026-11-02T00:00:00Z"),
@@ -162,6 +232,13 @@ VALID_WINDOWS = [
 ]
 
 INVALID_WINDOWS = [
+    (
+        "2026-11-01T00:00:00." + "0" * 44 + "Z",
+        "2026-11-02T00:00:00Z",
+        "from must be an RFC3339 timestamp",
+    ),
+    ("202٦-11-01T00:00:00Z", "2026-11-02T00:00:00Z", "from must be an RFC3339 timestamp"),
+    ("2026-11-01T00:00:00Z", "2026-11-02T00:00:00.000000٠٠١Z", "to must be an RFC3339 timestamp"),
     ("2026-11-01T00:00:00", "2026-11-02T00:00:00Z", "from must include a timezone"),
     ("2026-11-01T00:00:00Z", "2026-11-02T00:00:00", "to must include a timezone"),
     ("yesterday", "2026-11-02T00:00:00Z", "from must be an RFC3339 timestamp"),
@@ -170,10 +247,14 @@ INVALID_WINDOWS = [
     ("2026-11-01T00:00:00+00:00", "2026-W50-4T00:00:00+00:00", "to must be an RFC3339 timestamp"),
     ("2026-11-01", "2026-11-02", "from must be an RFC3339 timestamp"),
     ("2026-11-01T00:00:00+0000", "2026-11-02T00:00:00Z", "from must be an RFC3339 timestamp"),
+    ("2026-11-01T00:00:00+00:60", "2026-11-02T00:00:00Z", "from must be an RFC3339 timestamp"),
     ("2026-02-30T00:00:00Z", "2026-03-02T00:00:00Z", "from must be an RFC3339 timestamp"),
     ("2026-11-02T00:00:00Z", "2026-11-01T00:00:00Z", "must end after they start"),
     ("2026-11-01T00:00:00Z", "2026-11-01T00:00:00Z", "must end after they start"),
     ("2026-11-01T00:00:00Z", "2026-12-02T00:00:01Z", "cover at most 31 days"),
+    ("2026-11-01T00:00:00Z", "2026-12-02T00:00:00.000000001Z", "cover at most 31 days"),
+    ("2026-11-01T00:00:00.000000999Z", "2026-12-02T00:00:00.000001Z", "cover at most 31 days"),
+    ("2026-11-01T00:00:00.000000001Z", "2027-02-01T00:00:00Z", "cover at most 31 days"),
     ("2026-12-11T00:00:00.0000002Z", "2026-12-11T00:00:00.0000001Z", "must end after they start"),
 ]
 
@@ -192,34 +273,89 @@ def export_page() -> httpx2.Response:
 
 
 def run_sync_client(
-    from_time: str, to_time: str, calls: list[object], dataset: str = "reviews"
+    from_time: str,
+    to_time: str,
+    calls: list[object],
+    dataset: str = "reviews",
+    group_by: str | None = None,
+    *,
+    organization_id: UUID | str = ORG,
+    paginate: bool = False,
+    cursor: object = None,
 ) -> None:
     from proofline import ProoflineClient
 
     def get(url: str, **kwargs: object) -> httpx2.Response:
         calls.append(kwargs.get("params"))
+        assert url == f"/api/v1/organizations/{ORG}/exports/{dataset}"
         return export_page()
 
     with ProoflineClient("test-token", base_url="http://127.0.0.1:9") as client:
         setattr(client._http, "get", get)
-        client.export_reviews(ORG, dataset, from_time=from_time, to_time=to_time)
+        filters = {
+            "from_time": from_time,
+            "to_time": to_time,
+            "group_by": group_by,
+            "cursor": cursor,
+        }
+        if paginate:
+            next(client.iter_export_pages(organization_id, dataset, **filters))
+        else:
+            client.export_reviews(organization_id, dataset, **filters)
 
 
 def run_async_client(
-    from_time: str, to_time: str, calls: list[object], dataset: str = "reviews"
+    from_time: str,
+    to_time: str,
+    calls: list[object],
+    dataset: str = "reviews",
+    group_by: str | None = None,
+    *,
+    organization_id: UUID | str = ORG,
+    paginate: bool = False,
+    cursor: object = None,
 ) -> None:
     from proofline import AsyncProoflineClient
 
     async def get(url: str, **kwargs: object) -> httpx2.Response:
         calls.append(kwargs.get("params"))
+        assert url == f"/api/v1/organizations/{ORG}/exports/{dataset}"
         return export_page()
 
     async def run() -> None:
         async with AsyncProoflineClient("test-token", base_url="http://127.0.0.1:9") as client:
             setattr(client._http, "get", get)
-            await client.export_reviews(ORG, dataset, from_time=from_time, to_time=to_time)
+            filters = {
+                "from_time": from_time,
+                "to_time": to_time,
+                "group_by": group_by,
+                "cursor": cursor,
+            }
+            if paginate:
+                await anext(client.iter_export_pages(organization_id, dataset, **filters))
+            else:
+                await client.export_reviews(organization_id, dataset, **filters)
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("organization_id", ["", "not-a-uuid", "../other", "org?x=1", None, 42])
+@pytest.mark.parametrize("paginate", [False, True])
+def test_invalid_organization_id_fails_before_http(organization_id: object, paginate: bool) -> None:
+    for run in (run_sync_client, run_async_client):
+        calls: list[object] = []
+        with pytest.raises(ValueError, match="organization_id"):
+            run(*VALID_WINDOWS[0], calls, organization_id=organization_id, paginate=paginate)
+        assert calls == []
+
+
+@pytest.mark.parametrize("organization_id", [ORG, str(ORG), str(ORG).upper()])
+@pytest.mark.parametrize("paginate", [False, True])
+def test_exports_use_canonical_organization_id(organization_id: UUID | str, paginate: bool) -> None:
+    for run in (run_sync_client, run_async_client):
+        calls: list[object] = []
+        run(*VALID_WINDOWS[0], calls, organization_id=organization_id, paginate=paginate)
+        assert len(calls) == 1
 
 
 @pytest.mark.parametrize(("from_time", "to_time"), VALID_WINDOWS)
@@ -269,3 +405,60 @@ def test_each_accepted_dataset_sends_one_request_in_both_clients(dataset: str) -
         calls: list[object] = []
         run(*VALID_WINDOWS[0], calls, dataset)
         assert len(calls) == 1
+
+
+GROUPS = ("repository", "environment", "risk_domain", "severity", "subject_kind")
+
+
+@pytest.mark.parametrize("group_by", ["", "owner"])
+def test_unknown_group_by_fails_before_any_request_in_both_clients(group_by: str) -> None:
+    for run in (run_sync_client, run_async_client):
+        calls: list[object] = []
+        with pytest.raises(ValueError, match="group_by") as error:
+            run(*VALID_WINDOWS[0], calls, "finding_outcomes", group_by)
+        assert calls == []
+        for group in GROUPS:
+            assert group in str(error.value)
+
+
+@pytest.mark.parametrize("dataset", ["reviews", "finding_validations", "spend", "findings"])
+def test_group_by_requires_finding_outcomes_in_both_clients(dataset: str) -> None:
+    for run in (run_sync_client, run_async_client):
+        calls: list[object] = []
+        with pytest.raises(ValueError, match="group_by is only supported for finding_outcomes"):
+            run(*VALID_WINDOWS[0], calls, dataset, "repository")
+        assert calls == []
+
+
+@pytest.mark.parametrize("group_by", GROUPS)
+def test_finding_outcomes_sends_the_selected_group_in_both_clients(group_by: ExportGroupBy) -> None:
+    start, end = VALID_WINDOWS[0]
+    for run in (run_sync_client, run_async_client):
+        calls: list[object] = []
+        run(start, end, calls, "finding_outcomes", group_by)
+        assert calls == [{"from": start, "to": end, "format": "ndjson", "group_by": group_by}]
+
+
+@pytest.mark.parametrize(
+    "cursor",
+    ["", "   ", "a b", "a\nb", "a\x00b", "a\x7fb", "x" * 8193, "é" * 4097, 42, b"opaque", ["a"]],
+)
+@pytest.mark.parametrize("paginate", [False, True])
+def test_invalid_cursor_fails_before_any_request_in_both_clients(
+    cursor: object, paginate: bool
+) -> None:
+    for run in (run_sync_client, run_async_client):
+        calls: list[object] = []
+        with pytest.raises(ValueError, match="Export cursor"):
+            run(*VALID_WINDOWS[0], calls, cursor=cursor, paginate=paginate)
+        assert calls == []
+
+
+@pytest.mark.parametrize("cursor", ["opaque/+cursor", "x" * 8192])
+@pytest.mark.parametrize("paginate", [False, True])
+def test_valid_cursor_is_forwarded_unchanged_in_both_clients(cursor: str, paginate: bool) -> None:
+    start, end = VALID_WINDOWS[0]
+    for run in (run_sync_client, run_async_client):
+        calls: list[object] = []
+        run(start, end, calls, cursor=cursor, paginate=paginate)
+        assert calls == [{"from": start, "to": end, "format": "ndjson", "cursor": cursor}]

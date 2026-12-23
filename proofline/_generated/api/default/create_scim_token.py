@@ -56,9 +56,12 @@ def sync_detailed(
 ) -> Response[CreatedScimToken | Problem]:
     """Create a SCIM provisioning token
 
-     Issue a new SCIM bearer token for an organization's identity provider directory sync. Requires a
-    fresh full browser session for an organization owner and admission to the Enterprise IAM private
-    beta.
+     Issue a SCIM bearer token for directory sync. The organization owner needs a fresh full browser
+    session. Requires admission to the Enterprise IAM private beta. Without admission, an otherwise
+    authorized request returns HTTP 403 with `private_beta_required`. Owners can still list and revoke
+    SCIM tokens after admission ends. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
 
     Args:
         org_id (UUID):
@@ -89,9 +92,12 @@ def sync(
 ) -> CreatedScimToken | Problem | None:
     """Create a SCIM provisioning token
 
-     Issue a new SCIM bearer token for an organization's identity provider directory sync. Requires a
-    fresh full browser session for an organization owner and admission to the Enterprise IAM private
-    beta.
+     Issue a SCIM bearer token for directory sync. The organization owner needs a fresh full browser
+    session. Requires admission to the Enterprise IAM private beta. Without admission, an otherwise
+    authorized request returns HTTP 403 with `private_beta_required`. Owners can still list and revoke
+    SCIM tokens after admission ends. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
 
     Args:
         org_id (UUID):
@@ -117,9 +123,12 @@ async def asyncio_detailed(
 ) -> Response[CreatedScimToken | Problem]:
     """Create a SCIM provisioning token
 
-     Issue a new SCIM bearer token for an organization's identity provider directory sync. Requires a
-    fresh full browser session for an organization owner and admission to the Enterprise IAM private
-    beta.
+     Issue a SCIM bearer token for directory sync. The organization owner needs a fresh full browser
+    session. Requires admission to the Enterprise IAM private beta. Without admission, an otherwise
+    authorized request returns HTTP 403 with `private_beta_required`. Owners can still list and revoke
+    SCIM tokens after admission ends. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
 
     Args:
         org_id (UUID):
@@ -148,9 +157,12 @@ async def asyncio(
 ) -> CreatedScimToken | Problem | None:
     """Create a SCIM provisioning token
 
-     Issue a new SCIM bearer token for an organization's identity provider directory sync. Requires a
-    fresh full browser session for an organization owner and admission to the Enterprise IAM private
-    beta.
+     Issue a SCIM bearer token for directory sync. The organization owner needs a fresh full browser
+    session. Requires admission to the Enterprise IAM private beta. Without admission, an otherwise
+    authorized request returns HTTP 403 with `private_beta_required`. Owners can still list and revoke
+    SCIM tokens after admission ends. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
 
     Args:
         org_id (UUID):

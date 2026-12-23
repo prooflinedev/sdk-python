@@ -67,8 +67,15 @@ def sync_detailed(
     """Enable organization SSO enforcement
 
      Require members of an organization to hold a live single sign-on assertion. Requires a fresh full
-    browser session for an organization administrator holding a live assertion and admission to the
-    Enterprise IAM private beta.
+    browser session for an organization administrator holding a live assertion.
+
+    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
+
+    After access ends, authorized users can still read SSO status and organization administrators can
+    disable SSO enforcement.
 
     Args:
         org_id (UUID):
@@ -103,8 +110,15 @@ def sync(
     """Enable organization SSO enforcement
 
      Require members of an organization to hold a live single sign-on assertion. Requires a fresh full
-    browser session for an organization administrator holding a live assertion and admission to the
-    Enterprise IAM private beta.
+    browser session for an organization administrator holding a live assertion.
+
+    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
+
+    After access ends, authorized users can still read SSO status and organization administrators can
+    disable SSO enforcement.
 
     Args:
         org_id (UUID):
@@ -134,8 +148,15 @@ async def asyncio_detailed(
     """Enable organization SSO enforcement
 
      Require members of an organization to hold a live single sign-on assertion. Requires a fresh full
-    browser session for an organization administrator holding a live assertion and admission to the
-    Enterprise IAM private beta.
+    browser session for an organization administrator holding a live assertion.
+
+    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
+
+    After access ends, authorized users can still read SSO status and organization administrators can
+    disable SSO enforcement.
 
     Args:
         org_id (UUID):
@@ -168,8 +189,15 @@ async def asyncio(
     """Enable organization SSO enforcement
 
      Require members of an organization to hold a live single sign-on assertion. Requires a fresh full
-    browser session for an organization administrator holding a live assertion and admission to the
-    Enterprise IAM private beta.
+    browser session for an organization administrator holding a live assertion.
+
+    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
+
+    After access ends, authorized users can still read SSO status and organization administrators can
+    disable SSO enforcement.
 
     Args:
         org_id (UUID):

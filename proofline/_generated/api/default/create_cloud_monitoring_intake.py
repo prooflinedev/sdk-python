@@ -63,6 +63,14 @@ def sync_detailed(
     webhook credential once. Takes a fresh browser session of an organization administrator, or of a
     GitLab group Owner during setup.
 
+    The Google Cloud read connection is generally available. Issuing an alert intake requires admission
+    to the Investigations private beta. Without admission, an otherwise eligible caller receives HTTP
+    403 with `private_beta_required`.
+
+    An administrator of the organization that owns the connection can open Settings → Workspace →
+    General & Notifications → Private beta. If the list is collapsed, select “Show features in private
+    beta”. Then choose “Request access” next to Investigations.
+
     Args:
         org_id (UUID):
         conn_id (UUID):
@@ -99,6 +107,14 @@ def sync(
     webhook credential once. Takes a fresh browser session of an organization administrator, or of a
     GitLab group Owner during setup.
 
+    The Google Cloud read connection is generally available. Issuing an alert intake requires admission
+    to the Investigations private beta. Without admission, an otherwise eligible caller receives HTTP
+    403 with `private_beta_required`.
+
+    An administrator of the organization that owns the connection can open Settings → Workspace →
+    General & Notifications → Private beta. If the list is collapsed, select “Show features in private
+    beta”. Then choose “Request access” next to Investigations.
+
     Args:
         org_id (UUID):
         conn_id (UUID):
@@ -129,6 +145,14 @@ async def asyncio_detailed(
      Issues a Cloud Monitoring alert intake for a Google Cloud connection. The response carries the
     webhook credential once. Takes a fresh browser session of an organization administrator, or of a
     GitLab group Owner during setup.
+
+    The Google Cloud read connection is generally available. Issuing an alert intake requires admission
+    to the Investigations private beta. Without admission, an otherwise eligible caller receives HTTP
+    403 with `private_beta_required`.
+
+    An administrator of the organization that owns the connection can open Settings → Workspace →
+    General & Notifications → Private beta. If the list is collapsed, select “Show features in private
+    beta”. Then choose “Request access” next to Investigations.
 
     Args:
         org_id (UUID):
@@ -163,6 +187,14 @@ async def asyncio(
      Issues a Cloud Monitoring alert intake for a Google Cloud connection. The response carries the
     webhook credential once. Takes a fresh browser session of an organization administrator, or of a
     GitLab group Owner during setup.
+
+    The Google Cloud read connection is generally available. Issuing an alert intake requires admission
+    to the Investigations private beta. Without admission, an otherwise eligible caller receives HTTP
+    403 with `private_beta_required`.
+
+    An administrator of the organization that owns the connection can open Settings → Workspace →
+    General & Notifications → Private beta. If the list is collapsed, select “Show features in private
+    beta”. Then choose “Request access” next to Investigations.
 
     Args:
         org_id (UUID):

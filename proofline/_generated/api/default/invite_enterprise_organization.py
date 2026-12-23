@@ -66,8 +66,17 @@ def sync_detailed(
 ) -> Response[InvitationView | Problem]:
     """Invite an organization to an enterprise
 
-     An enterprise administrator can invite an organization by ID from a browser session with Enterprise
-    IAM beta access. The invitation grants no access before the organization's owner accepts.
+     An enterprise administrator can invite an organization by ID from a browser session. The enterprise
+    must have a link to an active organization with beta access, or the administrator must belong to
+    one. The invitation grants no access before the organization's owner accepts.
+
+    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
+
+    After access ends, enterprise administrators can still withdraw invitations and unlink
+    organizations.
 
     Args:
         enterprise (UUID):
@@ -101,8 +110,17 @@ def sync(
 ) -> InvitationView | Problem | None:
     """Invite an organization to an enterprise
 
-     An enterprise administrator can invite an organization by ID from a browser session with Enterprise
-    IAM beta access. The invitation grants no access before the organization's owner accepts.
+     An enterprise administrator can invite an organization by ID from a browser session. The enterprise
+    must have a link to an active organization with beta access, or the administrator must belong to
+    one. The invitation grants no access before the organization's owner accepts.
+
+    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
+
+    After access ends, enterprise administrators can still withdraw invitations and unlink
+    organizations.
 
     Args:
         enterprise (UUID):
@@ -131,8 +149,17 @@ async def asyncio_detailed(
 ) -> Response[InvitationView | Problem]:
     """Invite an organization to an enterprise
 
-     An enterprise administrator can invite an organization by ID from a browser session with Enterprise
-    IAM beta access. The invitation grants no access before the organization's owner accepts.
+     An enterprise administrator can invite an organization by ID from a browser session. The enterprise
+    must have a link to an active organization with beta access, or the administrator must belong to
+    one. The invitation grants no access before the organization's owner accepts.
+
+    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
+
+    After access ends, enterprise administrators can still withdraw invitations and unlink
+    organizations.
 
     Args:
         enterprise (UUID):
@@ -164,8 +191,17 @@ async def asyncio(
 ) -> InvitationView | Problem | None:
     """Invite an organization to an enterprise
 
-     An enterprise administrator can invite an organization by ID from a browser session with Enterprise
-    IAM beta access. The invitation grants no access before the organization's owner accepts.
+     An enterprise administrator can invite an organization by ID from a browser session. The enterprise
+    must have a link to an active organization with beta access, or the administrator must belong to
+    one. The invitation grants no access before the organization's owner accepts.
+
+    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
+
+    After access ends, enterprise administrators can still withdraw invitations and unlink
+    organizations.
 
     Args:
         enterprise (UUID):

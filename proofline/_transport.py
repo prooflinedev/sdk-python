@@ -15,6 +15,7 @@ from email.utils import parsedate_to_datetime
 from time import monotonic, sleep
 from typing import Any, Generic, Literal, TypeAlias, TypeVar, cast
 from urllib.parse import urlsplit
+from uuid import UUID
 
 import anyio
 import httpx2
@@ -46,7 +47,7 @@ from ._generated.types import Unset
 from ._sync_http import IO_DEADLINE
 from ._sync_http import Transport as SyncHTTPTransport
 
-VERSION = "12.44.0"
+VERSION = "13.1.12"
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 WEEKDAY = r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)"
 FULL_WEEKDAY = r"(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"
@@ -240,6 +241,8 @@ def token_value(token: str | SecretStr | None) -> SecretStr:
         raise ValueError("Pass a Proofline token or set PROOFLINE_TOKEN.")
     if any(character.isspace() for character in value):
         raise ValueError("Proofline token must not contain whitespace.")
+    if any(not 0x21 <= ord(character) <= 0x7E for character in value):
+        raise ValueError("Proofline token must contain only printable ASCII characters.")
     return secret
 
 
@@ -250,10 +253,10 @@ def base_url(value: str) -> str:
             not parts.hostname
             or parts.username is not None
             or parts.password is not None
-            or parts.query
-            or parts.fragment
+            or "?" in value
+            or "#" in value
             or parts.path not in ("", "/")
-            or any(ord(character) <= 32 for character in value)
+            or any(ord(character) <= 32 or character == "\x7f" for character in value)
         ):
             raise ValueError
         try:
@@ -267,6 +270,34 @@ def base_url(value: str) -> str:
     except (ValueError, httpx2.InvalidURL):
         raise ValueError("Use an HTTPS origin, or HTTP with a literal loopback address.") from None
     return value.rstrip("/")
+
+
+def path_uuid(field: str, value: UUID | str) -> UUID:
+    if isinstance(value, UUID):
+        return value
+    # fixes imports this module through _mcp during client initialization.
+    from .fixes import _uuid
+
+    return _uuid(field, value)
+
+
+def validate_path_segment(field: str, value: object) -> None:
+    if (
+        not isinstance(value, str)
+        or not value.strip()
+        or value in (".", "..")
+        or any(c in "/\\" or ord(c) < 32 or ord(c) == 127 for c in value)
+    ):
+        raise ValueError(
+            f"{field} must be a nonblank path segment without slashes or ASCII control "
+            "characters and cannot be '.' or '..'."
+        )
+
+
+def validate_path_number(field: str, value: object) -> None:
+    maximum = (1 << 63) - 1
+    if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= maximum:
+        raise ValueError(f"{field} must be an integer between 1 and {maximum}.")
 
 
 def invalid_response() -> ProoflineError:

@@ -73,8 +73,10 @@ def sync_detailed(
     administrator's vendor connection, with the prompt whose digest the request names. Only a personal
     token or a browser session may start one, and it requires live GitHub write access to the
     repository. A repeated request starts another session, up to 3 per finding at one commit. Coding-
-    agent sessions are in the Fixes private beta: an organization that is not admitted gets 403 with the
-    problem code `private_beta_required`.
+    agent sessions are in the Fixes private beta: an organization that is not admitted gets HTTP 403
+    with the problem code `private_beta_required`. An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for Fixes.
 
     Args:
         org_id (UUID):
@@ -115,8 +117,10 @@ def sync(
     administrator's vendor connection, with the prompt whose digest the request names. Only a personal
     token or a browser session may start one, and it requires live GitHub write access to the
     repository. A repeated request starts another session, up to 3 per finding at one commit. Coding-
-    agent sessions are in the Fixes private beta: an organization that is not admitted gets 403 with the
-    problem code `private_beta_required`.
+    agent sessions are in the Fixes private beta: an organization that is not admitted gets HTTP 403
+    with the problem code `private_beta_required`. An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for Fixes.
 
     Args:
         org_id (UUID):
@@ -152,8 +156,10 @@ async def asyncio_detailed(
     administrator's vendor connection, with the prompt whose digest the request names. Only a personal
     token or a browser session may start one, and it requires live GitHub write access to the
     repository. A repeated request starts another session, up to 3 per finding at one commit. Coding-
-    agent sessions are in the Fixes private beta: an organization that is not admitted gets 403 with the
-    problem code `private_beta_required`.
+    agent sessions are in the Fixes private beta: an organization that is not admitted gets HTTP 403
+    with the problem code `private_beta_required`. An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for Fixes.
 
     Args:
         org_id (UUID):
@@ -192,8 +198,10 @@ async def asyncio(
     administrator's vendor connection, with the prompt whose digest the request names. Only a personal
     token or a browser session may start one, and it requires live GitHub write access to the
     repository. A repeated request starts another session, up to 3 per finding at one commit. Coding-
-    agent sessions are in the Fixes private beta: an organization that is not admitted gets 403 with the
-    problem code `private_beta_required`.
+    agent sessions are in the Fixes private beta: an organization that is not admitted gets HTTP 403
+    with the problem code `private_beta_required`. An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for Fixes.
 
     Args:
         org_id (UUID):

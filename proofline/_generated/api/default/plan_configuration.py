@@ -127,7 +127,18 @@ def sync_detailed(
     repository_id. Returns the base revision, changes by key, validation results and required approval
     categories, and saves nothing. A key the pinned file declares is refused as `key_owned_by_file` with
     its path, commit and line, and a key a higher layer locks as `key_locked`. The result equals the
-    organization and repository plan routes'.
+    organization and repository plan routes'. Ordinary settings require no private beta admission. An
+    otherwise authorized request receives HTTP 403 with the problem code `private_beta_required` when a
+    change needs admission to a private beta the organization lacks: Enterprise IAM to change
+    `api_key_policy`, Verify to set `delivery_stall_threshold_minutes`, Fixes to turn on
+    `fix_generation_enabled`, Custom providers to select a `CUSTOM` proof binding without a saved
+    connection, the automation private beta (listed in Workspace as PR automation for GitHub.com and
+    GitHub Enterprise Server organizations and Merge request automation for GitLab organizations) to
+    newly set `pull_request_description` to `PLACEHOLDER` or enable `path_labels`, `reviewer_routing`,
+    `post_merge_actions` or `issue_enrichment`, Scheduled scans to change `scheduled_reviews`, or
+    External context to add new pins in `document_pins`. An organization administrator can open Settings
+    → Workspace → General & Notifications → Private beta, select Show features in private beta if the
+    list is collapsed, then select Request access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -175,7 +186,18 @@ def sync(
     repository_id. Returns the base revision, changes by key, validation results and required approval
     categories, and saves nothing. A key the pinned file declares is refused as `key_owned_by_file` with
     its path, commit and line, and a key a higher layer locks as `key_locked`. The result equals the
-    organization and repository plan routes'.
+    organization and repository plan routes'. Ordinary settings require no private beta admission. An
+    otherwise authorized request receives HTTP 403 with the problem code `private_beta_required` when a
+    change needs admission to a private beta the organization lacks: Enterprise IAM to change
+    `api_key_policy`, Verify to set `delivery_stall_threshold_minutes`, Fixes to turn on
+    `fix_generation_enabled`, Custom providers to select a `CUSTOM` proof binding without a saved
+    connection, the automation private beta (listed in Workspace as PR automation for GitHub.com and
+    GitHub Enterprise Server organizations and Merge request automation for GitLab organizations) to
+    newly set `pull_request_description` to `PLACEHOLDER` or enable `path_labels`, `reviewer_routing`,
+    `post_merge_actions` or `issue_enrichment`, Scheduled scans to change `scheduled_reviews`, or
+    External context to add new pins in `document_pins`. An organization administrator can open Settings
+    → Workspace → General & Notifications → Private beta, select Show features in private beta if the
+    list is collapsed, then select Request access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -214,7 +236,18 @@ async def asyncio_detailed(
     repository_id. Returns the base revision, changes by key, validation results and required approval
     categories, and saves nothing. A key the pinned file declares is refused as `key_owned_by_file` with
     its path, commit and line, and a key a higher layer locks as `key_locked`. The result equals the
-    organization and repository plan routes'.
+    organization and repository plan routes'. Ordinary settings require no private beta admission. An
+    otherwise authorized request receives HTTP 403 with the problem code `private_beta_required` when a
+    change needs admission to a private beta the organization lacks: Enterprise IAM to change
+    `api_key_policy`, Verify to set `delivery_stall_threshold_minutes`, Fixes to turn on
+    `fix_generation_enabled`, Custom providers to select a `CUSTOM` proof binding without a saved
+    connection, the automation private beta (listed in Workspace as PR automation for GitHub.com and
+    GitHub Enterprise Server organizations and Merge request automation for GitLab organizations) to
+    newly set `pull_request_description` to `PLACEHOLDER` or enable `path_labels`, `reviewer_routing`,
+    `post_merge_actions` or `issue_enrichment`, Scheduled scans to change `scheduled_reviews`, or
+    External context to add new pins in `document_pins`. An organization administrator can open Settings
+    → Workspace → General & Notifications → Private beta, select Show features in private beta if the
+    list is collapsed, then select Request access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -260,7 +293,18 @@ async def asyncio(
     repository_id. Returns the base revision, changes by key, validation results and required approval
     categories, and saves nothing. A key the pinned file declares is refused as `key_owned_by_file` with
     its path, commit and line, and a key a higher layer locks as `key_locked`. The result equals the
-    organization and repository plan routes'.
+    organization and repository plan routes'. Ordinary settings require no private beta admission. An
+    otherwise authorized request receives HTTP 403 with the problem code `private_beta_required` when a
+    change needs admission to a private beta the organization lacks: Enterprise IAM to change
+    `api_key_policy`, Verify to set `delivery_stall_threshold_minutes`, Fixes to turn on
+    `fix_generation_enabled`, Custom providers to select a `CUSTOM` proof binding without a saved
+    connection, the automation private beta (listed in Workspace as PR automation for GitHub.com and
+    GitHub Enterprise Server organizations and Merge request automation for GitLab organizations) to
+    newly set `pull_request_description` to `PLACEHOLDER` or enable `path_labels`, `reviewer_routing`,
+    `post_merge_actions` or `issue_enrichment`, Scheduled scans to change `scheduled_reviews`, or
+    External context to add new pins in `document_pins`. An organization administrator can open Settings
+    → Workspace → General & Notifications → Private beta, select Show features in private beta if the
+    list is collapsed, then select Request access for the matching feature.
 
     Args:
         org_id (UUID):

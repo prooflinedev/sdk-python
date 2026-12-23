@@ -66,9 +66,16 @@ def sync_detailed(
 ) -> Response[CustomProviderConnection | Problem]:
     """Connect a custom model provider
 
-     Validates, probes, and stores a custom OpenAI-compatible model provider connection and its write-
-    only API key. Connecting a new API base requires admission to the Custom providers private beta.
-    Requires a browser session holding the Manage models permission.
+     Validates, probes and stores a custom OpenAI-compatible model provider connection and its write-only
+    API key. Requires a browser session holding the Manage models permission.
+
+    Connecting a new API base requires admission to the Custom providers private beta. Rotating the key
+    at the saved endpoint requires no admission. The approved host list and connection test still apply.
+
+    Without the required admission, an otherwise authorized request returns HTTP 403 with
+    `private_beta_required`. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for Custom providers.
 
     Args:
         org_id (UUID):
@@ -102,9 +109,16 @@ def sync(
 ) -> CustomProviderConnection | Problem | None:
     """Connect a custom model provider
 
-     Validates, probes, and stores a custom OpenAI-compatible model provider connection and its write-
-    only API key. Connecting a new API base requires admission to the Custom providers private beta.
-    Requires a browser session holding the Manage models permission.
+     Validates, probes and stores a custom OpenAI-compatible model provider connection and its write-only
+    API key. Requires a browser session holding the Manage models permission.
+
+    Connecting a new API base requires admission to the Custom providers private beta. Rotating the key
+    at the saved endpoint requires no admission. The approved host list and connection test still apply.
+
+    Without the required admission, an otherwise authorized request returns HTTP 403 with
+    `private_beta_required`. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for Custom providers.
 
     Args:
         org_id (UUID):
@@ -133,9 +147,16 @@ async def asyncio_detailed(
 ) -> Response[CustomProviderConnection | Problem]:
     """Connect a custom model provider
 
-     Validates, probes, and stores a custom OpenAI-compatible model provider connection and its write-
-    only API key. Connecting a new API base requires admission to the Custom providers private beta.
-    Requires a browser session holding the Manage models permission.
+     Validates, probes and stores a custom OpenAI-compatible model provider connection and its write-only
+    API key. Requires a browser session holding the Manage models permission.
+
+    Connecting a new API base requires admission to the Custom providers private beta. Rotating the key
+    at the saved endpoint requires no admission. The approved host list and connection test still apply.
+
+    Without the required admission, an otherwise authorized request returns HTTP 403 with
+    `private_beta_required`. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for Custom providers.
 
     Args:
         org_id (UUID):
@@ -167,9 +188,16 @@ async def asyncio(
 ) -> CustomProviderConnection | Problem | None:
     """Connect a custom model provider
 
-     Validates, probes, and stores a custom OpenAI-compatible model provider connection and its write-
-    only API key. Connecting a new API base requires admission to the Custom providers private beta.
-    Requires a browser session holding the Manage models permission.
+     Validates, probes and stores a custom OpenAI-compatible model provider connection and its write-only
+    API key. Requires a browser session holding the Manage models permission.
+
+    Connecting a new API base requires admission to the Custom providers private beta. Rotating the key
+    at the saved endpoint requires no admission. The approved host list and connection test still apply.
+
+    Without the required admission, an otherwise authorized request returns HTTP 403 with
+    `private_beta_required`. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for Custom providers.
 
     Args:
         org_id (UUID):

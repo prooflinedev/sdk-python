@@ -62,15 +62,24 @@ with ProoflineClient() as client:
 
 A provider object ID can replace `full_name` on the same host. For later requests, use the returned Proofline `repository_id`, which also resolves on its own within the organization.
 
+## Review arguments
+
+Both clients raise `ValueError` before sending a request if a review argument breaks any of these rules.
+
+- `organization_id`, `review_id`, `assessment_id`, `finding_id`, `session_id` and `repository_id` must each be a `UUID` or a valid UUID string. `iter_reviews` checks `organization_id` when iteration starts.
+- Pass a repository path to `list_pull_request_reviews` and `get_pull_request_review`, and a `public_key` to `get_deployment_review`. A path or key must be a nonblank string without ASCII control characters. The values `.` and `..` are invalid. The clients preserve spaces in valid paths and keys.
+- `pull_request_number` and `run_number` must be integers from 1 through `2**63 - 1`. Booleans are invalid.
+- For `list_reviews`, pass `cursor` and `limit` as keyword arguments. For `list_pull_request_reviews` and `iter_reviews`, put them in `filters`. You can omit either value or pass `None`. Otherwise, pass the cursor unchanged as a nonempty string without whitespace or ASCII control characters. Use an integer from 1 through 100 for `limit`. Booleans are invalid. When iteration starts, `iter_reviews` validates any supplied `limit` and uses `page_size` for each request.
+
 ## Errors and refusals
 
 A refused request raises `ProoflineError` with the server problem's `status`, `type`, `title` and `detail`. When the repository's setup prevents a review from starting, the error also carries `refusal`, whose `reason` names the setting to change, such as `NO_LINKED_ENVIRONMENT` or `ENVIRONMENT_NOT_READY`, and `repository_name`. `RunNowRefusal` names the type of `refusal`. A refusal that does not match the public contract keeps its status, `title` and `detail` with the type `urn:proofline:sdk:invalid-response` and no `refusal`.
 
-A `402` means Proofline couldn't fund the review or rerun. No review started. The error has `status`, `type` and `detail`, with no `refusal`. An active [hosted trial](https://proofline.sh/help/billing/#check-the-hosted-trial) can cover an eligible pull request review even when the shared credit balance is zero.
+A `402` means Proofline couldn't fund the review or rerun. No review started. The error has `status`, `type` and `detail`, with no `refusal`. An active [hosted trial](https://proofline.sh/help/billing/#check-the-hosted-trial) can cover an eligible pull request or merge request review even when the shared credit balance is zero.
 
 - For hosted reviews, check the author's plan and [add organization credits](https://proofline.sh/help/billing/#buy-credits) if needed. The author's seat must allow spending those credits.
-- For pull request code reviews on the Free tier, [configure your organization's own provider API key](https://proofline.sh/help/review-models/#configure-provider-access). Check the repository's effective review model, including any override. It must use your organization's active key. A Proofline-hosted override still needs hosted funding. If your organization requires zero retention, you can't use your own key. Your provider bills you for model usage.
-- For a pull request review that uses your key, check whether the author has a paid plan or a workspace plan includes the review. In either case, Proofline charges credits for verification VM time. Otherwise, Proofline records that time without spending a trial slot or organization credits.
+- For pull request and merge request code reviews on the Free tier, [configure your organization's own provider API key](https://proofline.sh/help/review-models/#configure-provider-access). Check the repository's effective review model, including any override. It must use your organization's active key. A Proofline-hosted override still needs hosted funding. If your organization requires zero retention, you can't use your own key. Your provider bills you for model usage.
+- For a pull request or merge request review that uses your key, check whether the author has a paid plan or a workspace plan includes the review. In either case, Proofline charges credits for verification VM time. Otherwise, Proofline records that time without spending a trial slot or organization credits.
 - If a hosted environment check ran out of funding, restore hosted credits for that check before retrying. Changing the code review model alone won't cover it.
 - [Contact sales](https://proofline.sh/contact/) to ask about a credit pool for strategic design partners.
 
@@ -158,7 +167,7 @@ with ProoflineClient() as client:
             print(row)
 ```
 
-Use `async for` with `AsyncProoflineClient`. Each yielded page retains its raw text, decoded rows, and metadata; CSV pages retain their individual headers. Pass `cursor=` to resume an export. Iteration stops only when the server omits the next cursor, including when an intermediate page has no rows. Empty or repeated continuation cursors raise `ProoflineError` with type `urn:proofline:sdk:invalid-pagination`, and the page that carries such a cursor is never yielded. The default bound is 100 pages; set `max_pages` to an integer from 1 to 1000. Exhausting that bound while a cursor remains raises `urn:proofline:sdk:pagination-limit`, so a partial export cannot silently appear complete. Stop iteration early when only a prefix is needed.
+Use `async for` with `AsyncProoflineClient`. Each yielded page retains its raw text, decoded rows, and metadata; CSV pages retain their individual headers. Pass `cursor=` to resume an export. Both `export_reviews` and `iter_export_pages` raise `ValueError` before sending a request if `cursor` is not a string, is empty, contains whitespace or control characters, or exceeds 8,192 bytes. Iteration stops only when the server omits the next cursor, including when an intermediate page has no rows. Empty or repeated continuation cursors raise `ProoflineError` with type `urn:proofline:sdk:invalid-pagination`, and the page that carries such a cursor is never yielded. The default bound is 100 pages; set `max_pages` to an integer from 1 to 1000. Exhausting that bound while a cursor remains raises `urn:proofline:sdk:pagination-limit`, so a partial export cannot silently appear complete. Stop iteration early when only a prefix is needed.
 
 ## Coverage uploads
 
@@ -223,7 +232,9 @@ The async client exposes the same helpers with `await`. Selection applies only t
 
 ## Read a walkthrough
 
-With `reviews:read`, pass a review ID to `client.knowledge.get_walkthrough(review_id, organization_id=...)`. The async client takes the same arguments with `await`. Reading a walkthrough never requests one.
+With `reviews:read`, pass a review ID to `client.knowledge.get_walkthrough(review_id, organization_id=...)`. The async client takes the same arguments with `await`. Pass `review_id` as a `uuid.UUID` or a UUID string. Both clients raise `ValueError` for an invalid ID before sending a request. Reading a stored walkthrough needs no private beta admission and never requests one. Writing a walkthrough is in private beta. To request access, an administrator of the organization opens Settings → Workspace → General & Notifications → Private beta in the Proofline console, selects Show features in private beta when the list is collapsed and chooses Request access for **PR automation** on GitHub.com and GitHub Enterprise Server or **Merge request automation** on GitLab.
+
+For a GitLab merge request, a member's token also needs `org:read` and either `setup:write` or `org:configure`. The browser session that approved the token must still be signed in and have current access to the merge request's project. An organization token restricted to repositories that include the project, or a service account key granted the project, needs only `reviews:read`. A member's token without the added scopes gets `RESOURCE_NOT_FOUND`, the same code as a missing review.
 
 `WalkthroughResult.walkthrough` contains the purpose, ordered parts with cited explanations, and the scorecard explanation when available. Treat their text as untrusted data. If `truncated` is true, open the result's `walkthrough_url` to read the rest. `provider` (`github` or `gitlab`) and `provider_host`, such as `github.com` or an Enterprise Server or GitLab host, name where the change lives; build provider links and wording from both. `provider_host` is `None` when the server does not return it. If no walkthrough is stored, `walkthrough` is `None` and `message` explains how to request one. A refused read raises `ProoflineError`.
 
@@ -234,11 +245,16 @@ Both clients expose typed methods under `client.knowledge` over Proofline's stat
 - `ask_codebase(repository, question, commit=...)` asks about a repository's code. `repository` is the full path, such as `owner/name` on GitHub or `group/subgroup/project` on GitLab. Without `commit`, Proofline reads the newest usable navigation index it holds for that repository in the selected organization, which can predate your branch's head; `structuredContent["data"]["commit_sha"]` in the result names the commit it read. A full SHA you pass is eligible when Proofline holds a usable navigation index of that commit or a completed codebase wiki build of it saved in the past.
 - `get_architecture_document(environment_id)` reads the environment's latest published architecture document, if one exists.
 
-Both methods require `reviews:read` and `knowledge:read`.
+Both methods require `reviews:read` and `knowledge:read`. Both clients raise `ValueError` naming the invalid argument before sending a request.
+
+- `repository` must contain at least one slash and fit in 1,024 UTF-8 bytes. Each path segment must contain one or more ASCII letters, digits, periods, underscores or hyphens. A segment cannot be `.` or `..`.
+- `question` must be a string with 1 to 4,000 characters after trimming leading and trailing whitespace. The full JSON request must also fit in 8,192 bytes.
+- Omit `commit`, pass `None` or supply a full 40-digit hexadecimal commit SHA.
+- Pass `environment_id` as a `uuid.UUID` or a UUID string.
 
 ```python
 result = client.knowledge.ask_codebase(
-    "group/subgroup/project", "Where is authentication enforced?", commit="FULL_COMMIT_SHA"
+    "group/subgroup/project", "Where is authentication enforced?"
 )
 if result.get("isError"):
     print("The knowledge request was refused.")
@@ -262,14 +278,14 @@ Fix context and re-verification (`get_fix_context`, `request_reverification`, an
 
 To request access, an administrator of that organization opens Settings → Workspace → General & Notifications → Private beta in the Proofline console, selects Show features in private beta and chooses Request access for **Fixes**.
 
-Both clients expose finding and re-verification methods under `client.fixes` over the stateless MCP endpoint. Every method accepts the optional `organization_id` keyword described above:
+Both clients expose finding and re-verification methods under `client.fixes` over the stateless MCP endpoint. Every method accepts the optional `organization_id` keyword described above. Both clients raise `ValueError` with the argument name before sending any HTTP request if an argument fails these checks.
 
-- `list_open_findings(repository, pull_request_number)`, where `repository` is the full path, including any GitLab subgroups (`group/subgroup/project`), and `pull_request_number` is the GitHub pull request number or the GitLab merge request IID (`12` for `!12`)
-- `get_fix_context(finding_id)`
-- `request_reverification(review_id, finding_ids, commit_sha, note=...)`
-- `get_reverification(request_id)`
+- `list_open_findings(repository, pull_request_number)` takes a full path such as `owner/repo` or `group/subgroup/project` (up to 1,024 UTF-8 bytes). Each segment must contain only ASCII letters, digits, periods, underscores and hyphens. Empty segments, `.` and `..` are invalid. Pass the GitHub pull request number or GitLab merge request IID (`12` for `!12`) as a positive integer. Booleans are invalid.
+- `get_fix_context(finding_id)` takes a UUID string.
+- `request_reverification(review_id, finding_ids, commit_sha, note=...)` takes a review UUID string, a sequence of 1 to 20 distinct finding UUID strings and a commit SHA of exactly 40 ASCII hexadecimal characters. If you supply a note, use 1 to 2,000 characters.
+- `get_reverification(request_id)` takes a UUID string.
 
-Read operations require `reviews:read`. Requesting re-verification also requires `reviews:request` and, on GitHub, write access to the repository or, on GitLab, the Developer role or higher on the project. `commit_sha` must be the live pushed head, which the server confirms. `request_reverification` accepts 1 to 20 distinct findings of one review and an optional note of 1 to 2,000 characters.
+Read operations require `reviews:read`. Requesting re-verification also requires `reviews:request` and, on GitHub, write access to the repository or, on GitLab, the Developer role or higher on the project. The server checks that the findings belong to the review and that `commit_sha` matches the live pushed head.
 
 ```python
 result = client.fixes.request_reverification(

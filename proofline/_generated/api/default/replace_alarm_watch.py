@@ -72,7 +72,12 @@ def sync_detailed(
      Saves up to 20 CloudWatch alarms that Proofline reads through one linked AWS connection's read role
     in one region. The environment's watches in other connections and regions are unchanged. Requires a
     fresh browser session of an administrator with cloud trust permission and admission to the
-    Investigations private beta; bearer, agent and setup tokens are refused.
+    Investigations private beta; bearer, agent and setup tokens are refused. Without admission, an
+    otherwise authorized request returns HTTP 403 with `private_beta_required`. An organization
+    administrator can open Settings → Workspace → General & Notifications → Private beta, select Show
+    features in private beta if the list is collapsed, then select Request access for Investigations.
+    Clearing a saved watch with `DELETE` (`clear_alarm_watch`) remains available without Investigations
+    private beta admission.
 
     Args:
         org_id (UUID): Organization that owns the environment.
@@ -112,7 +117,12 @@ def sync(
      Saves up to 20 CloudWatch alarms that Proofline reads through one linked AWS connection's read role
     in one region. The environment's watches in other connections and regions are unchanged. Requires a
     fresh browser session of an administrator with cloud trust permission and admission to the
-    Investigations private beta; bearer, agent and setup tokens are refused.
+    Investigations private beta; bearer, agent and setup tokens are refused. Without admission, an
+    otherwise authorized request returns HTTP 403 with `private_beta_required`. An organization
+    administrator can open Settings → Workspace → General & Notifications → Private beta, select Show
+    features in private beta if the list is collapsed, then select Request access for Investigations.
+    Clearing a saved watch with `DELETE` (`clear_alarm_watch`) remains available without Investigations
+    private beta admission.
 
     Args:
         org_id (UUID): Organization that owns the environment.
@@ -147,7 +157,12 @@ async def asyncio_detailed(
      Saves up to 20 CloudWatch alarms that Proofline reads through one linked AWS connection's read role
     in one region. The environment's watches in other connections and regions are unchanged. Requires a
     fresh browser session of an administrator with cloud trust permission and admission to the
-    Investigations private beta; bearer, agent and setup tokens are refused.
+    Investigations private beta; bearer, agent and setup tokens are refused. Without admission, an
+    otherwise authorized request returns HTTP 403 with `private_beta_required`. An organization
+    administrator can open Settings → Workspace → General & Notifications → Private beta, select Show
+    features in private beta if the list is collapsed, then select Request access for Investigations.
+    Clearing a saved watch with `DELETE` (`clear_alarm_watch`) remains available without Investigations
+    private beta admission.
 
     Args:
         org_id (UUID): Organization that owns the environment.
@@ -185,7 +200,12 @@ async def asyncio(
      Saves up to 20 CloudWatch alarms that Proofline reads through one linked AWS connection's read role
     in one region. The environment's watches in other connections and regions are unchanged. Requires a
     fresh browser session of an administrator with cloud trust permission and admission to the
-    Investigations private beta; bearer, agent and setup tokens are refused.
+    Investigations private beta; bearer, agent and setup tokens are refused. Without admission, an
+    otherwise authorized request returns HTTP 403 with `private_beta_required`. An organization
+    administrator can open Settings → Workspace → General & Notifications → Private beta, select Show
+    features in private beta if the list is collapsed, then select Request access for Investigations.
+    Clearing a saved watch with `DELETE` (`clear_alarm_watch`) remains available without Investigations
+    private beta admission.
 
     Args:
         org_id (UUID): Organization that owns the environment.

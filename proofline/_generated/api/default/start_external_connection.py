@@ -67,8 +67,12 @@ def sync_detailed(
     """Start an external connection
 
      Start consent for Jira Cloud, Confluence Cloud, Linear, Asana, Notion or Google Drive. Requires
-    admission to the External context private beta. Requires a fresh administrator browser session
-    (integration_trust).
+    admission to the External context private beta. Without admission, an otherwise authorized request
+    returns HTTP 403 with `private_beta_required`. Authorized callers can still list and disconnect
+    external connections after admission ends. An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for External context. Requires a fresh administrator
+    browser session (integration_trust).
 
     Args:
         org_id (UUID):
@@ -103,8 +107,12 @@ def sync(
     """Start an external connection
 
      Start consent for Jira Cloud, Confluence Cloud, Linear, Asana, Notion or Google Drive. Requires
-    admission to the External context private beta. Requires a fresh administrator browser session
-    (integration_trust).
+    admission to the External context private beta. Without admission, an otherwise authorized request
+    returns HTTP 403 with `private_beta_required`. Authorized callers can still list and disconnect
+    external connections after admission ends. An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for External context. Requires a fresh administrator
+    browser session (integration_trust).
 
     Args:
         org_id (UUID):
@@ -134,8 +142,12 @@ async def asyncio_detailed(
     """Start an external connection
 
      Start consent for Jira Cloud, Confluence Cloud, Linear, Asana, Notion or Google Drive. Requires
-    admission to the External context private beta. Requires a fresh administrator browser session
-    (integration_trust).
+    admission to the External context private beta. Without admission, an otherwise authorized request
+    returns HTTP 403 with `private_beta_required`. Authorized callers can still list and disconnect
+    external connections after admission ends. An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for External context. Requires a fresh administrator
+    browser session (integration_trust).
 
     Args:
         org_id (UUID):
@@ -168,8 +180,12 @@ async def asyncio(
     """Start an external connection
 
      Start consent for Jira Cloud, Confluence Cloud, Linear, Asana, Notion or Google Drive. Requires
-    admission to the External context private beta. Requires a fresh administrator browser session
-    (integration_trust).
+    admission to the External context private beta. Without admission, an otherwise authorized request
+    returns HTTP 403 with `private_beta_required`. Authorized callers can still list and disconnect
+    external connections after admission ends. An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for External context. Requires a fresh administrator
+    browser session (integration_trust).
 
     Args:
         org_id (UUID):

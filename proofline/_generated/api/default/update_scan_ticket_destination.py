@@ -74,9 +74,11 @@ def sync_detailed(
     Shared settings include the name, description, `labels`, owner team, default flag, daily cap and
     enabled state. Changing or clearing `qa_issue.labels` or `qa_issue.routing_text` for GitHub Issues
     requires Agentic QA admission. Omit `qa_issue` to preserve the saved values or send back the
-    unchanged values with any of the three admissions. Without the required admission, Proofline returns
-    403 with `private_beta_required` and saves nothing. Reads and authorized deletion need no beta
-    admission.
+    unchanged values with any of the three admissions. Without the required admission, an otherwise
+    authorized request returns HTTP 403 with `private_beta_required` and saves nothing. Reads and
+    authorized deletion need no beta admission. An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for the required feature.
 
     Args:
         org_id (UUID):
@@ -118,9 +120,11 @@ def sync(
     Shared settings include the name, description, `labels`, owner team, default flag, daily cap and
     enabled state. Changing or clearing `qa_issue.labels` or `qa_issue.routing_text` for GitHub Issues
     requires Agentic QA admission. Omit `qa_issue` to preserve the saved values or send back the
-    unchanged values with any of the three admissions. Without the required admission, Proofline returns
-    403 with `private_beta_required` and saves nothing. Reads and authorized deletion need no beta
-    admission.
+    unchanged values with any of the three admissions. Without the required admission, an otherwise
+    authorized request returns HTTP 403 with `private_beta_required` and saves nothing. Reads and
+    authorized deletion need no beta admission. An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for the required feature.
 
     Args:
         org_id (UUID):
@@ -157,9 +161,11 @@ async def asyncio_detailed(
     Shared settings include the name, description, `labels`, owner team, default flag, daily cap and
     enabled state. Changing or clearing `qa_issue.labels` or `qa_issue.routing_text` for GitHub Issues
     requires Agentic QA admission. Omit `qa_issue` to preserve the saved values or send back the
-    unchanged values with any of the three admissions. Without the required admission, Proofline returns
-    403 with `private_beta_required` and saves nothing. Reads and authorized deletion need no beta
-    admission.
+    unchanged values with any of the three admissions. Without the required admission, an otherwise
+    authorized request returns HTTP 403 with `private_beta_required` and saves nothing. Reads and
+    authorized deletion need no beta admission. An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for the required feature.
 
     Args:
         org_id (UUID):
@@ -199,9 +205,11 @@ async def asyncio(
     Shared settings include the name, description, `labels`, owner team, default flag, daily cap and
     enabled state. Changing or clearing `qa_issue.labels` or `qa_issue.routing_text` for GitHub Issues
     requires Agentic QA admission. Omit `qa_issue` to preserve the saved values or send back the
-    unchanged values with any of the three admissions. Without the required admission, Proofline returns
-    403 with `private_beta_required` and saves nothing. Reads and authorized deletion need no beta
-    admission.
+    unchanged values with any of the three admissions. Without the required admission, an otherwise
+    authorized request returns HTTP 403 with `private_beta_required` and saves nothing. Reads and
+    authorized deletion need no beta admission. An organization administrator can open Settings →
+    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+    is collapsed, then select Request access for the required feature.
 
     Args:
         org_id (UUID):

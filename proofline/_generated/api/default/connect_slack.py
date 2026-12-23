@@ -66,8 +66,7 @@ def sync_detailed(
 ) -> Response[Problem | SlackIntegrationView]:
     """Set the Slack delivery channel
 
-     Choose a channel the installed Slack app has joined. Requires a fresh administrator browser session
-    and admission to the Slack private beta.
+     Choose a channel the installed Slack app has joined. Requires a fresh administrator browser session.
 
     Args:
         org_id (UUID):
@@ -101,8 +100,7 @@ def sync(
 ) -> Problem | SlackIntegrationView | None:
     """Set the Slack delivery channel
 
-     Choose a channel the installed Slack app has joined. Requires a fresh administrator browser session
-    and admission to the Slack private beta.
+     Choose a channel the installed Slack app has joined. Requires a fresh administrator browser session.
 
     Args:
         org_id (UUID):
@@ -131,8 +129,7 @@ async def asyncio_detailed(
 ) -> Response[Problem | SlackIntegrationView]:
     """Set the Slack delivery channel
 
-     Choose a channel the installed Slack app has joined. Requires a fresh administrator browser session
-    and admission to the Slack private beta.
+     Choose a channel the installed Slack app has joined. Requires a fresh administrator browser session.
 
     Args:
         org_id (UUID):
@@ -164,8 +161,7 @@ async def asyncio(
 ) -> Problem | SlackIntegrationView | None:
     """Set the Slack delivery channel
 
-     Choose a channel the installed Slack app has joined. Requires a fresh administrator browser session
-    and admission to the Slack private beta.
+     Choose a channel the installed Slack app has joined. Requires a fresh administrator browser session.
 
     Args:
         org_id (UUID):

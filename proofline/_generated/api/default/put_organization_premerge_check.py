@@ -74,9 +74,9 @@ def sync_detailed(
     root group Owner. Enabling a check or editing an active check requires admission to the private
     beta. Without admission, these saves return 403 with `private_beta_required`. An authorized
     administrator can still disable a saved check. Workspace lists this beta as Merge request automation
-    for GitLab and PR automation for GitHub.com and GitHub Enterprise Server. In Settings → Workspace →
-    General & Notifications → Private beta, an organization administrator can select Request access on
-    the matching row.
+    for GitLab and PR automation for GitHub.com and GitHub Enterprise Server. An organization
+    administrator can open Settings → Workspace → General & Notifications → Private beta. If the list is
+    collapsed, select Show features in private beta. Then select Request access on the matching row.
 
     Args:
         org_id (UUID):
@@ -118,9 +118,9 @@ def sync(
     root group Owner. Enabling a check or editing an active check requires admission to the private
     beta. Without admission, these saves return 403 with `private_beta_required`. An authorized
     administrator can still disable a saved check. Workspace lists this beta as Merge request automation
-    for GitLab and PR automation for GitHub.com and GitHub Enterprise Server. In Settings → Workspace →
-    General & Notifications → Private beta, an organization administrator can select Request access on
-    the matching row.
+    for GitLab and PR automation for GitHub.com and GitHub Enterprise Server. An organization
+    administrator can open Settings → Workspace → General & Notifications → Private beta. If the list is
+    collapsed, select Show features in private beta. Then select Request access on the matching row.
 
     Args:
         org_id (UUID):
@@ -157,9 +157,9 @@ async def asyncio_detailed(
     root group Owner. Enabling a check or editing an active check requires admission to the private
     beta. Without admission, these saves return 403 with `private_beta_required`. An authorized
     administrator can still disable a saved check. Workspace lists this beta as Merge request automation
-    for GitLab and PR automation for GitHub.com and GitHub Enterprise Server. In Settings → Workspace →
-    General & Notifications → Private beta, an organization administrator can select Request access on
-    the matching row.
+    for GitLab and PR automation for GitHub.com and GitHub Enterprise Server. An organization
+    administrator can open Settings → Workspace → General & Notifications → Private beta. If the list is
+    collapsed, select Show features in private beta. Then select Request access on the matching row.
 
     Args:
         org_id (UUID):
@@ -199,9 +199,9 @@ async def asyncio(
     root group Owner. Enabling a check or editing an active check requires admission to the private
     beta. Without admission, these saves return 403 with `private_beta_required`. An authorized
     administrator can still disable a saved check. Workspace lists this beta as Merge request automation
-    for GitLab and PR automation for GitHub.com and GitHub Enterprise Server. In Settings → Workspace →
-    General & Notifications → Private beta, an organization administrator can select Request access on
-    the matching row.
+    for GitLab and PR automation for GitHub.com and GitHub Enterprise Server. An organization
+    administrator can open Settings → Workspace → General & Notifications → Private beta. If the list is
+    collapsed, select Show features in private beta. Then select Request access on the matching row.
 
     Args:
         org_id (UUID):

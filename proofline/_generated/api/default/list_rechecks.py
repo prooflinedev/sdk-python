@@ -74,8 +74,14 @@ def sync_detailed(
     """List the re-checks of a finding or a fix
 
      Returns at most 20 re-checks of one finding or fix pull request, newest first, whether a push or a
-    request started them, each with its commit, outcome, reason and deciding record. Reads only.
-    Evidence re-checks are read from a console session; a token gets 403.
+    request started them, each with its commit, outcome, reason and deciding record. Reads only. Listing
+    finding or fix re-checks requires admission to the Fixes private beta; without it, an otherwise
+    authorized caller gets 403 with problem code `private_beta_required` (an organization administrator
+    can open Settings → Workspace → General & Notifications → Private beta, select Show features in
+    private beta if the list is collapsed, and choose Request access for Fixes). Finding and fix reads
+    also require `reviews:read` and read access to the repository. Evidence re-checks are independent of
+    the Fixes private beta and are read from a qualifying console session with permission to manage
+    cloud trust; an API token gets 403.
 
     Args:
         org_id (UUID):
@@ -114,8 +120,14 @@ def sync(
     """List the re-checks of a finding or a fix
 
      Returns at most 20 re-checks of one finding or fix pull request, newest first, whether a push or a
-    request started them, each with its commit, outcome, reason and deciding record. Reads only.
-    Evidence re-checks are read from a console session; a token gets 403.
+    request started them, each with its commit, outcome, reason and deciding record. Reads only. Listing
+    finding or fix re-checks requires admission to the Fixes private beta; without it, an otherwise
+    authorized caller gets 403 with problem code `private_beta_required` (an organization administrator
+    can open Settings → Workspace → General & Notifications → Private beta, select Show features in
+    private beta if the list is collapsed, and choose Request access for Fixes). Finding and fix reads
+    also require `reviews:read` and read access to the repository. Evidence re-checks are independent of
+    the Fixes private beta and are read from a qualifying console session with permission to manage
+    cloud trust; an API token gets 403.
 
     Args:
         org_id (UUID):
@@ -149,8 +161,14 @@ async def asyncio_detailed(
     """List the re-checks of a finding or a fix
 
      Returns at most 20 re-checks of one finding or fix pull request, newest first, whether a push or a
-    request started them, each with its commit, outcome, reason and deciding record. Reads only.
-    Evidence re-checks are read from a console session; a token gets 403.
+    request started them, each with its commit, outcome, reason and deciding record. Reads only. Listing
+    finding or fix re-checks requires admission to the Fixes private beta; without it, an otherwise
+    authorized caller gets 403 with problem code `private_beta_required` (an organization administrator
+    can open Settings → Workspace → General & Notifications → Private beta, select Show features in
+    private beta if the list is collapsed, and choose Request access for Fixes). Finding and fix reads
+    also require `reviews:read` and read access to the repository. Evidence re-checks are independent of
+    the Fixes private beta and are read from a qualifying console session with permission to manage
+    cloud trust; an API token gets 403.
 
     Args:
         org_id (UUID):
@@ -187,8 +205,14 @@ async def asyncio(
     """List the re-checks of a finding or a fix
 
      Returns at most 20 re-checks of one finding or fix pull request, newest first, whether a push or a
-    request started them, each with its commit, outcome, reason and deciding record. Reads only.
-    Evidence re-checks are read from a console session; a token gets 403.
+    request started them, each with its commit, outcome, reason and deciding record. Reads only. Listing
+    finding or fix re-checks requires admission to the Fixes private beta; without it, an otherwise
+    authorized caller gets 403 with problem code `private_beta_required` (an organization administrator
+    can open Settings → Workspace → General & Notifications → Private beta, select Show features in
+    private beta if the list is collapsed, and choose Request access for Fixes). Finding and fix reads
+    also require `reviews:read` and read access to the repository. Evidence re-checks are independent of
+    the Fixes private beta and are read from a qualifying console session with permission to manage
+    cloud trust; an API token gets 403.
 
     Args:
         org_id (UUID):

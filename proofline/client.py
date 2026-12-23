@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import json
 import math
-import re
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
-from datetime import datetime, timedelta
+from datetime import timedelta
 from string import hexdigits
 from time import sleep
 from types import TracebackType
@@ -76,8 +75,19 @@ from ._generated.models.stop_response import StopResponse
 from ._generated.types import UNSET, Response, Unset
 from ._mcp import AsyncMcpClient, McpClient
 from ._transport import ProoflineError
-from .exports import ExportDataset, ExportFormat, ExportPage, decode_export
-from .fixes import AsyncFixesClient, FixesClient
+from .exports import (
+    _FRACTION,
+    _NAIVE_INSTANT,
+    _RFC3339,
+    ExportDataset,
+    ExportFormat,
+    ExportGroupBy,
+    ExportPage,
+    _export_cursor,
+    _parse_export_instant,
+    decode_export,
+)
+from .fixes import AsyncFixesClient, FixesClient, _uuid
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
 from .outcomes import ReviewOutcome, outcome
 
@@ -135,10 +145,14 @@ def _decoded(
     return cast(T, response.parsed)
 
 
+def _finite_seconds(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
 def _configuration(
     token: str | SecretStr | None, base_url: str, timeout: float
 ) -> AuthenticatedClient:
-    if not math.isfinite(timeout) or timeout <= 0:
+    if not _finite_seconds(timeout) or timeout <= 0:
         raise ValueError("The HTTP timeout must be a finite positive number of seconds.")
     return AuthenticatedClient(
         base_url=_transport.base_url(base_url),
@@ -147,11 +161,52 @@ def _configuration(
     )
 
 
+def _as_uuid(field: str, value: UUID | str) -> UUID:
+    return value if isinstance(value, UUID) else _uuid(field, value)
+
+
 def _review_url(base_url: str, organization_id: UUID, review_id: UUID) -> str:
     return (
         f"{base_url}/orgs/by-id/{quote(str(organization_id), safe='')}"
         f"/reviews/{quote(str(review_id), safe='')}"
     )
+
+
+def _ascii_control(character: str) -> bool:
+    return ord(character) < 32 or ord(character) == 127
+
+
+def _review_coordinate(field: str, value: object) -> None:
+    if (
+        not isinstance(value, str)
+        or not value.strip()
+        or value in (".", "..")
+        or any(_ascii_control(c) for c in value)
+    ):
+        raise ValueError(
+            f"{field} must be a nonblank string without ASCII control characters "
+            "and cannot be '.' or '..'."
+        )
+
+
+def _review_number(field: str, value: object, maximum: int = (1 << 63) - 1) -> None:
+    if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= maximum:
+        raise ValueError(f"{field} must be an integer between 1 and {maximum}.")
+
+
+def _review_filters(filters: ReviewFilters | None) -> None:
+    if filters is None:
+        return
+    cursor = filters.get("cursor")
+    if cursor is not None and (
+        not isinstance(cursor, str)
+        or not cursor
+        or any(c.isspace() or _ascii_control(c) for c in cursor)
+    ):
+        raise ValueError("cursor must be a nonempty string without whitespace or ASCII controls.")
+    limit = filters.get("limit")
+    if limit is not None:
+        _review_number("limit", limit, maximum=100)
 
 
 def _page_limits(page_size: int, max_pages: int, max_items: int) -> None:
@@ -218,36 +273,10 @@ def _export_page_limit(max_pages: int) -> None:
         raise ValueError("Export pagination requires max_pages 1..1000.")
 
 
-# RFC3339 only: a calendar date, a time, and an explicit offset. ISO week dates
-# (2026-W50-4T00:00:00Z) and other ISO 8601 forms are not accepted here.
-RFC3339 = re.compile(r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})")
-NAIVE_INSTANT = re.compile(r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?")
-
-
-FRACTION = re.compile(r"\.(\d+)")
-
-
-def _export_instant(value: str, name: str) -> tuple[datetime, int]:
-    if not isinstance(value, str) or not (
-        RFC3339.fullmatch(value) or NAIVE_INSTANT.fullmatch(value)
-    ):
-        raise ValueError(f"Export {name} must be an RFC3339 timestamp.")
-    if NAIVE_INSTANT.fullmatch(value):
-        raise ValueError(f"Export {name} must include a timezone.")
-    # datetime keeps microseconds only; carry the digits past the sixth as
-    # nanoseconds so ordering stays exact for sub-microsecond timestamps, and
-    # hand the parser a fraction it can represent.
-    fraction = FRACTION.search(value)
-    digits = fraction.group(1) if fraction else ""
-    extra = int(digits[6:9].ljust(3, "0")) if len(digits) > 6 else 0
-    parsable = value
-    if fraction is not None and len(digits) > 6:
-        parsable = f"{value[: fraction.start()]}.{digits[:6]}{value[fraction.end() :]}"
-    try:
-        instant = datetime.fromisoformat(parsable.replace("z", "Z").replace("Z", "+00:00"))
-    except ValueError:
-        raise ValueError(f"Export {name} must be an RFC3339 timestamp.") from None
-    return instant, extra
+# Kept on proofline.client for backwards compatibility with existing module imports.
+RFC3339 = _RFC3339
+NAIVE_INSTANT = _NAIVE_INSTANT
+FRACTION = _FRACTION
 
 
 def _export_dataset(dataset: str) -> None:
@@ -256,17 +285,22 @@ def _export_dataset(dataset: str) -> None:
         raise ValueError(f"Unknown export dataset {dataset!r}. Use one of: {', '.join(datasets)}.")
 
 
+def _export_group_by(dataset: ExportDataset, group_by: str) -> None:
+    if dataset != "finding_outcomes":
+        raise ValueError("group_by is only supported for finding_outcomes.")
+    groups = get_args(ExportGroupBy)
+    if group_by not in groups:
+        raise ValueError(f"Unknown export group_by {group_by!r}. Use one of: {', '.join(groups)}.")
+
+
 def _export_window(from_time: str, to_time: str) -> None:
-    start, start_nanos = _export_instant(from_time, "from")
-    end, end_nanos = _export_instant(to_time, "to")
+    start, start_nanos = _parse_export_instant(from_time, "from")
+    end, end_nanos = _parse_export_instant(to_time, "to")
     if end < start or (end == start and end_nanos <= start_nanos):
         raise ValueError("Export windows must end after they start.")
-    if start_nanos or end_nanos:
-        # A timestamp finer than a microsecond is compared by the API, which
-        # keeps nanosecond precision; the span check here would be off by the
-        # truncated fraction, so leave the length of the window to the service.
-        return
-    if end - start > timedelta(days=31):
+    span_micros = (end - start) // timedelta(microseconds=1)
+    span_nanos = span_micros * 1_000 + end_nanos - start_nanos
+    if span_nanos > 31 * 86_400 * 1_000_000_000:
         raise ValueError("Export windows cover at most 31 days.")
 
 
@@ -346,24 +380,38 @@ class ProoflineClient(Operations):
 
     def export_reviews(
         self,
-        organization_id: UUID,
+        organization_id: UUID | str,
         dataset: ExportDataset,
         *,
         from_time: str,
         to_time: str,
         format: ExportFormat = "ndjson",
         cursor: str | None = None,
-        group_by: str | None = None,
+        group_by: ExportGroupBy | None = None,
     ) -> ExportPage:
-        """Read one export page. Repeat with next_cursor and the same filters."""
+        """Read one export page. Pass ``next_cursor`` as ``cursor`` and keep the same filters.
+
+        This requires the PR automation private beta on GitHub.com and GitHub Enterprise Server
+        or Merge request automation on GitLab. Without access, the API returns 403
+        ``private_beta_required``.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **PR automation** on GitHub.com and GitHub Enterprise Server
+        or **Merge request automation** on GitLab.
+        """
+        organization_id = _as_uuid("organization_id", organization_id)
         _export_dataset(dataset)
         if format not in ("csv", "ndjson"):
             raise ValueError("Export format must be csv or ndjson.")
         _export_window(from_time, to_time)
         params = {"from": from_time, "to": to_time, "format": format}
         if cursor is not None:
+            _export_cursor(cursor)
             params["cursor"] = cursor
         if group_by is not None:
+            _export_group_by(dataset, group_by)
             params["group_by"] = group_by
         try:
             response = self._http.get(
@@ -377,18 +425,34 @@ class ProoflineClient(Operations):
 
     def iter_export_pages(
         self,
-        organization_id: UUID,
+        organization_id: UUID | str,
         dataset: ExportDataset,
         *,
         from_time: str,
         to_time: str,
         format: ExportFormat = "ndjson",
         cursor: str | None = None,
-        group_by: str | None = None,
+        group_by: ExportGroupBy | None = None,
         max_pages: int = 100,
     ) -> Iterator[ExportPage]:
-        """Stream export pages, refusing cursor cycles and incomplete bounded traversals."""
+        """Follow an export's cursors to stream its pages.
+
+        The iterator raises an error if a cursor repeats or if a cursor remains after
+        ``max_pages`` pages.
+
+        This requires the PR automation private beta on GitHub.com and GitHub Enterprise Server
+        or Merge request automation on GitLab. Without access, the API returns 403
+        ``private_beta_required``.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **PR automation** on GitHub.com and GitHub Enterprise Server
+        or **Merge request automation** on GitLab.
+        """
         _export_page_limit(max_pages)
+        if cursor is not None:
+            _export_cursor(cursor)
         seen = {cursor} if cursor is not None else set()
         for _ in range(max_pages):
             page = self.export_reviews(
@@ -407,6 +471,8 @@ class ProoflineClient(Operations):
         raise _export_pages_exhausted(max_pages)
 
     def list_reviews(self, organization_id: UUID, **filters: Unpack[ReviewFilters]) -> ReviewPage:
+        organization_id = _as_uuid("organization_id", organization_id)
+        _review_filters(filters)
         return self._call(list_reviews.sync_detailed, ReviewPage, organization_id, **filters)
 
     def list_pull_request_reviews(
@@ -417,6 +483,10 @@ class ProoflineClient(Operations):
         *,
         filters: ReviewFilters | None = None,
     ) -> ReviewPage:
+        organization_id = _as_uuid("organization_id", organization_id)
+        _review_coordinate("repository", repository)
+        _review_number("pull_request_number", pull_request_number)
+        _review_filters(filters)
         params = dict(filters or {})
         params["repository_query"] = params.pop("repository", None)
         return self._call(
@@ -431,6 +501,10 @@ class ProoflineClient(Operations):
     def get_pull_request_review(
         self, organization_id: UUID, repository: str, pull_request_number: int, run_number: int
     ) -> CustomerReviewDetail:
+        organization_id = _as_uuid("organization_id", organization_id)
+        _review_coordinate("repository", repository)
+        _review_number("pull_request_number", pull_request_number)
+        _review_number("run_number", run_number)
         return self._call(
             get_pull_request_review.sync_detailed,
             CustomerReviewDetail,
@@ -441,16 +515,22 @@ class ProoflineClient(Operations):
         )
 
     def get_deployment_review(self, organization_id: UUID, public_key: str) -> CustomerReviewDetail:
+        organization_id = _as_uuid("organization_id", organization_id)
+        _review_coordinate("public_key", public_key)
         return self._call(
             get_deployment_review.sync_detailed, CustomerReviewDetail, organization_id, public_key
         )
 
     def get_review(self, organization_id: UUID, review_id: UUID) -> CustomerReviewDetail:
+        organization_id = _as_uuid("organization_id", organization_id)
+        review_id = _as_uuid("review_id", review_id)
         return self._call(
             get_review.sync_detailed, CustomerReviewDetail, organization_id, review_id
         )
 
     def get_review_routing(self, organization_id: UUID, review_id: UUID) -> ReviewRoutingView:
+        organization_id = _as_uuid("organization_id", organization_id)
+        review_id = _as_uuid("review_id", review_id)
         return self._call(
             get_review_routing.sync_detailed,
             _REVIEW_ROUTING_MODELS,
@@ -461,6 +541,9 @@ class ProoflineClient(Operations):
     def get_assessment(
         self, organization_id: UUID, review_id: UUID, assessment_id: UUID
     ) -> CustomerAssessmentDetail:
+        organization_id = _as_uuid("organization_id", organization_id)
+        review_id = _as_uuid("review_id", review_id)
+        assessment_id = _as_uuid("assessment_id", assessment_id)
         return self._call(
             get_assessment.sync_detailed,
             CustomerAssessmentDetail,
@@ -470,9 +553,13 @@ class ProoflineClient(Operations):
         )
 
     def get_finding(self, organization_id: UUID, finding_id: UUID) -> CustomerFinding:
+        organization_id = _as_uuid("organization_id", organization_id)
+        finding_id = _as_uuid("finding_id", finding_id)
         return self._call(get_finding.sync_detailed, CustomerFinding, organization_id, finding_id)
 
     def get_agent_session(self, organization_id: UUID, session_id: UUID) -> AgentSession:
+        organization_id = _as_uuid("organization_id", organization_id)
+        session_id = _as_uuid("session_id", session_id)
         return self._call(
             get_agent_session.sync_detailed, AgentSession, organization_id, session_id
         )
@@ -480,6 +567,18 @@ class ProoflineClient(Operations):
     def get_agent_session_prompt(
         self, organization_id: UUID, finding_id: UUID
     ) -> AgentSessionPrompt:
+        """Get the prompt for a coding agent to fix a finding.
+
+        This requires the Fixes private beta. Without access, the API returns 403
+        ``private_beta_required``.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
+        """
+        organization_id = _as_uuid("organization_id", organization_id)
+        finding_id = _as_uuid("finding_id", finding_id)
         return self._call(
             get_agent_session_prompt.sync_detailed,
             _AGENT_SESSION_PROMPT_MODELS,
@@ -490,11 +589,35 @@ class ProoflineClient(Operations):
     def start_agent_session(
         self, organization_id: UUID, finding_id: UUID, *, body: StartSession
     ) -> AgentSession:
+        """Start a coding agent session to fix a finding.
+
+        This requires the Fixes private beta. Without access, the API returns 403
+        ``private_beta_required``.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
+        """
+        organization_id = _as_uuid("organization_id", organization_id)
+        finding_id = _as_uuid("finding_id", finding_id)
         return self._call(
             start_agent_session.sync_detailed, AgentSession, organization_id, finding_id, body=body
         )
 
     def get_finding_fix_prompt(self, organization_id: UUID, finding_id: UUID) -> FindingFixPrompt:
+        """Get a prompt to fix a finding.
+
+        This requires the Fixes private beta. Without access, the API returns 403
+        ``private_beta_required``.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
+        """
+        organization_id = _as_uuid("organization_id", organization_id)
+        finding_id = _as_uuid("finding_id", finding_id)
         return self._call(
             get_finding_fix_prompt.sync_detailed,
             _FINDING_FIX_PROMPT_MODELS,
@@ -503,11 +626,14 @@ class ProoflineClient(Operations):
         )
 
     def get_review_guidance(self, organization_id: UUID, repository_id: UUID) -> RepositoryGuidance:
+        organization_id = _as_uuid("organization_id", organization_id)
+        repository_id = _as_uuid("repository_id", repository_id)
         return self._call(
             get_review_guidance.sync_detailed, RepositoryGuidance, organization_id, repository_id
         )
 
     def list_repositories(self, organization_id: UUID) -> RepositoryNames:
+        organization_id = _as_uuid("organization_id", organization_id)
         return self._call(list_repositories.sync_detailed, RepositoryNames, organization_id)
 
     def request_review(
@@ -518,6 +644,9 @@ class ProoflineClient(Operations):
         *,
         body: RunNowRequest | Unset = UNSET,
     ) -> RunNowResponse:
+        organization_id = _as_uuid("organization_id", organization_id)
+        repository_id = _as_uuid("repository_id", repository_id)
+        _review_number("pull_request_number", pull_request_number)
         return self._call(
             request_review.sync_detailed,
             RunNowResponse,
@@ -530,6 +659,18 @@ class ProoflineClient(Operations):
     def request_patch_review(
         self, organization_id: UUID, repository_id: UUID, *, body: PatchReviewRequest
     ) -> PatchReviewResponse:
+        """Request a patch review.
+
+        Supplying ``verify_finding_ids`` requires the Fixes private beta. Without access,
+        the API returns 403 ``private_beta_required`` for that request.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
+        """
+        organization_id = _as_uuid("organization_id", organization_id)
+        repository_id = _as_uuid("repository_id", repository_id)
         return self._call(
             request_patch_review.sync_detailed,
             PatchReviewResponse,
@@ -541,6 +682,20 @@ class ProoflineClient(Operations):
     def upload_coverage_reports(
         self, organization_id: UUID, repository_id: UUID, *, body: CoverageUploadRequest
     ) -> CoverageUploadResponse:
+        """Upload coverage reports.
+
+        This requires the PR automation private beta on GitHub.com and GitHub Enterprise Server
+        or Merge request automation on GitLab. Without access, the API returns 403
+        ``private_beta_required``.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **PR automation** on GitHub.com and GitHub Enterprise Server
+        or **Merge request automation** on GitLab.
+        """
+        organization_id = _as_uuid("organization_id", organization_id)
+        repository_id = _as_uuid("repository_id", repository_id)
         return self._call(
             upload_coverage_reports.sync_detailed,
             CoverageUploadResponse,
@@ -552,6 +707,8 @@ class ProoflineClient(Operations):
     def request_file_review(
         self, organization_id: UUID, repository_id: UUID, *, body: FileReviewRequest
     ) -> FileReviewResponse:
+        organization_id = _as_uuid("organization_id", organization_id)
+        repository_id = _as_uuid("repository_id", repository_id)
         return self._call(
             request_file_review.sync_detailed,
             FileReviewResponse,
@@ -561,11 +718,15 @@ class ProoflineClient(Operations):
         )
 
     def stop_review(self, organization_id: UUID, review_id: UUID) -> StopResponse:
+        organization_id = _as_uuid("organization_id", organization_id)
+        review_id = _as_uuid("review_id", review_id)
         return self._call(stop_review.sync_detailed, StopResponse, organization_id, review_id)
 
     def request_commit_review(
         self, organization_id: UUID, repository_id: UUID, *, body: CommitReviewRequest
     ) -> CommitReviewResponse:
+        organization_id = _as_uuid("organization_id", organization_id)
+        repository_id = _as_uuid("repository_id", repository_id)
         return self._call(
             request_commit_review.sync_detailed,
             CommitReviewResponse,
@@ -575,6 +736,8 @@ class ProoflineClient(Operations):
         )
 
     def rerun_review(self, organization_id: UUID, review_id: UUID) -> RerunResponse:
+        organization_id = _as_uuid("organization_id", organization_id)
+        review_id = _as_uuid("review_id", review_id)
         return self._call(rerun_review.sync_detailed, RerunResponse, organization_id, review_id)
 
     def iter_reviews(
@@ -586,6 +749,8 @@ class ProoflineClient(Operations):
         max_items: int = 10_000,
         filters: ReviewFilters | None = None,
     ) -> Iterator[ReviewSummary]:
+        organization_id = _as_uuid("organization_id", organization_id)
+        _review_filters(filters)
         _page_limits(page_size, max_pages, max_items)
         params: ReviewFilters = {}
         if filters:
@@ -611,8 +776,8 @@ class ProoflineClient(Operations):
 
     def wait_for_review(
         self,
-        organization_id: UUID,
-        review_id: UUID,
+        organization_id: UUID | str,
+        review_id: UUID | str,
         *,
         timeout: float = 300,
         head_commit_sha: str | None = None,
@@ -626,9 +791,11 @@ class ProoflineClient(Operations):
         another head ends the wait on that read and is never COMPLETED.
         """
 
-        if not math.isfinite(timeout) or timeout < 0:
+        if not _finite_seconds(timeout) or timeout < 0:
             raise ValueError("The review timeout must be a finite nonnegative number of seconds.")
         _head_commit(head_commit_sha)
+        organization_id = _as_uuid("organization_id", organization_id)
+        review_id = _as_uuid("review_id", review_id)
         url = _review_url(self._base_url, organization_id, review_id)
         last: CustomerReviewDetail | None = None
         interval = 5.0
@@ -712,24 +879,38 @@ class AsyncProoflineClient(AsyncOperations):
 
     async def export_reviews(
         self,
-        organization_id: UUID,
+        organization_id: UUID | str,
         dataset: ExportDataset,
         *,
         from_time: str,
         to_time: str,
         format: ExportFormat = "ndjson",
         cursor: str | None = None,
-        group_by: str | None = None,
+        group_by: ExportGroupBy | None = None,
     ) -> ExportPage:
-        """Read one export page. Repeat with next_cursor and the same filters."""
+        """Read one export page. Pass ``next_cursor`` as ``cursor`` and keep the same filters.
+
+        This requires the PR automation private beta on GitHub.com and GitHub Enterprise Server
+        or Merge request automation on GitLab. Without access, the API returns 403
+        ``private_beta_required``.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **PR automation** on GitHub.com and GitHub Enterprise Server
+        or **Merge request automation** on GitLab.
+        """
+        organization_id = _as_uuid("organization_id", organization_id)
         _export_dataset(dataset)
         if format not in ("csv", "ndjson"):
             raise ValueError("Export format must be csv or ndjson.")
         _export_window(from_time, to_time)
         params = {"from": from_time, "to": to_time, "format": format}
         if cursor is not None:
+            _export_cursor(cursor)
             params["cursor"] = cursor
         if group_by is not None:
+            _export_group_by(dataset, group_by)
             params["group_by"] = group_by
         try:
             response = await self._http.get(
@@ -743,18 +924,34 @@ class AsyncProoflineClient(AsyncOperations):
 
     async def iter_export_pages(
         self,
-        organization_id: UUID,
+        organization_id: UUID | str,
         dataset: ExportDataset,
         *,
         from_time: str,
         to_time: str,
         format: ExportFormat = "ndjson",
         cursor: str | None = None,
-        group_by: str | None = None,
+        group_by: ExportGroupBy | None = None,
         max_pages: int = 100,
     ) -> AsyncIterator[ExportPage]:
-        """Stream export pages, refusing cursor cycles and incomplete bounded traversals."""
+        """Follow an export's cursors to stream its pages.
+
+        The iterator raises an error if a cursor repeats or if a cursor remains after
+        ``max_pages`` pages.
+
+        This requires the PR automation private beta on GitHub.com and GitHub Enterprise Server
+        or Merge request automation on GitLab. Without access, the API returns 403
+        ``private_beta_required``.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **PR automation** on GitHub.com and GitHub Enterprise Server
+        or **Merge request automation** on GitLab.
+        """
         _export_page_limit(max_pages)
+        if cursor is not None:
+            _export_cursor(cursor)
         seen = {cursor} if cursor is not None else set()
         for _ in range(max_pages):
             page = await self.export_reviews(
@@ -775,6 +972,8 @@ class AsyncProoflineClient(AsyncOperations):
     async def list_reviews(
         self, organization_id: UUID, **filters: Unpack[ReviewFilters]
     ) -> ReviewPage:
+        organization_id = _as_uuid("organization_id", organization_id)
+        _review_filters(filters)
         return await self._call(
             list_reviews.asyncio_detailed, ReviewPage, organization_id, **filters
         )
@@ -787,6 +986,10 @@ class AsyncProoflineClient(AsyncOperations):
         *,
         filters: ReviewFilters | None = None,
     ) -> ReviewPage:
+        organization_id = _as_uuid("organization_id", organization_id)
+        _review_coordinate("repository", repository)
+        _review_number("pull_request_number", pull_request_number)
+        _review_filters(filters)
         params = dict(filters or {})
         params["repository_query"] = params.pop("repository", None)
         return await self._call(
@@ -801,6 +1004,10 @@ class AsyncProoflineClient(AsyncOperations):
     async def get_pull_request_review(
         self, organization_id: UUID, repository: str, pull_request_number: int, run_number: int
     ) -> CustomerReviewDetail:
+        organization_id = _as_uuid("organization_id", organization_id)
+        _review_coordinate("repository", repository)
+        _review_number("pull_request_number", pull_request_number)
+        _review_number("run_number", run_number)
         return await self._call(
             get_pull_request_review.asyncio_detailed,
             CustomerReviewDetail,
@@ -813,6 +1020,8 @@ class AsyncProoflineClient(AsyncOperations):
     async def get_deployment_review(
         self, organization_id: UUID, public_key: str
     ) -> CustomerReviewDetail:
+        organization_id = _as_uuid("organization_id", organization_id)
+        _review_coordinate("public_key", public_key)
         return await self._call(
             get_deployment_review.asyncio_detailed,
             CustomerReviewDetail,
@@ -821,11 +1030,15 @@ class AsyncProoflineClient(AsyncOperations):
         )
 
     async def get_review(self, organization_id: UUID, review_id: UUID) -> CustomerReviewDetail:
+        organization_id = _as_uuid("organization_id", organization_id)
+        review_id = _as_uuid("review_id", review_id)
         return await self._call(
             get_review.asyncio_detailed, CustomerReviewDetail, organization_id, review_id
         )
 
     async def get_review_routing(self, organization_id: UUID, review_id: UUID) -> ReviewRoutingView:
+        organization_id = _as_uuid("organization_id", organization_id)
+        review_id = _as_uuid("review_id", review_id)
         return await self._call(
             get_review_routing.asyncio_detailed,
             _REVIEW_ROUTING_MODELS,
@@ -836,6 +1049,9 @@ class AsyncProoflineClient(AsyncOperations):
     async def get_assessment(
         self, organization_id: UUID, review_id: UUID, assessment_id: UUID
     ) -> CustomerAssessmentDetail:
+        organization_id = _as_uuid("organization_id", organization_id)
+        review_id = _as_uuid("review_id", review_id)
+        assessment_id = _as_uuid("assessment_id", assessment_id)
         return await self._call(
             get_assessment.asyncio_detailed,
             CustomerAssessmentDetail,
@@ -845,11 +1061,15 @@ class AsyncProoflineClient(AsyncOperations):
         )
 
     async def get_finding(self, organization_id: UUID, finding_id: UUID) -> CustomerFinding:
+        organization_id = _as_uuid("organization_id", organization_id)
+        finding_id = _as_uuid("finding_id", finding_id)
         return await self._call(
             get_finding.asyncio_detailed, CustomerFinding, organization_id, finding_id
         )
 
     async def get_agent_session(self, organization_id: UUID, session_id: UUID) -> AgentSession:
+        organization_id = _as_uuid("organization_id", organization_id)
+        session_id = _as_uuid("session_id", session_id)
         return await self._call(
             get_agent_session.asyncio_detailed, AgentSession, organization_id, session_id
         )
@@ -857,6 +1077,18 @@ class AsyncProoflineClient(AsyncOperations):
     async def get_agent_session_prompt(
         self, organization_id: UUID, finding_id: UUID
     ) -> AgentSessionPrompt:
+        """Get the prompt for a coding agent to fix a finding.
+
+        This requires the Fixes private beta. Without access, the API returns 403
+        ``private_beta_required``.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
+        """
+        organization_id = _as_uuid("organization_id", organization_id)
+        finding_id = _as_uuid("finding_id", finding_id)
         return await self._call(
             get_agent_session_prompt.asyncio_detailed,
             _AGENT_SESSION_PROMPT_MODELS,
@@ -867,6 +1099,18 @@ class AsyncProoflineClient(AsyncOperations):
     async def start_agent_session(
         self, organization_id: UUID, finding_id: UUID, *, body: StartSession
     ) -> AgentSession:
+        """Start a coding agent session to fix a finding.
+
+        This requires the Fixes private beta. Without access, the API returns 403
+        ``private_beta_required``.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
+        """
+        organization_id = _as_uuid("organization_id", organization_id)
+        finding_id = _as_uuid("finding_id", finding_id)
         return await self._call(
             start_agent_session.asyncio_detailed,
             AgentSession,
@@ -878,6 +1122,18 @@ class AsyncProoflineClient(AsyncOperations):
     async def get_finding_fix_prompt(
         self, organization_id: UUID, finding_id: UUID
     ) -> FindingFixPrompt:
+        """Get a prompt to fix a finding.
+
+        This requires the Fixes private beta. Without access, the API returns 403
+        ``private_beta_required``.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
+        """
+        organization_id = _as_uuid("organization_id", organization_id)
+        finding_id = _as_uuid("finding_id", finding_id)
         return await self._call(
             get_finding_fix_prompt.asyncio_detailed,
             _FINDING_FIX_PROMPT_MODELS,
@@ -888,11 +1144,14 @@ class AsyncProoflineClient(AsyncOperations):
     async def get_review_guidance(
         self, organization_id: UUID, repository_id: UUID
     ) -> RepositoryGuidance:
+        organization_id = _as_uuid("organization_id", organization_id)
+        repository_id = _as_uuid("repository_id", repository_id)
         return await self._call(
             get_review_guidance.asyncio_detailed, RepositoryGuidance, organization_id, repository_id
         )
 
     async def list_repositories(self, organization_id: UUID) -> RepositoryNames:
+        organization_id = _as_uuid("organization_id", organization_id)
         return await self._call(
             list_repositories.asyncio_detailed, RepositoryNames, organization_id
         )
@@ -905,6 +1164,9 @@ class AsyncProoflineClient(AsyncOperations):
         *,
         body: RunNowRequest | Unset = UNSET,
     ) -> RunNowResponse:
+        organization_id = _as_uuid("organization_id", organization_id)
+        repository_id = _as_uuid("repository_id", repository_id)
+        _review_number("pull_request_number", pull_request_number)
         return await self._call(
             request_review.asyncio_detailed,
             RunNowResponse,
@@ -917,6 +1179,18 @@ class AsyncProoflineClient(AsyncOperations):
     async def request_patch_review(
         self, organization_id: UUID, repository_id: UUID, *, body: PatchReviewRequest
     ) -> PatchReviewResponse:
+        """Request a patch review.
+
+        Supplying ``verify_finding_ids`` requires the Fixes private beta. Without access,
+        the API returns 403 ``private_beta_required`` for that request.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
+        """
+        organization_id = _as_uuid("organization_id", organization_id)
+        repository_id = _as_uuid("repository_id", repository_id)
         return await self._call(
             request_patch_review.asyncio_detailed,
             PatchReviewResponse,
@@ -928,6 +1202,20 @@ class AsyncProoflineClient(AsyncOperations):
     async def upload_coverage_reports(
         self, organization_id: UUID, repository_id: UUID, *, body: CoverageUploadRequest
     ) -> CoverageUploadResponse:
+        """Upload coverage reports.
+
+        This requires the PR automation private beta on GitHub.com and GitHub Enterprise Server
+        or Merge request automation on GitLab. Without access, the API returns 403
+        ``private_beta_required``.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **PR automation** on GitHub.com and GitHub Enterprise Server
+        or **Merge request automation** on GitLab.
+        """
+        organization_id = _as_uuid("organization_id", organization_id)
+        repository_id = _as_uuid("repository_id", repository_id)
         with _transport.operation_errors():
             kwargs = upload_coverage_reports._get_kwargs(organization_id, repository_id, body=body)
             chunks: list[bytes] = []
@@ -981,6 +1269,8 @@ class AsyncProoflineClient(AsyncOperations):
     async def request_file_review(
         self, organization_id: UUID, repository_id: UUID, *, body: FileReviewRequest
     ) -> FileReviewResponse:
+        organization_id = _as_uuid("organization_id", organization_id)
+        repository_id = _as_uuid("repository_id", repository_id)
         return await self._call(
             request_file_review.asyncio_detailed,
             FileReviewResponse,
@@ -990,6 +1280,8 @@ class AsyncProoflineClient(AsyncOperations):
         )
 
     async def stop_review(self, organization_id: UUID, review_id: UUID) -> StopResponse:
+        organization_id = _as_uuid("organization_id", organization_id)
+        review_id = _as_uuid("review_id", review_id)
         return await self._call(
             stop_review.asyncio_detailed, StopResponse, organization_id, review_id
         )
@@ -997,6 +1289,8 @@ class AsyncProoflineClient(AsyncOperations):
     async def request_commit_review(
         self, organization_id: UUID, repository_id: UUID, *, body: CommitReviewRequest
     ) -> CommitReviewResponse:
+        organization_id = _as_uuid("organization_id", organization_id)
+        repository_id = _as_uuid("repository_id", repository_id)
         return await self._call(
             request_commit_review.asyncio_detailed,
             CommitReviewResponse,
@@ -1006,6 +1300,8 @@ class AsyncProoflineClient(AsyncOperations):
         )
 
     async def rerun_review(self, organization_id: UUID, review_id: UUID) -> RerunResponse:
+        organization_id = _as_uuid("organization_id", organization_id)
+        review_id = _as_uuid("review_id", review_id)
         return await self._call(
             rerun_review.asyncio_detailed, RerunResponse, organization_id, review_id
         )
@@ -1019,6 +1315,8 @@ class AsyncProoflineClient(AsyncOperations):
         max_items: int = 10_000,
         filters: ReviewFilters | None = None,
     ) -> AsyncIterator[ReviewSummary]:
+        organization_id = _as_uuid("organization_id", organization_id)
+        _review_filters(filters)
         _page_limits(page_size, max_pages, max_items)
         params: ReviewFilters = {}
         if filters:
@@ -1044,15 +1342,17 @@ class AsyncProoflineClient(AsyncOperations):
 
     async def wait_for_review(
         self,
-        organization_id: UUID,
-        review_id: UUID,
+        organization_id: UUID | str,
+        review_id: UUID | str,
         *,
         timeout: float = 300,
         head_commit_sha: str | None = None,
     ) -> ReviewOutcome:
-        if not math.isfinite(timeout) or timeout < 0:
+        if not _finite_seconds(timeout) or timeout < 0:
             raise ValueError("The review timeout must be a finite nonnegative number of seconds.")
         _head_commit(head_commit_sha)
+        organization_id = _as_uuid("organization_id", organization_id)
+        review_id = _as_uuid("review_id", review_id)
         url = _review_url(self._base_url, organization_id, review_id)
         last: CustomerReviewDetail | None = None
         interval = 5.0

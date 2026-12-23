@@ -38,6 +38,9 @@ from .approved_organizations import ApprovedOrganizations
 from .approved_verification_type_0 import ApprovedVerificationType0
 from .approved_verification_type_1 import ApprovedVerificationType1
 from .approved_verification_type_2 import ApprovedVerificationType2
+from .architecture_deployed_commit import ArchitectureDeployedCommit
+from .architecture_document import ArchitectureDocument
+from .architecture_section import ArchitectureSection
 from .archive_cluster import ArchiveCluster
 from .ask_codebase import AskCodebase
 from .assessment_projection import AssessmentProjection
@@ -98,6 +101,8 @@ from .change_summary import ChangeSummary
 from .check_file import CheckFile
 from .ci_failure_attribution import CiFailureAttribution
 from .ci_failure_line import CiFailureLine
+from .citation_type_0 import CitationType0
+from .citation_type_1 import CitationType1
 from .clerk_enterprise_connection_view import ClerkEnterpriseConnectionView
 from .clerk_enterprise_oidc_input import ClerkEnterpriseOidcInput
 from .clerk_enterprise_saml_input import ClerkEnterpriseSamlInput
@@ -255,6 +260,7 @@ from .deploy_signals_refused import DeploySignalsRefused
 from .deploy_signals_request import DeploySignalsRequest
 from .deploy_signals_response import DeploySignalsResponse
 from .deploy_watched_signal import DeployWatchedSignal
+from .deployment_gap_type_0 import DeploymentGapType0
 from .deployment_plan_profile_v2 import DeploymentPlanProfileV2
 from .deployment_plan_selector_v2 import DeploymentPlanSelectorV2
 from .deployment_task_services_v2 import DeploymentTaskServicesV2
@@ -274,6 +280,7 @@ from .disconnect_connection_request_type_4 import DisconnectConnectionRequestTyp
 from .disconnect_provider import DisconnectProvider
 from .disconnect_receipt_type_0 import DisconnectReceiptType0
 from .dismissed_schedule_confirmation import DismissedScheduleConfirmation
+from .document_status_type_0 import DocumentStatusType0
 from .domain_view import DomainView
 from .earlier_open_finding import EarlierOpenFinding
 from .ec_2_instance_selector import Ec2InstanceSelector
@@ -337,6 +344,7 @@ from .export_review_kind import ExportReviewKind
 from .export_review_status import ExportReviewStatus
 from .export_validation import ExportValidation
 from .export_validation_source import ExportValidationSource
+from .external_release_operation import ExternalReleaseOperation
 from .file_fact import FileFact
 from .file_projection import FileProjection
 from .file_review_request import FileReviewRequest
@@ -440,6 +448,7 @@ from .handoff_learning_state_type_0 import HandoffLearningStateType0
 from .handoff_status import HandoffStatus
 from .history_context_update import HistoryContextUpdate
 from .history_context_view import HistoryContextView
+from .hosted_model_choice import HostedModelChoice
 from .ignored_file_setting import IgnoredFileSetting
 from .incomplete_cause_type_0 import IncompleteCauseType0
 from .inherited_rule_page import InheritedRulePage
@@ -537,7 +546,9 @@ from .onboarding_risk_domain_mode import OnboardingRiskDomainMode
 from .onboarding_rung import OnboardingRung
 from .onboarding_rung_state import OnboardingRungState
 from .onboarding_stage import OnboardingStage
+from .open_finding import OpenFinding
 from .open_finding_counts import OpenFindingCounts
+from .open_findings import OpenFindings
 from .open_item_environment import OpenItemEnvironment
 from .open_items_gap_reason import OpenItemsGapReason
 from .open_items_head_state import OpenItemsHeadState
@@ -685,9 +696,18 @@ from .review_cost_funding import ReviewCostFunding
 from .review_depth import ReviewDepth
 from .review_diff_stats import ReviewDiffStats
 from .review_filters import ReviewFilters
+from .review_finding_assessment import ReviewFindingAssessment
+from .review_finding_code_assessment import ReviewFindingCodeAssessment
+from .review_finding_detail import ReviewFindingDetail
+from .review_finding_list import ReviewFindingList
+from .review_finding_placement import ReviewFindingPlacement
+from .review_finding_reference import ReviewFindingReference
+from .review_finding_summary import ReviewFindingSummary
+from .review_finding_support import ReviewFindingSupport
 from .review_focus import ReviewFocus
 from .review_investigation_citation import ReviewInvestigationCitation
 from .review_investigation_finding import ReviewInvestigationFinding
+from .review_investigation_summary import ReviewInvestigationSummary
 from .review_md_move_status import ReviewMdMoveStatus
 from .review_open_items import ReviewOpenItems
 from .review_page import ReviewPage
@@ -700,7 +720,24 @@ from .review_routing_view_type_1 import ReviewRoutingViewType1
 from .review_routing_view_type_2 import ReviewRoutingViewType2
 from .review_rule_deleted import ReviewRuleDeleted
 from .review_rules_applied import ReviewRulesApplied
+from .review_run_assessment import ReviewRunAssessment
+from .review_run_check import ReviewRunCheck
+from .review_run_checks import ReviewRunChecks
+from .review_run_code_assessment import ReviewRunCodeAssessment
+from .review_run_reason_code import ReviewRunReasonCode
+from .review_run_status import ReviewRunStatus
+from .review_shipped_deploy import ReviewShippedDeploy
+from .review_shipped_rollback import ReviewShippedRollback
+from .review_shipped_rollback_deploy import ReviewShippedRollbackDeploy
+from .review_shipped_verification import ReviewShippedVerification
+from .review_status_read import ReviewStatusRead
 from .review_summary import ReviewSummary
+from .reviewed_change import ReviewedChange
+from .reviewed_change_kind import ReviewedChangeKind
+from .reviewed_exact_change import ReviewedExactChange
+from .reviewed_subject import ReviewedSubject
+from .reviewed_subject_kind import ReviewedSubjectKind
+from .reviewed_subject_role import ReviewedSubjectRole
 from .reviews_export_row import ReviewsExportRow
 from .revisioned_postgres_catalog_binding import RevisionedPostgresCatalogBinding
 from .revoke_role import RevokeRole
@@ -776,8 +813,10 @@ from .set_installer_request import SetInstallerRequest
 from .setup_agent_cloud_evidence import SetupAgentCloudEvidence
 from .setup_agent_recommendation import SetupAgentRecommendation
 from .setup_agent_step_kind_type_0 import SetupAgentStepKindType0
+from .setup_candidates import SetupCandidates
 from .setup_conversation import SetupConversation
 from .setup_conversation_question_type_0 import SetupConversationQuestionType0
+from .setup_deployment_candidate import SetupDeploymentCandidate
 from .setup_exchange import SetupExchange
 from .setup_gap import SetupGap
 from .setup_gap_code import SetupGapCode
@@ -786,8 +825,10 @@ from .setup_gap_scope_type_1 import SetupGapScopeType1
 from .setup_rail_step import SetupRailStep
 from .setup_rail_step_kind import SetupRailStepKind
 from .setup_rail_step_state_type_0 import SetupRailStepStateType0
+from .setup_repository_candidate import SetupRepositoryCandidate
 from .setup_run import SetupRun
 from .setup_wait import SetupWait
+from .severity import Severity
 from .slack_credentials_accepted import SlackCredentialsAccepted
 from .slack_destination_refusal import SlackDestinationRefusal
 from .slack_installation import SlackInstallation
@@ -876,9 +917,24 @@ from .verification_provider import VerificationProvider
 from .verification_type_0 import VerificationType0
 from .verify_connection_request import VerifyConnectionRequest
 from .verify_report import VerifyReport
+from .walkthrough_data import WalkthroughData
 from .walkthrough_file_view import WalkthroughFileView
 from .walkthrough_group_view import WalkthroughGroupView
+from .walkthrough_name import WalkthroughName
+from .walkthrough_reference import WalkthroughReference
+from .walkthrough_summary import WalkthroughSummary
+from .walkthrough_summary_citation import WalkthroughSummaryCitation
+from .walkthrough_summary_explanation import WalkthroughSummaryExplanation
+from .walkthrough_summary_finding import WalkthroughSummaryFinding
+from .walkthrough_summary_part import WalkthroughSummaryPart
+from .walkthrough_summary_scorecard import WalkthroughSummaryScorecard
+from .walkthrough_summary_text import WalkthroughSummaryText
 from .walkthrough_view import WalkthroughView
+from .wiki_build import WikiBuild
+from .wiki_citation import WikiCitation
+from .wiki_page import WikiPage
+from .wiki_page_summary import WikiPageSummary
+from .wiki_pages import WikiPages
 
 __all__ = (
     "AcceptedEnterpriseLink",
@@ -919,6 +975,9 @@ __all__ = (
     "ApprovedVerificationType0",
     "ApprovedVerificationType1",
     "ApprovedVerificationType2",
+    "ArchitectureDeployedCommit",
+    "ArchitectureDocument",
+    "ArchitectureSection",
     "ArchiveCluster",
     "AskCodebase",
     "AssessmentProjection",
@@ -971,6 +1030,8 @@ __all__ = (
     "CheckFile",
     "CiFailureAttribution",
     "CiFailureLine",
+    "CitationType0",
+    "CitationType1",
     "ClerkEnterpriseConnectionView",
     "ClerkEnterpriseOidcInput",
     "ClerkEnterpriseSamlInput",
@@ -1116,6 +1177,7 @@ __all__ = (
     "DeployCloudWatchSignal",
     "DeployCloudWatchSignalDimensions",
     "DeployCoverageCheckpoint",
+    "DeploymentGapType0",
     "DeploymentPlanProfileV2",
     "DeploymentPlanSelectorV2",
     "DeploymentTaskServicesV2",
@@ -1145,6 +1207,7 @@ __all__ = (
     "DisconnectProvider",
     "DisconnectReceiptType0",
     "DismissedScheduleConfirmation",
+    "DocumentStatusType0",
     "DomainView",
     "EarlierOpenFinding",
     "Ec2InstanceSelector",
@@ -1208,6 +1271,7 @@ __all__ = (
     "ExportReviewStatus",
     "ExportValidation",
     "ExportValidationSource",
+    "ExternalReleaseOperation",
     "FileFact",
     "FileProjection",
     "FileReviewRequest",
@@ -1311,6 +1375,7 @@ __all__ = (
     "HandoffStatus",
     "HistoryContextUpdate",
     "HistoryContextView",
+    "HostedModelChoice",
     "IgnoredFileSetting",
     "IncompleteCauseType0",
     "InheritedRulePage",
@@ -1408,7 +1473,9 @@ __all__ = (
     "OnboardingRung",
     "OnboardingRungState",
     "OnboardingStage",
+    "OpenFinding",
     "OpenFindingCounts",
+    "OpenFindings",
     "OpenItemEnvironment",
     "OpenItemsGapReason",
     "OpenItemsHeadState",
@@ -1555,10 +1622,25 @@ __all__ = (
     "ReviewCostFunding",
     "ReviewDepth",
     "ReviewDiffStats",
+    "ReviewedChange",
+    "ReviewedChangeKind",
+    "ReviewedExactChange",
+    "ReviewedSubject",
+    "ReviewedSubjectKind",
+    "ReviewedSubjectRole",
     "ReviewFilters",
+    "ReviewFindingAssessment",
+    "ReviewFindingCodeAssessment",
+    "ReviewFindingDetail",
+    "ReviewFindingList",
+    "ReviewFindingPlacement",
+    "ReviewFindingReference",
+    "ReviewFindingSummary",
+    "ReviewFindingSupport",
     "ReviewFocus",
     "ReviewInvestigationCitation",
     "ReviewInvestigationFinding",
+    "ReviewInvestigationSummary",
     "ReviewMdMoveStatus",
     "ReviewOpenItems",
     "ReviewPage",
@@ -1571,7 +1653,18 @@ __all__ = (
     "ReviewRoutingViewType2",
     "ReviewRuleDeleted",
     "ReviewRulesApplied",
+    "ReviewRunAssessment",
+    "ReviewRunCheck",
+    "ReviewRunChecks",
+    "ReviewRunCodeAssessment",
+    "ReviewRunReasonCode",
+    "ReviewRunStatus",
     "ReviewsExportRow",
+    "ReviewShippedDeploy",
+    "ReviewShippedRollback",
+    "ReviewShippedRollbackDeploy",
+    "ReviewShippedVerification",
+    "ReviewStatusRead",
     "ReviewSummary",
     "RevisionedPostgresCatalogBinding",
     "RevokedAutomaticFixRule",
@@ -1647,8 +1740,10 @@ __all__ = (
     "SetupAgentCloudEvidence",
     "SetupAgentRecommendation",
     "SetupAgentStepKindType0",
+    "SetupCandidates",
     "SetupConversation",
     "SetupConversationQuestionType0",
+    "SetupDeploymentCandidate",
     "SetupExchange",
     "SetupGap",
     "SetupGapCode",
@@ -1657,8 +1752,10 @@ __all__ = (
     "SetupRailStep",
     "SetupRailStepKind",
     "SetupRailStepStateType0",
+    "SetupRepositoryCandidate",
     "SetupRun",
     "SetupWait",
+    "Severity",
     "SlackCredentialsAccepted",
     "SlackDestinationRefusal",
     "SlackInstallation",
@@ -1747,7 +1844,22 @@ __all__ = (
     "VerificationType0",
     "VerifyConnectionRequest",
     "VerifyReport",
+    "WalkthroughData",
     "WalkthroughFileView",
     "WalkthroughGroupView",
+    "WalkthroughName",
+    "WalkthroughReference",
+    "WalkthroughSummary",
+    "WalkthroughSummaryCitation",
+    "WalkthroughSummaryExplanation",
+    "WalkthroughSummaryFinding",
+    "WalkthroughSummaryPart",
+    "WalkthroughSummaryScorecard",
+    "WalkthroughSummaryText",
     "WalkthroughView",
+    "WikiBuild",
+    "WikiCitation",
+    "WikiPage",
+    "WikiPages",
+    "WikiPageSummary",
 )

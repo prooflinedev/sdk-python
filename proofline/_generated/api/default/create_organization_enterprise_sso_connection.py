@@ -67,8 +67,15 @@ def sync_detailed(
     """Create an enterprise SSO connection
 
      Create and bind an enterprise SAML or OIDC single sign-on connection for an organization. Requires a
-    fresh full browser session for an organization administrator and admission to the Enterprise IAM
-    private beta.
+    fresh full browser session for an organization administrator.
+
+    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
+
+    After access ends, authorized users can still read SSO status and organization administrators can
+    disable SSO enforcement.
 
     Args:
         org_id (UUID):
@@ -106,8 +113,15 @@ def sync(
     """Create an enterprise SSO connection
 
      Create and bind an enterprise SAML or OIDC single sign-on connection for an organization. Requires a
-    fresh full browser session for an organization administrator and admission to the Enterprise IAM
-    private beta.
+    fresh full browser session for an organization administrator.
+
+    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
+
+    After access ends, authorized users can still read SSO status and organization administrators can
+    disable SSO enforcement.
 
     Args:
         org_id (UUID):
@@ -140,8 +154,15 @@ async def asyncio_detailed(
     """Create an enterprise SSO connection
 
      Create and bind an enterprise SAML or OIDC single sign-on connection for an organization. Requires a
-    fresh full browser session for an organization administrator and admission to the Enterprise IAM
-    private beta.
+    fresh full browser session for an organization administrator.
+
+    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
+
+    After access ends, authorized users can still read SSO status and organization administrators can
+    disable SSO enforcement.
 
     Args:
         org_id (UUID):
@@ -177,8 +198,15 @@ async def asyncio(
     """Create an enterprise SSO connection
 
      Create and bind an enterprise SAML or OIDC single sign-on connection for an organization. Requires a
-    fresh full browser session for an organization administrator and admission to the Enterprise IAM
-    private beta.
+    fresh full browser session for an organization administrator.
+
+    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
+    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for Enterprise IAM.
+
+    After access ends, authorized users can still read SSO status and organization administrators can
+    disable SSO enforcement.
 
     Args:
         org_id (UUID):

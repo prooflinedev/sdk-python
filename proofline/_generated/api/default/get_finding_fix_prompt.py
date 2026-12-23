@@ -76,9 +76,13 @@ def sync_detailed(
 ) -> Response[FindingFixPromptType0 | FindingFixPromptType1 | Problem]:
     """Get a finding's fix prompt
 
-     Returns a bounded untrusted prompt for a recorded pull request finding, or an explicit refusal.
-    Requires access to every repository in the review. Each code reference retains its recorded commit;
-    private evidence and diagnostics are omitted. Requires admission to the Fixes private beta.
+     Returns a bounded untrusted prompt for a recorded pull request or merge request finding, or an
+    explicit refusal. Requires access to every repository in the review. Each code reference retains its
+    recorded commit; private evidence and diagnostics are omitted. Requires admission to the Fixes
+    private beta: an organization that is not admitted gets HTTP 403 with the problem code
+    `private_beta_required`. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for Fixes.
 
     Args:
         org_id (UUID):
@@ -112,9 +116,13 @@ def sync(
 ) -> FindingFixPromptType0 | FindingFixPromptType1 | Problem | None:
     """Get a finding's fix prompt
 
-     Returns a bounded untrusted prompt for a recorded pull request finding, or an explicit refusal.
-    Requires access to every repository in the review. Each code reference retains its recorded commit;
-    private evidence and diagnostics are omitted. Requires admission to the Fixes private beta.
+     Returns a bounded untrusted prompt for a recorded pull request or merge request finding, or an
+    explicit refusal. Requires access to every repository in the review. Each code reference retains its
+    recorded commit; private evidence and diagnostics are omitted. Requires admission to the Fixes
+    private beta: an organization that is not admitted gets HTTP 403 with the problem code
+    `private_beta_required`. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for Fixes.
 
     Args:
         org_id (UUID):
@@ -143,9 +151,13 @@ async def asyncio_detailed(
 ) -> Response[FindingFixPromptType0 | FindingFixPromptType1 | Problem]:
     """Get a finding's fix prompt
 
-     Returns a bounded untrusted prompt for a recorded pull request finding, or an explicit refusal.
-    Requires access to every repository in the review. Each code reference retains its recorded commit;
-    private evidence and diagnostics are omitted. Requires admission to the Fixes private beta.
+     Returns a bounded untrusted prompt for a recorded pull request or merge request finding, or an
+    explicit refusal. Requires access to every repository in the review. Each code reference retains its
+    recorded commit; private evidence and diagnostics are omitted. Requires admission to the Fixes
+    private beta: an organization that is not admitted gets HTTP 403 with the problem code
+    `private_beta_required`. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for Fixes.
 
     Args:
         org_id (UUID):
@@ -177,9 +189,13 @@ async def asyncio(
 ) -> FindingFixPromptType0 | FindingFixPromptType1 | Problem | None:
     """Get a finding's fix prompt
 
-     Returns a bounded untrusted prompt for a recorded pull request finding, or an explicit refusal.
-    Requires access to every repository in the review. Each code reference retains its recorded commit;
-    private evidence and diagnostics are omitted. Requires admission to the Fixes private beta.
+     Returns a bounded untrusted prompt for a recorded pull request or merge request finding, or an
+    explicit refusal. Requires access to every repository in the review. Each code reference retains its
+    recorded commit; private evidence and diagnostics are omitted. Requires admission to the Fixes
+    private beta: an organization that is not admitted gets HTTP 403 with the problem code
+    `private_beta_required`. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for Fixes.
 
     Args:
         org_id (UUID):

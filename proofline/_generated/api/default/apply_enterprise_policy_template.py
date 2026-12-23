@@ -72,11 +72,21 @@ def sync_detailed(
 ) -> Response[PolicyApplicationsView | Problem]:
     """Apply an enterprise policy template version to linked organizations
 
-     Applies one exact immutable template version to the named linked organizations, each in its own
-    transaction under the organization's settings lock while rechecking administrator grant, accepted
-    link and policy-kind delegation. Returns per-organization outcomes and records refusals in each
-    organization's audit trail. Requires an enterprise administrator browser session; bearer, agent and
-    setup tokens are refused.
+     Applies one exact immutable template version to the named linked organizations. Proofline checks
+    admission before applying the version to any organization. After admission, each organization's
+    transaction rechecks the administrator grant, accepted link and policy-kind delegation under its
+    settings lock. HTTP 200 reports per-organization outcomes: `CHANGED`, `UNCHANGED`, `NOT_DELEGATED`
+    or `FAILED`. A delegation refusal appears in that organization's audit trail.
+
+    Requires an enterprise administrator browser session; bearer, agent and setup tokens are refused.
+    Proofline checks for an active organization admitted to the Enterprise IAM private beta. It
+    qualifies if it has an accepted link to the enterprise or the acting administrator is a member of
+    that organization. An invitation alone does not establish a link. If no organization qualifies,
+    otherwise eligible callers receive HTTP 403 with `private_beta_required`.
+
+    To request access, an organization administrator opens the relevant organization’s Settings →
+    Workspace → General & Notifications → Private beta, selects Show features in private beta if the
+    list is collapsed, then chooses Request access for Enterprise IAM.
 
     Args:
         enterprise (UUID):
@@ -116,11 +126,21 @@ def sync(
 ) -> PolicyApplicationsView | Problem | None:
     """Apply an enterprise policy template version to linked organizations
 
-     Applies one exact immutable template version to the named linked organizations, each in its own
-    transaction under the organization's settings lock while rechecking administrator grant, accepted
-    link and policy-kind delegation. Returns per-organization outcomes and records refusals in each
-    organization's audit trail. Requires an enterprise administrator browser session; bearer, agent and
-    setup tokens are refused.
+     Applies one exact immutable template version to the named linked organizations. Proofline checks
+    admission before applying the version to any organization. After admission, each organization's
+    transaction rechecks the administrator grant, accepted link and policy-kind delegation under its
+    settings lock. HTTP 200 reports per-organization outcomes: `CHANGED`, `UNCHANGED`, `NOT_DELEGATED`
+    or `FAILED`. A delegation refusal appears in that organization's audit trail.
+
+    Requires an enterprise administrator browser session; bearer, agent and setup tokens are refused.
+    Proofline checks for an active organization admitted to the Enterprise IAM private beta. It
+    qualifies if it has an accepted link to the enterprise or the acting administrator is a member of
+    that organization. An invitation alone does not establish a link. If no organization qualifies,
+    otherwise eligible callers receive HTTP 403 with `private_beta_required`.
+
+    To request access, an organization administrator opens the relevant organization’s Settings →
+    Workspace → General & Notifications → Private beta, selects Show features in private beta if the
+    list is collapsed, then chooses Request access for Enterprise IAM.
 
     Args:
         enterprise (UUID):
@@ -155,11 +175,21 @@ async def asyncio_detailed(
 ) -> Response[PolicyApplicationsView | Problem]:
     """Apply an enterprise policy template version to linked organizations
 
-     Applies one exact immutable template version to the named linked organizations, each in its own
-    transaction under the organization's settings lock while rechecking administrator grant, accepted
-    link and policy-kind delegation. Returns per-organization outcomes and records refusals in each
-    organization's audit trail. Requires an enterprise administrator browser session; bearer, agent and
-    setup tokens are refused.
+     Applies one exact immutable template version to the named linked organizations. Proofline checks
+    admission before applying the version to any organization. After admission, each organization's
+    transaction rechecks the administrator grant, accepted link and policy-kind delegation under its
+    settings lock. HTTP 200 reports per-organization outcomes: `CHANGED`, `UNCHANGED`, `NOT_DELEGATED`
+    or `FAILED`. A delegation refusal appears in that organization's audit trail.
+
+    Requires an enterprise administrator browser session; bearer, agent and setup tokens are refused.
+    Proofline checks for an active organization admitted to the Enterprise IAM private beta. It
+    qualifies if it has an accepted link to the enterprise or the acting administrator is a member of
+    that organization. An invitation alone does not establish a link. If no organization qualifies,
+    otherwise eligible callers receive HTTP 403 with `private_beta_required`.
+
+    To request access, an organization administrator opens the relevant organization’s Settings →
+    Workspace → General & Notifications → Private beta, selects Show features in private beta if the
+    list is collapsed, then chooses Request access for Enterprise IAM.
 
     Args:
         enterprise (UUID):
@@ -197,11 +227,21 @@ async def asyncio(
 ) -> PolicyApplicationsView | Problem | None:
     """Apply an enterprise policy template version to linked organizations
 
-     Applies one exact immutable template version to the named linked organizations, each in its own
-    transaction under the organization's settings lock while rechecking administrator grant, accepted
-    link and policy-kind delegation. Returns per-organization outcomes and records refusals in each
-    organization's audit trail. Requires an enterprise administrator browser session; bearer, agent and
-    setup tokens are refused.
+     Applies one exact immutable template version to the named linked organizations. Proofline checks
+    admission before applying the version to any organization. After admission, each organization's
+    transaction rechecks the administrator grant, accepted link and policy-kind delegation under its
+    settings lock. HTTP 200 reports per-organization outcomes: `CHANGED`, `UNCHANGED`, `NOT_DELEGATED`
+    or `FAILED`. A delegation refusal appears in that organization's audit trail.
+
+    Requires an enterprise administrator browser session; bearer, agent and setup tokens are refused.
+    Proofline checks for an active organization admitted to the Enterprise IAM private beta. It
+    qualifies if it has an accepted link to the enterprise or the acting administrator is a member of
+    that organization. An invitation alone does not establish a link. If no organization qualifies,
+    otherwise eligible callers receive HTTP 403 with `private_beta_required`.
+
+    To request access, an organization administrator opens the relevant organization’s Settings →
+    Workspace → General & Notifications → Private beta, selects Show features in private beta if the
+    list is collapsed, then chooses Request access for Enterprise IAM.
 
     Args:
         enterprise (UUID):

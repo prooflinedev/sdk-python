@@ -60,7 +60,12 @@ def sync_detailed(
     """Issue an Azure Monitor intake
 
      Issue an alert webhook for a verified connection. Requires admission to the Investigations private
-    beta. Requires a fresh browser session for an organization administrator (integration_trust).
+    beta. Without admission, an otherwise authorized request returns HTTP 403 with
+    `private_beta_required`. Authorized callers can still list and revoke Azure Monitor intakes after
+    admission ends. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for Investigations. Requires a fresh browser session for an organization
+    administrator (integration_trust).
 
     Args:
         org_id (UUID):
@@ -95,7 +100,12 @@ def sync(
     """Issue an Azure Monitor intake
 
      Issue an alert webhook for a verified connection. Requires admission to the Investigations private
-    beta. Requires a fresh browser session for an organization administrator (integration_trust).
+    beta. Without admission, an otherwise authorized request returns HTTP 403 with
+    `private_beta_required`. Authorized callers can still list and revoke Azure Monitor intakes after
+    admission ends. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for Investigations. Requires a fresh browser session for an organization
+    administrator (integration_trust).
 
     Args:
         org_id (UUID):
@@ -125,7 +135,12 @@ async def asyncio_detailed(
     """Issue an Azure Monitor intake
 
      Issue an alert webhook for a verified connection. Requires admission to the Investigations private
-    beta. Requires a fresh browser session for an organization administrator (integration_trust).
+    beta. Without admission, an otherwise authorized request returns HTTP 403 with
+    `private_beta_required`. Authorized callers can still list and revoke Azure Monitor intakes after
+    admission ends. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for Investigations. Requires a fresh browser session for an organization
+    administrator (integration_trust).
 
     Args:
         org_id (UUID):
@@ -158,7 +173,12 @@ async def asyncio(
     """Issue an Azure Monitor intake
 
      Issue an alert webhook for a verified connection. Requires admission to the Investigations private
-    beta. Requires a fresh browser session for an organization administrator (integration_trust).
+    beta. Without admission, an otherwise authorized request returns HTTP 403 with
+    `private_beta_required`. Authorized callers can still list and revoke Azure Monitor intakes after
+    admission ends. An organization administrator can open Settings → Workspace → General &
+    Notifications → Private beta, select Show features in private beta if the list is collapsed, then
+    select Request access for Investigations. Requires a fresh browser session for an organization
+    administrator (integration_trust).
 
     Args:
         org_id (UUID):

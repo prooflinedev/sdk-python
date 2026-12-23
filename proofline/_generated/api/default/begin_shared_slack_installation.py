@@ -67,7 +67,7 @@ def sync_detailed(
     """Start installing the shared Slack app
 
      Returns the pending installation and sets the browser cookie for Slack consent. Requires a fresh
-    administrator browser session and admission to the Slack private beta.
+    administrator browser session.
 
     Args:
         org_id (UUID):
@@ -102,7 +102,7 @@ def sync(
     """Start installing the shared Slack app
 
      Returns the pending installation and sets the browser cookie for Slack consent. Requires a fresh
-    administrator browser session and admission to the Slack private beta.
+    administrator browser session.
 
     Args:
         org_id (UUID):
@@ -132,7 +132,7 @@ async def asyncio_detailed(
     """Start installing the shared Slack app
 
      Returns the pending installation and sets the browser cookie for Slack consent. Requires a fresh
-    administrator browser session and admission to the Slack private beta.
+    administrator browser session.
 
     Args:
         org_id (UUID):
@@ -165,7 +165,7 @@ async def asyncio(
     """Start installing the shared Slack app
 
      Returns the pending installation and sets the browser cookie for Slack consent. Requires a fresh
-    administrator browser session and admission to the Slack private beta.
+    administrator browser session.
 
     Args:
         org_id (UUID):

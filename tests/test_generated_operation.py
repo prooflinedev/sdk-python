@@ -150,12 +150,14 @@ def test_generated_revision_round_trip(tmp_path: Path) -> None:
             "responses": {"200": response},
         }
 
+    description = r'Read a value containing """ and \n literally.'
     spec["paths"]["/api/v2/example/{item}"] = {
         "parameters": [
             {"name": "item", "in": "path", "required": True, "schema": {"type": "integer"}}
         ],
         "get": {
             "operationId": "read_example",
+            "description": description,
             "tags": ["samples"],
             "responses": {
                 "200": {**response, "headers": {"eTaG": {"schema": {"type": "string"}}}},
@@ -167,7 +169,7 @@ def test_generated_revision_round_trip(tmp_path: Path) -> None:
     (tmp_path / "openapi.public.json").write_text(json.dumps(spec))
     subprocess.run([sys.executable, "scripts/generate.py"], cwd=tmp_path, check=True)
     # Import both clients from the newly generated package in a fresh interpreter.
-    probe = """
+    probe = f"""
 import asyncio
 import inspect
 import sys
@@ -179,7 +181,11 @@ async def result(call):
     return await call if inspect.isawaitable(call) else call
 
 async def round_trip(client):
+    assert inspect.getdoc(client.read_example) == {description!r}
     key = UUID(sys.argv[2])
+    for item in (0, -1, True, 1.5, 1 << 63):
+        with pytest.raises(ValueError, match="item"):
+            await result(client.read_example(item))
     read = await result(client.read_example(7))
     assert read.body.answer == "seven"
     assert read.etag == '"rev-7"'
@@ -242,6 +248,11 @@ asyncio.run(run())
                 check=True,
             )
         assert not target.requests
+    assert [request.path for request in peer.requests if request.method == "GET"] == [
+        "/api/v2/example/7",
+        "/api/v2/example/9",
+        "/api/v2/example/8",
+    ] * 2
     writes = []
     for request in peer.requests:
         headers = {name.lower(): value for name, value in request.headers.items()}

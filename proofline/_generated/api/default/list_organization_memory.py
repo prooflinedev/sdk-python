@@ -86,8 +86,11 @@ def sync_detailed(
     can read in the organization's versioned memory, at one committed snapshot. Proofline checks each
     repository and environment against the person's current source grants. A CLI sign-in omits projects
     that require a source grant from a browser session. Supply repository_id to list one repository.
-    Pass next_cursor as cursor to continue the same snapshot. Requires the Memory private beta;
-    organization, CI job and service account tokens are refused.
+    Pass next_cursor as cursor to continue the same snapshot. Organization, CI job and service account
+    tokens are refused. The organization must have access to the Memory private beta. Without access, an
+    otherwise authorized request returns HTTP 403 with `private_beta_required`. An organization
+    administrator can open Settings → Workspace → General & Notifications → Private beta, select Show
+    features in private beta if the list is collapsed, then select Request access for Memory.
 
     Args:
         org_id (UUID):
@@ -128,8 +131,11 @@ def sync(
     can read in the organization's versioned memory, at one committed snapshot. Proofline checks each
     repository and environment against the person's current source grants. A CLI sign-in omits projects
     that require a source grant from a browser session. Supply repository_id to list one repository.
-    Pass next_cursor as cursor to continue the same snapshot. Requires the Memory private beta;
-    organization, CI job and service account tokens are refused.
+    Pass next_cursor as cursor to continue the same snapshot. Organization, CI job and service account
+    tokens are refused. The organization must have access to the Memory private beta. Without access, an
+    otherwise authorized request returns HTTP 403 with `private_beta_required`. An organization
+    administrator can open Settings → Workspace → General & Notifications → Private beta, select Show
+    features in private beta if the list is collapsed, then select Request access for Memory.
 
     Args:
         org_id (UUID):
@@ -165,8 +171,11 @@ async def asyncio_detailed(
     can read in the organization's versioned memory, at one committed snapshot. Proofline checks each
     repository and environment against the person's current source grants. A CLI sign-in omits projects
     that require a source grant from a browser session. Supply repository_id to list one repository.
-    Pass next_cursor as cursor to continue the same snapshot. Requires the Memory private beta;
-    organization, CI job and service account tokens are refused.
+    Pass next_cursor as cursor to continue the same snapshot. Organization, CI job and service account
+    tokens are refused. The organization must have access to the Memory private beta. Without access, an
+    otherwise authorized request returns HTTP 403 with `private_beta_required`. An organization
+    administrator can open Settings → Workspace → General & Notifications → Private beta, select Show
+    features in private beta if the list is collapsed, then select Request access for Memory.
 
     Args:
         org_id (UUID):
@@ -205,8 +214,11 @@ async def asyncio(
     can read in the organization's versioned memory, at one committed snapshot. Proofline checks each
     repository and environment against the person's current source grants. A CLI sign-in omits projects
     that require a source grant from a browser session. Supply repository_id to list one repository.
-    Pass next_cursor as cursor to continue the same snapshot. Requires the Memory private beta;
-    organization, CI job and service account tokens are refused.
+    Pass next_cursor as cursor to continue the same snapshot. Organization, CI job and service account
+    tokens are refused. The organization must have access to the Memory private beta. Without access, an
+    otherwise authorized request returns HTTP 403 with `private_beta_required`. An organization
+    administrator can open Settings → Workspace → General & Notifications → Private beta, select Show
+    features in private beta if the list is collapsed, then select Request access for Memory.
 
     Args:
         org_id (UUID):
