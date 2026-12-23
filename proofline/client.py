@@ -81,6 +81,7 @@ from .exports import (
     ExportFormat,
     ExportGroupBy,
     ExportPage,
+    _export_cursor,
     _parse_export_instant,
     decode_export,
 )
@@ -368,6 +369,7 @@ class ProoflineClient(Operations):
         _export_window(from_time, to_time)
         params = {"from": from_time, "to": to_time, "format": format}
         if cursor is not None:
+            _export_cursor(cursor)
             params["cursor"] = cursor
         if group_by is not None:
             _export_group_by(dataset, group_by)
@@ -410,6 +412,8 @@ class ProoflineClient(Operations):
         or **Merge request automation** on GitLab.
         """
         _export_page_limit(max_pages)
+        if cursor is not None:
+            _export_cursor(cursor)
         seen = {cursor} if cursor is not None else set()
         for _ in range(max_pages):
             page = self.export_reviews(
@@ -815,6 +819,7 @@ class AsyncProoflineClient(AsyncOperations):
         _export_window(from_time, to_time)
         params = {"from": from_time, "to": to_time, "format": format}
         if cursor is not None:
+            _export_cursor(cursor)
             params["cursor"] = cursor
         if group_by is not None:
             _export_group_by(dataset, group_by)
@@ -857,6 +862,8 @@ class AsyncProoflineClient(AsyncOperations):
         or **Merge request automation** on GitLab.
         """
         _export_page_limit(max_pages)
+        if cursor is not None:
+            _export_cursor(cursor)
         seen = {cursor} if cursor is not None else set()
         for _ in range(max_pages):
             page = await self.export_reviews(

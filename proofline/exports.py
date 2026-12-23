@@ -30,6 +30,9 @@ _RFC3339 = re.compile(
 _NAIVE_INSTANT = re.compile(r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?", re.ASCII)
 _FRACTION = re.compile(r"\.(\d+)", re.ASCII)
 
+# The server refuses a longer cursor.
+_MAX_CURSOR_BYTES = 8_192
+
 
 def _parse_export_instant(value: str, name: str) -> tuple[datetime, int]:
     if (
@@ -53,6 +56,20 @@ def _parse_export_instant(value: str, name: str) -> tuple[datetime, int]:
     except ValueError:
         raise ValueError(f"Export {name} must be an RFC3339 timestamp.") from None
     return instant, extra
+
+
+def _export_cursor(cursor: object) -> None:
+    # The message never repeats the cursor, which is signed server state.
+    if (
+        not isinstance(cursor, str)
+        or not cursor
+        or any(ord(character) <= 0x20 or ord(character) == 0x7F for character in cursor)
+        or len(cursor.encode("utf-8")) > _MAX_CURSOR_BYTES
+    ):
+        raise ValueError(
+            "Export cursor must be a non-empty string of at most 8192 bytes "
+            "without whitespace or control characters."
+        )
 
 
 @dataclass(frozen=True)

@@ -281,6 +281,7 @@ def run_sync_client(
     *,
     organization_id: UUID | str = ORG,
     paginate: bool = False,
+    cursor: object = None,
 ) -> None:
     from proofline import ProoflineClient
 
@@ -291,7 +292,12 @@ def run_sync_client(
 
     with ProoflineClient("test-token", base_url="http://127.0.0.1:9") as client:
         setattr(client._http, "get", get)
-        filters = {"from_time": from_time, "to_time": to_time, "group_by": group_by}
+        filters = {
+            "from_time": from_time,
+            "to_time": to_time,
+            "group_by": group_by,
+            "cursor": cursor,
+        }
         if paginate:
             next(client.iter_export_pages(organization_id, dataset, **filters))
         else:
@@ -307,6 +313,7 @@ def run_async_client(
     *,
     organization_id: UUID | str = ORG,
     paginate: bool = False,
+    cursor: object = None,
 ) -> None:
     from proofline import AsyncProoflineClient
 
@@ -318,7 +325,12 @@ def run_async_client(
     async def run() -> None:
         async with AsyncProoflineClient("test-token", base_url="http://127.0.0.1:9") as client:
             setattr(client._http, "get", get)
-            filters = {"from_time": from_time, "to_time": to_time, "group_by": group_by}
+            filters = {
+                "from_time": from_time,
+                "to_time": to_time,
+                "group_by": group_by,
+                "cursor": cursor,
+            }
             if paginate:
                 await anext(client.iter_export_pages(organization_id, dataset, **filters))
             else:
@@ -425,3 +437,28 @@ def test_finding_outcomes_sends_the_selected_group_in_both_clients(group_by: Exp
         calls: list[object] = []
         run(start, end, calls, "finding_outcomes", group_by)
         assert calls == [{"from": start, "to": end, "format": "ndjson", "group_by": group_by}]
+
+
+@pytest.mark.parametrize(
+    "cursor",
+    ["", "   ", "a b", "a\nb", "a\x00b", "a\x7fb", "x" * 8193, "é" * 4097, 42, b"opaque", ["a"]],
+)
+@pytest.mark.parametrize("paginate", [False, True])
+def test_invalid_cursor_fails_before_any_request_in_both_clients(
+    cursor: object, paginate: bool
+) -> None:
+    for run in (run_sync_client, run_async_client):
+        calls: list[object] = []
+        with pytest.raises(ValueError, match="Export cursor"):
+            run(*VALID_WINDOWS[0], calls, cursor=cursor, paginate=paginate)
+        assert calls == []
+
+
+@pytest.mark.parametrize("cursor", ["opaque/+cursor", "x" * 8192])
+@pytest.mark.parametrize("paginate", [False, True])
+def test_valid_cursor_is_forwarded_unchanged_in_both_clients(cursor: str, paginate: bool) -> None:
+    start, end = VALID_WINDOWS[0]
+    for run in (run_sync_client, run_async_client):
+        calls: list[object] = []
+        run(start, end, calls, cursor=cursor, paginate=paginate)
+        assert calls == [{"from": start, "to": end, "format": "ndjson", "cursor": cursor}]

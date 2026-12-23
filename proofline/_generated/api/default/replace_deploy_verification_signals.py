@@ -75,12 +75,15 @@ def sync_detailed(
 ) -> Response[DeploySignalsRefused | DeploySignalsResponse | Problem]:
     """Replace an environment's deploy verification signals
 
-     Replaces the telemetry signals Verify reads after each deployment in this environment, up to 10
-    signals. Supply `expected_signal_ids` from your prior read to refuse concurrent changes with 409.
-    Requires `MANAGE_ENVIRONMENTS` and admission to the Verify private beta; an unadmitted organization
-    receives HTTP 403 with `private_beta_required`. An organization administrator can open Settings →
-    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
-    is collapsed, then select Request access for Verify. Returns the active signals, oldest first.
+     Replace up to 10 telemetry signals for this environment. Supply `expected_signal_ids` from the last
+    read to reject concurrent changes with HTTP 409. Requires `MANAGE_ENVIRONMENTS`. Clearing saved
+    signals with `signals: []` requires no private beta admission. Saving a non-empty list requires
+    admission to the Verify private beta. Without admission, an otherwise authorized request returns
+    HTTP 403 with `private_beta_required` for a non-empty list. Authorized callers can still read saved
+    signals and recorded verifications after admission ends. An organization administrator can open
+    Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+    if the list is collapsed, then select Request access for Verify. Returns the active signals, oldest
+    first.
 
     Args:
         org_id (UUID): Organization that owns the environment.
@@ -117,12 +120,15 @@ def sync(
 ) -> DeploySignalsRefused | DeploySignalsResponse | Problem | None:
     """Replace an environment's deploy verification signals
 
-     Replaces the telemetry signals Verify reads after each deployment in this environment, up to 10
-    signals. Supply `expected_signal_ids` from your prior read to refuse concurrent changes with 409.
-    Requires `MANAGE_ENVIRONMENTS` and admission to the Verify private beta; an unadmitted organization
-    receives HTTP 403 with `private_beta_required`. An organization administrator can open Settings →
-    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
-    is collapsed, then select Request access for Verify. Returns the active signals, oldest first.
+     Replace up to 10 telemetry signals for this environment. Supply `expected_signal_ids` from the last
+    read to reject concurrent changes with HTTP 409. Requires `MANAGE_ENVIRONMENTS`. Clearing saved
+    signals with `signals: []` requires no private beta admission. Saving a non-empty list requires
+    admission to the Verify private beta. Without admission, an otherwise authorized request returns
+    HTTP 403 with `private_beta_required` for a non-empty list. Authorized callers can still read saved
+    signals and recorded verifications after admission ends. An organization administrator can open
+    Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+    if the list is collapsed, then select Request access for Verify. Returns the active signals, oldest
+    first.
 
     Args:
         org_id (UUID): Organization that owns the environment.
@@ -154,12 +160,15 @@ async def asyncio_detailed(
 ) -> Response[DeploySignalsRefused | DeploySignalsResponse | Problem]:
     """Replace an environment's deploy verification signals
 
-     Replaces the telemetry signals Verify reads after each deployment in this environment, up to 10
-    signals. Supply `expected_signal_ids` from your prior read to refuse concurrent changes with 409.
-    Requires `MANAGE_ENVIRONMENTS` and admission to the Verify private beta; an unadmitted organization
-    receives HTTP 403 with `private_beta_required`. An organization administrator can open Settings →
-    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
-    is collapsed, then select Request access for Verify. Returns the active signals, oldest first.
+     Replace up to 10 telemetry signals for this environment. Supply `expected_signal_ids` from the last
+    read to reject concurrent changes with HTTP 409. Requires `MANAGE_ENVIRONMENTS`. Clearing saved
+    signals with `signals: []` requires no private beta admission. Saving a non-empty list requires
+    admission to the Verify private beta. Without admission, an otherwise authorized request returns
+    HTTP 403 with `private_beta_required` for a non-empty list. Authorized callers can still read saved
+    signals and recorded verifications after admission ends. An organization administrator can open
+    Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+    if the list is collapsed, then select Request access for Verify. Returns the active signals, oldest
+    first.
 
     Args:
         org_id (UUID): Organization that owns the environment.
@@ -194,12 +203,15 @@ async def asyncio(
 ) -> DeploySignalsRefused | DeploySignalsResponse | Problem | None:
     """Replace an environment's deploy verification signals
 
-     Replaces the telemetry signals Verify reads after each deployment in this environment, up to 10
-    signals. Supply `expected_signal_ids` from your prior read to refuse concurrent changes with 409.
-    Requires `MANAGE_ENVIRONMENTS` and admission to the Verify private beta; an unadmitted organization
-    receives HTTP 403 with `private_beta_required`. An organization administrator can open Settings →
-    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
-    is collapsed, then select Request access for Verify. Returns the active signals, oldest first.
+     Replace up to 10 telemetry signals for this environment. Supply `expected_signal_ids` from the last
+    read to reject concurrent changes with HTTP 409. Requires `MANAGE_ENVIRONMENTS`. Clearing saved
+    signals with `signals: []` requires no private beta admission. Saving a non-empty list requires
+    admission to the Verify private beta. Without admission, an otherwise authorized request returns
+    HTTP 403 with `private_beta_required` for a non-empty list. Authorized callers can still read saved
+    signals and recorded verifications after admission ends. An organization administrator can open
+    Settings → Workspace → General & Notifications → Private beta, select Show features in private beta
+    if the list is collapsed, then select Request access for Verify. Returns the active signals, oldest
+    first.
 
     Args:
         org_id (UUID): Organization that owns the environment.
