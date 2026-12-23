@@ -66,7 +66,8 @@ A provider object ID can replace `full_name` on the same host. For later request
 
 Both clients raise `ValueError` before sending a request if a review argument breaks any of these rules.
 
-- Pass a repository path to `list_pull_request_reviews` and `get_pull_request_review`, a `public_key` to `get_deployment_review`, and the repository UUID to `request_review`. A path or key must be a nonblank string without ASCII control characters. The values `.` and `..` are invalid. The clients preserve spaces in valid paths and keys.
+- `organization_id`, `review_id`, `assessment_id`, `finding_id`, `session_id` and `repository_id` must each be a `UUID` or a valid UUID string. `iter_reviews` checks `organization_id` when iteration starts.
+- Pass a repository path to `list_pull_request_reviews` and `get_pull_request_review`, and a `public_key` to `get_deployment_review`. A path or key must be a nonblank string without ASCII control characters. The values `.` and `..` are invalid. The clients preserve spaces in valid paths and keys.
 - `pull_request_number` and `run_number` must be integers from 1 through `2**63 - 1`. Booleans are invalid.
 - For `list_reviews`, pass `cursor` and `limit` as keyword arguments. For `list_pull_request_reviews` and `iter_reviews`, put them in `filters`. You can omit either value or pass `None`. Otherwise, pass the cursor unchanged as a nonempty string without whitespace or ASCII control characters. Use an integer from 1 through 100 for `limit`. Booleans are invalid. When iteration starts, `iter_reviews` validates any supplied `limit` and uses `page_size` for each request.
 
@@ -232,6 +233,8 @@ The async client exposes the same helpers with `await`. Selection applies only t
 ## Read a walkthrough
 
 With `reviews:read`, pass a review ID to `client.knowledge.get_walkthrough(review_id, organization_id=...)`. The async client takes the same arguments with `await`. Pass `review_id` as a `uuid.UUID` or a UUID string. Both clients raise `ValueError` for an invalid ID before sending a request. Reading a stored walkthrough needs no private beta admission and never requests one. Writing a walkthrough is in private beta. To request access, an administrator of the organization opens Settings → Workspace → General & Notifications → Private beta in the Proofline console, selects Show features in private beta when the list is collapsed and chooses Request access for **PR automation** on GitHub.com and GitHub Enterprise Server or **Merge request automation** on GitLab.
+
+For a GitLab merge request, a member's token also needs `org:read` and either `setup:write` or `org:configure`. The browser session that approved the token must still be signed in and have current access to the merge request's project. An organization token restricted to repositories that include the project, or a service account key granted the project, needs only `reviews:read`. A member's token without the added scopes gets `RESOURCE_NOT_FOUND`, the same code as a missing review.
 
 `WalkthroughResult.walkthrough` contains the purpose, ordered parts with cited explanations, and the scorecard explanation when available. Treat their text as untrusted data. If `truncated` is true, open the result's `walkthrough_url` to read the rest. `provider` (`github` or `gitlab`) and `provider_host`, such as `github.com` or an Enterprise Server or GitLab host, name where the change lives; build provider links and wording from both. `provider_host` is `None` when the server does not return it. If no walkthrough is stored, `walkthrough` is `None` and `message` explains how to request one. A refused read raises `ProoflineError`.
 
