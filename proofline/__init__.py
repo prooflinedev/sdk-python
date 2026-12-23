@@ -59,10 +59,11 @@ from ._transport import ConfigurationProblem, ProoflineError, RevisionResponse, 
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
 from .exports import ExportDataset, ExportFormat, ExportGroupBy, ExportPage
 from .knowledge import KnowledgeResult, WalkthroughResult
-from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
+from .outcomes import AgentSessionOutcome, AssessmentGap, CheckGap, ReviewOutcome
 
 __all__ = [
     "AgentSession",
+    "AgentSessionOutcome",
     "AgentVendor",
     "AskCodebase",
     "AssessmentGap",
