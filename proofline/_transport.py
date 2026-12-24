@@ -125,6 +125,7 @@ class InvalidConfigurationProblem(BaseModel):
     type: Literal["urn:proofline:api:v2:invalid_configuration"]
     errors: list[ConfigurationViolation]
     notices: list[ConfigurationViolation] | None = None
+    settings: dict[str, Any] | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -146,8 +147,9 @@ class InvalidConfigurationProblem(BaseModel):
     @model_serializer(mode="wrap")
     def _serialize(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
         result = cast(dict[str, Any], handler(self))
-        if "notices" not in self.model_fields_set:
-            result.pop("notices", None)
+        for field in ("notices", "settings"):
+            if field not in self.model_fields_set:
+                result.pop(field, None)
         return result
 
 
@@ -402,13 +404,16 @@ def retry_delay(value: str | None, attempt: int) -> float | None:
     return delay if math.isfinite(delay) and delay <= 60 else None
 
 
-def redacted(value: object, raw: str) -> object:
+def redacted(value: object, raw: str, *, keys: bool = False) -> object:
     if isinstance(value, str):
         return value.replace(raw, "[redacted]")
     if isinstance(value, list):
-        return [redacted(item, raw) for item in value]
+        return [redacted(item, raw, keys=keys) for item in value]
     if isinstance(value, dict):
-        return {key: redacted(item, raw) for key, item in value.items()}
+        return {
+            key.replace(raw, "[redacted]") if keys else key: redacted(item, raw, keys=keys)
+            for key, item in value.items()
+        }
     return value
 
 
@@ -446,7 +451,7 @@ REFUSAL_SHAPES: dict[str, Callable[[dict[str, Any]], bool]] = {
 }
 
 
-def problem(response: httpx2.Response, token: SecretStr) -> ProoflineError:
+def problem(response: httpx2.Response, token: SecretStr, request: httpx2.Request) -> ProoflineError:
     try:
         body = response.json()
     except (ValueError, UnicodeError):
@@ -457,7 +462,22 @@ def problem(response: httpx2.Response, token: SecretStr) -> ProoflineError:
             "about:blank",
             "Proofline returned an HTTP error without a problem document.",
         )
-    body = cast(dict[str, Any], redacted(body, token.get_secret_value()))
+    # Other configuration failures use the same problem type but do not expose settings.
+    raw = token.get_secret_value()
+    settings = (
+        body.pop("settings", None)
+        if body.get("type") == "urn:proofline:api:v2:invalid_configuration"
+        else None
+    )
+    body = cast(dict[str, Any], redacted(body, raw))
+    if (
+        isinstance(settings, dict)
+        and response.status_code == 422
+        and request.method == "POST"
+        and re.fullmatch(r"/v2/orgs/[^/]+/repos(?:/[^/]+)?/config:validate", request.url.path)
+    ):
+        # These keys, unlike the keys in the problem envelope, are application data.
+        body["settings"] = redacted(settings, raw, keys=True)
     kind = body["type"] if isinstance(body.get("type"), str) else "about:blank"
     title = body["title"] if isinstance(body.get("title"), str) else None
     code = body["code"] if isinstance(body.get("code"), str) else None
@@ -660,7 +680,7 @@ class RetryTransport(httpx2.BaseTransport):
                 return response
             try:
                 response.read()
-                error = problem(response, self._token)
+                error = problem(response, self._token, request)
             except httpx2.HTTPError:
                 if response.status_code in (429, 503):
                     raise
@@ -713,7 +733,7 @@ class AsyncRetryTransport(httpx2.AsyncBaseTransport):
                 return response
             try:
                 await response.aread()
-                error = problem(response, self._token)
+                error = problem(response, self._token, request)
             except httpx2.HTTPError:
                 if response.status_code in (429, 503):
                     raise
