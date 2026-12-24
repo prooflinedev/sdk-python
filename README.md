@@ -128,6 +128,21 @@ Pass the head of the pull request or merge request, not the commit a CI job chec
 - In a GitLab merge request pipeline on GitLab.com or a self-managed instance, pass `CI_MERGE_REQUEST_SOURCE_BRANCH_SHA` when it is set, and `CI_COMMIT_SHA` otherwise. In a merged results pipeline `CI_COMMIT_SHA` is a merge commit that Proofline never reviewed, so a wait on it ends `INCOMPLETE` with `HEAD_COMMIT_MISMATCH`.
 - In a GitHub Actions `pull_request` workflow, `GITHUB_SHA` is the merge commit. Pass the pull request head, `github.event.pull_request.head.sha`.
 
+## Markdown summaries for CI
+
+`review_markdown` renders a `ReviewOutcome` as GitHub-flavoured Markdown for `$GITHUB_STEP_SUMMARY` or a pull request comment. It lists the outcome, any gaps with their unresolved checks, and open findings, most severe first.
+
+```python
+import os
+from proofline import review_markdown
+
+outcome = client.wait_for_review(organization_id, review_id, head_commit_sha=head_commit_sha)
+with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+    summary.write(review_markdown(outcome))
+```
+
+Reviewer and repository text is escaped, so a claim cannot add links, HTML or `@` mentions. Resolved findings are left out unless `include_resolved=True`. Findings that reference an environment value are counted, not shown. `max_findings` (1 to 1000, default 25) caps the list and counts the rest. A review that is not `COMPLETED` without gaps is never summarised as having no findings.
+
 ## Review exports
 
 Analytics exports are in private beta. When the organization selected for the call is not admitted, the call raises `ProoflineError` with HTTP status `403` and `code` `"private_beta_required"`.
