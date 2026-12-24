@@ -14,7 +14,14 @@ from proofline import (
 from proofline._generated.models.export_review_kind import ExportReviewKind
 from proofline._generated.models.reviews_export_row import ReviewsExportRow
 
-from .client_session import MODES, STRUCTURED_QUERY, call, collect, session
+from .client_session import (
+    MODES,
+    STRUCTURED_QUERY,
+    call,
+    collect,
+    collect_pull_request_reviews,
+    session,
+)
 from .fixtures import (
     ASSESSMENT,
     FINDING,
@@ -118,6 +125,35 @@ async def test_cursor_pagination_preserves_filters_and_refuses_cycles_or_bounds(
                 "Export pagination stopped at max_pages=2 with a cursor remaining; "
                 "pass the last page's next_cursor as cursor= to resume."
             )
+        assert len(server.requests) == 2
+
+
+@MODES
+async def test_iter_pull_request_reviews_walks_the_pages(mode: str) -> None:
+    first = page(cursor="next/+page", truncated=True)
+    second = page()
+    second["items"] = [{**second["items"][0], "id": str(ASSESSMENT)}]
+    bodies = [first, second]
+
+    def respond(request: Request, index: int) -> Reply:
+        assert (
+            urlsplit(request.path).path == f"/api/v1/organizations/{ORG}/reviews/pr/repo%2Fname/42"
+        )
+        query = parse_qs(urlsplit(request.path).query)
+        assert query["limit"] == ["2"]
+        assert query["status"] == ["COMPLETED"]
+        if index == 0:
+            assert "cursor" not in query
+        else:
+            assert query["cursor"] == ["next/+page"]
+        return Reply(body=bodies[index])
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            items = await collect_pull_request_reviews(
+                client, page_size=2, filters={"status": "COMPLETED"}
+            )
+            assert [item.id for item in items] == [REVIEW, ASSESSMENT]
         assert len(server.requests) == 2
 
 
