@@ -20,7 +20,7 @@ with ProoflineClient(os.environ["PROOFLINE_TOKEN"]) as client:
 
 When no token is passed, the clients read `PROOFLINE_TOKEN` from the environment, keep the token in memory, and redact it from diagnostic output.
 
-With `AsyncProoflineClient`, use `await` for a single result, such as `await client.list_reviews(organization_id)` for one page. Use `async for` with `iter_reviews` to read individual reviews across pages, or with `iter_export_pages` to read export pages. The async client supports asyncio and Trio. For a Trio application, install Trio alongside the SDK.
+With `AsyncProoflineClient`, use `await` for a single result, such as `await client.list_reviews(organization_id)` for one page. Use `async for` with `iter_reviews` to read individual reviews across pages, with `iter_export_pages` to read export pages, or with `iter_service_accounts` to read service accounts. The async client supports asyncio and Trio. For a Trio application, install Trio alongside the SDK.
 
 ```python
 import asyncio
@@ -271,6 +271,23 @@ Protocol and HTTP errors raise `ProoflineError`. The SDK still exposes wiki and 
 Call `client.read_organization_status(organization_id)` with an organization-wide `org:read` token. The response's `gaps` list contains the remaining setup gaps and the command for each. With `AsyncProoflineClient`, await the same method.
 
 Run `proofline init` with the [Proofline CLI](https://github.com/prooflinedev/cli) to sign in and check setup. Install the GitHub App for a GitHub organization, or connect a GitLab group and select its projects in the Proofline console. Follow the setup instructions to configure cloud trust.
+
+## Audit service accounts
+
+`iter_service_accounts` reads an organization's whole service account inventory and yields each account once, with every key and repository grant it has. The API can split one account's keys and grants across pages; the iterator joins them, so `keys` and `repository_grants` are never partial. It needs a token with unrestricted `org:read` held by an organization administrator.
+
+```python
+from datetime import UTC, datetime, timedelta
+
+soon = datetime.now(UTC) + timedelta(days=14)
+with ProoflineClient() as client:
+    for account in client.iter_service_accounts(organization_id):
+        writes = [grant for grant in account.repository_grants if grant.access == "WRITE"]
+        expiring = [key for key in account.keys if not key.revoked_at and key.expires_at < soon]
+        print(account.name, account.enabled, len(writes), len(expiring))
+```
+
+Use `async for` with `AsyncProoflineClient`. Accounts arrive in ascending ID order, and an account is yielded once the page that completes it has arrived. There is no `cursor` argument, because a cursor can resume in the middle of an account. An empty or repeated cursor, accounts out of ID order, keys out of key ID order, repository grants out of repository ID order (including a repository granted twice), or an account whose `name` or `enabled` changes between pages raises `ProoflineError` with type `urn:proofline:sdk:invalid-pagination`; read the inventory again. `page_size` is 1 to 100 accounts and is always sent as `limit` (the SDK default is 100; the API's own default is 50), and `max_pages` is 1 to 1000 (default 100). Exhausting `max_pages` while a cursor remains raises `urn:proofline:sdk:pagination-limit`, and the account that may continue on the next page is not yielded.
 
 ## Fix context and re-verification
 
