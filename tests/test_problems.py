@@ -433,6 +433,78 @@ async def test_repository_file_validation_retains_typed_line_numbers_and_notices
 
 
 @MODES
+@pytest.mark.parametrize("by_name", [False, True], ids=["by-id", "by-name"])
+async def test_repository_validation_error_retains_effective_settings(
+    mode: str, by_name: bool
+) -> None:
+    kind = "urn:proofline:api:v2:invalid_configuration"
+    diagnostic = {"key": "strictness", "reason": "unsupported", "line": 4}
+    base = {
+        "type": kind,
+        "title": "invalid configuration",
+        "detail": "edit the file",
+        "status": 422,
+        "errors": [diagnostic],
+        "notices": [],
+        "other": "not a documented extension",
+    }
+    settings = {"guidance": {"value": [TOKEN, {f"source-{TOKEN}": "file"}]}, "review": False}
+    expected = {
+        "guidance": {"value": ["[redacted]", {"source-[redacted]": "file"}]},
+        "review": False,
+    }
+    cases: list[tuple[dict[str, Any], dict[str, Any]]] = [
+        ({"settings": settings}, {"settings": expected}),
+        ({"settings": {}}, {"settings": {}}),
+        ({}, {}),
+        ({"settings": None}, {}),
+        ({"settings": ["not an object"]}, {}),
+    ]
+    body = ValidateRepositoryConfiguration(yaml="version: 2\nstrictness: bad\n")
+    with Server(lambda _req, i: Reply(422, {**base, **cases[i][0]})) as server:
+        async with session(mode, server.url) as client:
+            for _, extension in cases:
+                with pytest.raises(ProoflineError) as raised:
+                    if by_name:
+                        await call(
+                            client, "validate_named_repo_config", ORG, full_name="o/r", body=body
+                        )
+                    else:
+                        await call(client, "validate_repo_config", ORG, REPOSITORY, body=body)
+                error = raised.value
+                assert (error.status, error.type) == (422, kind)
+                assert error.configuration_problem is not None
+                assert error.configuration_problem.model_dump() == {
+                    "type": kind,
+                    "errors": [diagnostic],
+                    "notices": [],
+                    **extension,
+                }
+                assert TOKEN not in repr(error) + str(error)
+        assert len(server.requests) == len(cases)
+
+
+@MODES
+async def test_generic_configuration_problem_does_not_gain_repository_settings(mode: str) -> None:
+    kind = "urn:proofline:api:v2:invalid_configuration"
+    body = {"type": kind, "status": 422, "errors": [], "settings": {"unexpected": True}}
+    with Server(lambda _req, _i: Reply(422, body)) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await call(
+                    client,
+                    "plan_organization_configuration",
+                    ORG,
+                    body=models.ConfigurationPlanRequest.from_dict(
+                        {"method": "PATCH", "input": {}}
+                    ),
+                )
+            configuration = raised.value.configuration_problem
+            assert configuration is not None
+            assert configuration.model_dump() == {"type": kind, "errors": []}
+
+
+@MODES
 async def test_problem_without_detail_keeps_status_and_title(mode: str) -> None:
     with Server(
         lambda request, index: Reply(
