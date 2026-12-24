@@ -83,6 +83,11 @@ A `402` means Proofline couldn't fund the review or rerun. No review started. Th
 - If a hosted environment check ran out of funding, restore hosted credits for that check before retrying. Changing the code review model alone won't cover it.
 - [Contact sales](https://proofline.sh/contact/) to ask about a credit pool for strategic design partners.
 
+If a repository configuration file is partly valid, `validate_repo_config` and
+`validate_named_repo_config` can raise a `422` whose `configuration_problem.settings` contains the
+effective settings that survived validation. An empty object means no settings survived; `None`
+means the server did not return usable settings.
+
 When the problem carries a stable `code`, the error exposes it as `code`: a `403` with `private_beta_required` means the organization is not admitted to that feature's private beta, so a retry will not succeed until Proofline admits it. Without a code, `code` is `None`. The token is redacted from every text field, and `repr` and `str` show only the status.
 
 ```python
