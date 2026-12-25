@@ -23,8 +23,7 @@ class DeveloperSeatView:
         assigned (bool):
         bot (bool): A GitHub bot account, such as a coding agent's or an App's. Bots are
              listed after people. Outside the registered Demo Controller seat, an
-             administrator seats a bot only to review its pull requests. Absent
-             for a person.
+             administrator seats a bot only to review its pull requests.
         consumed_microcredits (int): Everything this person's reviews cost this month, whoever paid.
         developer (DeveloperIdentity): A developer's provider identity on the API.
         github_user_id (int): GitHub's user ID for a GitHub developer. For a developer of another

@@ -30,8 +30,8 @@ class ReviewShippedVerification:
             Literal['TELEMETRY_CONNECTION_UNAVAILABLE'] | Literal['TELEMETRY_CREDENTIAL_UNAVAILABLE'] | str]): What the
             checks that leave the deploy unproven name.
         regressed (bool): Whether a check recorded a regression on a deploy that did not fail.
-        rolled_back (bool): Present, as true, when the newest recorded check found the deploy's
-             service serving an earlier deploy again or when `rolled_back_by`
+        rolled_back (bool): Whether the newest recorded check found the deploy's
+             service serving an earlier deploy again or `rolled_back_by`
              names a later rollback. A later check that finds no earlier deploy
              clears the first, while `regressed` keeps an earlier regression.
         state (Literal['FAILED'] | Literal['INACTIVE'] | Literal['INCOMPLETE'] | Literal['NOT_YET_DUE'] |

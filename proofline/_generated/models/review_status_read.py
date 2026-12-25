@@ -32,7 +32,7 @@ class ReviewStatusRead:
            assessments (list[ReviewRunAssessment]):
            created_at (datetime.datetime):
            deploys (list[ReviewShippedDeploy]): Deploy history of a pull request review, never what an environment
-                serves now. Absent when no deploy shipped it, for another kind of
+                serves now. Empty when no deploy shipped it, for another kind of
                 review and for a caller restricted to repositories.
            exact_change (ReviewedExactChange):
            id (UUID):

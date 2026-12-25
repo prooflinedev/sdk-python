@@ -35,7 +35,7 @@ class ReviewShippedDeploy:
         workflow_jobs (list[Untrusted]): The Actions jobs that created the deploy's GitHub deployments, each
              once, earliest first: the workflow's text, masked as `untrusted_text`.
              A deploy that groups several jobs of one run lists each under its one
-             verification. Absent for an AWS run and where the ledger recorded no
+             verification. Empty for an AWS run and where the ledger recorded no
              job.
         console_url (None | str | Unset): The deploy's console page.
         deployed_commit (None | str | Unset): The deployed commit. Absent for an AWS run whose commit is unknown.
