@@ -133,6 +133,29 @@ Pass the head of the pull request or merge request, not the commit a CI job chec
 - In a GitLab merge request pipeline on GitLab.com or a self-managed instance, pass `CI_MERGE_REQUEST_SOURCE_BRANCH_SHA` when it is set, and `CI_COMMIT_SHA` otherwise. In a merged results pipeline `CI_COMMIT_SHA` is a merge commit that Proofline never reviewed, so a wait on it ends `INCOMPLETE` with `HEAD_COMMIT_MISMATCH`.
 - In a GitHub Actions `pull_request` workflow, `GITHUB_SHA` is the merge commit. Pass the pull request head, `github.event.pull_request.head.sha`.
 
+## Failing a job on open findings
+
+`ReviewOutcome.gate(fail_on)` measures a review against a `WARNING` or `SERIOUS` threshold with the rules of `proofline ci review --fail-on`, so a Python pipeline can fail the same way the CLI does.
+
+```python
+import sys
+
+outcome = client.wait_for_review(organization_id, review_id)
+result = outcome.gate(fail_on="SERIOUS")
+if result != "NOT_REACHED":
+    print(f"Proofline: {result}, {outcome.review_url}")
+    sys.exit({"REACHED": 3, "NOT_COMPLETE": 2, "UNAVAILABLE": 4}[result])
+```
+
+- `REACHED`: the completed review has an open finding at or above the threshold.
+- `NOT_REACHED`: the completed review has none.
+- `NOT_COMPLETE`: the outcome is `INCOMPLETE`, `FAILED`, or `STOPPED`, whatever the review found. This includes a review pinned to another head than the `head_commit_sha` passed to `wait_for_review`.
+- `UNAVAILABLE`: the wait timed out, or the completed review lacks the server's open-finding counts, so the threshold cannot be measured.
+
+The server counts open findings from their current decisions, so dismissed findings and unexpired risk acceptances do not count. A code-only finding counts while it is not `RESOLVED` and its CODE assessment is complete, meaning `COMPLETED` with no incompleteness kind and no reason codes, and is of the review's own commits. A severity the SDK does not know reaches every threshold. The exit codes above are the CLI's.
+
+The threshold is the caller's, as with `--fail-on`. The gate follows `ci review --fail-on` for every kind of review, so a review the server returns without open-finding counts is `UNAVAILABLE`. For patch, commit, and file reviews, which have no finding decisions, `proofline review --fail-on` counts their unresolved findings instead; `gate()` does not. An organization that opts in to a merge gate instead gets the server's frozen `ALLOW` or `BLOCK` decision for a pull request head in `outcome.review.merge_gate`, which is null otherwise.
+
 ## Review exports
 
 Analytics exports are in private beta. When the organization selected for the call is not admitted, the call raises `ProoflineError` with HTTP status `403` and `code` `"private_beta_required"`.
