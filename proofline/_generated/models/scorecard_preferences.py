@@ -7,6 +7,7 @@ from attrs import define as _attrs_define
 
 from ..models.inline_policy import InlinePolicy
 from ..models.unchecked_dimension import UncheckedDimension
+from ..types import UNSET, Unset
 
 T = TypeVar("T", bound="ScorecardPreferences")
 
@@ -18,11 +19,16 @@ class ScorecardPreferences:
         ignored_unchecked_dimensions (list[UncheckedDimension]):
         inline_policy (InlinePolicy):
         svg_tags_enabled (bool):
+        always_post_scorecard_comment (bool | Unset): Whether the repository asks for a compact scorecard comment on
+            every
+             reviewed pull request.
+             Responses always carry it. A replacement that omits it keeps the saved value.
     """
 
     ignored_unchecked_dimensions: list[UncheckedDimension]
     inline_policy: InlinePolicy
     svg_tags_enabled: bool
+    always_post_scorecard_comment: bool | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
         ignored_unchecked_dimensions = []
@@ -34,6 +40,8 @@ class ScorecardPreferences:
 
         svg_tags_enabled = self.svg_tags_enabled
 
+        always_post_scorecard_comment = self.always_post_scorecard_comment
+
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
@@ -43,6 +51,8 @@ class ScorecardPreferences:
                 "svg_tags_enabled": svg_tags_enabled,
             }
         )
+        if always_post_scorecard_comment is not UNSET:
+            field_dict["always_post_scorecard_comment"] = always_post_scorecard_comment
 
         return field_dict
 
@@ -62,10 +72,13 @@ class ScorecardPreferences:
 
         svg_tags_enabled = d.pop("svg_tags_enabled")
 
+        always_post_scorecard_comment = d.pop("always_post_scorecard_comment", UNSET)
+
         scorecard_preferences = cls(
             ignored_unchecked_dimensions=ignored_unchecked_dimensions,
             inline_policy=inline_policy,
             svg_tags_enabled=svg_tags_enabled,
+            always_post_scorecard_comment=always_post_scorecard_comment,
         )
 
         return scorecard_preferences

@@ -791,6 +791,7 @@ from .scim_token_view import ScimTokenView
 from .scorecard_preferences import ScorecardPreferences
 from .scorecard_preferences_update_type_1 import ScorecardPreferencesUpdateType1
 from .scorecard_preferences_update_type_2 import ScorecardPreferencesUpdateType2
+from .scorecard_preferences_update_type_3 import ScorecardPreferencesUpdateType3
 from .seat_settings_update import SeatSettingsUpdate
 from .seat_settings_view import SeatSettingsView
 from .secret_value import SecretValue
@@ -1718,6 +1719,7 @@ __all__ = (
     "ScorecardPreferences",
     "ScorecardPreferencesUpdateType1",
     "ScorecardPreferencesUpdateType2",
+    "ScorecardPreferencesUpdateType3",
     "SeatSettingsUpdate",
     "SeatSettingsView",
     "SecretValue",

@@ -10,6 +10,7 @@ from ...models.problem import Problem
 from ...models.scorecard_preferences import ScorecardPreferences
 from ...models.scorecard_preferences_update_type_1 import ScorecardPreferencesUpdateType1
 from ...models.scorecard_preferences_update_type_2 import ScorecardPreferencesUpdateType2
+from ...models.scorecard_preferences_update_type_3 import ScorecardPreferencesUpdateType3
 from ...types import Response
 
 
@@ -17,7 +18,10 @@ def _get_kwargs(
     org_id: UUID,
     repo_id: UUID,
     *,
-    body: ScorecardPreferences | ScorecardPreferencesUpdateType1 | ScorecardPreferencesUpdateType2,
+    body: ScorecardPreferences
+    | ScorecardPreferencesUpdateType1
+    | ScorecardPreferencesUpdateType2
+    | ScorecardPreferencesUpdateType3,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
 
@@ -32,6 +36,8 @@ def _get_kwargs(
     if isinstance(body, ScorecardPreferences):
         _kwargs["json"] = body.to_dict()
     elif isinstance(body, ScorecardPreferencesUpdateType1):
+        _kwargs["json"] = body.to_dict()
+    elif isinstance(body, ScorecardPreferencesUpdateType2):
         _kwargs["json"] = body.to_dict()
     else:
         _kwargs["json"] = body.to_dict()
@@ -71,7 +77,10 @@ def sync_detailed(
     repo_id: UUID,
     *,
     client: AuthenticatedClient,
-    body: ScorecardPreferences | ScorecardPreferencesUpdateType1 | ScorecardPreferencesUpdateType2,
+    body: ScorecardPreferences
+    | ScorecardPreferencesUpdateType1
+    | ScorecardPreferencesUpdateType2
+    | ScorecardPreferencesUpdateType3,
 ) -> Response[Problem | ScorecardPreferences]:
     """Update repository scorecard preferences
 
@@ -89,8 +98,9 @@ def sync_detailed(
         org_id (UUID):
         repo_id (UUID):
         body (ScorecardPreferences | ScorecardPreferencesUpdateType1 |
-            ScorecardPreferencesUpdateType2): Send all three settings to replace them, or just the
-            control the administrator changed.
+            ScorecardPreferencesUpdateType2 | ScorecardPreferencesUpdateType3): Send the settings
+            together to replace them, or just the control the administrator changed.
+             A replacement without `always_post_scorecard_comment` keeps its saved value.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -118,7 +128,10 @@ def sync(
     repo_id: UUID,
     *,
     client: AuthenticatedClient,
-    body: ScorecardPreferences | ScorecardPreferencesUpdateType1 | ScorecardPreferencesUpdateType2,
+    body: ScorecardPreferences
+    | ScorecardPreferencesUpdateType1
+    | ScorecardPreferencesUpdateType2
+    | ScorecardPreferencesUpdateType3,
 ) -> Problem | ScorecardPreferences | None:
     """Update repository scorecard preferences
 
@@ -136,8 +149,9 @@ def sync(
         org_id (UUID):
         repo_id (UUID):
         body (ScorecardPreferences | ScorecardPreferencesUpdateType1 |
-            ScorecardPreferencesUpdateType2): Send all three settings to replace them, or just the
-            control the administrator changed.
+            ScorecardPreferencesUpdateType2 | ScorecardPreferencesUpdateType3): Send the settings
+            together to replace them, or just the control the administrator changed.
+             A replacement without `always_post_scorecard_comment` keeps its saved value.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -160,7 +174,10 @@ async def asyncio_detailed(
     repo_id: UUID,
     *,
     client: AuthenticatedClient,
-    body: ScorecardPreferences | ScorecardPreferencesUpdateType1 | ScorecardPreferencesUpdateType2,
+    body: ScorecardPreferences
+    | ScorecardPreferencesUpdateType1
+    | ScorecardPreferencesUpdateType2
+    | ScorecardPreferencesUpdateType3,
 ) -> Response[Problem | ScorecardPreferences]:
     """Update repository scorecard preferences
 
@@ -178,8 +195,9 @@ async def asyncio_detailed(
         org_id (UUID):
         repo_id (UUID):
         body (ScorecardPreferences | ScorecardPreferencesUpdateType1 |
-            ScorecardPreferencesUpdateType2): Send all three settings to replace them, or just the
-            control the administrator changed.
+            ScorecardPreferencesUpdateType2 | ScorecardPreferencesUpdateType3): Send the settings
+            together to replace them, or just the control the administrator changed.
+             A replacement without `always_post_scorecard_comment` keeps its saved value.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -205,7 +223,10 @@ async def asyncio(
     repo_id: UUID,
     *,
     client: AuthenticatedClient,
-    body: ScorecardPreferences | ScorecardPreferencesUpdateType1 | ScorecardPreferencesUpdateType2,
+    body: ScorecardPreferences
+    | ScorecardPreferencesUpdateType1
+    | ScorecardPreferencesUpdateType2
+    | ScorecardPreferencesUpdateType3,
 ) -> Problem | ScorecardPreferences | None:
     """Update repository scorecard preferences
 
@@ -223,8 +244,9 @@ async def asyncio(
         org_id (UUID):
         repo_id (UUID):
         body (ScorecardPreferences | ScorecardPreferencesUpdateType1 |
-            ScorecardPreferencesUpdateType2): Send all three settings to replace them, or just the
-            control the administrator changed.
+            ScorecardPreferencesUpdateType2 | ScorecardPreferencesUpdateType3): Send the settings
+            together to replace them, or just the control the administrator changed.
+             A replacement without `always_post_scorecard_comment` keeps its saved value.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

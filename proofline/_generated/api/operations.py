@@ -233,6 +233,7 @@ from ..models.scim_token_revoked import ScimTokenRevoked
 from ..models.scorecard_preferences import ScorecardPreferences
 from ..models.scorecard_preferences_update_type_1 import ScorecardPreferencesUpdateType1
 from ..models.scorecard_preferences_update_type_2 import ScorecardPreferencesUpdateType2
+from ..models.scorecard_preferences_update_type_3 import ScorecardPreferencesUpdateType3
 from ..models.seat_settings_update import SeatSettingsUpdate
 from ..models.seat_settings_view import SeatSettingsView
 from ..models.secret_value import SecretValue
@@ -6256,7 +6257,8 @@ class Operations:
         *,
         body: ScorecardPreferences
         | ScorecardPreferencesUpdateType1
-        | ScorecardPreferencesUpdateType2,
+        | ScorecardPreferencesUpdateType2
+        | ScorecardPreferencesUpdateType3,
     ) -> ScorecardPreferences:
         """Update repository scorecard preferences
 
@@ -12219,7 +12221,8 @@ class AsyncOperations:
         *,
         body: ScorecardPreferences
         | ScorecardPreferencesUpdateType1
-        | ScorecardPreferencesUpdateType2,
+        | ScorecardPreferencesUpdateType2
+        | ScorecardPreferencesUpdateType3,
     ) -> ScorecardPreferences:
         """Update repository scorecard preferences
 
