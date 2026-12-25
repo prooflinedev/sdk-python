@@ -38,7 +38,7 @@ from proofline._generated.models.finding_fix_prompt_type_0 import FindingFixProm
 from proofline._generated.models.finding_fix_prompt_type_1 import FindingFixPromptType1
 from proofline._generated.types import UNSET
 
-from .client_session import MODES, STRUCTURED_QUERY, Clock, call, session
+from .client_session import MODES, STRUCTURED_QUERY, Clock, call, collect, session
 from .fixtures import (
     ASSESSMENT,
     FINDING,
@@ -186,6 +186,51 @@ async def test_uuid_strings_and_instances_reach_the_same_path(mode: str) -> None
                     await call(client, "get_assessment", *identifiers)
         path = f"/api/v1/organizations/{ORG}/reviews/{REVIEW}/assessments/{ASSESSMENT}"
         assert [req.path for req in server.requests] == [path, path]
+
+
+@MODES
+@pytest.mark.parametrize("field", ["repository", "environment"])
+async def test_invalid_uuid_filters_send_no_requests(mode: str, field: str) -> None:
+    with Server(lambda request, index: Reply(body=page())) as server:
+        async with session(mode, server.url) as client:
+            for value in ("not-a-uuid", "", 123, True):
+                filters = {field: value}
+                error = f"^{field} must be a UUID"
+                with pytest.raises(ValueError, match=error):
+                    await call(client, "list_reviews", ORG, **filters)
+                with pytest.raises(ValueError, match=error):
+                    await call(
+                        client, "list_pull_request_reviews", ORG, "repo/name", 42, filters=filters
+                    )
+                with pytest.raises(ValueError, match=error):
+                    await collect(client, filters=filters)
+        assert server.requests == []
+
+
+@MODES
+async def test_uuid_filters_accept_strings_instances_and_none(mode: str) -> None:
+    sent = {"repository": [str(REPOSITORY)], "environment": [str(REVIEW)]}
+    cases: list[tuple[dict[str, Any], dict[str, list[str]]]] = [
+        ({"repository": REPOSITORY, "environment": REVIEW}, sent),
+        ({"repository": str(REPOSITORY), "environment": str(REVIEW)}, sent),
+        ({"repository": str(REPOSITORY).upper(), "environment": str(REVIEW).upper()}, sent),
+        ({"repository": None, "environment": None}, {}),
+    ]
+    with Server(lambda request, index: Reply(body=page())) as server:
+        async with session(mode, server.url) as client:
+            for filters, expected in cases:
+                original = dict(filters)
+                start = len(server.requests)
+                await call(client, "list_reviews", ORG, **filters)
+                await call(
+                    client, "list_pull_request_reviews", ORG, "repo/name", 42, filters=filters
+                )
+                await collect(client, filters=filters)
+                queries = [
+                    parse_qs(urlsplit(request.path).query) for request in server.requests[start:]
+                ]
+                assert queries == [expected, expected, {**expected, "limit": ["100"]}]
+                assert filters == original
 
 
 @MODES

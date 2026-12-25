@@ -72,7 +72,7 @@ from ._generated.models.start_session import StartSession
 from ._generated.models.stop_response import StopResponse
 from ._generated.types import UNSET, Response, Unset
 from ._mcp import AsyncMcpClient, McpClient
-from ._transport import ProoflineError
+from ._transport import ProoflineError, path_uuid, validate_path_number
 from .exports import (
     _FRACTION,
     _NAIVE_INSTANT,
@@ -85,7 +85,7 @@ from .exports import (
     _parse_export_instant,
     decode_export,
 )
-from .fixes import AsyncFixesClient, FixesClient, _uuid
+from .fixes import AsyncFixesClient, FixesClient
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
 from .outcomes import ReviewOutcome, outcome
 
@@ -159,10 +159,6 @@ def _configuration(
     )
 
 
-def _as_uuid(field: str, value: UUID | str) -> UUID:
-    return value if isinstance(value, UUID) else _uuid(field, value)
-
-
 def _review_url(base_url: str, organization_id: UUID, review_id: UUID) -> str:
     return (
         f"{base_url}/orgs/by-id/{quote(str(organization_id), safe='')}"
@@ -187,14 +183,10 @@ def _review_coordinate(field: str, value: object) -> None:
         )
 
 
-def _review_number(field: str, value: object, maximum: int = (1 << 63) - 1) -> None:
-    if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= maximum:
-        raise ValueError(f"{field} must be an integer between 1 and {maximum}.")
-
-
-def _review_filters(filters: ReviewFilters | None) -> None:
+def _review_filters(filters: ReviewFilters | None) -> ReviewFilters:
+    """Return a validated copy, so the caller's filters stay unchanged."""
     if filters is None:
-        return
+        return {}
     cursor = filters.get("cursor")
     if cursor is not None and (
         not isinstance(cursor, str)
@@ -204,7 +196,15 @@ def _review_filters(filters: ReviewFilters | None) -> None:
         raise ValueError("cursor must be a nonempty string without whitespace or ASCII controls.")
     limit = filters.get("limit")
     if limit is not None:
-        _review_number("limit", limit, maximum=100)
+        validate_path_number("limit", limit, maximum=100)
+    checked = filters.copy()
+    repository = filters.get("repository")
+    if repository is not None:
+        checked["repository"] = path_uuid("repository", repository)
+    environment = filters.get("environment")
+    if environment is not None:
+        checked["environment"] = path_uuid("environment", environment)
+    return checked
 
 
 def _page_limits(page_size: int, max_pages: int, max_items: int) -> None:
@@ -323,6 +323,7 @@ class ProoflineClient(Operations):
     HTTP timeout and at a wait deadline.
     """
 
+    @_transport.warn_ignored_base_url
     def __init__(
         self,
         token: str | SecretStr | None = None,
@@ -399,7 +400,7 @@ class ProoflineClient(Operations):
         Select **Request access** for **PR automation** on GitHub.com and GitHub Enterprise Server
         or **Merge request automation** on GitLab.
         """
-        organization_id = _as_uuid("organization_id", organization_id)
+        organization_id = path_uuid("organization_id", organization_id)
         _export_dataset(dataset)
         if format not in ("csv", "ndjson"):
             raise ValueError("Export format must be csv or ndjson.")
@@ -469,8 +470,8 @@ class ProoflineClient(Operations):
         raise _export_pages_exhausted(max_pages)
 
     def list_reviews(self, organization_id: UUID, **filters: Unpack[ReviewFilters]) -> ReviewPage:
-        organization_id = _as_uuid("organization_id", organization_id)
-        _review_filters(filters)
+        organization_id = path_uuid("organization_id", organization_id)
+        filters = _review_filters(filters)
         return self._call(list_reviews.sync_detailed, ReviewPage, organization_id, **filters)
 
     def list_pull_request_reviews(
@@ -481,11 +482,10 @@ class ProoflineClient(Operations):
         *,
         filters: ReviewFilters | None = None,
     ) -> ReviewPage:
-        organization_id = _as_uuid("organization_id", organization_id)
+        organization_id = path_uuid("organization_id", organization_id)
         _review_coordinate("repository", repository)
-        _review_number("pull_request_number", pull_request_number)
-        _review_filters(filters)
-        params = dict(filters or {})
+        validate_path_number("pull_request_number", pull_request_number)
+        params = dict(_review_filters(filters))
         params["repository_query"] = params.pop("repository", None)
         return self._call(
             list_pull_request_reviews.sync_detailed,
@@ -499,10 +499,10 @@ class ProoflineClient(Operations):
     def get_pull_request_review(
         self, organization_id: UUID, repository: str, pull_request_number: int, run_number: int
     ) -> CustomerReviewDetail:
-        organization_id = _as_uuid("organization_id", organization_id)
+        organization_id = path_uuid("organization_id", organization_id)
         _review_coordinate("repository", repository)
-        _review_number("pull_request_number", pull_request_number)
-        _review_number("run_number", run_number)
+        validate_path_number("pull_request_number", pull_request_number)
+        validate_path_number("run_number", run_number)
         return self._call(
             get_pull_request_review.sync_detailed,
             CustomerReviewDetail,
@@ -513,22 +513,22 @@ class ProoflineClient(Operations):
         )
 
     def get_deployment_review(self, organization_id: UUID, public_key: str) -> CustomerReviewDetail:
-        organization_id = _as_uuid("organization_id", organization_id)
+        organization_id = path_uuid("organization_id", organization_id)
         _review_coordinate("public_key", public_key)
         return self._call(
             get_deployment_review.sync_detailed, CustomerReviewDetail, organization_id, public_key
         )
 
     def get_review(self, organization_id: UUID, review_id: UUID) -> CustomerReviewDetail:
-        organization_id = _as_uuid("organization_id", organization_id)
-        review_id = _as_uuid("review_id", review_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        review_id = path_uuid("review_id", review_id)
         return self._call(
             get_review.sync_detailed, CustomerReviewDetail, organization_id, review_id
         )
 
     def get_review_routing(self, organization_id: UUID, review_id: UUID) -> ReviewRoutingView:
-        organization_id = _as_uuid("organization_id", organization_id)
-        review_id = _as_uuid("review_id", review_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        review_id = path_uuid("review_id", review_id)
         return self._call(
             get_review_routing.sync_detailed,
             _REVIEW_ROUTING_MODELS,
@@ -539,9 +539,9 @@ class ProoflineClient(Operations):
     def get_assessment(
         self, organization_id: UUID, review_id: UUID, assessment_id: UUID
     ) -> CustomerAssessmentDetail:
-        organization_id = _as_uuid("organization_id", organization_id)
-        review_id = _as_uuid("review_id", review_id)
-        assessment_id = _as_uuid("assessment_id", assessment_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        review_id = path_uuid("review_id", review_id)
+        assessment_id = path_uuid("assessment_id", assessment_id)
         return self._call(
             get_assessment.sync_detailed,
             CustomerAssessmentDetail,
@@ -551,13 +551,13 @@ class ProoflineClient(Operations):
         )
 
     def get_finding(self, organization_id: UUID, finding_id: UUID) -> CustomerFinding:
-        organization_id = _as_uuid("organization_id", organization_id)
-        finding_id = _as_uuid("finding_id", finding_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        finding_id = path_uuid("finding_id", finding_id)
         return self._call(get_finding.sync_detailed, CustomerFinding, organization_id, finding_id)
 
     def get_agent_session(self, organization_id: UUID, session_id: UUID) -> AgentSession:
-        organization_id = _as_uuid("organization_id", organization_id)
-        session_id = _as_uuid("session_id", session_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        session_id = path_uuid("session_id", session_id)
         return self._call(
             get_agent_session.sync_detailed, AgentSession, organization_id, session_id
         )
@@ -575,8 +575,8 @@ class ProoflineClient(Operations):
         If the list is collapsed, select **Show features in private beta**.
         Select **Request access** for **Fixes**.
         """
-        organization_id = _as_uuid("organization_id", organization_id)
-        finding_id = _as_uuid("finding_id", finding_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        finding_id = path_uuid("finding_id", finding_id)
         return self._call(
             get_agent_session_prompt.sync_detailed,
             _AGENT_SESSION_PROMPT_MODELS,
@@ -597,8 +597,8 @@ class ProoflineClient(Operations):
         If the list is collapsed, select **Show features in private beta**.
         Select **Request access** for **Fixes**.
         """
-        organization_id = _as_uuid("organization_id", organization_id)
-        finding_id = _as_uuid("finding_id", finding_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        finding_id = path_uuid("finding_id", finding_id)
         return self._call(
             start_agent_session.sync_detailed, AgentSession, organization_id, finding_id, body=body
         )
@@ -614,8 +614,8 @@ class ProoflineClient(Operations):
         If the list is collapsed, select **Show features in private beta**.
         Select **Request access** for **Fixes**.
         """
-        organization_id = _as_uuid("organization_id", organization_id)
-        finding_id = _as_uuid("finding_id", finding_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        finding_id = path_uuid("finding_id", finding_id)
         return self._call(
             get_finding_fix_prompt.sync_detailed,
             _FINDING_FIX_PROMPT_MODELS,
@@ -624,14 +624,14 @@ class ProoflineClient(Operations):
         )
 
     def get_review_guidance(self, organization_id: UUID, repository_id: UUID) -> RepositoryGuidance:
-        organization_id = _as_uuid("organization_id", organization_id)
-        repository_id = _as_uuid("repository_id", repository_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        repository_id = path_uuid("repository_id", repository_id)
         return self._call(
             get_review_guidance.sync_detailed, RepositoryGuidance, organization_id, repository_id
         )
 
     def list_repositories(self, organization_id: UUID) -> RepositoryNames:
-        organization_id = _as_uuid("organization_id", organization_id)
+        organization_id = path_uuid("organization_id", organization_id)
         return self._call(list_repositories.sync_detailed, RepositoryNames, organization_id)
 
     def request_review(
@@ -642,9 +642,9 @@ class ProoflineClient(Operations):
         *,
         body: RunNowRequest | Unset = UNSET,
     ) -> RunNowResponse:
-        organization_id = _as_uuid("organization_id", organization_id)
-        repository_id = _as_uuid("repository_id", repository_id)
-        _review_number("pull_request_number", pull_request_number)
+        organization_id = path_uuid("organization_id", organization_id)
+        repository_id = path_uuid("repository_id", repository_id)
+        validate_path_number("pull_request_number", pull_request_number)
         return self._call(
             request_review.sync_detailed,
             RunNowResponse,
@@ -667,8 +667,8 @@ class ProoflineClient(Operations):
         If the list is collapsed, select **Show features in private beta**.
         Select **Request access** for **Fixes**.
         """
-        organization_id = _as_uuid("organization_id", organization_id)
-        repository_id = _as_uuid("repository_id", repository_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        repository_id = path_uuid("repository_id", repository_id)
         return self._call(
             request_patch_review.sync_detailed,
             PatchReviewResponse,
@@ -692,8 +692,8 @@ class ProoflineClient(Operations):
         Select **Request access** for **PR automation** on GitHub.com and GitHub Enterprise Server
         or **Merge request automation** on GitLab.
         """
-        organization_id = _as_uuid("organization_id", organization_id)
-        repository_id = _as_uuid("repository_id", repository_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        repository_id = path_uuid("repository_id", repository_id)
         return self._call(
             upload_coverage_reports.sync_detailed,
             CoverageUploadResponse,
@@ -705,8 +705,8 @@ class ProoflineClient(Operations):
     def request_file_review(
         self, organization_id: UUID, repository_id: UUID, *, body: FileReviewRequest
     ) -> FileReviewResponse:
-        organization_id = _as_uuid("organization_id", organization_id)
-        repository_id = _as_uuid("repository_id", repository_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        repository_id = path_uuid("repository_id", repository_id)
         return self._call(
             request_file_review.sync_detailed,
             FileReviewResponse,
@@ -716,15 +716,15 @@ class ProoflineClient(Operations):
         )
 
     def stop_review(self, organization_id: UUID, review_id: UUID) -> StopResponse:
-        organization_id = _as_uuid("organization_id", organization_id)
-        review_id = _as_uuid("review_id", review_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        review_id = path_uuid("review_id", review_id)
         return self._call(stop_review.sync_detailed, StopResponse, organization_id, review_id)
 
     def request_commit_review(
         self, organization_id: UUID, repository_id: UUID, *, body: CommitReviewRequest
     ) -> CommitReviewResponse:
-        organization_id = _as_uuid("organization_id", organization_id)
-        repository_id = _as_uuid("repository_id", repository_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        repository_id = path_uuid("repository_id", repository_id)
         return self._call(
             request_commit_review.sync_detailed,
             CommitReviewResponse,
@@ -734,8 +734,8 @@ class ProoflineClient(Operations):
         )
 
     def rerun_review(self, organization_id: UUID, review_id: UUID) -> RerunResponse:
-        organization_id = _as_uuid("organization_id", organization_id)
-        review_id = _as_uuid("review_id", review_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        review_id = path_uuid("review_id", review_id)
         return self._call(rerun_review.sync_detailed, RerunResponse, organization_id, review_id)
 
     def iter_reviews(
@@ -747,12 +747,9 @@ class ProoflineClient(Operations):
         max_items: int = 10_000,
         filters: ReviewFilters | None = None,
     ) -> Iterator[ReviewSummary]:
-        organization_id = _as_uuid("organization_id", organization_id)
-        _review_filters(filters)
+        organization_id = path_uuid("organization_id", organization_id)
+        params = _review_filters(filters)
         _page_limits(page_size, max_pages, max_items)
-        params: ReviewFilters = {}
-        if filters:
-            params.update(filters)
         params["limit"] = page_size
         seen: set[str] = set()
         cursor = params.get("cursor")
@@ -792,8 +789,8 @@ class ProoflineClient(Operations):
         if not _finite_seconds(timeout) or timeout < 0:
             raise ValueError("The review timeout must be a finite nonnegative number of seconds.")
         _head_commit(head_commit_sha)
-        organization_id = _as_uuid("organization_id", organization_id)
-        review_id = _as_uuid("review_id", review_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        review_id = path_uuid("review_id", review_id)
         url = _review_url(self._base_url, organization_id, review_id)
         last: CustomerReviewDetail | None = None
         interval = 5.0
@@ -822,6 +819,7 @@ class ProoflineClient(Operations):
 
 
 class AsyncProoflineClient(AsyncOperations):
+    @_transport.warn_ignored_base_url
     def __init__(
         self,
         token: str | SecretStr | None = None,
@@ -898,7 +896,7 @@ class AsyncProoflineClient(AsyncOperations):
         Select **Request access** for **PR automation** on GitHub.com and GitHub Enterprise Server
         or **Merge request automation** on GitLab.
         """
-        organization_id = _as_uuid("organization_id", organization_id)
+        organization_id = path_uuid("organization_id", organization_id)
         _export_dataset(dataset)
         if format not in ("csv", "ndjson"):
             raise ValueError("Export format must be csv or ndjson.")
@@ -970,8 +968,8 @@ class AsyncProoflineClient(AsyncOperations):
     async def list_reviews(
         self, organization_id: UUID, **filters: Unpack[ReviewFilters]
     ) -> ReviewPage:
-        organization_id = _as_uuid("organization_id", organization_id)
-        _review_filters(filters)
+        organization_id = path_uuid("organization_id", organization_id)
+        filters = _review_filters(filters)
         return await self._call(
             list_reviews.asyncio_detailed, ReviewPage, organization_id, **filters
         )
@@ -984,11 +982,10 @@ class AsyncProoflineClient(AsyncOperations):
         *,
         filters: ReviewFilters | None = None,
     ) -> ReviewPage:
-        organization_id = _as_uuid("organization_id", organization_id)
+        organization_id = path_uuid("organization_id", organization_id)
         _review_coordinate("repository", repository)
-        _review_number("pull_request_number", pull_request_number)
-        _review_filters(filters)
-        params = dict(filters or {})
+        validate_path_number("pull_request_number", pull_request_number)
+        params = dict(_review_filters(filters))
         params["repository_query"] = params.pop("repository", None)
         return await self._call(
             list_pull_request_reviews.asyncio_detailed,
@@ -1002,10 +999,10 @@ class AsyncProoflineClient(AsyncOperations):
     async def get_pull_request_review(
         self, organization_id: UUID, repository: str, pull_request_number: int, run_number: int
     ) -> CustomerReviewDetail:
-        organization_id = _as_uuid("organization_id", organization_id)
+        organization_id = path_uuid("organization_id", organization_id)
         _review_coordinate("repository", repository)
-        _review_number("pull_request_number", pull_request_number)
-        _review_number("run_number", run_number)
+        validate_path_number("pull_request_number", pull_request_number)
+        validate_path_number("run_number", run_number)
         return await self._call(
             get_pull_request_review.asyncio_detailed,
             CustomerReviewDetail,
@@ -1018,7 +1015,7 @@ class AsyncProoflineClient(AsyncOperations):
     async def get_deployment_review(
         self, organization_id: UUID, public_key: str
     ) -> CustomerReviewDetail:
-        organization_id = _as_uuid("organization_id", organization_id)
+        organization_id = path_uuid("organization_id", organization_id)
         _review_coordinate("public_key", public_key)
         return await self._call(
             get_deployment_review.asyncio_detailed,
@@ -1028,15 +1025,15 @@ class AsyncProoflineClient(AsyncOperations):
         )
 
     async def get_review(self, organization_id: UUID, review_id: UUID) -> CustomerReviewDetail:
-        organization_id = _as_uuid("organization_id", organization_id)
-        review_id = _as_uuid("review_id", review_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        review_id = path_uuid("review_id", review_id)
         return await self._call(
             get_review.asyncio_detailed, CustomerReviewDetail, organization_id, review_id
         )
 
     async def get_review_routing(self, organization_id: UUID, review_id: UUID) -> ReviewRoutingView:
-        organization_id = _as_uuid("organization_id", organization_id)
-        review_id = _as_uuid("review_id", review_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        review_id = path_uuid("review_id", review_id)
         return await self._call(
             get_review_routing.asyncio_detailed,
             _REVIEW_ROUTING_MODELS,
@@ -1047,9 +1044,9 @@ class AsyncProoflineClient(AsyncOperations):
     async def get_assessment(
         self, organization_id: UUID, review_id: UUID, assessment_id: UUID
     ) -> CustomerAssessmentDetail:
-        organization_id = _as_uuid("organization_id", organization_id)
-        review_id = _as_uuid("review_id", review_id)
-        assessment_id = _as_uuid("assessment_id", assessment_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        review_id = path_uuid("review_id", review_id)
+        assessment_id = path_uuid("assessment_id", assessment_id)
         return await self._call(
             get_assessment.asyncio_detailed,
             CustomerAssessmentDetail,
@@ -1059,15 +1056,15 @@ class AsyncProoflineClient(AsyncOperations):
         )
 
     async def get_finding(self, organization_id: UUID, finding_id: UUID) -> CustomerFinding:
-        organization_id = _as_uuid("organization_id", organization_id)
-        finding_id = _as_uuid("finding_id", finding_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        finding_id = path_uuid("finding_id", finding_id)
         return await self._call(
             get_finding.asyncio_detailed, CustomerFinding, organization_id, finding_id
         )
 
     async def get_agent_session(self, organization_id: UUID, session_id: UUID) -> AgentSession:
-        organization_id = _as_uuid("organization_id", organization_id)
-        session_id = _as_uuid("session_id", session_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        session_id = path_uuid("session_id", session_id)
         return await self._call(
             get_agent_session.asyncio_detailed, AgentSession, organization_id, session_id
         )
@@ -1085,8 +1082,8 @@ class AsyncProoflineClient(AsyncOperations):
         If the list is collapsed, select **Show features in private beta**.
         Select **Request access** for **Fixes**.
         """
-        organization_id = _as_uuid("organization_id", organization_id)
-        finding_id = _as_uuid("finding_id", finding_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        finding_id = path_uuid("finding_id", finding_id)
         return await self._call(
             get_agent_session_prompt.asyncio_detailed,
             _AGENT_SESSION_PROMPT_MODELS,
@@ -1107,8 +1104,8 @@ class AsyncProoflineClient(AsyncOperations):
         If the list is collapsed, select **Show features in private beta**.
         Select **Request access** for **Fixes**.
         """
-        organization_id = _as_uuid("organization_id", organization_id)
-        finding_id = _as_uuid("finding_id", finding_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        finding_id = path_uuid("finding_id", finding_id)
         return await self._call(
             start_agent_session.asyncio_detailed,
             AgentSession,
@@ -1130,8 +1127,8 @@ class AsyncProoflineClient(AsyncOperations):
         If the list is collapsed, select **Show features in private beta**.
         Select **Request access** for **Fixes**.
         """
-        organization_id = _as_uuid("organization_id", organization_id)
-        finding_id = _as_uuid("finding_id", finding_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        finding_id = path_uuid("finding_id", finding_id)
         return await self._call(
             get_finding_fix_prompt.asyncio_detailed,
             _FINDING_FIX_PROMPT_MODELS,
@@ -1142,14 +1139,14 @@ class AsyncProoflineClient(AsyncOperations):
     async def get_review_guidance(
         self, organization_id: UUID, repository_id: UUID
     ) -> RepositoryGuidance:
-        organization_id = _as_uuid("organization_id", organization_id)
-        repository_id = _as_uuid("repository_id", repository_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        repository_id = path_uuid("repository_id", repository_id)
         return await self._call(
             get_review_guidance.asyncio_detailed, RepositoryGuidance, organization_id, repository_id
         )
 
     async def list_repositories(self, organization_id: UUID) -> RepositoryNames:
-        organization_id = _as_uuid("organization_id", organization_id)
+        organization_id = path_uuid("organization_id", organization_id)
         return await self._call(
             list_repositories.asyncio_detailed, RepositoryNames, organization_id
         )
@@ -1162,9 +1159,9 @@ class AsyncProoflineClient(AsyncOperations):
         *,
         body: RunNowRequest | Unset = UNSET,
     ) -> RunNowResponse:
-        organization_id = _as_uuid("organization_id", organization_id)
-        repository_id = _as_uuid("repository_id", repository_id)
-        _review_number("pull_request_number", pull_request_number)
+        organization_id = path_uuid("organization_id", organization_id)
+        repository_id = path_uuid("repository_id", repository_id)
+        validate_path_number("pull_request_number", pull_request_number)
         return await self._call(
             request_review.asyncio_detailed,
             RunNowResponse,
@@ -1187,8 +1184,8 @@ class AsyncProoflineClient(AsyncOperations):
         If the list is collapsed, select **Show features in private beta**.
         Select **Request access** for **Fixes**.
         """
-        organization_id = _as_uuid("organization_id", organization_id)
-        repository_id = _as_uuid("repository_id", repository_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        repository_id = path_uuid("repository_id", repository_id)
         return await self._call(
             request_patch_review.asyncio_detailed,
             PatchReviewResponse,
@@ -1212,8 +1209,8 @@ class AsyncProoflineClient(AsyncOperations):
         Select **Request access** for **PR automation** on GitHub.com and GitHub Enterprise Server
         or **Merge request automation** on GitLab.
         """
-        organization_id = _as_uuid("organization_id", organization_id)
-        repository_id = _as_uuid("repository_id", repository_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        repository_id = path_uuid("repository_id", repository_id)
         return await self._call(
             upload_coverage_reports.asyncio_detailed,
             CoverageUploadResponse,
@@ -1225,8 +1222,8 @@ class AsyncProoflineClient(AsyncOperations):
     async def request_file_review(
         self, organization_id: UUID, repository_id: UUID, *, body: FileReviewRequest
     ) -> FileReviewResponse:
-        organization_id = _as_uuid("organization_id", organization_id)
-        repository_id = _as_uuid("repository_id", repository_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        repository_id = path_uuid("repository_id", repository_id)
         return await self._call(
             request_file_review.asyncio_detailed,
             FileReviewResponse,
@@ -1236,8 +1233,8 @@ class AsyncProoflineClient(AsyncOperations):
         )
 
     async def stop_review(self, organization_id: UUID, review_id: UUID) -> StopResponse:
-        organization_id = _as_uuid("organization_id", organization_id)
-        review_id = _as_uuid("review_id", review_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        review_id = path_uuid("review_id", review_id)
         return await self._call(
             stop_review.asyncio_detailed, StopResponse, organization_id, review_id
         )
@@ -1245,8 +1242,8 @@ class AsyncProoflineClient(AsyncOperations):
     async def request_commit_review(
         self, organization_id: UUID, repository_id: UUID, *, body: CommitReviewRequest
     ) -> CommitReviewResponse:
-        organization_id = _as_uuid("organization_id", organization_id)
-        repository_id = _as_uuid("repository_id", repository_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        repository_id = path_uuid("repository_id", repository_id)
         return await self._call(
             request_commit_review.asyncio_detailed,
             CommitReviewResponse,
@@ -1256,8 +1253,8 @@ class AsyncProoflineClient(AsyncOperations):
         )
 
     async def rerun_review(self, organization_id: UUID, review_id: UUID) -> RerunResponse:
-        organization_id = _as_uuid("organization_id", organization_id)
-        review_id = _as_uuid("review_id", review_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        review_id = path_uuid("review_id", review_id)
         return await self._call(
             rerun_review.asyncio_detailed, RerunResponse, organization_id, review_id
         )
@@ -1271,12 +1268,9 @@ class AsyncProoflineClient(AsyncOperations):
         max_items: int = 10_000,
         filters: ReviewFilters | None = None,
     ) -> AsyncIterator[ReviewSummary]:
-        organization_id = _as_uuid("organization_id", organization_id)
-        _review_filters(filters)
+        organization_id = path_uuid("organization_id", organization_id)
+        params = _review_filters(filters)
         _page_limits(page_size, max_pages, max_items)
-        params: ReviewFilters = {}
-        if filters:
-            params.update(filters)
         params["limit"] = page_size
         seen: set[str] = set()
         cursor = params.get("cursor")
@@ -1307,8 +1301,8 @@ class AsyncProoflineClient(AsyncOperations):
         if not _finite_seconds(timeout) or timeout < 0:
             raise ValueError("The review timeout must be a finite nonnegative number of seconds.")
         _head_commit(head_commit_sha)
-        organization_id = _as_uuid("organization_id", organization_id)
-        review_id = _as_uuid("review_id", review_id)
+        organization_id = path_uuid("organization_id", organization_id)
+        review_id = path_uuid("review_id", review_id)
         url = _review_url(self._base_url, organization_id, review_id)
         last: CustomerReviewDetail | None = None
         interval = 5.0

@@ -6,14 +6,16 @@ import ipaddress
 import math
 import os
 import re
+import warnings
 from collections.abc import AsyncIterator, Callable, Generator, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
+from functools import wraps
 from time import monotonic, sleep
-from typing import Any, Generic, Literal, TypeAlias, TypeVar, cast
+from typing import Any, Generic, Literal, ParamSpec, TypeAlias, TypeVar, cast
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -47,7 +49,7 @@ from ._generated.types import Unset
 from ._sync_http import IO_DEADLINE
 from ._sync_http import Transport as SyncHTTPTransport
 
-VERSION = "13.1.12"
+VERSION = "13.2.0"
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 WEEKDAY = r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)"
 FULL_WEEKDAY = r"(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"
@@ -171,6 +173,7 @@ CONFIGURATION_PROBLEMS: dict[str, type[ConfigurationProblem]] = {
 DEADLINE: ContextVar[float | None] = ContextVar("proofline_request_deadline", default=None)
 RETRY_READS: ContextVar[bool] = ContextVar("proofline_retry_reads", default=True)
 T = TypeVar("T")
+P = ParamSpec("P")
 
 
 @dataclass(frozen=True)
@@ -246,6 +249,26 @@ def token_value(token: str | SecretStr | None) -> SecretStr:
     return secret
 
 
+def warn_ignored_base_url(init: Callable[P, None]) -> Callable[P, None]:
+    """Check keyword presence before Python fills in the public base_url default."""
+
+    @wraps(init)
+    def wrapped(*args: P.args, **kwargs: P.kwargs) -> None:
+        if "base_url" not in kwargs:
+            value = os.environ.get("PROOFLINE_BASE_URL")
+            if value and not re.fullmatch(
+                r"https://proofline[.]sh(?::0*443)?/?", value, re.IGNORECASE | re.ASCII
+            ):
+                warnings.warn(
+                    "PROOFLINE_BASE_URL is not used by the Python SDK. "
+                    "To use a different server, pass base_url explicitly.",
+                    stacklevel=2,
+                )
+        init(*args, **kwargs)
+
+    return wrapped
+
+
 def base_url(value: str) -> str:
     try:
         parts = urlsplit(value)
@@ -260,7 +283,9 @@ def base_url(value: str) -> str:
         ):
             raise ValueError
         try:
-            loopback = ipaddress.ip_address(parts.hostname).is_loopback
+            loopback = (
+                parts.hostname == "localhost" or ipaddress.ip_address(parts.hostname).is_loopback
+            )
         except ValueError:
             loopback = False
         if parts.scheme != "https" and not (parts.scheme == "http" and loopback):
@@ -268,17 +293,28 @@ def base_url(value: str) -> str:
         httpx2.URL(value)
         parts.port
     except (ValueError, httpx2.InvalidURL):
-        raise ValueError("Use an HTTPS origin, or HTTP with a literal loopback address.") from None
+        raise ValueError("Use an HTTPS origin, or HTTP on localhost or loopback.") from None
     return value.rstrip("/")
+
+
+def parse_uuid_text(field: str, value: str) -> UUID:
+    if isinstance(value, str):
+        text = value.lower()
+        try:
+            parsed = UUID(text)
+        except ValueError:
+            pass
+        else:
+            # UUID() also accepts misplaced hyphens, which the server rejects.
+            if text in (parsed.hex, str(parsed), f"{{{parsed}}}", parsed.urn):
+                return parsed
+    raise ValueError(f"{field} must be a UUID string.")
 
 
 def path_uuid(field: str, value: UUID | str) -> UUID:
     if isinstance(value, UUID):
         return value
-    # fixes imports this module through _mcp during client initialization.
-    from .fixes import _uuid
-
-    return _uuid(field, value)
+    return parse_uuid_text(field, value)
 
 
 def validate_path_segment(field: str, value: object) -> None:
@@ -294,8 +330,7 @@ def validate_path_segment(field: str, value: object) -> None:
         )
 
 
-def validate_path_number(field: str, value: object) -> None:
-    maximum = (1 << 63) - 1
+def validate_path_number(field: str, value: object, maximum: int = (1 << 63) - 1) -> None:
     if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= maximum:
         raise ValueError(f"{field} must be an integer between 1 and {maximum}.")
 

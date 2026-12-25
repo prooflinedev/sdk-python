@@ -10,6 +10,7 @@ import subprocess
 import sys
 import threading
 import time
+import warnings
 from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -642,7 +643,8 @@ def test_token_environment_and_https_origin_rejection(monkeypatch: pytest.Monkey
         assert TOKEN not in repr(client._api)
     for origin in [
         "http://api.example",
-        "http://localhost",
+        "http://localhost.example",
+        "http://api.localhost",
         "http://127.0.0.1.example",
         "https://user:password@example.com",
         "https://example.com?token=secret",
@@ -656,11 +658,79 @@ def test_token_environment_and_https_origin_rejection(monkeypatch: pytest.Monkey
     ]:
         with pytest.raises(ValueError) as error:
             ProoflineClient(TOKEN, base_url=origin)
-        assert str(error.value) == "Use an HTTPS origin, or HTTP with a literal loopback address."
-    for origin in ["https://proofline.sh", "http://127.0.0.1:8080", "http://[::1]:8080"]:
+        assert str(error.value) == "Use an HTTPS origin, or HTTP on localhost or loopback."
+    for origin in [
+        "https://proofline.sh",
+        "http://localhost",
+        "http://localhost:8080",
+        "http://127.0.0.1:8080",
+        "http://[::1]:8080",
+    ]:
         for suffix in ("", "/"):
             with ProoflineClient(TOKEN, base_url=origin + suffix) as client:
                 assert client._base_url == origin
+
+
+@MODES
+@pytest.mark.parametrize(
+    ("environment", "explicit", "warns"),
+    [
+        (None, None, False),
+        ("", None, False),
+        ("https://proofline.sh", None, False),
+        ("https://PROOFLINE.SH:443/", None, False),
+        ("https://other.example", None, True),
+        ("https://proofline.sh:8443", None, True),
+        ("https://user:secret@[broken", None, True),
+        ("https://other.example", "https://proofline.sh", False),
+        ("https://other.example", "https://chosen.example", False),
+    ],
+)
+async def test_base_url_environment(
+    mode: str,
+    monkeypatch: pytest.MonkeyPatch,
+    environment: str | None,
+    explicit: str | None,
+    warns: bool,
+) -> None:
+    if environment is None:
+        monkeypatch.delenv("PROOFLINE_BASE_URL", raising=False)
+    else:
+        monkeypatch.setenv("PROOFLINE_BASE_URL", environment)
+
+    destinations = []
+
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        url = request.url
+        destinations.append((url.scheme, url.host, url.port, request.headers["Authorization"]))
+        return httpx2.Response(200, json=finding())
+
+    def transport(*args: Any) -> httpx2.MockTransport:
+        return httpx2.MockTransport(respond)
+
+    monkeypatch.setattr(_transport, "RetryTransport", transport)
+    monkeypatch.setattr(_transport, "AsyncRetryTransport", transport)
+    client_type = ProoflineClient if mode == "sync" else AsyncProoflineClient
+    kwargs = {} if explicit is None else {"base_url": explicit}
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        client = client_type(TOKEN, **kwargs)
+        assert len(caught) == int(warns)
+        if warns:
+            message = str(caught[0].message)
+            assert "PROOFLINE_BASE_URL" in message and "not used" in message
+            assert "pass base_url" in message
+            assert environment and environment not in message and "secret" not in message
+            assert TOKEN not in message
+
+        try:
+            await call(client, "get_finding", ORG, FINDING)
+        finally:
+            await call(client, "close" if mode == "sync" else "aclose")
+        assert len(caught) == int(warns)
+
+    expected = urlsplit(explicit or "https://proofline.sh")
+    assert destinations == [(expected.scheme, expected.hostname, expected.port, f"Bearer {TOKEN}")]
 
 
 @MODES

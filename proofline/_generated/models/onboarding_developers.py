@@ -16,10 +16,11 @@ T = TypeVar("T", bound="OnboardingDevelopers")
 class OnboardingDevelopers:
     """What setup knows about who Proofline reviews.
 
-    A seat admits an author's pull requests to review, and only an
-    administrator assigns one. The Developers step, the finish
-    rule and the blocker projection read the same counts from here, so none
-    of them counts seats for itself.
+    New hosted organizations assign developer seats automatically by default.
+    When the effective review model uses the organization's own provider key,
+    human authors can receive Free tier code reviews on pull requests and
+    merge requests without a seat unless an administrator removed theirs.
+    These model calls spend no Proofline credits.
 
        Attributes:
            seated (int): Developers holding a seat in this organization.

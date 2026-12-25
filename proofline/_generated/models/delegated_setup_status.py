@@ -46,15 +46,19 @@ class DelegatedSetupStatus:
         blockers (list[Blocker]): Every prerequisite still open, at once, each naming its owner and its
              age. The list never stops at the first failing
              check, so one read shows every repair.
-        can_finish (bool): Finishing needs completed or deferred environments and an answer to the Developers
-             step, because an organization with no seat assigned
-             reviews nobody automatically.
-        code_review (CodeLanePolicy): Whether pull request reviews run the code lane: a review of the change's
-             own code for defects that do not depend on a target environment.
+        can_finish (bool): Whether setup can finish. Complete or defer the environment steps and
+             answer the Developers step by assigning a seat or skipping it.
+             New hosted organizations start with automatic seat assignment enabled.
+             Human authors can receive Free tier reviews without a seat unless an
+             administrator removed theirs.
+        code_review (CodeLanePolicy): Whether pull request and merge request reviews check the changed code
+             for defects that do not depend on a target environment.
 
-             Off until an organization turns it on, because the lane sends repository
-             code to the organization's model and spends its credits. It adds a lane
-             to a review and never stands in for an environment assessment.
+             New hosted organizations enable the code lane and automatic developer
+             seat assignment by default. Free tier reviews use the organization's
+             own provider key for model calls and spend no Proofline credits on them.
+             Human authors need no seat for these reviews unless an administrator
+             removed theirs. The code lane never replaces an environment assessment.
         configuration_complete (bool): Recorded completion remains true when current configuration needs repair.
         configured_environment_states (list[OnboardingConfiguredEnvironment]):
         console_url (str):
@@ -68,10 +72,11 @@ class DelegatedSetupStatus:
              served for something that cannot be named.
         developers (OnboardingDevelopers): What setup knows about who Proofline reviews.
 
-             A seat admits an author's pull requests to review, and only an
-             administrator assigns one. The Developers step, the finish
-             rule and the blocker projection read the same counts from here, so none
-             of them counts seats for itself.
+             New hosted organizations assign developer seats automatically by default.
+             When the effective review model uses the organization's own provider key,
+             human authors can receive Free tier code reviews on pull requests and
+             merge requests without a seat unless an administrator removed theirs.
+             These model calls spend no Proofline credits.
         draft_states (list[OnboardingDraftState]):
         enrollments (list[Enrollment]):
         first_pull_request_review_complete (bool): The organization has a pull request review with completed status and
@@ -142,6 +147,14 @@ class DelegatedSetupStatus:
              incomplete, while no customer review has completed and none is
              running. Absent otherwise. It is no setup gap: the next pull request
              is reviewed as usual.
+        requested_review (CodeLanePolicy | Unset): Whether pull request and merge request reviews check the changed code
+             for defects that do not depend on a target environment.
+
+             New hosted organizations enable the code lane and automatic developer
+             seat assignment by default. Free tier reviews use the organization's
+             own provider key for model calls and spend no Proofline credits on them.
+             Human authors need no seat for these reviews unless an administrator
+             removed theirs. The code lane never replaces an environment assessment. Default: CodeLanePolicy.OFF.
     """
 
     activation_complete: bool
@@ -182,6 +195,7 @@ class DelegatedSetupStatus:
     selected_repository_ids: list[UUID] | Unset = UNSET
     setup_prompt: bool | Unset = UNSET
     stopped_first_review: None | StoppedFirstReview | Unset = UNSET
+    requested_review: CodeLanePolicy | Unset = CodeLanePolicy.OFF
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -374,6 +388,10 @@ class DelegatedSetupStatus:
         else:
             stopped_first_review = self.stopped_first_review
 
+        requested_review: str | Unset = UNSET
+        if not isinstance(self.requested_review, Unset):
+            requested_review = self.requested_review.value
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -437,6 +455,8 @@ class DelegatedSetupStatus:
             field_dict["setup_prompt"] = setup_prompt
         if stopped_first_review is not UNSET:
             field_dict["stopped_first_review"] = stopped_first_review
+        if requested_review is not UNSET:
+            field_dict["requested_review"] = requested_review
 
         return field_dict
 
@@ -774,6 +794,13 @@ class DelegatedSetupStatus:
 
         stopped_first_review = _parse_stopped_first_review(d.pop("stopped_first_review", UNSET))
 
+        _requested_review = d.pop("requested_review", UNSET)
+        requested_review: CodeLanePolicy | Unset
+        if isinstance(_requested_review, Unset):
+            requested_review = UNSET
+        else:
+            requested_review = CodeLanePolicy(_requested_review)
+
         delegated_setup_status = cls(
             activation_complete=activation_complete,
             blockers=blockers,
@@ -813,6 +840,7 @@ class DelegatedSetupStatus:
             selected_repository_ids=selected_repository_ids,
             setup_prompt=setup_prompt,
             stopped_first_review=stopped_first_review,
+            requested_review=requested_review,
         )
 
         delegated_setup_status.additional_properties = d

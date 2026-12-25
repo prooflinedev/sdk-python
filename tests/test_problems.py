@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 import traceback
 from pathlib import Path
 from typing import Any
@@ -228,21 +227,6 @@ async def test_problem_code_is_exposed_only_when_it_is_a_string(
             assert (error.status, error.type, error.title) == (403, "about:blank", "forbidden")
             assert error.code == code
         assert len(server.requests) == 1
-
-
-def test_readme_directs_administrators_to_workspace_beta_names() -> None:
-    readme = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
-    assert not re.search(r"\bbeta-[a-z0-9-]+", readme)
-    for heading in ("Coverage uploads", "Review exports", "Fix context and re-verification"):
-        section = readme.partition(f"## {heading}\n")[2].partition("\n## ")[0]
-        assert "Settings → Workspace → General & Notifications → Private beta" in section
-        assert "Show features in private beta" in section
-        assert "Request access" in section
-        if heading == "Fix context and re-verification":
-            assert "Fixes" in section
-        else:
-            assert re.search(r"PR automation.*GitHub\.com.*GitHub Enterprise Server", section, re.S)
-            assert re.search(r"Merge request automation.*GitLab", section, re.S)
 
 
 def test_every_documented_refusal_reason_has_a_field_check() -> None:

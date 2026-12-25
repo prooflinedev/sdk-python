@@ -117,16 +117,18 @@ def sync_detailed(
     needs no admission). An otherwise authorized caller gets 403 with the problem code
     `private_beta_required` (distinct from `scope_required` or approval requirements) if the
     organization lacks admission to the Scheduled scans private beta when changing `scheduled_reviews`,
-    to the private beta Workspace lists as Merge request automation for GitLab organizations and PR
-    automation for GitHub.com and GitHub Enterprise Server organizations when newly setting
-    `pull_request_description` to `PLACEHOLDER` (retaining a saved `PLACEHOLDER`, setting `OFF` or
-    clearing the override needs no admission), or to the External context private beta when adding new
-    pins in `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
-    Enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without Merge
-    request automation or PR automation admission is reported in `validation` (turning them off or
-    leaving them unchanged needs no admission). An organization administrator can open Settings →
-    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
-    is collapsed, then select Request access for the matching feature.
+    to the Fixes private beta when turning on `fix_prompt_in_comments` (retaining an already-on value or
+    turning it off needs no admission), to the private beta Workspace lists as Merge request automation
+    for GitLab organizations and PR automation for GitHub.com and GitHub Enterprise Server organizations
+    when newly setting `pull_request_description` to `PLACEHOLDER` (retaining a saved `PLACEHOLDER`,
+    setting `OFF` or clearing the override needs no admission), or to the External context private beta
+    when adding new pins in `document_pins` (retaining existing pins by ID or removing saved pins needs
+    no admission). Enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or
+    `issue_enrichment` without Merge request automation or PR automation admission is reported in
+    `validation` on HTTP 200 (turning them off or leaving them unchanged needs no admission). An
+    organization administrator can open Settings → Workspace → General & Notifications → Private beta,
+    select Show features in private beta if the list is collapsed, then select Request access for the
+    matching feature.
 
     Args:
         org_id (UUID):
@@ -176,16 +178,18 @@ def sync(
     needs no admission). An otherwise authorized caller gets 403 with the problem code
     `private_beta_required` (distinct from `scope_required` or approval requirements) if the
     organization lacks admission to the Scheduled scans private beta when changing `scheduled_reviews`,
-    to the private beta Workspace lists as Merge request automation for GitLab organizations and PR
-    automation for GitHub.com and GitHub Enterprise Server organizations when newly setting
-    `pull_request_description` to `PLACEHOLDER` (retaining a saved `PLACEHOLDER`, setting `OFF` or
-    clearing the override needs no admission), or to the External context private beta when adding new
-    pins in `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
-    Enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without Merge
-    request automation or PR automation admission is reported in `validation` (turning them off or
-    leaving them unchanged needs no admission). An organization administrator can open Settings →
-    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
-    is collapsed, then select Request access for the matching feature.
+    to the Fixes private beta when turning on `fix_prompt_in_comments` (retaining an already-on value or
+    turning it off needs no admission), to the private beta Workspace lists as Merge request automation
+    for GitLab organizations and PR automation for GitHub.com and GitHub Enterprise Server organizations
+    when newly setting `pull_request_description` to `PLACEHOLDER` (retaining a saved `PLACEHOLDER`,
+    setting `OFF` or clearing the override needs no admission), or to the External context private beta
+    when adding new pins in `document_pins` (retaining existing pins by ID or removing saved pins needs
+    no admission). Enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or
+    `issue_enrichment` without Merge request automation or PR automation admission is reported in
+    `validation` on HTTP 200 (turning them off or leaving them unchanged needs no admission). An
+    organization administrator can open Settings → Workspace → General & Notifications → Private beta,
+    select Show features in private beta if the list is collapsed, then select Request access for the
+    matching feature.
 
     Args:
         org_id (UUID):
@@ -226,16 +230,18 @@ async def asyncio_detailed(
     needs no admission). An otherwise authorized caller gets 403 with the problem code
     `private_beta_required` (distinct from `scope_required` or approval requirements) if the
     organization lacks admission to the Scheduled scans private beta when changing `scheduled_reviews`,
-    to the private beta Workspace lists as Merge request automation for GitLab organizations and PR
-    automation for GitHub.com and GitHub Enterprise Server organizations when newly setting
-    `pull_request_description` to `PLACEHOLDER` (retaining a saved `PLACEHOLDER`, setting `OFF` or
-    clearing the override needs no admission), or to the External context private beta when adding new
-    pins in `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
-    Enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without Merge
-    request automation or PR automation admission is reported in `validation` (turning them off or
-    leaving them unchanged needs no admission). An organization administrator can open Settings →
-    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
-    is collapsed, then select Request access for the matching feature.
+    to the Fixes private beta when turning on `fix_prompt_in_comments` (retaining an already-on value or
+    turning it off needs no admission), to the private beta Workspace lists as Merge request automation
+    for GitLab organizations and PR automation for GitHub.com and GitHub Enterprise Server organizations
+    when newly setting `pull_request_description` to `PLACEHOLDER` (retaining a saved `PLACEHOLDER`,
+    setting `OFF` or clearing the override needs no admission), or to the External context private beta
+    when adding new pins in `document_pins` (retaining existing pins by ID or removing saved pins needs
+    no admission). Enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or
+    `issue_enrichment` without Merge request automation or PR automation admission is reported in
+    `validation` on HTTP 200 (turning them off or leaving them unchanged needs no admission). An
+    organization administrator can open Settings → Workspace → General & Notifications → Private beta,
+    select Show features in private beta if the list is collapsed, then select Request access for the
+    matching feature.
 
     Args:
         org_id (UUID):
@@ -283,16 +289,18 @@ async def asyncio(
     needs no admission). An otherwise authorized caller gets 403 with the problem code
     `private_beta_required` (distinct from `scope_required` or approval requirements) if the
     organization lacks admission to the Scheduled scans private beta when changing `scheduled_reviews`,
-    to the private beta Workspace lists as Merge request automation for GitLab organizations and PR
-    automation for GitHub.com and GitHub Enterprise Server organizations when newly setting
-    `pull_request_description` to `PLACEHOLDER` (retaining a saved `PLACEHOLDER`, setting `OFF` or
-    clearing the override needs no admission), or to the External context private beta when adding new
-    pins in `document_pins` (retaining existing pins by ID or removing saved pins needs no admission).
-    Enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without Merge
-    request automation or PR automation admission is reported in `validation` (turning them off or
-    leaving them unchanged needs no admission). An organization administrator can open Settings →
-    Workspace → General & Notifications → Private beta, select Show features in private beta if the list
-    is collapsed, then select Request access for the matching feature.
+    to the Fixes private beta when turning on `fix_prompt_in_comments` (retaining an already-on value or
+    turning it off needs no admission), to the private beta Workspace lists as Merge request automation
+    for GitLab organizations and PR automation for GitHub.com and GitHub Enterprise Server organizations
+    when newly setting `pull_request_description` to `PLACEHOLDER` (retaining a saved `PLACEHOLDER`,
+    setting `OFF` or clearing the override needs no admission), or to the External context private beta
+    when adding new pins in `document_pins` (retaining existing pins by ID or removing saved pins needs
+    no admission). Enabling `path_labels`, `reviewer_routing`, `post_merge_actions` or
+    `issue_enrichment` without Merge request automation or PR automation admission is reported in
+    `validation` on HTTP 200 (turning them off or leaving them unchanged needs no admission). An
+    organization administrator can open Settings → Workspace → General & Notifications → Private beta,
+    select Show features in private beta if the list is collapsed, then select Request access for the
+    matching feature.
 
     Args:
         org_id (UUID):

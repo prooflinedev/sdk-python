@@ -7,7 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, ValidationError
 
 from ._mcp import AsyncMcpTools, KnowledgeResult, McpTools, _refused, _repository
-from .fixes import _uuid
+from ._transport import parse_uuid_text
 
 
 class WalkthroughReference(BaseModel):
@@ -153,7 +153,7 @@ def _ask_codebase_args(repository: str, question: str, commit: str | None) -> di
 def _uuid_text(field: str, value: str | UUID) -> str:
     if isinstance(value, UUID):
         return str(value)
-    _uuid(field, value)
+    parse_uuid_text(field, value)
     return value
 
 

@@ -20,6 +20,8 @@ with ProoflineClient(os.environ["PROOFLINE_TOKEN"]) as client:
 
 When no token is passed, the clients read `PROOFLINE_TOKEN` from the environment, keep the token in memory, and redact it from diagnostic output.
 
+Both Python clients send your token to `https://proofline.sh` by default. They do not use `PROOFLINE_BASE_URL` to choose a server. If you omit `base_url` and the variable names another server or contains an invalid URL, the client warns you once at construction. An unset or empty variable produces no warning. To use another server, pass `base_url` explicitly.
+
 With `AsyncProoflineClient`, use `await` for a single result, such as `await client.list_reviews(organization_id)` for one page. Use `async for` with `iter_reviews` to read individual reviews across pages, or with `iter_export_pages` to read export pages. The async client supports asyncio and Trio. For a Trio application, install Trio alongside the SDK.
 
 ```python
@@ -70,6 +72,7 @@ Both clients raise `ValueError` before sending a request if a review argument br
 - Pass a repository path to `list_pull_request_reviews` and `get_pull_request_review`, and a `public_key` to `get_deployment_review`. A path or key must be a nonblank string without ASCII control characters. The values `.` and `..` are invalid. The clients preserve spaces in valid paths and keys.
 - `pull_request_number` and `run_number` must be integers from 1 through `2**63 - 1`. Booleans are invalid.
 - For `list_reviews`, pass `cursor` and `limit` as keyword arguments. For `list_pull_request_reviews` and `iter_reviews`, put them in `filters`. You can omit either value or pass `None`. Otherwise, pass the cursor unchanged as a nonempty string without whitespace or ASCII control characters. Use an integer from 1 through 100 for `limit`. Booleans are invalid. When iteration starts, `iter_reviews` validates any supplied `limit` and uses `page_size` for each request.
+- The `repository` and `environment` filters of `list_reviews`, `list_pull_request_reviews` and `iter_reviews` must each be a `UUID` or a valid UUID string. You can omit either filter or pass `None`. `iter_reviews` checks them when iteration starts.
 
 ## Errors and refusals
 
@@ -77,7 +80,8 @@ A refused request raises `ProoflineError` with the server problem's `status`, `t
 
 A `402` means Proofline couldn't fund the review or rerun. No review started. The error has `status`, `type` and `detail`, with no `refusal`. An active [hosted trial](https://proofline.sh/help/billing/#check-the-hosted-trial) can cover an eligible pull request or merge request review even when the shared credit balance is zero.
 
-- For hosted reviews, check the author's plan and [add organization credits](https://proofline.sh/help/billing/#buy-credits) if needed. The author's seat must allow spending those credits.
+- Commit, local patch, named-file and whole-repository reviews are outside both the hosted trial and the Free tier. They can run on your organization's own provider key when the repository's review model uses it. Otherwise they need hosted funding, and a request without it returns HTTP `402`. A GitLab account requesting a commit, local patch or named-file review also needs a seat.
+- For hosted reviews, check the author's plan and whether their seat allows spending organization credits. You can [buy credits](https://proofline.sh/help/billing/#buy-credits) only when your deployment enables credit checkout.
 - For pull request and merge request code reviews on the Free tier, [configure your organization's own provider API key](https://proofline.sh/help/review-models/#configure-provider-access). Check the repository's effective review model, including any override. It must use your organization's active key. A Proofline-hosted override still needs hosted funding. If your organization requires zero retention, you can't use your own key. Your provider bills you for model usage.
 - For a pull request or merge request review that uses your key, check whether the author has a paid plan or a workspace plan includes the review. In either case, Proofline charges credits for verification VM time. Otherwise, Proofline records that time without spending a trial slot or organization credits.
 - If a hosted environment check ran out of funding, restore hosted credits for that check before retrying. Changing the code review model alone won't cover it.

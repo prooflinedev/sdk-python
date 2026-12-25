@@ -131,14 +131,17 @@ def sync_detailed(
     otherwise authorized request receives HTTP 403 with the problem code `private_beta_required` when a
     change needs admission to a private beta the organization lacks: Enterprise IAM to change
     `api_key_policy`, Verify to set `delivery_stall_threshold_minutes`, Fixes to turn on
-    `fix_generation_enabled`, Custom providers to select a `CUSTOM` proof binding without a saved
+    `fix_generation_enabled` or `fix_prompt_in_comments` (retaining an already-on value or turning
+    either off needs no admission), Custom providers to select a `CUSTOM` proof binding without a saved
     connection, the automation private beta (listed in Workspace as PR automation for GitHub.com and
     GitHub Enterprise Server organizations and Merge request automation for GitLab organizations) to
-    newly set `pull_request_description` to `PLACEHOLDER` or enable `path_labels`, `reviewer_routing`,
-    `post_merge_actions` or `issue_enrichment`, Scheduled scans to change `scheduled_reviews`, or
-    External context to add new pins in `document_pins`. An organization administrator can open Settings
-    → Workspace → General & Notifications → Private beta, select Show features in private beta if the
-    list is collapsed, then select Request access for the matching feature.
+    newly set `pull_request_description` to `PLACEHOLDER`, Scheduled scans to change
+    `scheduled_reviews`, or External context to add new pins in `document_pins`. Enabling `path_labels`,
+    `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without PR automation or Merge
+    request automation admission is reported in `validation` on HTTP 200 (turning them off or leaving
+    them unchanged needs no admission). An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -190,14 +193,17 @@ def sync(
     otherwise authorized request receives HTTP 403 with the problem code `private_beta_required` when a
     change needs admission to a private beta the organization lacks: Enterprise IAM to change
     `api_key_policy`, Verify to set `delivery_stall_threshold_minutes`, Fixes to turn on
-    `fix_generation_enabled`, Custom providers to select a `CUSTOM` proof binding without a saved
+    `fix_generation_enabled` or `fix_prompt_in_comments` (retaining an already-on value or turning
+    either off needs no admission), Custom providers to select a `CUSTOM` proof binding without a saved
     connection, the automation private beta (listed in Workspace as PR automation for GitHub.com and
     GitHub Enterprise Server organizations and Merge request automation for GitLab organizations) to
-    newly set `pull_request_description` to `PLACEHOLDER` or enable `path_labels`, `reviewer_routing`,
-    `post_merge_actions` or `issue_enrichment`, Scheduled scans to change `scheduled_reviews`, or
-    External context to add new pins in `document_pins`. An organization administrator can open Settings
-    → Workspace → General & Notifications → Private beta, select Show features in private beta if the
-    list is collapsed, then select Request access for the matching feature.
+    newly set `pull_request_description` to `PLACEHOLDER`, Scheduled scans to change
+    `scheduled_reviews`, or External context to add new pins in `document_pins`. Enabling `path_labels`,
+    `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without PR automation or Merge
+    request automation admission is reported in `validation` on HTTP 200 (turning them off or leaving
+    them unchanged needs no admission). An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -240,14 +246,17 @@ async def asyncio_detailed(
     otherwise authorized request receives HTTP 403 with the problem code `private_beta_required` when a
     change needs admission to a private beta the organization lacks: Enterprise IAM to change
     `api_key_policy`, Verify to set `delivery_stall_threshold_minutes`, Fixes to turn on
-    `fix_generation_enabled`, Custom providers to select a `CUSTOM` proof binding without a saved
+    `fix_generation_enabled` or `fix_prompt_in_comments` (retaining an already-on value or turning
+    either off needs no admission), Custom providers to select a `CUSTOM` proof binding without a saved
     connection, the automation private beta (listed in Workspace as PR automation for GitHub.com and
     GitHub Enterprise Server organizations and Merge request automation for GitLab organizations) to
-    newly set `pull_request_description` to `PLACEHOLDER` or enable `path_labels`, `reviewer_routing`,
-    `post_merge_actions` or `issue_enrichment`, Scheduled scans to change `scheduled_reviews`, or
-    External context to add new pins in `document_pins`. An organization administrator can open Settings
-    → Workspace → General & Notifications → Private beta, select Show features in private beta if the
-    list is collapsed, then select Request access for the matching feature.
+    newly set `pull_request_description` to `PLACEHOLDER`, Scheduled scans to change
+    `scheduled_reviews`, or External context to add new pins in `document_pins`. Enabling `path_labels`,
+    `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without PR automation or Merge
+    request automation admission is reported in `validation` on HTTP 200 (turning them off or leaving
+    them unchanged needs no admission). An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -297,14 +306,17 @@ async def asyncio(
     otherwise authorized request receives HTTP 403 with the problem code `private_beta_required` when a
     change needs admission to a private beta the organization lacks: Enterprise IAM to change
     `api_key_policy`, Verify to set `delivery_stall_threshold_minutes`, Fixes to turn on
-    `fix_generation_enabled`, Custom providers to select a `CUSTOM` proof binding without a saved
+    `fix_generation_enabled` or `fix_prompt_in_comments` (retaining an already-on value or turning
+    either off needs no admission), Custom providers to select a `CUSTOM` proof binding without a saved
     connection, the automation private beta (listed in Workspace as PR automation for GitHub.com and
     GitHub Enterprise Server organizations and Merge request automation for GitLab organizations) to
-    newly set `pull_request_description` to `PLACEHOLDER` or enable `path_labels`, `reviewer_routing`,
-    `post_merge_actions` or `issue_enrichment`, Scheduled scans to change `scheduled_reviews`, or
-    External context to add new pins in `document_pins`. An organization administrator can open Settings
-    → Workspace → General & Notifications → Private beta, select Show features in private beta if the
-    list is collapsed, then select Request access for the matching feature.
+    newly set `pull_request_description` to `PLACEHOLDER`, Scheduled scans to change
+    `scheduled_reviews`, or External context to add new pins in `document_pins`. Enabling `path_labels`,
+    `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without PR automation or Merge
+    request automation admission is reported in `validation` on HTTP 200 (turning them off or leaving
+    them unchanged needs no admission). An organization administrator can open Settings → Workspace →
+    General & Notifications → Private beta, select Show features in private beta if the list is
+    collapsed, then select Request access for the matching feature.
 
     Args:
         org_id (UUID):

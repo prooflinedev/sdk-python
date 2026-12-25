@@ -60,9 +60,12 @@ def sync_detailed(
 ) -> Response[DeletedModelKey | Problem]:
     """Delete a model provider API key
 
-     Deletes an organization's stored API key for a model provider when the provider is not currently
-    selected by the organization or any repository. Requires a browser session holding the Manage models
-    permission.
+     Deletes an organization's stored model provider API key. For ANTHROPIC, GOOGLE or CUSTOM, first
+    change every organization and repository model selection that uses the provider. Proofline refuses
+    deletion while any such selection remains. You can delete an OPENAI key while OpenAI is selected.
+    New code reviews that would have used the key leave the Free tier and use Proofline's managed OpenAI
+    account. They need hosted funding from an active trial, a plan or Proofline credits. Requires a
+    browser session holding the Manage models permission.
 
     Args:
         org_id (UUID):
@@ -96,9 +99,12 @@ def sync(
 ) -> DeletedModelKey | Problem | None:
     """Delete a model provider API key
 
-     Deletes an organization's stored API key for a model provider when the provider is not currently
-    selected by the organization or any repository. Requires a browser session holding the Manage models
-    permission.
+     Deletes an organization's stored model provider API key. For ANTHROPIC, GOOGLE or CUSTOM, first
+    change every organization and repository model selection that uses the provider. Proofline refuses
+    deletion while any such selection remains. You can delete an OPENAI key while OpenAI is selected.
+    New code reviews that would have used the key leave the Free tier and use Proofline's managed OpenAI
+    account. They need hosted funding from an active trial, a plan or Proofline credits. Requires a
+    browser session holding the Manage models permission.
 
     Args:
         org_id (UUID):
@@ -127,9 +133,12 @@ async def asyncio_detailed(
 ) -> Response[DeletedModelKey | Problem]:
     """Delete a model provider API key
 
-     Deletes an organization's stored API key for a model provider when the provider is not currently
-    selected by the organization or any repository. Requires a browser session holding the Manage models
-    permission.
+     Deletes an organization's stored model provider API key. For ANTHROPIC, GOOGLE or CUSTOM, first
+    change every organization and repository model selection that uses the provider. Proofline refuses
+    deletion while any such selection remains. You can delete an OPENAI key while OpenAI is selected.
+    New code reviews that would have used the key leave the Free tier and use Proofline's managed OpenAI
+    account. They need hosted funding from an active trial, a plan or Proofline credits. Requires a
+    browser session holding the Manage models permission.
 
     Args:
         org_id (UUID):
@@ -161,9 +170,12 @@ async def asyncio(
 ) -> DeletedModelKey | Problem | None:
     """Delete a model provider API key
 
-     Deletes an organization's stored API key for a model provider when the provider is not currently
-    selected by the organization or any repository. Requires a browser session holding the Manage models
-    permission.
+     Deletes an organization's stored model provider API key. For ANTHROPIC, GOOGLE or CUSTOM, first
+    change every organization and repository model selection that uses the provider. Proofline refuses
+    deletion while any such selection remains. You can delete an OPENAI key while OpenAI is selected.
+    New code reviews that would have used the key leave the Free tier and use Proofline's managed OpenAI
+    account. They need hosted funding from an active trial, a plan or Proofline credits. Requires a
+    browser session holding the Manage models permission.
 
     Args:
         org_id (UUID):
