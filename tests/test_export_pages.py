@@ -599,3 +599,145 @@ async def test_export_ndjson_preserves_unicode_line_separators(mode: str) -> Non
                 assert len(exported.rows) == 1
                 assert exported.rows[0]["claim"] == row["claim"]
                 assert exported.next_cursor == "next-page"
+
+
+async def _collect_export_rows(iterator: Any) -> list[dict[str, Any]]:
+    if hasattr(iterator, "__aiter__"):
+        return [row async for row in iterator]
+    return list(iterator)
+
+
+@MODES
+async def test_iter_export_rows_streams_ndjson_and_csv_with_empty_page(mode: str) -> None:
+    kwargs = {
+        "from_time": "2026-10-01T00:00:00Z",
+        "to_time": "2026-10-25T00:00:00Z",
+    }
+
+    def respond_ndjson(request: Request, index: int) -> Reply:
+        pages = [
+            (b'{"dataset_version":1,"id":"r1"}\n', "c1"),
+            (b"", "c2"),
+            (b'{"dataset_version":1,"id":"r2"}\n{"dataset_version":1,"id":"r3"}\n', None),
+        ]
+        body, next_cursor = pages[index]
+        headers = {
+            "Content-Type": "application/x-ndjson",
+            "X-Proofline-Export-Version": "1",
+            "X-Proofline-Export-Settled-Until": "2026-10-25T00:00:00Z",
+        }
+        if next_cursor is not None:
+            headers["X-Proofline-Export-Next-Cursor"] = next_cursor
+        return Reply(body=body, headers=headers)
+
+    with Server(respond_ndjson) as server:
+        async with session(mode, server.url) as client:
+            rows = await _collect_export_rows(
+                client.iter_export_rows(ORG, "reviews", format="ndjson", **kwargs)
+            )
+            assert [row["id"] for row in rows] == ["r1", "r2", "r3"]
+        assert len(server.requests) == 3
+
+    def respond_csv(request: Request, index: int) -> Reply:
+        if index == 0:
+            body = b"dataset_version,id\n1,a\n"
+            next_cursor: str | None = "p2"
+        else:
+            body = b"dataset_version,id\n1,b\n"
+            next_cursor = None
+        headers = {
+            "Content-Type": "text/csv",
+            "X-Proofline-Export-Version": "1",
+            "X-Proofline-Export-Settled-Until": "2026-10-25T00:00:00Z",
+        }
+        if next_cursor is not None:
+            headers["X-Proofline-Export-Next-Cursor"] = next_cursor
+        return Reply(body=body, headers=headers)
+
+    with Server(respond_csv) as server:
+        async with session(mode, server.url) as client:
+            rows = await _collect_export_rows(
+                client.iter_export_rows(ORG, "reviews", format="csv", **kwargs)
+            )
+            assert [row["id"] for row in rows] == ["a", "b"]
+        assert len(server.requests) == 2
+
+
+@MODES
+async def test_iter_export_rows_validates_and_enforces_bounds(mode: str) -> None:
+    kwargs = {
+        "from_time": "2026-10-01T00:00:00Z",
+        "to_time": "2026-10-25T00:00:00Z",
+    }
+
+    with Server(lambda request, index: Reply(body=b"")) as server:
+        async with session(mode, server.url) as client:
+            for bad_max_rows in (0, -1, True, False, 1_000_001):
+                with pytest.raises(ValueError, match="max_rows"):
+                    await _collect_export_rows(
+                        client.iter_export_rows(ORG, "reviews", max_rows=bad_max_rows, **kwargs)
+                    )
+        assert server.requests == []
+
+    two_rows = b'{"dataset_version":1,"id":"1"}\n{"dataset_version":1,"id":"2"}\n'
+
+    def respond_two(request: Request, index: int) -> Reply:
+        return Reply(
+            body=two_rows,
+            headers={
+                "Content-Type": "application/x-ndjson",
+                "X-Proofline-Export-Version": "1",
+                "X-Proofline-Export-Settled-Until": "2026-10-25T00:00:00Z",
+            },
+        )
+
+    with Server(respond_two) as server:
+        async with session(mode, server.url) as client:
+            rows = await _collect_export_rows(
+                client.iter_export_rows(ORG, "reviews", max_rows=2, **kwargs)
+            )
+            assert [row["id"] for row in rows] == ["1", "2"]
+            with pytest.raises(ProoflineError) as raised:
+                await _collect_export_rows(
+                    client.iter_export_rows(ORG, "reviews", max_rows=1, **kwargs)
+                )
+            assert raised.value.type == "urn:proofline:sdk:pagination-limit"
+            assert raised.value.detail == (
+                "Export pagination stopped at max_rows=1 with more rows remaining."
+            )
+
+    def respond_page_limit(request: Request, index: int) -> Reply:
+        return Reply(
+            body=b'{"dataset_version":1,"id":"x"}\n',
+            headers={
+                "Content-Type": "application/x-ndjson",
+                "X-Proofline-Export-Version": "1",
+                "X-Proofline-Export-Settled-Until": "2026-10-25T00:00:00Z",
+                "X-Proofline-Export-Next-Cursor": f"c{index}",
+            },
+        )
+
+    with Server(respond_page_limit) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await _collect_export_rows(
+                    client.iter_export_rows(ORG, "reviews", max_pages=1, **kwargs)
+                )
+            assert raised.value.type == "urn:proofline:sdk:pagination-limit"
+
+    def respond_cycle(request: Request, index: int) -> Reply:
+        return Reply(
+            body=b'{"dataset_version":1,"id":"x"}\n',
+            headers={
+                "Content-Type": "application/x-ndjson",
+                "X-Proofline-Export-Version": "1",
+                "X-Proofline-Export-Settled-Until": "2026-10-25T00:00:00Z",
+                "X-Proofline-Export-Next-Cursor": "same-cursor",
+            },
+        )
+
+    with Server(respond_cycle) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await _collect_export_rows(client.iter_export_rows(ORG, "reviews", **kwargs))
+            assert raised.value.type == "urn:proofline:sdk:invalid-pagination"

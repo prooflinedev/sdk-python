@@ -271,6 +271,21 @@ def _export_page_limit(max_pages: int) -> None:
         raise ValueError("Export pagination requires max_pages 1..1000.")
 
 
+def _export_row_limit(max_rows: int) -> None:
+    if (
+        isinstance(max_rows, bool)
+        or not isinstance(max_rows, int)
+        or not 1 <= max_rows <= 1_000_000
+    ):
+        raise ValueError("Export pagination requires max_rows 1..1000000.")
+
+
+def _export_rows_exhausted(max_rows: int) -> ProoflineError:
+    return _pagination_limit(
+        f"Export pagination stopped at max_rows={max_rows} with more rows remaining."
+    )
+
+
 # Kept on proofline.client for backwards compatibility with existing module imports.
 RFC3339 = _RFC3339
 NAIVE_INSTANT = _NAIVE_INSTANT
@@ -468,6 +483,43 @@ class ProoflineClient(Operations):
             if cursor is None:
                 return
         raise _export_pages_exhausted(max_pages)
+
+    def iter_export_rows(
+        self,
+        organization_id: UUID | str,
+        dataset: ExportDataset,
+        *,
+        from_time: str,
+        to_time: str,
+        format: ExportFormat = "ndjson",
+        cursor: str | None = None,
+        group_by: ExportGroupBy | None = None,
+        max_pages: int = 100,
+        max_rows: int = 100_000,
+    ) -> Iterator[dict[str, Any]]:
+        """Yield individual decoded rows lazily across export pages.
+
+        Follows continuation cursors via ``iter_export_pages`` and enforces ``max_rows``
+        (1..1,000,000) in addition to ``max_pages``. Raises ``ProoflineError`` with type
+        ``urn:proofline:sdk:pagination-limit`` when another row exists beyond ``max_rows``.
+        """
+        _export_row_limit(max_rows)
+        count = 0
+        for page in self.iter_export_pages(
+            organization_id,
+            dataset,
+            from_time=from_time,
+            to_time=to_time,
+            format=format,
+            cursor=cursor,
+            group_by=group_by,
+            max_pages=max_pages,
+        ):
+            for row in page.rows:
+                if count == max_rows:
+                    raise _export_rows_exhausted(max_rows)
+                yield row
+                count += 1
 
     def list_reviews(self, organization_id: UUID, **filters: Unpack[ReviewFilters]) -> ReviewPage:
         organization_id = path_uuid("organization_id", organization_id)
@@ -964,6 +1016,43 @@ class AsyncProoflineClient(AsyncOperations):
             if cursor is None:
                 return
         raise _export_pages_exhausted(max_pages)
+
+    async def iter_export_rows(
+        self,
+        organization_id: UUID | str,
+        dataset: ExportDataset,
+        *,
+        from_time: str,
+        to_time: str,
+        format: ExportFormat = "ndjson",
+        cursor: str | None = None,
+        group_by: ExportGroupBy | None = None,
+        max_pages: int = 100,
+        max_rows: int = 100_000,
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Yield individual decoded rows lazily across export pages.
+
+        Follows continuation cursors via ``iter_export_pages`` and enforces ``max_rows``
+        (1..1,000,000) in addition to ``max_pages``. Raises ``ProoflineError`` with type
+        ``urn:proofline:sdk:pagination-limit`` when another row exists beyond ``max_rows``.
+        """
+        _export_row_limit(max_rows)
+        count = 0
+        async for page in self.iter_export_pages(
+            organization_id,
+            dataset,
+            from_time=from_time,
+            to_time=to_time,
+            format=format,
+            cursor=cursor,
+            group_by=group_by,
+            max_pages=max_pages,
+        ):
+            for row in page.rows:
+                if count == max_rows:
+                    raise _export_rows_exhausted(max_rows)
+                yield row
+                count += 1
 
     async def list_reviews(
         self, organization_id: UUID, **filters: Unpack[ReviewFilters]
