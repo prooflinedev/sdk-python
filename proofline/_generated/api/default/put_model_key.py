@@ -76,7 +76,7 @@ def sync_detailed(
     Standard provider keys require no beta access. For `CUSTOM`, you can rotate the key for a saved
     connection at the same endpoint even after beta access ends. Without a saved connection, storing a
     key requires the Custom providers private beta. A new endpoint also requires admission. Admission
-    alone does not configure the endpoint or approve its host.
+    alone does not configure the endpoint.
 
     If you have Manage models but the organization lacks the required admission, this request returns
     HTTP 403 with `private_beta_required`. An administrator of that organization can open Settings →
@@ -124,7 +124,7 @@ def sync(
     Standard provider keys require no beta access. For `CUSTOM`, you can rotate the key for a saved
     connection at the same endpoint even after beta access ends. Without a saved connection, storing a
     key requires the Custom providers private beta. A new endpoint also requires admission. Admission
-    alone does not configure the endpoint or approve its host.
+    alone does not configure the endpoint.
 
     If you have Manage models but the organization lacks the required admission, this request returns
     HTTP 403 with `private_beta_required`. An administrator of that organization can open Settings →
@@ -167,7 +167,7 @@ async def asyncio_detailed(
     Standard provider keys require no beta access. For `CUSTOM`, you can rotate the key for a saved
     connection at the same endpoint even after beta access ends. Without a saved connection, storing a
     key requires the Custom providers private beta. A new endpoint also requires admission. Admission
-    alone does not configure the endpoint or approve its host.
+    alone does not configure the endpoint.
 
     If you have Manage models but the organization lacks the required admission, this request returns
     HTTP 403 with `private_beta_required`. An administrator of that organization can open Settings →
@@ -213,7 +213,7 @@ async def asyncio(
     Standard provider keys require no beta access. For `CUSTOM`, you can rotate the key for a saved
     connection at the same endpoint even after beta access ends. Without a saved connection, storing a
     key requires the Custom providers private beta. A new endpoint also requires admission. Admission
-    alone does not configure the endpoint or approve its host.
+    alone does not configure the endpoint.
 
     If you have Manage models but the organization lacks the required admission, this request returns
     HTTP 403 with `private_beta_required`. An administrator of that organization can open Settings →

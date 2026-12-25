@@ -207,8 +207,9 @@ def sync_detailed(
     customer's own organization administrators (leaving it unchanged needs no admission; a direct
     `scheduled_reviews` patch enforces this check even when unchanged). An otherwise authorized caller
     gets 403 with the problem code `private_beta_required` (distinct from `scope_required`, approval and
-    revision failures) if the organization lacks admission to the Scheduled scans private beta for
-    `scheduled_reviews`, to the Fixes private beta when turning on `fix_prompt_in_comments` (retaining
+    revision failures) if the organization lacks admission to the Scheduled scans private beta when
+    adding, enabling or editing entries in `scheduled_reviews` (disabling or removing saved entries
+    needs no admission), to the Fixes private beta when turning on `fix_prompt_in_comments` (retaining
     an already-on value or turning it off needs no admission), to the private beta Workspace lists as
     Merge request automation for GitLab organizations and PR automation for GitHub.com and GitHub
     Enterprise Server organizations when newly setting `pull_request_description` to `PLACEHOLDER` or
@@ -276,8 +277,9 @@ def sync(
     customer's own organization administrators (leaving it unchanged needs no admission; a direct
     `scheduled_reviews` patch enforces this check even when unchanged). An otherwise authorized caller
     gets 403 with the problem code `private_beta_required` (distinct from `scope_required`, approval and
-    revision failures) if the organization lacks admission to the Scheduled scans private beta for
-    `scheduled_reviews`, to the Fixes private beta when turning on `fix_prompt_in_comments` (retaining
+    revision failures) if the organization lacks admission to the Scheduled scans private beta when
+    adding, enabling or editing entries in `scheduled_reviews` (disabling or removing saved entries
+    needs no admission), to the Fixes private beta when turning on `fix_prompt_in_comments` (retaining
     an already-on value or turning it off needs no admission), to the private beta Workspace lists as
     Merge request automation for GitLab organizations and PR automation for GitHub.com and GitHub
     Enterprise Server organizations when newly setting `pull_request_description` to `PLACEHOLDER` or
@@ -339,8 +341,9 @@ async def asyncio_detailed(
     customer's own organization administrators (leaving it unchanged needs no admission; a direct
     `scheduled_reviews` patch enforces this check even when unchanged). An otherwise authorized caller
     gets 403 with the problem code `private_beta_required` (distinct from `scope_required`, approval and
-    revision failures) if the organization lacks admission to the Scheduled scans private beta for
-    `scheduled_reviews`, to the Fixes private beta when turning on `fix_prompt_in_comments` (retaining
+    revision failures) if the organization lacks admission to the Scheduled scans private beta when
+    adding, enabling or editing entries in `scheduled_reviews` (disabling or removing saved entries
+    needs no admission), to the Fixes private beta when turning on `fix_prompt_in_comments` (retaining
     an already-on value or turning it off needs no admission), to the private beta Workspace lists as
     Merge request automation for GitLab organizations and PR automation for GitHub.com and GitHub
     Enterprise Server organizations when newly setting `pull_request_description` to `PLACEHOLDER` or
@@ -406,8 +409,9 @@ async def asyncio(
     customer's own organization administrators (leaving it unchanged needs no admission; a direct
     `scheduled_reviews` patch enforces this check even when unchanged). An otherwise authorized caller
     gets 403 with the problem code `private_beta_required` (distinct from `scope_required`, approval and
-    revision failures) if the organization lacks admission to the Scheduled scans private beta for
-    `scheduled_reviews`, to the Fixes private beta when turning on `fix_prompt_in_comments` (retaining
+    revision failures) if the organization lacks admission to the Scheduled scans private beta when
+    adding, enabling or editing entries in `scheduled_reviews` (disabling or removing saved entries
+    needs no admission), to the Fixes private beta when turning on `fix_prompt_in_comments` (retaining
     an already-on value or turning it off needs no admission), to the private beta Workspace lists as
     Merge request automation for GitLab organizations and PR automation for GitHub.com and GitHub
     Enterprise Server organizations when newly setting `pull_request_description` to `PLACEHOLDER` or

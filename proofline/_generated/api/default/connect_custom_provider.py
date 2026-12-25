@@ -70,7 +70,8 @@ def sync_detailed(
     API key. Requires a browser session holding the Manage models permission.
 
     Connecting a new API base requires admission to the Custom providers private beta. Rotating the key
-    at the saved endpoint requires no admission. The approved host list and connection test still apply.
+    at the saved endpoint requires no admission. The base must be a public HTTPS address, and the
+    connection test still applies.
 
     Without the required admission, an otherwise authorized request returns HTTP 403 with
     `private_beta_required`. An organization administrator can open Settings → Workspace → General &
@@ -113,7 +114,8 @@ def sync(
     API key. Requires a browser session holding the Manage models permission.
 
     Connecting a new API base requires admission to the Custom providers private beta. Rotating the key
-    at the saved endpoint requires no admission. The approved host list and connection test still apply.
+    at the saved endpoint requires no admission. The base must be a public HTTPS address, and the
+    connection test still applies.
 
     Without the required admission, an otherwise authorized request returns HTTP 403 with
     `private_beta_required`. An organization administrator can open Settings → Workspace → General &
@@ -151,7 +153,8 @@ async def asyncio_detailed(
     API key. Requires a browser session holding the Manage models permission.
 
     Connecting a new API base requires admission to the Custom providers private beta. Rotating the key
-    at the saved endpoint requires no admission. The approved host list and connection test still apply.
+    at the saved endpoint requires no admission. The base must be a public HTTPS address, and the
+    connection test still applies.
 
     Without the required admission, an otherwise authorized request returns HTTP 403 with
     `private_beta_required`. An organization administrator can open Settings → Workspace → General &
@@ -192,7 +195,8 @@ async def asyncio(
     API key. Requires a browser session holding the Manage models permission.
 
     Connecting a new API base requires admission to the Custom providers private beta. Rotating the key
-    at the saved endpoint requires no admission. The approved host list and connection test still apply.
+    at the saved endpoint requires no admission. The base must be a public HTTPS address, and the
+    connection test still applies.
 
     Without the required admission, an otherwise authorized request returns HTTP 403 with
     `private_beta_required`. An organization administrator can open Settings → Workspace → General &

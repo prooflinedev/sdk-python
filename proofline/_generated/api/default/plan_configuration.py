@@ -135,13 +135,14 @@ def sync_detailed(
     either off needs no admission), Custom providers to select a `CUSTOM` proof binding without a saved
     connection, the automation private beta (listed in Workspace as PR automation for GitHub.com and
     GitHub Enterprise Server organizations and Merge request automation for GitLab organizations) to
-    newly set `pull_request_description` to `PLACEHOLDER`, Scheduled scans to change
-    `scheduled_reviews`, or External context to add new pins in `document_pins`. Enabling `path_labels`,
-    `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without PR automation or Merge
-    request automation admission is reported in `validation` on HTTP 200 (turning them off or leaving
-    them unchanged needs no admission). An organization administrator can open Settings → Workspace →
-    General & Notifications → Private beta, select Show features in private beta if the list is
-    collapsed, then select Request access for the matching feature.
+    newly set `pull_request_description` to `PLACEHOLDER`, Scheduled scans to add, enable or edit
+    entries in `scheduled_reviews` (disabling or removing saved entries needs no admission), or External
+    context to add new pins in `document_pins`. Enabling `path_labels`, `reviewer_routing`,
+    `post_merge_actions` or `issue_enrichment` without PR automation or Merge request automation
+    admission is reported in `validation` on HTTP 200 (turning them off or leaving them unchanged needs
+    no admission). An organization administrator can open Settings → Workspace → General & Notifications
+    → Private beta, select Show features in private beta if the list is collapsed, then select Request
+    access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -197,13 +198,14 @@ def sync(
     either off needs no admission), Custom providers to select a `CUSTOM` proof binding without a saved
     connection, the automation private beta (listed in Workspace as PR automation for GitHub.com and
     GitHub Enterprise Server organizations and Merge request automation for GitLab organizations) to
-    newly set `pull_request_description` to `PLACEHOLDER`, Scheduled scans to change
-    `scheduled_reviews`, or External context to add new pins in `document_pins`. Enabling `path_labels`,
-    `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without PR automation or Merge
-    request automation admission is reported in `validation` on HTTP 200 (turning them off or leaving
-    them unchanged needs no admission). An organization administrator can open Settings → Workspace →
-    General & Notifications → Private beta, select Show features in private beta if the list is
-    collapsed, then select Request access for the matching feature.
+    newly set `pull_request_description` to `PLACEHOLDER`, Scheduled scans to add, enable or edit
+    entries in `scheduled_reviews` (disabling or removing saved entries needs no admission), or External
+    context to add new pins in `document_pins`. Enabling `path_labels`, `reviewer_routing`,
+    `post_merge_actions` or `issue_enrichment` without PR automation or Merge request automation
+    admission is reported in `validation` on HTTP 200 (turning them off or leaving them unchanged needs
+    no admission). An organization administrator can open Settings → Workspace → General & Notifications
+    → Private beta, select Show features in private beta if the list is collapsed, then select Request
+    access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -250,13 +252,14 @@ async def asyncio_detailed(
     either off needs no admission), Custom providers to select a `CUSTOM` proof binding without a saved
     connection, the automation private beta (listed in Workspace as PR automation for GitHub.com and
     GitHub Enterprise Server organizations and Merge request automation for GitLab organizations) to
-    newly set `pull_request_description` to `PLACEHOLDER`, Scheduled scans to change
-    `scheduled_reviews`, or External context to add new pins in `document_pins`. Enabling `path_labels`,
-    `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without PR automation or Merge
-    request automation admission is reported in `validation` on HTTP 200 (turning them off or leaving
-    them unchanged needs no admission). An organization administrator can open Settings → Workspace →
-    General & Notifications → Private beta, select Show features in private beta if the list is
-    collapsed, then select Request access for the matching feature.
+    newly set `pull_request_description` to `PLACEHOLDER`, Scheduled scans to add, enable or edit
+    entries in `scheduled_reviews` (disabling or removing saved entries needs no admission), or External
+    context to add new pins in `document_pins`. Enabling `path_labels`, `reviewer_routing`,
+    `post_merge_actions` or `issue_enrichment` without PR automation or Merge request automation
+    admission is reported in `validation` on HTTP 200 (turning them off or leaving them unchanged needs
+    no admission). An organization administrator can open Settings → Workspace → General & Notifications
+    → Private beta, select Show features in private beta if the list is collapsed, then select Request
+    access for the matching feature.
 
     Args:
         org_id (UUID):
@@ -310,13 +313,14 @@ async def asyncio(
     either off needs no admission), Custom providers to select a `CUSTOM` proof binding without a saved
     connection, the automation private beta (listed in Workspace as PR automation for GitHub.com and
     GitHub Enterprise Server organizations and Merge request automation for GitLab organizations) to
-    newly set `pull_request_description` to `PLACEHOLDER`, Scheduled scans to change
-    `scheduled_reviews`, or External context to add new pins in `document_pins`. Enabling `path_labels`,
-    `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without PR automation or Merge
-    request automation admission is reported in `validation` on HTTP 200 (turning them off or leaving
-    them unchanged needs no admission). An organization administrator can open Settings → Workspace →
-    General & Notifications → Private beta, select Show features in private beta if the list is
-    collapsed, then select Request access for the matching feature.
+    newly set `pull_request_description` to `PLACEHOLDER`, Scheduled scans to add, enable or edit
+    entries in `scheduled_reviews` (disabling or removing saved entries needs no admission), or External
+    context to add new pins in `document_pins`. Enabling `path_labels`, `reviewer_routing`,
+    `post_merge_actions` or `issue_enrichment` without PR automation or Merge request automation
+    admission is reported in `validation` on HTTP 200 (turning them off or leaving them unchanged needs
+    no admission). An organization administrator can open Settings → Workspace → General & Notifications
+    → Private beta, select Show features in private beta if the list is collapsed, then select Request
+    access for the matching feature.
 
     Args:
         org_id (UUID):

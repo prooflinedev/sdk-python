@@ -6,6 +6,7 @@ from ._generated import models
 from ._generated.models import (
     AgentSession,
     AgentVendor,
+    AnswerSetupQuestion,
     AskCodebase,
     CommitReviewRequest,
     CommitReviewResponse,
@@ -64,6 +65,7 @@ from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
 __all__ = [
     "AgentSession",
     "AgentVendor",
+    "AnswerSetupQuestion",
     "AskCodebase",
     "AssessmentGap",
     "AsyncProoflineClient",

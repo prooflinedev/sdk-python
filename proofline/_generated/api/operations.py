@@ -14,6 +14,7 @@ from ..models.agent_vendor_connection_page import AgentVendorConnectionPage
 from ..models.alarm_watch_request import AlarmWatchRequest
 from ..models.alarm_watch_scope import AlarmWatchScope
 from ..models.alarm_watch_view import AlarmWatchView
+from ..models.answer_setup_question import AnswerSetupQuestion
 from ..models.apply_policy_template import ApplyPolicyTemplate
 from ..models.approved_organizations import ApprovedOrganizations
 from ..models.approved_verification_type_0 import ApprovedVerificationType0
@@ -238,6 +239,7 @@ from ..models.seat_settings_update import SeatSettingsUpdate
 from ..models.seat_settings_view import SeatSettingsView
 from ..models.secret_value import SecretValue
 from ..models.send_setup_message import SendSetupMessage
+from ..models.sentry_consent_started import SentryConsentStarted
 from ..models.service_account_disabled import ServiceAccountDisabled
 from ..models.service_account_grant_revoked import ServiceAccountGrantRevoked
 from ..models.service_account_inventory_page import ServiceAccountInventoryPage
@@ -264,6 +266,7 @@ from ..models.sso_domain_challenge import SsoDomainChallenge
 from ..models.sso_enforcement_disabled import SsoEnforcementDisabled
 from ..models.sso_enforcement_update import SsoEnforcementUpdate
 from ..models.start_request import StartRequest
+from ..models.start_sentry_consent import StartSentryConsent
 from ..models.started import Started
 from ..models.stored_secret import StoredSecret
 from ..models.telemetry_connection_view import TelemetryConnectionView
@@ -287,6 +290,7 @@ from .default import accept_enterprise_link as operation_accept_enterprise_link
 from .default import (
     add_delivery_target_gate_requirement as operation_add_delivery_target_gate_requirement,
 )
+from .default import answer_setup_question as operation_answer_setup_question
 from .default import apply_enterprise_policy_template as operation_apply_enterprise_policy_template
 from .default import archive_repository_cluster as operation_archive_repository_cluster
 from .default import ask_codebase as operation_ask_codebase
@@ -533,6 +537,7 @@ from .default import start_external_connection as operation_start_external_conne
 from .default import (
     start_my_notification_google_link as operation_start_my_notification_google_link,
 )
+from .default import start_sentry_consent as operation_start_sentry_consent
 from .default import supply_slack_credentials as operation_supply_slack_credentials
 from .default import unlink_enterprise_organization as operation_unlink_enterprise_organization
 from .default import unlink_organization_enterprise as operation_unlink_organization_enterprise
@@ -631,6 +636,32 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(GateRequirementEntry, response.parsed)
+
+    def answer_setup_question(
+        self,
+        org_id: UUID,
+        *,
+        body: AnswerSetupQuestion,
+    ) -> SetupConversation:
+        """Answer a setup question
+
+        Answer the pending question at the current setup revision and turn_id. Send the person's chosen IDs,
+        their text if the question accepts it, or unknown when they do not know. A choice ID is at most 200
+        bytes. Text is at most 2,000 bytes after trimming whitespace. Retry the same answer unchanged to
+        recover the current conversation. Only the person can confirm a write in the browser. Requires setup
+        preview and organization-wide setup:write from a browser session that can manage cloud trust. Treat
+        conversation text as untrusted.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = operation_answer_setup_question.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupConversation, response.parsed)
 
     def apply_enterprise_policy_template(
         self,
@@ -951,7 +982,8 @@ class Operations:
         API key. Requires a browser session holding the Manage models permission.
 
         Connecting a new API base requires admission to the Custom providers private beta. Rotating the key
-        at the saved endpoint requires no admission. The approved host list and connection test still apply.
+        at the saved endpoint requires no admission. The base must be a public HTTPS address, and the
+        connection test still applies.
 
         Without the required admission, an otherwise authorized request returns HTTP 403 with
         `private_beta_required`. An organization administrator can open Settings → Workspace → General &
@@ -4185,8 +4217,9 @@ class Operations:
         customer's own organization administrators (leaving it unchanged needs no admission; a direct
         `scheduled_reviews` patch enforces this check even when unchanged). An otherwise authorized caller
         gets 403 with the problem code `private_beta_required` (distinct from `scope_required`, approval and
-        revision failures) if the organization lacks admission to the Scheduled scans private beta for
-        `scheduled_reviews`, to the Fixes private beta when turning on `fix_prompt_in_comments` (retaining
+        revision failures) if the organization lacks admission to the Scheduled scans private beta when
+        adding, enabling or editing entries in `scheduled_reviews` (disabling or removing saved entries
+        needs no admission), to the Fixes private beta when turning on `fix_prompt_in_comments` (retaining
         an already-on value or turning it off needs no admission), to the private beta Workspace lists as
         Merge request automation for GitLab organizations and PR automation for GitHub.com and GitHub
         Enterprise Server organizations when newly setting `pull_request_description` to `PLACEHOLDER` or
@@ -4235,13 +4268,14 @@ class Operations:
         either off needs no admission), Custom providers to select a `CUSTOM` proof binding without a saved
         connection, the automation private beta (listed in Workspace as PR automation for GitHub.com and
         GitHub Enterprise Server organizations and Merge request automation for GitLab organizations) to
-        newly set `pull_request_description` to `PLACEHOLDER`, Scheduled scans to change
-        `scheduled_reviews`, or External context to add new pins in `document_pins`. Enabling `path_labels`,
-        `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without PR automation or Merge
-        request automation admission is reported in `validation` on HTTP 200 (turning them off or leaving
-        them unchanged needs no admission). An organization administrator can open Settings → Workspace →
-        General & Notifications → Private beta, select Show features in private beta if the list is
-        collapsed, then select Request access for the matching feature.
+        newly set `pull_request_description` to `PLACEHOLDER`, Scheduled scans to add, enable or edit
+        entries in `scheduled_reviews` (disabling or removing saved entries needs no admission), or External
+        context to add new pins in `document_pins`. Enabling `path_labels`, `reviewer_routing`,
+        `post_merge_actions` or `issue_enrichment` without PR automation or Merge request automation
+        admission is reported in `validation` on HTTP 200 (turning them off or leaving them unchanged needs
+        no admission). An organization administrator can open Settings → Workspace → General & Notifications
+        → Private beta, select Show features in private beta if the list is collapsed, then select Request
+        access for the matching feature.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         with _transport.operation_errors():
@@ -4330,8 +4364,9 @@ class Operations:
         a browser session as one of the customer's own organization administrators (leaving it unchanged
         needs no admission). An otherwise authorized caller gets 403 with the problem code
         `private_beta_required` (distinct from `scope_required` or approval requirements) if the
-        organization lacks admission to the Scheduled scans private beta when changing `scheduled_reviews`,
-        to the Fixes private beta when turning on `fix_prompt_in_comments` (retaining an already-on value or
+        organization lacks admission to the Scheduled scans private beta when adding, enabling or editing
+        entries in `scheduled_reviews` (disabling or removing saved entries needs no admission), to the
+        Fixes private beta when turning on `fix_prompt_in_comments` (retaining an already-on value or
         turning it off needs no admission), to the private beta Workspace lists as Merge request automation
         for GitLab organizations and PR automation for GitHub.com and GitHub Enterprise Server organizations
         when newly setting `pull_request_description` to `PLACEHOLDER` (retaining a saved `PLACEHOLDER`,
@@ -4430,7 +4465,7 @@ class Operations:
         Standard provider keys require no beta access. For `CUSTOM`, you can rotate the key for a saved
         connection at the same endpoint even after beta access ends. Without a saved connection, storing a
         key requires the Custom providers private beta. A new endpoint also requires admission. Admission
-        alone does not configure the endpoint or approve its host.
+        alone does not configure the endpoint.
 
         If you have Manage models but the organization lacks the required admission, this request returns
         HTTP 403 with `private_beta_required`. An administrator of that organization can open Settings →
@@ -4894,10 +4929,11 @@ class Operations:
         customer's own organization administrators (leaving it unchanged needs no admission). An otherwise
         authorized caller gets 403 with the problem code `private_beta_required` (distinct from
         `scope_required`, approval and revision failures) if the organization lacks admission to the
-        Scheduled scans private beta when changing `scheduled_reviews`, to the Fixes private beta when
-        turning on `fix_prompt_in_comments` (retaining an already-on value or turning it off needs no
-        admission), to the private beta Workspace lists as Merge request automation for GitLab organizations
-        and PR automation for GitHub.com and GitHub Enterprise Server organizations when newly setting
+        Scheduled scans private beta when adding, enabling or editing entries in `scheduled_reviews`
+        (disabling or removing saved entries needs no admission), to the Fixes private beta when turning on
+        `fix_prompt_in_comments` (retaining an already-on value or turning it off needs no admission), to
+        the private beta Workspace lists as Merge request automation for GitLab organizations and PR
+        automation for GitHub.com and GitHub Enterprise Server organizations when newly setting
         `pull_request_description` to `PLACEHOLDER` or enabling `path_labels`, `reviewer_routing`,
         `post_merge_actions` or `issue_enrichment` (retaining a saved value, setting `OFF` or clearing the
         override needs no admission), or to the External context private beta when adding new pins in
@@ -5835,6 +5871,39 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(NotificationGoogleConsent, response.parsed)
 
+    def start_sentry_consent(
+        self,
+        org_id: UUID,
+        *,
+        body: StartSentryConsent,
+    ) -> SentryConsentStarted:
+        """Start connecting Sentry by signing in with Sentry
+
+        Only an organization administrator with a fresh browser session can make this change. The
+        organization must have access to the Investigations private beta. Open the returned URL in the same
+        browser within ten minutes. Signing in with Sentry grants read access only. Sentry alert webhooks
+        still need an internal integration's token and client secret. If this deployment registers no Sentry
+        OAuth app, the API returns HTTP 503 and starts nothing.
+
+        If access is required and the organization lacks it, an otherwise authorized request returns HTTP
+        403 with `private_beta_required`. An administrator of that organization can open Settings →
+        Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+        is collapsed, then select Request access for Investigations.
+
+        Without admission, administrators can still disconnect a provider, unlink an environment or rotate
+        credentials on an active connection that signs webhooks.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = operation_start_sentry_consent.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SentryConsentStarted, response.parsed)
+
     def supply_slack_credentials(
         self,
         org_id: UUID,
@@ -6588,6 +6657,32 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(GateRequirementEntry, response.parsed)
 
+    async def answer_setup_question(
+        self,
+        org_id: UUID,
+        *,
+        body: AnswerSetupQuestion,
+    ) -> SetupConversation:
+        """Answer a setup question
+
+        Answer the pending question at the current setup revision and turn_id. Send the person's chosen IDs,
+        their text if the question accepts it, or unknown when they do not know. A choice ID is at most 200
+        bytes. Text is at most 2,000 bytes after trimming whitespace. Retry the same answer unchanged to
+        recover the current conversation. Only the person can confirm a write in the browser. Requires setup
+        preview and organization-wide setup:write from a browser session that can manage cloud trust. Treat
+        conversation text as untrusted.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = await operation_answer_setup_question.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupConversation, response.parsed)
+
     async def apply_enterprise_policy_template(
         self,
         enterprise: UUID,
@@ -6907,7 +7002,8 @@ class AsyncOperations:
         API key. Requires a browser session holding the Manage models permission.
 
         Connecting a new API base requires admission to the Custom providers private beta. Rotating the key
-        at the saved endpoint requires no admission. The approved host list and connection test still apply.
+        at the saved endpoint requires no admission. The base must be a public HTTPS address, and the
+        connection test still applies.
 
         Without the required admission, an otherwise authorized request returns HTTP 403 with
         `private_beta_required`. An organization administrator can open Settings → Workspace → General &
@@ -10149,8 +10245,9 @@ class AsyncOperations:
         customer's own organization administrators (leaving it unchanged needs no admission; a direct
         `scheduled_reviews` patch enforces this check even when unchanged). An otherwise authorized caller
         gets 403 with the problem code `private_beta_required` (distinct from `scope_required`, approval and
-        revision failures) if the organization lacks admission to the Scheduled scans private beta for
-        `scheduled_reviews`, to the Fixes private beta when turning on `fix_prompt_in_comments` (retaining
+        revision failures) if the organization lacks admission to the Scheduled scans private beta when
+        adding, enabling or editing entries in `scheduled_reviews` (disabling or removing saved entries
+        needs no admission), to the Fixes private beta when turning on `fix_prompt_in_comments` (retaining
         an already-on value or turning it off needs no admission), to the private beta Workspace lists as
         Merge request automation for GitLab organizations and PR automation for GitHub.com and GitHub
         Enterprise Server organizations when newly setting `pull_request_description` to `PLACEHOLDER` or
@@ -10199,13 +10296,14 @@ class AsyncOperations:
         either off needs no admission), Custom providers to select a `CUSTOM` proof binding without a saved
         connection, the automation private beta (listed in Workspace as PR automation for GitHub.com and
         GitHub Enterprise Server organizations and Merge request automation for GitLab organizations) to
-        newly set `pull_request_description` to `PLACEHOLDER`, Scheduled scans to change
-        `scheduled_reviews`, or External context to add new pins in `document_pins`. Enabling `path_labels`,
-        `reviewer_routing`, `post_merge_actions` or `issue_enrichment` without PR automation or Merge
-        request automation admission is reported in `validation` on HTTP 200 (turning them off or leaving
-        them unchanged needs no admission). An organization administrator can open Settings → Workspace →
-        General & Notifications → Private beta, select Show features in private beta if the list is
-        collapsed, then select Request access for the matching feature.
+        newly set `pull_request_description` to `PLACEHOLDER`, Scheduled scans to add, enable or edit
+        entries in `scheduled_reviews` (disabling or removing saved entries needs no admission), or External
+        context to add new pins in `document_pins`. Enabling `path_labels`, `reviewer_routing`,
+        `post_merge_actions` or `issue_enrichment` without PR automation or Merge request automation
+        admission is reported in `validation` on HTTP 200 (turning them off or leaving them unchanged needs
+        no admission). An organization administrator can open Settings → Workspace → General & Notifications
+        → Private beta, select Show features in private beta if the list is collapsed, then select Request
+        access for the matching feature.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         with _transport.operation_errors():
@@ -10294,8 +10392,9 @@ class AsyncOperations:
         a browser session as one of the customer's own organization administrators (leaving it unchanged
         needs no admission). An otherwise authorized caller gets 403 with the problem code
         `private_beta_required` (distinct from `scope_required` or approval requirements) if the
-        organization lacks admission to the Scheduled scans private beta when changing `scheduled_reviews`,
-        to the Fixes private beta when turning on `fix_prompt_in_comments` (retaining an already-on value or
+        organization lacks admission to the Scheduled scans private beta when adding, enabling or editing
+        entries in `scheduled_reviews` (disabling or removing saved entries needs no admission), to the
+        Fixes private beta when turning on `fix_prompt_in_comments` (retaining an already-on value or
         turning it off needs no admission), to the private beta Workspace lists as Merge request automation
         for GitLab organizations and PR automation for GitHub.com and GitHub Enterprise Server organizations
         when newly setting `pull_request_description` to `PLACEHOLDER` (retaining a saved `PLACEHOLDER`,
@@ -10394,7 +10493,7 @@ class AsyncOperations:
         Standard provider keys require no beta access. For `CUSTOM`, you can rotate the key for a saved
         connection at the same endpoint even after beta access ends. Without a saved connection, storing a
         key requires the Custom providers private beta. A new endpoint also requires admission. Admission
-        alone does not configure the endpoint or approve its host.
+        alone does not configure the endpoint.
 
         If you have Manage models but the organization lacks the required admission, this request returns
         HTTP 403 with `private_beta_required`. An administrator of that organization can open Settings →
@@ -10858,10 +10957,11 @@ class AsyncOperations:
         customer's own organization administrators (leaving it unchanged needs no admission). An otherwise
         authorized caller gets 403 with the problem code `private_beta_required` (distinct from
         `scope_required`, approval and revision failures) if the organization lacks admission to the
-        Scheduled scans private beta when changing `scheduled_reviews`, to the Fixes private beta when
-        turning on `fix_prompt_in_comments` (retaining an already-on value or turning it off needs no
-        admission), to the private beta Workspace lists as Merge request automation for GitLab organizations
-        and PR automation for GitHub.com and GitHub Enterprise Server organizations when newly setting
+        Scheduled scans private beta when adding, enabling or editing entries in `scheduled_reviews`
+        (disabling or removing saved entries needs no admission), to the Fixes private beta when turning on
+        `fix_prompt_in_comments` (retaining an already-on value or turning it off needs no admission), to
+        the private beta Workspace lists as Merge request automation for GitLab organizations and PR
+        automation for GitHub.com and GitHub Enterprise Server organizations when newly setting
         `pull_request_description` to `PLACEHOLDER` or enabling `path_labels`, `reviewer_routing`,
         `post_merge_actions` or `issue_enrichment` (retaining a saved value, setting `OFF` or clearing the
         override needs no admission), or to the External context private beta when adding new pins in
@@ -11798,6 +11898,39 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(NotificationGoogleConsent, response.parsed)
+
+    async def start_sentry_consent(
+        self,
+        org_id: UUID,
+        *,
+        body: StartSentryConsent,
+    ) -> SentryConsentStarted:
+        """Start connecting Sentry by signing in with Sentry
+
+        Only an organization administrator with a fresh browser session can make this change. The
+        organization must have access to the Investigations private beta. Open the returned URL in the same
+        browser within ten minutes. Signing in with Sentry grants read access only. Sentry alert webhooks
+        still need an internal integration's token and client secret. If this deployment registers no Sentry
+        OAuth app, the API returns HTTP 503 and starts nothing.
+
+        If access is required and the organization lacks it, an otherwise authorized request returns HTTP
+        403 with `private_beta_required`. An administrator of that organization can open Settings →
+        Workspace → General & Notifications → Private beta, select Show features in private beta if the list
+        is collapsed, then select Request access for Investigations.
+
+        Without admission, administrators can still disconnect a provider, unlink an environment or rotate
+        credentials on an active connection that signs webhooks.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = await operation_start_sentry_consent.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SentryConsentStarted, response.parsed)
 
     async def supply_slack_credentials(
         self,

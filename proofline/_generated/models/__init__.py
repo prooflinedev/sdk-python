@@ -27,6 +27,7 @@ from .alarm_watch_request import AlarmWatchRequest
 from .alarm_watch_scope import AlarmWatchScope
 from .alarm_watch_setup import AlarmWatchSetup
 from .alarm_watch_view import AlarmWatchView
+from .answer_setup_question import AnswerSetupQuestion
 from .api_scope_type_0 import ApiScopeType0
 from .api_token_view import ApiTokenView
 from .application_failure_type_0 import ApplicationFailureType0
@@ -798,6 +799,7 @@ from .secret_value import SecretValue
 from .send_setup_message import SendSetupMessage
 from .sentry_alert_refusal import SentryAlertRefusal
 from .sentry_alert_refusal_cause import SentryAlertRefusalCause
+from .sentry_consent_started import SentryConsentStarted
 from .service_account_disabled import ServiceAccountDisabled
 from .service_account_grant_access import ServiceAccountGrantAccess
 from .service_account_grant_revoked import ServiceAccountGrantRevoked
@@ -860,6 +862,7 @@ from .stack_handshake import StackHandshake
 from .stack_parameters import StackParameters
 from .stack_set_update import StackSetUpdate
 from .start_request import StartRequest
+from .start_sentry_consent import StartSentryConsent
 from .start_session import StartSession
 from .started import Started
 from .stop_response import StopResponse
@@ -965,6 +968,7 @@ __all__ = (
     "AlarmWatchScope",
     "AlarmWatchSetup",
     "AlarmWatchView",
+    "AnswerSetupQuestion",
     "ApiScopeType0",
     "ApiTokenView",
     "ApplicationFailureType0",
@@ -1726,6 +1730,7 @@ __all__ = (
     "SendSetupMessage",
     "SentryAlertRefusal",
     "SentryAlertRefusalCause",
+    "SentryConsentStarted",
     "ServiceAccountDisabled",
     "ServiceAccountGrantAccess",
     "ServiceAccountGrantRevoked",
@@ -1789,6 +1794,7 @@ __all__ = (
     "StackSetUpdate",
     "Started",
     "StartRequest",
+    "StartSentryConsent",
     "StartSession",
     "StoppedFirstReview",
     "StoppedReviewOutcome",
