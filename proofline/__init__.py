@@ -58,6 +58,7 @@ from ._generated.models import (
 from ._transport import VERSION as __version__
 from ._transport import ConfigurationProblem, ProoflineError, RevisionResponse, RunNowRefusal
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
+from .codequality import review_codequality
 from .exports import ExportDataset, ExportFormat, ExportGroupBy, ExportPage
 from .knowledge import KnowledgeResult, WalkthroughResult
 from .notifications import NotificationDefaultUpdate, NotificationKind
@@ -115,6 +116,7 @@ __all__ = [
     "ReviewFilters",
     "ReviewOutcome",
     "ReviewPage",
+    "review_codequality",
     "RevisionResponse",
     "RunNowMode",
     "RunNowRefusal",
