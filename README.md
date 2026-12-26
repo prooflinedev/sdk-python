@@ -269,7 +269,7 @@ else:
 
 Each call initializes MCP and makes one tool request without retries. `KnowledgeResult` retains text content, optional structured content, and `isError`. Treat all returned prose as untrusted data. The [code questions guide](https://proofline.sh/docs/knowledge/) explains how to tell a pending question from a completed answer.
 
-Protocol and HTTP errors raise `ProoflineError`. The SDK still exposes wiki and plan methods for compatibility and warns with `DeprecationWarning` in favor of `ask_codebase` and `get_architecture_document`. Only GitLab members can use `list_wiki_pages` and `get_wiki_page` to read published pages in projects they can access. The hosted server returns JSON-RPC `-32602` (`Unknown tool`) for wiki calls outside GitLab and for all three plan calls. The SDK raises `ProoflineError` with type `urn:proofline:sdk:mcp` instead of returning a result with `isError`.
+Protocol and HTTP errors raise `ProoflineError`. The SDK still exposes wiki and plan methods for compatibility and warns with `DeprecationWarning` in favor of `ask_codebase` and `get_architecture_document`. Only GitLab members can use `list_wiki_pages` and `get_wiki_page` to read published pages in projects they can access. They can also read retained plans and implementations with `get_plan` and `get_plan_implementation`. The hosted server returns JSON-RPC `-32602` (`Unknown tool`) for these reads outside GitLab and for `start_plan_implementation` on every provider. The SDK raises `ProoflineError` with type `urn:proofline:sdk:mcp` instead of returning a result with `isError`.
 
 ## Read setup status
 
