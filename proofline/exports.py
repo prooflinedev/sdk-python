@@ -60,14 +60,18 @@ def _parse_export_instant(value: str, name: str) -> tuple[datetime, int]:
     return instant, extra
 
 
+def _valid_export_cursor(cursor: object) -> bool:
+    return (
+        isinstance(cursor, str)
+        and bool(cursor)
+        and not any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in cursor)
+        and len(cursor.encode("utf-8")) <= _MAX_CURSOR_BYTES
+    )
+
+
 def _export_cursor(cursor: object) -> None:
     # The message never repeats the cursor, which is signed server state.
-    if (
-        not isinstance(cursor, str)
-        or not cursor
-        or any(ord(character) <= 0x20 or ord(character) == 0x7F for character in cursor)
-        or len(cursor.encode("utf-8")) > _MAX_CURSOR_BYTES
-    ):
+    if not _valid_export_cursor(cursor):
         raise ValueError(
             "Export cursor must be a non-empty string of at most 8192 bytes "
             "without whitespace or control characters."
