@@ -243,6 +243,8 @@ For a GitLab merge request, a member's token also needs `org:read` and either `s
 
 `WalkthroughResult.walkthrough` contains the purpose, ordered parts with cited explanations, and the scorecard explanation when available. Treat their text as untrusted data. If `truncated` is true, open the result's `walkthrough_url` to read the rest. `provider` (`github` or `gitlab`) and `provider_host`, such as `github.com` or an Enterprise Server or GitLab host, name where the change lives; build provider links and wording from both. `provider_host` is `None` when the server does not return it. If no walkthrough is stored, `walkthrough` is `None` and `message` explains how to request one. A refused read raises `ProoflineError`.
 
+`client.get_walkthrough(org_id, review_id)` reads the same walkthrough through REST API v2 with `reviews:read` and the same GitLab access rules. Pass both IDs as `uuid.UUID`, and use `await` with the async client. Use it with a REST API token; an MCP OAuth credential cannot call it. If none is stored, `walkthrough` is `None` and the response has no `message`. A missing or inaccessible review raises `ProoflineError` with status 404.
+
 ## Code questions and architecture documents
 
 Both clients expose typed methods under `client.knowledge` over Proofline's stateless MCP endpoint. Every method accepts the optional `organization_id` keyword described above:

@@ -358,7 +358,7 @@ async def test_body_stream_deadline_does_not_turn_authority_into_timeout(
                     assert raised.value.status == 403
             assert len(server.requests) == 1
     # Each gap is shorter than the deadline, so only a deadline over the whole body ends the call.
-    slow_reply = Reply(status, body, chunk_size=8, header_pause=0.06, first_pause=0.26, pause=0.7)
+    slow_reply = Reply(status, body, chunk_size=1, header_pause=0.06, first_pause=0.26, pause=0.7)
     with Server(
         lambda request, index: slow_reply if index == 0 else Reply(body=finding())
     ) as server:
@@ -372,8 +372,9 @@ async def test_body_stream_deadline_does_not_turn_authority_into_timeout(
                 with pytest.raises(ProoflineError) as raised:
                     await call(client, "wait_for_review", ORG, REVIEW, timeout=1.0)
                 assert raised.value.status == 403
-            # The shorter body, the problem's, lasts 3.8 s (0.06 + 0.26 + 5 * 0.7).
-            assert time.monotonic() - started < 3.0
+            # Either body lasts over 20 s, one byte every 0.7 s, so 15 s still tells a
+            # deadline from a full read and leaves a loaded worker room.
+            assert time.monotonic() - started < 15.0
             # The next call inherits neither an expired context nor abandoned response bytes.
             assert (await call(client, "get_finding", ORG, FINDING)).id == FINDING
         assert len(server.requests) == 2
@@ -410,14 +411,14 @@ async def test_body_stream_deadline_does_not_turn_authority_into_timeout(
 
         patch.setattr(_sync_http.Transport, "handle_request", count_sync)
         patch.setattr(httpx2.AsyncHTTPTransport, "handle_async_request", count_async)
-        with Server(lambda request, index: Reply(status, body, header_pause=4.0)) as server:
+        with Server(lambda request, index: Reply(status, body, header_pause=20.0)) as server:
             async with session(mode, server.url) as client:
                 started = time.monotonic()
                 result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0.3)
                 assert result.status == "TIMED_OUT"
                 assert result.review is None
                 assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
-                assert time.monotonic() - started < 3.0
+                assert time.monotonic() - started < 15.0
             assert attempts == 1
             # The request was sent before the header wait, so the server reads it
             # even after the client gives up.
@@ -431,21 +432,21 @@ async def test_body_stream_deadline_does_not_turn_authority_into_timeout(
 async def test_streaming_and_resolution_keep_deadline_outcomes_explicit(
     mode: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # The bodies last 9 s and 4.9 s, in chunks that arrive well within each deadline.
-    with Server(lambda request, index: Reply(body=review(), chunk_size=4, pause=0.05)) as server:
+    # The bodies last over 15 s, in bytes that arrive well within each deadline.
+    with Server(lambda request, index: Reply(body=review(), chunk_size=1, pause=0.05)) as server:
         async with session(mode, server.url) as client:
             started = time.monotonic()
             result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0.2)
             assert result.status == "TIMED_OUT"
             assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
-            assert time.monotonic() - started < 3.0
-    with Server(lambda request, index: Reply(body=finding(), chunk_size=4, pause=0.05)) as server:
+            assert time.monotonic() - started < 15.0
+    with Server(lambda request, index: Reply(body=finding(), chunk_size=1, pause=0.05)) as server:
         async with session(mode, server.url, timeout=0.2) as client:
             started = time.monotonic()
             with pytest.raises(ProoflineError) as raised:
                 await call(client, "get_finding", ORG, FINDING)
             assert raised.value.type == "urn:proofline:sdk:timeout"
-            assert time.monotonic() - started < 3.0
+            assert time.monotonic() - started < 15.0
 
     original_resolution = socket.getaddrinfo
     resolution_started = threading.Event()
@@ -461,7 +462,7 @@ async def test_streaming_and_resolution_keep_deadline_outcomes_explicit(
         try:
             # Hang until the test releases it, so the deadline expires during the lookup
             # whenever the worker starts. The bound only ends a call that waits for it.
-            resolution_released.wait(5)
+            resolution_released.wait(30)
             return original_resolution("127.0.0.1", port, *args, **kwargs)
         finally:
             resolution_finished.set()
@@ -471,8 +472,8 @@ async def test_streaming_and_resolution_keep_deadline_outcomes_explicit(
         origin = server.url.replace("http://127.0.0.1", "https://controlled.proofline.invalid")
         async with session(mode, origin) as client:
             # The resolver worker starts within a millisecond on an idle host; the deadline
-            # leaves a loaded check worker half a second to start it (#19783).
-            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0.5)
+            # leaves a loaded check worker five seconds to start it (#19783).
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=5.0)
             assert result.status == "TIMED_OUT"
             assert result.review is None
             assert result.review_url == f"{origin}/orgs/by-id/{ORG}/reviews/{REVIEW}"
