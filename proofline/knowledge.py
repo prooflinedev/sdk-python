@@ -158,8 +158,13 @@ def _uuid_text(field: str, value: str | UUID) -> str:
 
 
 def _parked(method: str) -> str:
+    availability = (
+        "only GitLab members can read published wiki pages"
+        if method in {"list_wiki_pages", "get_wiki_page"}
+        else "the hosted Proofline server refuses it"
+    )
     return (
-        f"{method} is deprecated: the hosted Proofline server refuses it. "
+        f"{method} is deprecated: {availability}. "
         "Use ask_codebase or get_architecture_document instead."
     )
 
@@ -168,7 +173,7 @@ class KnowledgeClient(McpTools):
     def list_wiki_pages(
         self, repository: str, *, commit: str | None = None, organization_id: str | None = None
     ) -> KnowledgeResult:
-        """Deprecated: the hosted Proofline server refuses this call.
+        """Deprecated: only GitLab members can read published wiki pages.
 
         Use ask_codebase or get_architecture_document instead.
         """
@@ -185,7 +190,7 @@ class KnowledgeClient(McpTools):
         commit: str | None = None,
         organization_id: str | None = None,
     ) -> KnowledgeResult:
-        """Deprecated: the hosted Proofline server refuses this call.
+        """Deprecated: only GitLab members can read published wiki pages.
 
         Use ask_codebase or get_architecture_document instead.
         """
@@ -279,7 +284,7 @@ class AsyncKnowledgeClient(AsyncMcpTools):
     async def list_wiki_pages(
         self, repository: str, *, commit: str | None = None, organization_id: str | None = None
     ) -> KnowledgeResult:
-        """Deprecated: the hosted Proofline server refuses this call.
+        """Deprecated: only GitLab members can read published wiki pages.
 
         Use ask_codebase or get_architecture_document instead.
         """
@@ -296,7 +301,7 @@ class AsyncKnowledgeClient(AsyncMcpTools):
         commit: str | None = None,
         organization_id: str | None = None,
     ) -> KnowledgeResult:
-        """Deprecated: the hosted Proofline server refuses this call.
+        """Deprecated: only GitLab members can read published wiki pages.
 
         Use ask_codebase or get_architecture_document instead.
         """

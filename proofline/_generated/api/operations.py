@@ -142,6 +142,9 @@ from ..models.investigations_channel_view import InvestigationsChannelView
 from ..models.invitation_view import InvitationView
 from ..models.invite_organization import InviteOrganization
 from ..models.issue_sso_domain_challenge import IssueSsoDomainChallenge
+from ..models.janitor_current_settings import JanitorCurrentSettings
+from ..models.janitor_settings_update import JanitorSettingsUpdate
+from ..models.janitor_setup_save import JanitorSetupSave
 from ..models.latent_risk_schedule_deleted import LatentRiskScheduleDeleted
 from ..models.learning_decision_handoff import LearningDecisionHandoff
 from ..models.learning_decision_request import LearningDecisionRequest
@@ -516,6 +519,7 @@ from .default import revoke_scan_ticket_authorization as operation_revoke_scan_t
 from .default import revoke_scim_token as operation_revoke_scim_token
 from .default import revoke_service_account_grant as operation_revoke_service_account_grant
 from .default import revoke_vercel_connection as operation_revoke_vercel_connection
+from .default import save_code_janitor_setup as operation_save_code_janitor_setup
 from .default import save_github_issues as operation_save_github_issues
 from .default import send_setup_message as operation_send_setup_message
 from .default import set_aws_installer as operation_set_aws_installer
@@ -544,6 +548,7 @@ from .default import unlink_organization_enterprise as operation_unlink_organiza
 from .default import unlink_telemetry_environment as operation_unlink_telemetry_environment
 from .default import update_audit_cadence as operation_update_audit_cadence
 from .default import update_automatic_fix_rule as operation_update_automatic_fix_rule
+from .default import update_code_janitor_settings as operation_update_code_janitor_settings
 from .default import update_environment as operation_update_environment
 from .default import update_environment_review_focus as operation_update_environment_review_focus
 from .default import update_organization_role as operation_update_organization_role
@@ -5517,6 +5522,36 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(IntegrationRevoked, response.parsed)
 
+    def save_code_janitor_setup(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        *,
+        body: JanitorSetupSave,
+    ) -> JanitorCurrentSettings:
+        """Save a repository's Code Janitor setup
+
+        Applies the answers to a finished survey's suggestions, saves the settings and, unless the mode is
+        `off`, starts a pass. Requires a browser session and write access to the repository. Outside live
+        mode, a Proofline administrator can also use the App's access. Only a repository settings
+        administrator can authorize automatic drafts or test judging. A writer can turn Janitor off without
+        changing the judging policy. A newer scan or revision returns HTTP 409. The organization must have
+        access to the Code Janitor private beta. Without access, an otherwise authorized request returns
+        HTTP 403 with `private_beta_required`.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        repo_id = _transport.path_uuid("repo_id", repo_id)
+        with _transport.operation_errors():
+            response = operation_save_code_janitor_setup.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(JanitorCurrentSettings, response.parsed)
+
     def save_github_issues(
         self,
         org_id: UUID,
@@ -6061,6 +6096,34 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(FixRule, response.parsed)
+
+    def update_code_janitor_settings(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        *,
+        body: JanitorSettingsUpdate,
+    ) -> JanitorCurrentSettings:
+        """Save a repository's Code Janitor settings
+
+        Replaces the repository's Code Janitor settings. Requires a browser session and write access to the
+        repository. Only a repository settings administrator can authorize automatic drafts or test judging.
+        A writer can turn Janitor off without changing the judging policy. A save over a newer revision
+        returns HTTP 409. The organization must have access to the Code Janitor private beta. Without
+        access, an otherwise authorized request returns HTTP 403 with `private_beta_required`.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        repo_id = _transport.path_uuid("repo_id", repo_id)
+        with _transport.operation_errors():
+            response = operation_update_code_janitor_settings.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(JanitorCurrentSettings, response.parsed)
 
     def update_environment(
         self,
@@ -11545,6 +11608,36 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(IntegrationRevoked, response.parsed)
 
+    async def save_code_janitor_setup(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        *,
+        body: JanitorSetupSave,
+    ) -> JanitorCurrentSettings:
+        """Save a repository's Code Janitor setup
+
+        Applies the answers to a finished survey's suggestions, saves the settings and, unless the mode is
+        `off`, starts a pass. Requires a browser session and write access to the repository. Outside live
+        mode, a Proofline administrator can also use the App's access. Only a repository settings
+        administrator can authorize automatic drafts or test judging. A writer can turn Janitor off without
+        changing the judging policy. A newer scan or revision returns HTTP 409. The organization must have
+        access to the Code Janitor private beta. Without access, an otherwise authorized request returns
+        HTTP 403 with `private_beta_required`.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        repo_id = _transport.path_uuid("repo_id", repo_id)
+        with _transport.operation_errors():
+            response = await operation_save_code_janitor_setup.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(JanitorCurrentSettings, response.parsed)
+
     async def save_github_issues(
         self,
         org_id: UUID,
@@ -12089,6 +12182,34 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(FixRule, response.parsed)
+
+    async def update_code_janitor_settings(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        *,
+        body: JanitorSettingsUpdate,
+    ) -> JanitorCurrentSettings:
+        """Save a repository's Code Janitor settings
+
+        Replaces the repository's Code Janitor settings. Requires a browser session and write access to the
+        repository. Only a repository settings administrator can authorize automatic drafts or test judging.
+        A writer can turn Janitor off without changing the judging policy. A save over a newer revision
+        returns HTTP 409. The organization must have access to the Code Janitor private beta. Without
+        access, an otherwise authorized request returns HTTP 403 with `private_beta_required`.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        repo_id = _transport.path_uuid("repo_id", repo_id)
+        with _transport.operation_errors():
+            response = await operation_update_code_janitor_settings.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(JanitorCurrentSettings, response.parsed)
 
     async def update_environment(
         self,
