@@ -61,6 +61,12 @@ from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
 from .exports import ExportDataset, ExportFormat, ExportGroupBy, ExportPage
 from .knowledge import KnowledgeResult, WalkthroughResult
 from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
+from .patch_review import (
+    PatchSummary,
+    build_patch_review_request,
+    read_git_patch,
+    validate_patch,
+)
 
 __all__ = [
     "AgentSession",
@@ -97,6 +103,7 @@ __all__ = [
     "NotificationDefaultPatch",
     "PatchReviewRequest",
     "PatchReviewResponse",
+    "PatchSummary",
     "PatchTriggerSource",
     "PersonalSubscriptionUpdate",
     "PlanMethod",
@@ -131,5 +138,8 @@ __all__ = [
     "VerifyConnectionRequest",
     "WalkthroughResult",
     "__version__",
+    "build_patch_review_request",
     "models",
+    "read_git_patch",
+    "validate_patch",
 ]

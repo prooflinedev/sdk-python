@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import math
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator, Sequence
 from datetime import timedelta
+from pathlib import Path
 from string import hexdigits
 from time import sleep
 from types import TracebackType
@@ -58,6 +59,7 @@ from ._generated.models.finding_fix_prompt_type_0 import FindingFixPromptType0
 from ._generated.models.finding_fix_prompt_type_1 import FindingFixPromptType1
 from ._generated.models.patch_review_request import PatchReviewRequest
 from ._generated.models.patch_review_response import PatchReviewResponse
+from ._generated.models.patch_trigger_source import PatchTriggerSource
 from ._generated.models.repository_guidance import RepositoryGuidance
 from ._generated.models.repository_names import RepositoryNames
 from ._generated.models.rerun_response import RerunResponse
@@ -88,6 +90,7 @@ from .exports import (
 from .fixes import AsyncFixesClient, FixesClient
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
 from .outcomes import ReviewOutcome, outcome
+from .patch_review import build_patch_review_request, read_git_patch
 
 T = TypeVar("T")
 AgentSessionPrompt = AgentSessionPromptType0 | AgentSessionPromptType1
@@ -677,6 +680,38 @@ class ProoflineClient(Operations):
             body=body,
         )
 
+    def request_patch_review_from_git(
+        self,
+        organization_id: UUID,
+        repository_id: UUID,
+        *,
+        repo_path: str | Path = ".",
+        base: str = "HEAD",
+        staged: bool = False,
+        paths: Sequence[str] | None = None,
+        trigger_source: PatchTriggerSource | None = None,
+        verify_finding_ids: Sequence[UUID | str] | None = None,
+    ) -> PatchReviewResponse:
+        """Read, validate, and submit local git changes as a patch review.
+
+        Refuses empty diffs, binary files, symlinks, submodules, diffs over
+        5 MiB or 3,000 files, and invalid ``verify_finding_ids`` before sending
+        a request.
+        """
+        base_commit_sha, patch = read_git_patch(
+            repo_path,
+            base=base,
+            staged=staged,
+            paths=paths,
+        )
+        body = build_patch_review_request(
+            base_commit_sha,
+            patch,
+            trigger_source=trigger_source,
+            verify_finding_ids=verify_finding_ids,
+        )
+        return self.request_patch_review(organization_id, repository_id, body=body)
+
     def upload_coverage_reports(
         self, organization_id: UUID, repository_id: UUID, *, body: CoverageUploadRequest
     ) -> CoverageUploadResponse:
@@ -1193,6 +1228,38 @@ class AsyncProoflineClient(AsyncOperations):
             repository_id,
             body=body,
         )
+
+    async def request_patch_review_from_git(
+        self,
+        organization_id: UUID,
+        repository_id: UUID,
+        *,
+        repo_path: str | Path = ".",
+        base: str = "HEAD",
+        staged: bool = False,
+        paths: Sequence[str] | None = None,
+        trigger_source: PatchTriggerSource | None = None,
+        verify_finding_ids: Sequence[UUID | str] | None = None,
+    ) -> PatchReviewResponse:
+        """Read, validate, and submit local git changes as a patch review.
+
+        Refuses empty diffs, binary files, symlinks, submodules, diffs over
+        5 MiB or 3,000 files, and invalid ``verify_finding_ids`` before sending
+        a request.
+        """
+        base_commit_sha, patch = read_git_patch(
+            repo_path,
+            base=base,
+            staged=staged,
+            paths=paths,
+        )
+        body = build_patch_review_request(
+            base_commit_sha,
+            patch,
+            trigger_source=trigger_source,
+            verify_finding_ids=verify_finding_ids,
+        )
+        return await self.request_patch_review(organization_id, repository_id, body=body)
 
     async def upload_coverage_reports(
         self, organization_id: UUID, repository_id: UUID, *, body: CoverageUploadRequest
