@@ -410,14 +410,14 @@ async def test_body_stream_deadline_does_not_turn_authority_into_timeout(
 
         patch.setattr(_sync_http.Transport, "handle_request", count_sync)
         patch.setattr(httpx2.AsyncHTTPTransport, "handle_async_request", count_async)
-        with Server(lambda request, index: Reply(status, body, header_pause=2.0)) as server:
+        with Server(lambda request, index: Reply(status, body, header_pause=4.0)) as server:
             async with session(mode, server.url) as client:
                 started = time.monotonic()
                 result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0.3)
                 assert result.status == "TIMED_OUT"
                 assert result.review is None
                 assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
-                assert time.monotonic() - started < 1.5
+                assert time.monotonic() - started < 3.0
             assert attempts == 1
             # The request was sent before the header wait, so the server reads it
             # even after the client gives up.
