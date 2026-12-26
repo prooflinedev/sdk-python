@@ -4,14 +4,19 @@ from __future__ import annotations
 
 import hashlib
 import io
+import os
 import platform
 import shutil
 import subprocess
 import tarfile
+import tempfile
+import time
+from http.client import HTTPException
 from pathlib import Path
 from urllib.request import urlopen
 
 VERSION = "0.14.0"
+ATTEMPTS = 3
 # https://github.com/astral-sh/uv/releases/tag/0.14.0
 CHECKSUMS = {
     "aarch64-apple-darwin": "9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1",
@@ -31,6 +36,35 @@ def matching(executable: Path) -> bool:
         return False
 
 
+def replace(path: Path, content: bytes, mode: int) -> None:
+    """Write PATH whole or not at all, so an interrupted or parallel run never leaves part of it."""
+    descriptor, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    temporary = Path(name)
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(content)
+        temporary.chmod(mode)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def download(url: str, checksum: str) -> bytes:
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            with urlopen(url, timeout=30) as response:
+                content: bytes = response.read(64 * 1024 * 1024)
+            if hashlib.sha256(content).hexdigest() == checksum:
+                return content
+            # A connection that closes early also ends here, with part of the archive.
+            problem = "The uv release archive does not match the pinned official checksum."
+        except (OSError, HTTPException) as error:
+            problem = f"The uv release archive did not download: {error}"
+        if attempt < ATTEMPTS:
+            time.sleep(2**attempt)
+    raise SystemExit(problem)
+
+
 def executable(tools: Path) -> Path:
     installed = shutil.which("uv")
     if installed is not None and matching(Path(installed)):
@@ -46,11 +80,7 @@ def executable(tools: Path) -> Path:
     archive = tools / f"uv-{VERSION}-{target}.tar.gz"
     if not archive.exists():
         url = f"https://github.com/astral-sh/uv/releases/download/{VERSION}/uv-{target}.tar.gz"
-        with urlopen(url, timeout=30) as response:
-            content = response.read(64 * 1024 * 1024)
-        if hashlib.sha256(content).hexdigest() != CHECKSUMS[target]:
-            raise SystemExit("The uv release archive does not match the pinned official checksum.")
-        archive.write_bytes(content)
+        replace(archive, download(url, CHECKSUMS[target]), 0o644)
     content = archive.read_bytes()
     if hashlib.sha256(content).hexdigest() != CHECKSUMS[target]:
         raise SystemExit("The cached uv archive does not match the pinned official checksum.")
@@ -63,8 +93,7 @@ def executable(tools: Path) -> Path:
         if source is None:
             raise SystemExit("The verified uv archive has no uv executable.")
         with source:
-            binary.write_bytes(source.read())
-    binary.chmod(0o755)
+            replace(binary, source.read(), 0o755)
     if not matching(binary):
         raise SystemExit("The verified uv executable has an unexpected version.")
     return binary

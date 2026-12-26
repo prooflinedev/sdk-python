@@ -357,23 +357,23 @@ async def test_body_stream_deadline_does_not_turn_authority_into_timeout(
                         await call(client, "wait_for_review", ORG, REVIEW, timeout=10)
                     assert raised.value.status == 403
             assert len(server.requests) == 1
-    slow_reply = Reply(status, body, split=8, header_pause=0.06, first_pause=0.26, pause=0.24)
+    # Each gap is shorter than the deadline, so only a deadline over the whole body ends the call.
+    slow_reply = Reply(status, body, chunk_size=8, header_pause=0.06, first_pause=0.26, pause=0.7)
     with Server(
         lambda request, index: slow_reply if index == 0 else Reply(body=finding())
     ) as server:
         async with session(mode, server.url) as client:
             started = time.monotonic()
             if status == 200:
-                result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0.4)
+                result = await call(client, "wait_for_review", ORG, REVIEW, timeout=1.0)
                 assert result.status == "TIMED_OUT"
                 assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
             else:
                 with pytest.raises(ProoflineError) as raised:
-                    await call(client, "wait_for_review", ORG, REVIEW, timeout=0.4)
+                    await call(client, "wait_for_review", ORG, REVIEW, timeout=1.0)
                 assert raised.value.status == 403
-            # The slow stream lasts ~2.0 s (0.06 + 0.26 + 7 * 0.24); keep generous
-            # scheduler headroom over the 0.4 s deadline under parallel CI load.
-            assert time.monotonic() - started < 1.2
+            # The shorter body, the problem's, lasts 3.8 s (0.06 + 0.26 + 5 * 0.7).
+            assert time.monotonic() - started < 3.0
             # The next call inherits neither an expired context nor abandoned response bytes.
             assert (await call(client, "get_finding", ORG, FINDING)).id == FINDING
         assert len(server.requests) == 2
@@ -431,20 +431,21 @@ async def test_body_stream_deadline_does_not_turn_authority_into_timeout(
 async def test_streaming_and_resolution_keep_deadline_outcomes_explicit(
     mode: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    with Server(lambda request, index: Reply(body=review(), chunk_size=4, pause=0.01)) as server:
+    # The bodies last 9 s and 4.9 s, in chunks that arrive well within each deadline.
+    with Server(lambda request, index: Reply(body=review(), chunk_size=4, pause=0.05)) as server:
         async with session(mode, server.url) as client:
             started = time.monotonic()
-            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0.06)
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0.2)
             assert result.status == "TIMED_OUT"
             assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
-            assert time.monotonic() - started < 0.5
-    with Server(lambda request, index: Reply(body=finding(), chunk_size=4, pause=0.01)) as server:
-        async with session(mode, server.url, timeout=0.06) as client:
+            assert time.monotonic() - started < 3.0
+    with Server(lambda request, index: Reply(body=finding(), chunk_size=4, pause=0.05)) as server:
+        async with session(mode, server.url, timeout=0.2) as client:
             started = time.monotonic()
             with pytest.raises(ProoflineError) as raised:
                 await call(client, "get_finding", ORG, FINDING)
             assert raised.value.type == "urn:proofline:sdk:timeout"
-            assert time.monotonic() - started < 0.5
+            assert time.monotonic() - started < 3.0
 
     original_resolution = socket.getaddrinfo
     resolution_started = threading.Event()
@@ -491,10 +492,6 @@ def test_sync_transport_connects_to_each_resolved_address_under_the_original_hos
 ) -> None:
     lookups: list[tuple[Any, Any]] = []
     scoped_connections: list[str] = []
-    refused = socket.socket()
-    refused.bind(("127.0.0.1", 0))
-    closed_port = refused.getsockname()[1]
-    refused.close()
 
     def resolve(host: Any, port: Any, *args: Any, **kwargs: Any) -> Any:
         lookups.append((host, threading.current_thread().name))
@@ -537,8 +534,12 @@ def test_sync_transport_connects_to_each_resolved_address_under_the_original_hos
             with pytest.raises(httpx2.TransportError) as raised:
                 client.get(f"http://missing.proofline.invalid:{port}/finding")
             assert not isinstance(raised.value, httpx2.TimeoutException)
-            with pytest.raises(httpx2.TransportError):
-                client.get(f"http://127.0.0.1:{closed_port}/finding")
+            # A bound socket that never listens refuses connections and keeps its port.
+            with socket.socket() as refused:
+                refused.bind(("127.0.0.1", 0))
+                closed_port = refused.getsockname()[1]
+                with pytest.raises(httpx2.TransportError):
+                    client.get(f"http://127.0.0.1:{closed_port}/finding")
         assert len(server.requests) == 2
 
 

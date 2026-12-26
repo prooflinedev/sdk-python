@@ -7,10 +7,11 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
-from _uv import executable
+from _uv import ATTEMPTS, executable
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = ROOT / "requirements-dev.txt"
@@ -54,20 +55,29 @@ def run(python: Path, *args: str, cwd: Path = ROOT, no_bytecode: bool = False) -
 
 
 def dependencies(uv: Path, python: Path) -> None:
-    command(
-        str(uv),
-        "--no-config",
-        "pip",
-        "install",
-        "--python",
-        str(python),
-        "--require-hashes",
-        "--only-binary=:all:",
-        "--index-url",
-        "https://pypi.org/simple",
-        "-r",
-        str(LOCK),
-    )
+    """Install the locked packages from PyPI, the only installs here that use the network."""
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            command(
+                str(uv),
+                "--no-config",
+                "pip",
+                "install",
+                "--python",
+                str(python),
+                "--require-hashes",
+                "--only-binary=:all:",
+                "--index-url",
+                "https://pypi.org/simple",
+                "-r",
+                str(LOCK),
+            )
+            return
+        except subprocess.CalledProcessError:
+            if attempt == ATTEMPTS:
+                raise
+            print(f"PyPI install attempt {attempt} failed; retrying.", file=sys.stderr)
+            time.sleep(2**attempt)
 
 
 def smoke_artifact(uv: Path, runtime: str, workspace: Path, index: int, artifact: Path) -> None:
@@ -170,7 +180,9 @@ def main() -> None:
             "test_body_stream_deadline_does_not_turn_authority_into_timeout"
             " or test_streaming_and_resolution_keep_deadline_outcomes_explicit"
         )
-        with ThreadPoolExecutor(max_workers=10) as pool:
+        # Main CI lowers this in bin/gate-saas, where other suites share the machine.
+        workers = int(os.environ.get("PROOFLINE_SDK_WORKERS", "10"))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
             futures: list[tuple[str, Future[None]]] = [
                 (
                     "generate",
