@@ -372,11 +372,13 @@ async def test_export_cursor_is_validated_before_requests(mode: str, cursor: Any
     ("cursors", "resume", "yielded"),
     [
         ([""], None, 0),
+        (["a", "bad cursor"], None, 1),
+        (["x" * 8193], None, 0),
         (["initial"], "initial", 0),
         (["a", "a"], None, 1),
         (["a", "b", "a"], None, 2),
     ],
-    ids=["empty", "resume", "repeat", "cycle"],
+    ids=["empty", "whitespace", "oversized", "resume", "repeat", "cycle"],
 )
 async def test_export_iterator_never_yields_the_page_with_an_invalid_cursor(
     mode: str, cursors: list[str], resume: str | None, yielded: int
