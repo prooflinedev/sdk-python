@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 
 _TOKENS = re.compile(r'[^,"\r\n]+|.', re.DOTALL)
+MAX_CSV_RECORDS = 100_001  # Includes the header and permits 100,000 data rows.
 
 
 def parse_csv(text: str) -> list[list[str]]:
@@ -44,6 +45,8 @@ def parse_csv(text: str) -> list[list[str]]:
             if state != "start" or row:
                 row.append("".join(fragments))
             records.append(row)
+            if len(records) > MAX_CSV_RECORDS:
+                raise ValueError("CSV export has too many records.")
             row = []
             fragments.clear()
             state = "start"
@@ -58,4 +61,6 @@ def parse_csv(text: str) -> list[list[str]]:
     if state != "start" or row:
         row.append("".join(fragments))
         records.append(row)
+        if len(records) > MAX_CSV_RECORDS:
+            raise ValueError("CSV export has too many records.")
     return records
