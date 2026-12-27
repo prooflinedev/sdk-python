@@ -49,8 +49,12 @@ async def call(client: Client, name: str, *args: Any, **kwargs: Any) -> Any:
     return await result if inspect.isawaitable(result) else result
 
 
-async def collect(client: Client, **kwargs: Any) -> list[Any]:
-    iterator = client.iter_reviews(ORG, **kwargs)
+async def collect(client: Client, *, pr: bool = False, **kwargs: Any) -> list[Any]:
+    iterator = (
+        client.iter_pull_request_reviews(ORG, "repo/name", 42, **kwargs)
+        if pr
+        else client.iter_reviews(ORG, **kwargs)
+    )
     if hasattr(iterator, "__aiter__"):
         return [item async for item in iterator]
     return list(iterator)

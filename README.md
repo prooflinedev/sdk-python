@@ -43,6 +43,23 @@ asyncio.run(main())
 
 The [SDK guide](https://proofline.sh/docs/sdks/) and [API reference](https://proofline.sh/docs/api/) cover every operation.
 
+## Review history for a pull request
+
+To collect every review run for one pull request, use the PR iterator. For example,
+a CI job can record the review IDs without scanning the entire organization.
+Pass the repository name without its owner.
+
+```python
+with ProoflineClient() as client:
+    for run in client.iter_pull_request_reviews(organization_id, "repo", 42, page_size=25):
+        print(run.id)
+```
+
+Use `async for` with the async client. Both versions fetch pages on demand.
+They accept the same filters and bounds as `iter_reviews`. If a cursor is invalid
+or a bound prevents completion, iteration raises `ProoflineError`. Treat results
+already yielded as partial. For manual checkpoints, use `list_pull_request_reviews`.
+
 ## Resolve a repository
 
 Use the registered host and full repository path, including any subgroups. The token needs `reviews:read` and access to the repository.
@@ -71,8 +88,8 @@ Both clients raise `ValueError` before sending a request if a review argument br
 - `organization_id`, `review_id`, `assessment_id`, `finding_id`, `session_id` and `repository_id` must each be a `UUID` or a valid UUID string. `iter_reviews` checks `organization_id` when iteration starts.
 - Pass a repository path to `list_pull_request_reviews` and `get_pull_request_review`, and a `public_key` to `get_deployment_review`. A path or key must be a nonblank string without ASCII control characters. The values `.` and `..` are invalid. The clients preserve spaces in valid paths and keys.
 - `pull_request_number` and `run_number` must be integers from 1 through `2**63 - 1`. Booleans are invalid.
-- For `list_reviews`, pass `cursor` and `limit` as keyword arguments. For `list_pull_request_reviews` and `iter_reviews`, put them in `filters`. You can omit either value or pass `None`. Otherwise, pass the cursor unchanged as a nonempty string without whitespace or ASCII control characters. Use an integer from 1 through 100 for `limit`. Booleans are invalid. When iteration starts, `iter_reviews` validates any supplied `limit` and uses `page_size` for each request.
-- The `repository` and `environment` filters of `list_reviews`, `list_pull_request_reviews` and `iter_reviews` must each be a `UUID` or a valid UUID string. You can omit either filter or pass `None`. `iter_reviews` checks them when iteration starts.
+- For `list_reviews`, pass `cursor` and `limit` as keyword arguments. For `list_pull_request_reviews`, `iter_pull_request_reviews` and `iter_reviews`, put them in `filters`. You can omit either value or pass `None`. Otherwise, pass the cursor unchanged as a nonempty string without whitespace or ASCII control characters. Use an integer from 1 through 100 for `limit`. Booleans are invalid. When iteration starts, both iterators validate any supplied `limit` and use `page_size` for each request.
+- The `repository` and `environment` filters of `list_reviews`, `list_pull_request_reviews`, `iter_pull_request_reviews` and `iter_reviews` must each be a `UUID` or a valid UUID string. You can omit either filter or pass `None`. `iter_reviews` checks them when iteration starts.
 
 ## Errors and refusals
 
