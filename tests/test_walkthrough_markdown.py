@@ -87,6 +87,13 @@ def render(data: dict[str, Any]) -> str:
     return render_walkthrough_markdown(mcp(data))
 
 
+def render_mcp_and_rest(data: dict[str, Any]) -> str:
+    markdown = render(data)
+    rest = render_walkthrough_markdown(WalkthroughData.from_dict(data))
+    assert rest == markdown
+    return markdown
+
+
 def test_renders_a_stored_walkthrough_in_reading_order_with_pinned_citations() -> None:
     assert render(stored()) == "\n\n".join(
         [
@@ -208,7 +215,7 @@ def test_keeps_repository_and_model_text_as_text() -> None:
     )
     assert "> \\- quoted list" in markdown
     assert "### 2. &lt;b&gt;bold&lt;/b&gt;" in markdown
-    assert "- 1. ordered? not here (" in markdown
+    assert "- 1\\. ordered? not here (" in markdown
     assert (
         f"[src/\\[id\\].ts:7](https://github.com/acme/api/blob/{HEAD}/src/%5Bid%5D.ts#L7)"
         in markdown
@@ -228,6 +235,55 @@ def test_a_paragraph_never_starts_a_list(purpose: str, expected: str) -> None:
     data = stored()
     data["walkthrough"]["purpose"] = text(purpose)
     assert render(data).split("\n\n")[1] == expected
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        (" - item", "\\- item"),
+        ("  1. item", "1\\. item"),
+        ("\t+ plus", "\\+ plus"),
+        (" --- ", "\\---"),
+        (" - - -", "\\- - -"),
+    ],
+)
+def test_leading_whitespace_cannot_start_a_list_or_rule(raw: str, expected: str) -> None:
+    data = stored()
+    data["walkthrough"]["purpose"] = text(raw)
+    data["walkthrough"]["purpose_quote"] = text(raw)
+    data["walkthrough"]["parts"][0]["description"] = text(raw)
+    data["walkthrough"]["scorecard_explanation"]["text"] = text(raw)
+    markdown = render_mcp_and_rest(data)
+    blocks = markdown.split("\n\n")
+    assert blocks[1] == expected
+    assert blocks[2] == f"> {expected}"
+    assert blocks[4] == expected
+    assert blocks[7] == expected
+    # The stripped marker must not survive as a live list or thematic break.
+    live = raw.strip()
+    assert live not in blocks
+    assert f"> {live}" not in markdown
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        (" - item", "\\- item"),
+        ("  1. item", "1\\. item"),
+        ("\t+ plus", "\\+ plus"),
+    ],
+)
+def test_leading_whitespace_cannot_nest_a_list_in_a_sentence_or_finding(
+    raw: str, expected: str
+) -> None:
+    data = stored()
+    data["walkthrough"]["parts"][0]["explanation"][0]["text"] = text(raw)
+    data["walkthrough"]["scorecard_explanation"]["findings"][0]["claim"] = text(raw)
+    markdown = render_mcp_and_rest(data)
+    assert f"- {expected} (" in markdown
+    assert markdown.endswith(f"- {expected}")
+    assert f"- {raw.strip()} (" not in markdown
+    assert not markdown.endswith(f"- {raw.strip()}")
 
 
 def test_links_host_built_references_at_their_first_use_only() -> None:
@@ -271,6 +327,59 @@ def test_reference_destinations_cannot_close_the_link() -> None:
     assert render(data).split("\n\n")[1] == (
         "See [Guide](https://docs.example/a%28b%29%3Cc%3E%C3%A9)."
     )
+
+
+def test_reference_urls_encode_quotes_reject_backslashes_and_drop_default_ports() -> None:
+    data = stored()
+    data["walkthrough"]["purpose"] = text(
+        "See Guide.",
+        [{"untrusted_text": "Guide", "url": 'https://docs.example/a"b'}],
+    )
+    markdown = render_mcp_and_rest(data)
+    assert markdown.split("\n\n")[1] == "See [Guide](https://docs.example/a%22b)."
+    assert 'a"b' not in markdown
+
+    data["walkthrough"]["purpose"] = text(
+        "See Guide.",
+        [{"untrusted_text": "Guide", "url": "https://docs.example\\a"}],
+    )
+    markdown = render_mcp_and_rest(data)
+    assert markdown.split("\n\n")[1] == "See Guide."
+    assert "docs.example" not in markdown
+
+    data["walkthrough"]["purpose"] = text(
+        "See Guide.",
+        [{"untrusted_text": "Guide", "url": "https://docs.example/a\\b"}],
+    )
+    markdown = render_mcp_and_rest(data)
+    assert markdown.split("\n\n")[1] == "See Guide."
+
+    data["walkthrough"]["purpose"] = text(
+        "See Guide.",
+        [{"untrusted_text": "Guide", "url": "https://docs.example:443/guide"}],
+    )
+    assert render_mcp_and_rest(data).split("\n\n")[1] == (
+        "See [Guide](https://docs.example/guide)."
+    )
+
+    data["walkthrough"]["purpose"] = text(
+        "See Guide.",
+        [{"untrusted_text": "Guide", "url": "http://docs.example:80/guide"}],
+    )
+    assert render_mcp_and_rest(data).split("\n\n")[1] == (
+        "See [Guide](http://docs.example/guide)."
+    )
+
+
+def test_default_provider_port_is_omitted_from_citation_links() -> None:
+    markdown = render_mcp_and_rest(stored(provider_host="github.com:443"))
+    assert (
+        f"[src/cache.rs:14-16](https://github.com/acme/api/blob/{BASE}/src/cache.rs#L14-L16)"
+        in markdown
+    )
+    assert "github.com:443" not in markdown
+    kept = render_mcp_and_rest(stored(provider_host="github.com:8443"))
+    assert "https://github.com:8443/acme/api/blob/" in kept
 
 
 def test_reports_a_missing_walkthrough_with_the_console_link() -> None:

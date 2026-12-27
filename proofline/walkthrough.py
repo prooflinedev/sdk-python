@@ -1,5 +1,7 @@
 """Render a stored walkthrough as Markdown for a comment, job summary or chat message."""
 
+from __future__ import annotations
+
 import re
 from collections.abc import Mapping
 from typing import Any
@@ -34,8 +36,9 @@ _BULLET = re.compile(r"^([-+])")
 _ORDERED = re.compile(r"^([0-9]{1,9})([.)])(\s|$)")
 _HOST = re.compile(r"[A-Za-z0-9.-]+(?::[0-9]{1,5})?")
 _SHA = re.compile(r"[0-9a-fA-F]{40}")
-# Printable ASCII stays as written; anything else in a link is percent-encoded.
-_URL_SAFE = "".join(chr(code) for code in range(0x21, 0x7F))
+# Printable ASCII stays as written, except characters that break a Markdown
+# destination or are unsafe in a URL; anything else in a link is percent-encoded.
+_URL_SAFE = "".join(chr(code) for code in range(0x21, 0x7F) if chr(code) not in '"\\')
 # encodeURIComponent's unreserved set, so a path segment never adds a separator.
 _SEGMENT_SAFE = "-_.!~*'()"
 _MAX_SAFE_INTEGER = 2**53 - 1
@@ -47,8 +50,11 @@ def _plain(text: str) -> str:
 
 
 def _block_start(text: str) -> str:
+    # Strip first: leading whitespace would otherwise hide a list marker or
+    # thematic break from the ^-anchored escapes, then .strip() would expose it.
     # A paragraph never starts as a list, an ordered item or a heading: the
     # renderer's own text keeps its shape.
+    text = text.strip()
     return _ORDERED.sub(r"\1\\\2\3", _BULLET.sub(r"\\\1", text))
 
 
@@ -56,9 +62,13 @@ def _http_url(raw: object) -> str | None:
     """An absolute http(s) URL without credentials, or ``None``."""
     if not isinstance(raw, str) or any(ord(char) <= 0x20 or ord(char) == 0x7F for char in raw):
         return None
+    # urlsplit treats a backslash as part of the host (https://docs.example\a),
+    # which is not a usable Markdown destination.
+    if "\\" in raw:
+        return None
     try:
         parts = urlsplit(raw)
-        _ = parts.port  # raises ValueError for an out-of-range port
+        port = parts.port  # raises ValueError for an out-of-range port
     except ValueError:
         return None
     scheme = parts.scheme.lower()
@@ -68,6 +78,10 @@ def _http_url(raw: object) -> str | None:
     if parts.username is not None or parts.password is not None:
         return None
     netloc = parts.netloc.lower()
+    # Drop the scheme's default port so github.com:443 matches github.com.
+    default_port = 443 if scheme == "https" else 80
+    if port == default_port and netloc.endswith(f":{port}"):
+        netloc = netloc[: -len(f":{port}")]
     return urlunsplit(
         (
             scheme,
@@ -118,7 +132,7 @@ def _linked_text(value: Mapping[str, Any]) -> str:
 def _paragraph(value: object) -> str:
     if not isinstance(value, Mapping) or _untrusted(value) is None:
         return ""
-    return _block_start(_linked_text(value)).strip()
+    return _block_start(_linked_text(value))
 
 
 def _line(value: object) -> int | None:
@@ -266,7 +280,7 @@ def render_walkthrough_markdown(read: WalkthroughResult | WalkthroughData) -> st
         for entry in explanation if isinstance(explanation, list) else []:
             if not isinstance(entry, Mapping) or not isinstance(entry.get("text"), Mapping):
                 continue
-            sentence = _linked_text(entry["text"]).strip()
+            sentence = _block_start(_linked_text(entry["text"]))
             citation = _citation_markdown(source, entry.get("citation"))
             lines.append(f"- ({citation})" if not sentence else f"- {sentence} ({citation})")
         if lines:
@@ -282,7 +296,7 @@ def render_walkthrough_markdown(read: WalkthroughResult | WalkthroughData) -> st
         for finding in findings if isinstance(findings, list) else []:
             claim = finding.get("claim") if isinstance(finding, Mapping) else None
             if isinstance(claim, Mapping):
-                rendered = _linked_text(claim).strip()
+                rendered = _block_start(_linked_text(claim))
                 if rendered:
                     items.append(f"- {rendered}")
         if items:
