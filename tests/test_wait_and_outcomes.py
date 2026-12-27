@@ -88,7 +88,7 @@ async def test_wait_custom_poll_interval_and_on_poll_callback(
     seen_statuses: list[str] = []
 
     def respond(request: Request, index: int) -> Reply:
-        current = statuses[index]
+        current = statuses[index] if index < len(statuses) else "COMPLETED"
         body = review(current)
         if current != "COMPLETED":
             body["assessments"] = [assessment("RUNNING")]
@@ -114,7 +114,7 @@ async def test_wait_custom_poll_interval_and_on_poll_callback(
             assert len(server.requests) == 5
 
             zero_calls: list[str] = []
-            timed_out = await invoke(
+            completed = await invoke(
                 client,
                 ORG,
                 REVIEW,
@@ -123,8 +123,9 @@ async def test_wait_custom_poll_interval_and_on_poll_callback(
                 max_poll_interval=2.0,
                 on_poll=lambda snap: zero_calls.append(snap.status),
             )
-            assert timed_out.status == "TIMED_OUT"
+            assert completed.status == "COMPLETED"
             assert zero_calls == []
+            assert len(server.requests) == 6
 
 
 async def test_async_wait_supports_awaitable_on_poll_and_deadline_expiry(
