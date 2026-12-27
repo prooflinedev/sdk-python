@@ -366,9 +366,7 @@ def test_reference_urls_encode_quotes_reject_backslashes_and_drop_default_ports(
         "See Guide.",
         [{"untrusted_text": "Guide", "url": "http://docs.example:80/guide"}],
     )
-    assert render_mcp_and_rest(data).split("\n\n")[1] == (
-        "See [Guide](http://docs.example/guide)."
-    )
+    assert render_mcp_and_rest(data).split("\n\n")[1] == ("See [Guide](http://docs.example/guide).")
 
 
 def test_default_provider_port_is_omitted_from_citation_links() -> None:
