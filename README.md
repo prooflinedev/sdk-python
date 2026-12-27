@@ -254,6 +254,15 @@ For a GitLab merge request, a member's token also needs `org:read` and either `s
 
 `client.get_walkthrough(org_id, review_id)` reads the same walkthrough through REST API v2 with `reviews:read` and the same GitLab access rules. Pass both IDs as `uuid.UUID`, and use `await` with the async client. Use it with a REST API token; an MCP OAuth credential cannot call it. If none is stored, `walkthrough` is `None` and the response has no `message`. A missing or inaccessible review raises `ProoflineError` with status 404.
 
+To put a walkthrough in a pull request comment, a CI job summary or a chat message, `render_walkthrough_markdown` renders either read as GitHub-flavored Markdown. It follows the walkthrough's reading order: the change title, the purpose and its quote, each numbered part with its description and cited sentences, then the scorecard explanation and a truncation note. Every `untrusted_text` stays text. Inline Markdown, raw HTML, code spans, mentions and URL autolinks in repository or model text are neutralised. The only links it emits are the host-built `references`, each at the title's first use, and each sentence's citation at its pinned commit line on the recorded provider host. A read with no stored walkthrough renders its `message`, when the read has one, and the console link, so a comment can still say how to request one. Any other argument raises `TypeError`.
+
+```python
+from proofline import render_walkthrough_markdown
+
+read = client.knowledge.get_walkthrough(review_id)
+print(render_walkthrough_markdown(read))
+```
+
 ## Code questions and architecture documents
 
 Both clients expose typed methods under `client.knowledge` over Proofline's stateless MCP endpoint. Every method accepts the optional `organization_id` keyword described above:
