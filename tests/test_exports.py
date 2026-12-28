@@ -141,6 +141,52 @@ def test_invalid_csv_retains_typed_error(text: str) -> None:
     assert caught.value.status == 200
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "\n",
+        "\r\n",
+        "\n\n\n",
+        "\r\n\r\n",
+        "   ",
+        " \t \n",
+        " \n \n",
+        '""\n',
+        "\ndataset_version,claim\n",
+        "claim\n",
+    ],
+)
+def test_csv_without_a_valid_header_is_rejected(text: str) -> None:
+    with pytest.raises(ProoflineError) as caught:
+        decode_export(response(text), "csv", "reviews")
+    assert caught.value.type == "urn:proofline:sdk:invalid-response"
+    assert caught.value.status == 200
+    assert caught.value.detail == "The export body or metadata is invalid."
+
+
+@pytest.mark.parametrize(
+    ("text", "rows"),
+    [
+        ("dataset_version,claim", []),
+        ("dataset_version,claim\n", []),
+        ("dataset_version,claim\r\n", []),
+        ("claim,dataset_version\n", []),
+        (
+            "dataset_version,claim\n1,first\n1,\n",
+            [
+                {"dataset_version": "1", "claim": "first"},
+                {"dataset_version": "1", "claim": ""},
+            ],
+        ),
+    ],
+)
+def test_csv_with_a_valid_header_is_decoded(text: str, rows: list[dict[str, str]]) -> None:
+    page = decode_export(response(text), "csv", "reviews")
+    assert page.rows == rows
+    assert page.text == text
+
+
 def test_csv_parser_matches_standard_dialect() -> None:
     from proofline._csv import parse_csv
 
