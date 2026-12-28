@@ -102,6 +102,8 @@ def decode_export(
         if format == "csv":
             records = parse_csv(text)
             columns = records.pop(0)
+            if "dataset_version" not in columns:
+                raise ValueError
             if len(set(columns)) != len(columns) or any(
                 len(row) != len(columns) for row in records
             ):
