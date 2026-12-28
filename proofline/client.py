@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import math
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Collection, Iterator, Mapping
 from datetime import timedelta
+from inspect import isawaitable, iscoroutine
 from string import hexdigits
 from time import sleep
 from types import TracebackType
@@ -16,7 +17,7 @@ import httpx2
 from anyio import sleep as async_sleep
 from pydantic import SecretStr
 
-from . import _transport, notifications
+from . import _transport, instructions, notifications
 from ._generated.api.default import (
     get_agent_session,
     get_agent_session_prompt,
@@ -86,6 +87,7 @@ from .exports import (
     decode_export,
 )
 from .fixes import AsyncFixesClient, FixesClient
+from .instructions import FixAssessment, FixInstructions
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
 from .notifications import NotificationDefaultUpdate, NotificationKind
 from .outcomes import ReviewOutcome, outcome
@@ -621,6 +623,60 @@ class ProoflineClient(Operations):
         return self._call(
             start_agent_session.sync_detailed, AgentSession, organization_id, finding_id, body=body
         )
+
+    def assess_fix_instructions(
+        self,
+        organization_id: UUID,
+        finding_id: UUID,
+        *,
+        original_task: str | None = None,
+        judge: Callable[[FixInstructions], Mapping[str, object]],
+        automatic_domains: Collection[str] = (),
+    ) -> FixAssessment:
+        """Judge a finding's fix instructions against the task its pull request was for.
+
+        Reads the text a coding-agent session would send and the finding, then calls
+        ``judge``, which answers ``original_task``, ``unmet_requirement``, ``existing_behavior``,
+        ``security`` and ``accuracy``, each with a ``concern`` (``NO_CONCERN``,
+        ``UNSURE`` or ``CONCERN``) and a ``reason``.
+
+        A concern about the original task or security returns BLOCK. So do hidden
+        characters in the text or finding, without calling ``judge``. PROCEED needs five
+        explained ``NO_CONCERN`` answers and a finding whose risk domain is in
+        ``automatic_domains``, which is empty by default. Without ``original_task``
+        the two task questions are ignored and the result is never PROCEED.
+        Everything else returns
+        ASK_PERSON. An exception from ``judge`` propagates.
+
+        This only reads. Name the result's ``prompt_digest`` in a start to send the
+        text that was judged.
+
+        This requires the Fixes private beta. Without access, the API returns 403
+        ``private_beta_required``.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
+        """
+        domains = instructions.validate_options(original_task, judge, automatic_domains)
+        organization_id = path_uuid("organization_id", organization_id)
+        finding_id = path_uuid("finding_id", finding_id)
+        prompt = instructions.check_prompt(
+            self.get_agent_session_prompt(organization_id, finding_id)
+        )
+        if isinstance(prompt, FixAssessment):
+            return prompt
+        finding = self.get_finding(organization_id, finding_id)
+        case = instructions.prepare(prompt, finding, finding_id, original_task, domains)
+        if isinstance(case, FixAssessment):
+            return case
+        judgement = judge(case.given)
+        if isawaitable(judgement):
+            if iscoroutine(judgement):
+                judgement.close()
+            raise ValueError("judge must not be asynchronous; use AsyncProoflineClient for that.")
+        return instructions.decide(case, judgement)
 
     def get_finding_fix_prompt(self, organization_id: UUID, finding_id: UUID) -> FindingFixPrompt:
         """Get a prompt to fix a finding.
@@ -1212,6 +1268,45 @@ class AsyncProoflineClient(AsyncOperations):
             finding_id,
             body=body,
         )
+
+    async def assess_fix_instructions(
+        self,
+        organization_id: UUID,
+        finding_id: UUID,
+        *,
+        original_task: str | None = None,
+        judge: Callable[[FixInstructions], Mapping[str, object] | Awaitable[Mapping[str, object]]],
+        automatic_domains: Collection[str] = (),
+    ) -> FixAssessment:
+        """Judge a finding's fix instructions against the task its pull request was for.
+
+        Behaves asynchronously as ``ProoflineClient.assess_fix_instructions``.
+        ``judge`` can be a plain function or a coroutine function.
+
+        This requires the Fixes private beta. Without access, the API returns 403
+        ``private_beta_required``.
+
+        An organization administrator can open the Proofline console and go to
+        Settings → Workspace → General & Notifications → Private beta.
+        If the list is collapsed, select **Show features in private beta**.
+        Select **Request access** for **Fixes**.
+        """
+        domains = instructions.validate_options(original_task, judge, automatic_domains)
+        organization_id = path_uuid("organization_id", organization_id)
+        finding_id = path_uuid("finding_id", finding_id)
+        prompt = instructions.check_prompt(
+            await self.get_agent_session_prompt(organization_id, finding_id)
+        )
+        if isinstance(prompt, FixAssessment):
+            return prompt
+        finding = await self.get_finding(organization_id, finding_id)
+        case = instructions.prepare(prompt, finding, finding_id, original_task, domains)
+        if isinstance(case, FixAssessment):
+            return case
+        judgement = judge(case.given)
+        if isawaitable(judgement):
+            judgement = await judgement
+        return instructions.decide(case, judgement)
 
     async def get_finding_fix_prompt(
         self, organization_id: UUID, finding_id: UUID

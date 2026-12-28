@@ -51,6 +51,7 @@ def main() -> None:
         helpers = {
             "close",
             "aclose",
+            "assess_fix_instructions",
             "iter_export_pages",
             "iter_reviews",
             "update_notification_default",

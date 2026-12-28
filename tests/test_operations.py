@@ -131,6 +131,11 @@ UUID_PATH_ARGUMENTS: list[tuple[str, dict[str, Any], dict[str, Any]]] = [
     ("get_agent_session", {"organization_id": ORG, "session_id": REVIEW}, {}),
     ("get_agent_session_prompt", {"organization_id": ORG, "finding_id": FINDING}, {}),
     ("start_agent_session", {"organization_id": ORG, "finding_id": FINDING}, {"body": None}),
+    (
+        "assess_fix_instructions",
+        {"organization_id": ORG, "finding_id": FINDING},
+        {"original_task": "Add the export.", "judge": lambda given: {}},
+    ),
     ("get_finding_fix_prompt", {"organization_id": ORG, "finding_id": FINDING}, {}),
     ("get_review_guidance", {"organization_id": ORG, "repository_id": REPOSITORY}, {}),
     ("list_repositories", {"organization_id": ORG}, {}),
