@@ -22,10 +22,10 @@ from proofline import (
     _sync_http,
     _transport,
 )
-from proofline import client as client_module
 from proofline import notifications as notifications_module
 from proofline._generated.models.notification_kind_type_0 import NotificationKindType0
 
+from .client_session import patch_client_sleep
 from .fixtures import ORG, TOKEN
 from .http_server import Reply, Request, Server
 
@@ -55,10 +55,9 @@ class Clock:
         self.delays: list[float] = []
         monkeypatch.setattr(_transport, "monotonic", lambda: self.now)
         monkeypatch.setattr(_sync_http, "monotonic", lambda: self.now)
-        monkeypatch.setattr(client_module, "sleep", self.sleep)
         monkeypatch.setattr(_transport, "sleep", self.sleep)
-        monkeypatch.setattr(client_module, "async_sleep", self.async_sleep)
         monkeypatch.setattr(_transport, "async_sleep", self.async_sleep)
+        patch_client_sleep(monkeypatch, self.sleep, self.async_sleep)
 
     def sleep(self, delay: float) -> None:
         self.delays.append(delay)
@@ -365,12 +364,11 @@ async def test_client_timeout_on_patch_resends_with_same_idempotency_key(
 
     with Server(respond) as peer:
         async with session(mode, peer.url, timeout=0.08) as client:
-            monkeypatch.setattr(client_module, "sleep", lambda _d: None)
 
             async def _fast_sleep(_d: float) -> None:
                 await asyncio.sleep(0)
 
-            monkeypatch.setattr(client_module, "async_sleep", _fast_sleep)
+            patch_client_sleep(monkeypatch, lambda _d: None, _fast_sleep)
             result = await call(client, ORG, "TOPUP_FAILED", True, max_retries=1)
             assert result.written is True
             assert [r.method for r in peer.requests] == ["GET", "PATCH", "PATCH"]

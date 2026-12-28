@@ -80,6 +80,18 @@ def json_operations(document: dict) -> dict:
     return {**document, "paths": paths}
 
 
+def client_methods(package: str) -> set[str]:
+    """Name the methods that the hand-written modules of one client define."""
+    return {
+        method.name
+        for path in (ROOT / "proofline/client" / package).glob("*.py")
+        for cls in ast.parse(path.read_bytes()).body
+        if isinstance(cls, ast.ClassDef)
+        for method in cls.body
+        if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef))
+    }
+
+
 def generate(destination: Path) -> None:
     if importlib.metadata.version("openapi-python-client") != VERSION:
         raise SystemExit(f"Generation requires openapi-python-client=={VERSION}.")
@@ -195,17 +207,6 @@ def generate_json(destination: Path, document: Path) -> None:
     if errors := project.build():
         raise SystemExit(errors)
 
-    # Existing public adapters keep their signatures, pagination and stream behavior.
-    clients = ast.parse((ROOT / "proofline/client.py").read_bytes())
-    custom = {
-        cls.name: {
-            method.name
-            for method in cls.body
-            if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef))
-        }
-        for cls in clients.body
-        if isinstance(cls, ast.ClassDef)
-    }
     endpoints = [
         (tag, endpoint)
         for tag, group in sorted(data.endpoint_collections_by_tag.items())
@@ -222,10 +223,11 @@ def generate_json(destination: Path, document: Path) -> None:
             for status, response in operation["responses"].items()
         )
     }
+    # Existing public adapters keep their signatures, pagination and stream behavior.
     facade = project.env.get_template("operations.py.jinja").render(
         endpoints=endpoints,
-        sync=custom["ProoflineClient"],
-        asynchronous=custom["AsyncProoflineClient"],
+        sync=client_methods("_sync"),
+        asynchronous=client_methods("_async"),
         etag_operations=etag_operations,
     )
     (destination / "api/operations.py").write_text(facade)

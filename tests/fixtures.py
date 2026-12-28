@@ -96,3 +96,11 @@ def page(*, cursor: str | None = None, truncated: bool = False) -> dict[str, Any
         "truncated": truncated,
         "next_cursor": cursor,
     }
+
+
+def review_at(head: Any, status: str = "COMPLETED") -> dict[str, Any]:
+    return {**review(status), "head_commit_sha": head}
+
+
+def gap_facts(result: Any) -> list[tuple[Any, str, tuple[str, ...]]]:
+    return [(gap.assessment_id, gap.status, gap.reason_codes) for gap in result.gaps]

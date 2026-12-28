@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -18,7 +18,7 @@ from proofline import (
     _sync_http,
     _transport,
 )
-from proofline import client as client_module
+from proofline.client import _async, _sync
 
 from .fixtures import (
     ORG,
@@ -56,16 +56,27 @@ async def collect(client: Client, **kwargs: Any) -> list[Any]:
     return list(iterator)
 
 
+def patch_client_sleep(
+    monkeypatch: pytest.MonkeyPatch,
+    sync_sleep: Callable[[float], None],
+    async_sleep: Callable[[float], Awaitable[None]],
+) -> None:
+    """Replace the delays between requests in every client module that waits."""
+    for sync_module in (_sync.exports, _sync.notifications, _sync.waits):
+        monkeypatch.setattr(sync_module, "sleep", sync_sleep)
+    for async_module in (_async.exports, _async.notifications, _async.waits):
+        monkeypatch.setattr(async_module, "async_sleep", async_sleep)
+
+
 class Clock:
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.now = 100.0
         self.delays: list[float] = []
         monkeypatch.setattr(_transport, "monotonic", lambda: self.now)
         monkeypatch.setattr(_sync_http, "monotonic", lambda: self.now)
-        monkeypatch.setattr(client_module, "sleep", self.sleep)
         monkeypatch.setattr(_transport, "sleep", self.sleep)
-        monkeypatch.setattr(client_module, "async_sleep", self.async_sleep)
         monkeypatch.setattr(_transport, "async_sleep", self.async_sleep)
+        patch_client_sleep(monkeypatch, self.sleep, self.async_sleep)
 
     def sleep(self, delay: float) -> None:
         self.delays.append(delay)

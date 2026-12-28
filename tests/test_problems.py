@@ -20,7 +20,7 @@ from proofline import (
     models,
 )
 from proofline._generated.types import UNSET
-from proofline._transport import REFUSAL_SHAPES
+from proofline._problems import REFUSAL_SHAPES
 
 from .client_session import COMMIT, MODES, call, refused, session
 from .fixtures import (

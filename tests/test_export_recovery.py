@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 from proofline import ExportPage, ProoflineError
-from proofline import client as client_module
+from proofline.client._async import exports as async_exports
 
 from .client_session import MODES, Client, Clock, call, session
 from .fixtures import ORG
@@ -387,7 +387,7 @@ async def test_cancelling_between_reads_stops_the_iterator(
         sleeping.set()
         await asyncio.Event().wait()
 
-    monkeypatch.setattr(client_module, "async_sleep", sleep_until_cancelled)
+    monkeypatch.setattr(async_exports, "async_sleep", sleep_until_cancelled)
     pages: list[ExportPage] = []
     with Server(exports({1: drop})) as server:
         async with session("async", server.url) as client:

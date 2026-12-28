@@ -176,7 +176,7 @@ def test_concurrent_decoding_preserves_global_csv_limit() -> None:
 
 
 def test_export_window_accepts_rfc3339_at_the_documented_bound() -> None:
-    from proofline.client import _export_window
+    from proofline.client._validation import _export_window
 
     _export_window("2026-11-01T00:00:00Z", "2026-12-02T00:00:00Z")
     _export_window("2026-11-01T00:00:00+05:30", "2026-11-08T00:00:00+05:30")
@@ -198,7 +198,7 @@ def test_export_window_accepts_rfc3339_at_the_documented_bound() -> None:
 def test_export_window_rejects_an_unusable_window(
     from_time: str, to_time: str, message: str
 ) -> None:
-    from proofline.client import _export_window
+    from proofline.client._validation import _export_window
 
     with pytest.raises(ValueError, match=message):
         _export_window(from_time, to_time)
