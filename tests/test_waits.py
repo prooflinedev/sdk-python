@@ -11,6 +11,7 @@ from proofline import (
     CustomerReviewDetail,
     ProoflineClient,
     ProoflineError,
+    _transport,
 )
 from proofline._generated.types import UNSET
 
@@ -899,3 +900,88 @@ def test_client_refuses_boolean_and_non_numeric_http_timeouts(value: Any) -> Non
         ProoflineClient("t" * 20, timeout=value)
     with pytest.raises(ValueError, match="timeout"):
         AsyncProoflineClient("t" * 20, timeout=value)
+
+
+@MODES
+@pytest.mark.parametrize(
+    ("error_type", "detail"),
+    [
+        ("urn:proofline:sdk:invalid-response", "Invalid API response."),
+        ("urn:proofline:sdk:transport-unavailable", "Could not reach the Proofline API."),
+    ],
+)
+async def test_wait_does_not_mask_non_timeout_errors_at_deadline(
+    mode: str,
+    error_type: str,
+    detail: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clock = Clock(monkeypatch)
+    attempts = 0
+    # Four consecutive lost connections exceed the retry limit; invalid-response fails on call 1.
+    max_attempts = 4 if error_type == "urn:proofline:sdk:transport-unavailable" else 1
+
+    def fail_sync(
+        client: ProoflineClient, org_id: UUID, review_id: UUID
+    ) -> CustomerReviewDetail:
+        nonlocal attempts
+        attempts += 1
+        if attempts == max_attempts:
+            deadline = _transport.DEADLINE.get()
+            assert deadline is not None
+            clock.now = deadline
+        raise ProoflineError(0, error_type, detail)
+
+    async def fail_async(
+        client: AsyncProoflineClient, org_id: UUID, review_id: UUID
+    ) -> CustomerReviewDetail:
+        nonlocal attempts
+        attempts += 1
+        if attempts == max_attempts:
+            deadline = _transport.DEADLINE.get()
+            assert deadline is not None
+            clock.now = deadline
+        raise ProoflineError(0, error_type, detail)
+
+    monkeypatch.setattr(ProoflineClient, "get_review", fail_sync)
+    monkeypatch.setattr(AsyncProoflineClient, "get_review", fail_async)
+    async with session(mode, "http://127.0.0.1:9") as client:
+        with pytest.raises(ProoflineError) as raised:
+            await call(client, "wait_for_review", ORG, REVIEW, timeout=100)
+    assert raised.value.type == error_type
+    assert raised.value.status == 0
+    assert attempts == max_attempts
+
+
+@MODES
+@pytest.mark.parametrize("remaining_seconds", [0.0, 0.0001])
+async def test_wait_returns_timed_out_for_sdk_timeout_at_deadline(
+    mode: str,
+    remaining_seconds: float,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clock = Clock(monkeypatch)
+
+    def timeout_sync(
+        client: ProoflineClient, org_id: UUID, review_id: UUID
+    ) -> CustomerReviewDetail:
+        deadline = _transport.DEADLINE.get()
+        assert deadline is not None
+        clock.now = deadline - remaining_seconds
+        raise ProoflineError(0, "urn:proofline:sdk:timeout", "The request deadline expired.")
+
+    async def timeout_async(
+        client: AsyncProoflineClient, org_id: UUID, review_id: UUID
+    ) -> CustomerReviewDetail:
+        deadline = _transport.DEADLINE.get()
+        assert deadline is not None
+        clock.now = deadline - remaining_seconds
+        raise ProoflineError(0, "urn:proofline:sdk:timeout", "The request deadline expired.")
+
+    monkeypatch.setattr(ProoflineClient, "get_review", timeout_sync)
+    monkeypatch.setattr(AsyncProoflineClient, "get_review", timeout_async)
+    async with session(mode, "http://127.0.0.1:9") as client:
+        result = await call(client, "wait_for_review", ORG, REVIEW, timeout=10)
+    assert result.status == "TIMED_OUT"
+    assert result.review is None
+    assert result.review_url == f"http://127.0.0.1:9/orgs/by-id/{ORG}/reviews/{REVIEW}"

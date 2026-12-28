@@ -1413,7 +1413,11 @@ class AsyncProoflineClient(AsyncOperations):
                 except _transport.RetryDeadlineExceeded:
                     break
                 except ProoflineError as error:
-                    if timeout > 0 and error.status == 0 and (_transport.remaining() or 0) <= 0:
+                    if (
+                        timeout > 0
+                        and error.type == "urn:proofline:sdk:timeout"
+                        and (_transport.remaining() or 0) <= 0.001
+                    ):
                         break
                     if not _read_again(error, timeout, lost):
                         raise
