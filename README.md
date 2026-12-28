@@ -142,6 +142,30 @@ Pass the head of the pull request or merge request, not the commit a CI job chec
 - In a GitLab merge request pipeline on GitLab.com or a self-managed instance, pass `CI_MERGE_REQUEST_SOURCE_BRANCH_SHA` when it is set, and `CI_COMMIT_SHA` otherwise. In a merged results pipeline `CI_COMMIT_SHA` is a merge commit that Proofline never reviewed, so a wait on it ends `INCOMPLETE` with `HEAD_COMMIT_MISMATCH`.
 - In a GitHub Actions `pull_request` workflow, `GITHUB_SHA` is the merge commit. Pass the pull request head, `github.event.pull_request.head.sha`.
 
+## Waiting for a re-check
+
+After calling `request_recheck(organization_id, body=RecheckRequest(...))`, use `wait_for_recheck` to poll `list_rechecks` until the re-check settles (`"found"`, `"not_found"`, or `"not_established"`) or returns `"timed_out"`.
+
+```python
+from proofline import ProoflineClient, models
+
+with ProoflineClient() as client:
+    started = client.request_recheck(
+        organization_id,
+        body=models.RecheckRequest(id=finding_id, subject="finding", commit_sha=head_commit_sha),
+    )
+    outcome = client.wait_for_recheck(
+        organization_id,
+        "finding",
+        finding_id,
+        commit_sha=started.commit_sha,
+    )
+    if outcome.status != "not_found":
+        print(outcome.status, outcome.reason)
+```
+
+Pass `commit_sha` to match a specific pushed commit (full 40- or 64-character hex SHA; case-insensitive). Set `timeout=0` for a single read without retries. Up to three consecutive dropped-connection reads are retried, and a lost 429 or 503 preserves its `Retry-After` (returning `"timed_out"` if it would reach the deadline). `AsyncProoflineClient.wait_for_recheck` provides the same interface with `await`.
+
 ## Review exports
 
 Analytics exports are in private beta. When the organization selected for the call is not admitted, the call raises `ProoflineError` with HTTP status `403` and `code` `"private_beta_required"`.

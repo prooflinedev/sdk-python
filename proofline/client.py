@@ -8,7 +8,7 @@ from datetime import timedelta
 from string import hexdigits
 from time import sleep
 from types import TracebackType
-from typing import Any, Self, TypedDict, TypeVar, Unpack, cast, get_args
+from typing import Any, Literal, Self, TypedDict, TypeVar, Unpack, cast, get_args
 from urllib.parse import quote
 from uuid import UUID, uuid4
 
@@ -58,6 +58,7 @@ from ._generated.models.finding_fix_prompt_type_0 import FindingFixPromptType0
 from ._generated.models.finding_fix_prompt_type_1 import FindingFixPromptType1
 from ._generated.models.patch_review_request import PatchReviewRequest
 from ._generated.models.patch_review_response import PatchReviewResponse
+from ._generated.models.recheck_result import RecheckResult
 from ._generated.models.repository_guidance import RepositoryGuidance
 from ._generated.models.repository_names import RepositoryNames
 from ._generated.models.rerun_response import RerunResponse
@@ -88,7 +89,7 @@ from .exports import (
 from .fixes import AsyncFixesClient, FixesClient
 from .knowledge import AsyncKnowledgeClient, KnowledgeClient
 from .notifications import NotificationDefaultUpdate, NotificationKind
-from .outcomes import ReviewOutcome, outcome
+from .outcomes import RecheckOutcome, RecheckStatus, ReviewOutcome, outcome, text
 
 T = TypeVar("T")
 AgentSessionPrompt = AgentSessionPromptType0 | AgentSessionPromptType1
@@ -224,6 +225,30 @@ def _head_commit(value: str | None) -> None:
         or any(character not in hexdigits for character in value)
     ):
         raise ValueError("The head commit must be a full 40 or 64 character hexadecimal SHA.")
+
+
+_RECHECK_SUBJECTS = frozenset(("evidence", "finding", "fix"))
+_TERMINAL_RECHECK_OUTCOMES: dict[object, RecheckStatus] = {
+    "found": "found",
+    "not_found": "not_found",
+    "not_established": "not_established",
+}
+
+
+def _select_recheck(
+    rechecks: list[RecheckResult],
+    subject: str,
+    subject_id: UUID,
+    commit_sha: str | None,
+) -> RecheckResult | None:
+    target_sha = commit_sha.lower() if commit_sha is not None else None
+    for item in rechecks:
+        if item.subject != subject or item.subject_id != subject_id:
+            continue
+        if target_sha is not None and item.commit_sha.lower() != target_sha:
+            continue
+        return item
+    return None
 
 
 def _next_cursor(page: ReviewPage, seen: set[str]) -> str | None:
@@ -857,6 +882,71 @@ class ProoflineClient(Operations):
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
 
+    def wait_for_recheck(
+        self,
+        organization_id: UUID | str,
+        subject: Literal["evidence", "finding", "fix"],
+        subject_id: UUID | str,
+        *,
+        timeout: float = 300,
+        commit_sha: str | None = None,
+    ) -> RecheckOutcome:
+        """Wait for a finding, fix, or evidence re-check to settle or return timed_out.
+
+        A read whose connection is lost is repeated at the next poll, up to three
+        times in a row; a fourth raises ProoflineError with type
+        urn:proofline:sdk:transport-unavailable. A lost 429 or 503 body keeps its
+        Retry-After: the next read waits at least that long, and a Retry-After
+        that would reach the deadline returns timed_out. A wait with timeout=0
+        reads once.
+        """
+
+        if not _finite_seconds(timeout) or timeout < 0:
+            raise ValueError("The re-check timeout must be a finite nonnegative number of seconds.")
+        if subject not in _RECHECK_SUBJECTS:
+            raise ValueError("The re-check subject must be 'evidence', 'finding', or 'fix'.")
+        _head_commit(commit_sha)
+        organization_id = path_uuid("organization_id", organization_id)
+        subject_id = path_uuid("subject_id", subject_id)
+        last: RecheckResult | None = None
+        interval = 5.0
+        lost = 0
+        with _transport.review_wait_budget(timeout):
+            while timeout == 0 or (_transport.remaining() or 0) > 0:
+                try:
+                    page = self.list_rechecks(organization_id, id=subject_id, subject=subject)
+                except _transport.RetryDeadlineExceeded:
+                    break
+                except ProoflineError as error:
+                    if (
+                        timeout > 0
+                        and error.type == "urn:proofline:sdk:timeout"
+                        and (_transport.remaining() or 0) <= 0.001
+                    ):
+                        break
+                    if not _read_again(error, timeout, lost):
+                        raise
+                    lost += 1
+                    hold = _retry_after(error)
+                else:
+                    lost = 0
+                    hold = 0.0
+                    match = _select_recheck(page.rechecks, subject, subject_id, commit_sha)
+                    if match is not None:
+                        last = match
+                        status = _TERMINAL_RECHECK_OUTCOMES.get(match.outcome)
+                        if status is not None:
+                            return RecheckOutcome(status, match, text(match.reason))
+                budget = _transport.remaining()
+                # A Retry-After that reaches the deadline ends the wait without sleeping.
+                if timeout == 0 or not budget or hold >= budget:
+                    break
+                sleep(min(max(interval, hold), budget))
+                interval = min(60, interval * 2)
+            if last is None:
+                return RecheckOutcome("timed_out", None, "No matching re-check was recorded.")
+            return RecheckOutcome("timed_out", last, text(last.reason))
+
     def update_notification_default(
         self,
         organization_id: UUID,
@@ -1437,6 +1527,63 @@ class AsyncProoflineClient(AsyncOperations):
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
             )
             return timed_out or ReviewOutcome("TIMED_OUT", url)
+
+    async def wait_for_recheck(
+        self,
+        organization_id: UUID | str,
+        subject: Literal["evidence", "finding", "fix"],
+        subject_id: UUID | str,
+        *,
+        timeout: float = 300,
+        commit_sha: str | None = None,
+    ) -> RecheckOutcome:
+        """Wait for a finding, fix, or evidence re-check to settle or return timed_out."""
+
+        if not _finite_seconds(timeout) or timeout < 0:
+            raise ValueError("The re-check timeout must be a finite nonnegative number of seconds.")
+        if subject not in _RECHECK_SUBJECTS:
+            raise ValueError("The re-check subject must be 'evidence', 'finding', or 'fix'.")
+        _head_commit(commit_sha)
+        organization_id = path_uuid("organization_id", organization_id)
+        subject_id = path_uuid("subject_id", subject_id)
+        last: RecheckResult | None = None
+        interval = 5.0
+        lost = 0
+        with _transport.review_wait_budget(timeout):
+            while timeout == 0 or (_transport.remaining() or 0) > 0:
+                try:
+                    page = await self.list_rechecks(organization_id, id=subject_id, subject=subject)
+                except _transport.RetryDeadlineExceeded:
+                    break
+                except ProoflineError as error:
+                    if (
+                        timeout > 0
+                        and error.type == "urn:proofline:sdk:timeout"
+                        and (_transport.remaining() or 0) <= 0.001
+                    ):
+                        break
+                    if not _read_again(error, timeout, lost):
+                        raise
+                    lost += 1
+                    hold = _retry_after(error)
+                else:
+                    lost = 0
+                    hold = 0.0
+                    match = _select_recheck(page.rechecks, subject, subject_id, commit_sha)
+                    if match is not None:
+                        last = match
+                        status = _TERMINAL_RECHECK_OUTCOMES.get(match.outcome)
+                        if status is not None:
+                            return RecheckOutcome(status, match, text(match.reason))
+                budget = _transport.remaining()
+                # A Retry-After that reaches the deadline ends the wait without sleeping.
+                if timeout == 0 or not budget or hold >= budget:
+                    break
+                await async_sleep(min(max(interval, hold), budget))
+                interval = min(60, interval * 2)
+            if last is None:
+                return RecheckOutcome("timed_out", None, "No matching re-check was recorded.")
+            return RecheckOutcome("timed_out", last, text(last.reason))
 
     async def update_notification_default(
         self,

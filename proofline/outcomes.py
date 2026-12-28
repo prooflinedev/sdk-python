@@ -8,10 +8,12 @@ from uuid import UUID
 
 from ._generated.models.customer_code_assessment import CustomerCodeAssessment
 from ._generated.models.customer_review_detail import CustomerReviewDetail
+from ._generated.models.recheck_result import RecheckResult
 from ._generated.types import Unset
 from ._transport import ProoflineError
 
 OutcomeStatus = Literal["COMPLETED", "INCOMPLETE", "FAILED", "STOPPED", "TIMED_OUT"]
+RecheckStatus = Literal["found", "not_found", "not_established", "timed_out"]
 COMPLETE_CHECKS = frozenset(("READY", "BLOCKED", "NOT_APPLICABLE"))
 COMPLETE_LIFECYCLES = frozenset(("GATING", "SHADOW", "QUARANTINED", "RETIRED"))
 _KNOWN_ASSESSMENTS = frozenset(
@@ -49,6 +51,13 @@ class ReviewOutcome:
     review_url: str
     review: CustomerReviewDetail | None = field(default=None, repr=False)
     gaps: tuple[AssessmentGap, ...] = field(default=(), repr=False)
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
+class RecheckOutcome:
+    status: RecheckStatus
+    recheck: RecheckResult | None = field(default=None, repr=False)
     reason: str | None = None
 
 
