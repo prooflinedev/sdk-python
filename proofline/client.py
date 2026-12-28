@@ -262,6 +262,14 @@ def _retry_after(error: ProoflineError) -> float:
     return 0.0
 
 
+def _export_retry_delay(error: ProoflineError, lost: int) -> float | None:
+    """Seconds before the same export page is read again, or None to raise the error."""
+    if error.type != _LOST_CONNECTION or lost >= _LOST_CONNECTION_LIMIT:
+        return None
+    delay = max(float(2**lost), _retry_after(error))
+    return delay if delay <= 60 else None
+
+
 def _pagination_limit(detail: str) -> ProoflineError:
     return ProoflineError(0, "urn:proofline:sdk:pagination-limit", detail)
 
@@ -458,6 +466,13 @@ class ProoflineClient(Operations):
         The iterator raises an error if a cursor repeats or if a cursor remains after
         ``max_pages`` pages.
 
+        A page whose connection is lost is read again with the same cursor, up to three
+        times in a row, after 1, 2 and 4 seconds or a longer ``Retry-After``. A fourth loss,
+        or a ``Retry-After`` over 60 seconds on a lost response, raises ``ProoflineError``
+        with type ``urn:proofline:sdk:transport-unavailable``. Complete 429 and 503 responses
+        are retried inside each read, as in ``export_reviews``; the iterator adds no retry
+        for other errors.
+
         This requires the PR automation private beta on GitHub.com and GitHub Enterprise Server
         or Merge request automation on GitLab. Without access, the API returns 403
         ``private_beta_required``.
@@ -473,15 +488,25 @@ class ProoflineClient(Operations):
             _export_cursor(cursor)
         seen = {cursor} if cursor is not None else set()
         for _ in range(max_pages):
-            page = self.export_reviews(
-                organization_id,
-                dataset,
-                from_time=from_time,
-                to_time=to_time,
-                format=format,
-                cursor=cursor,
-                group_by=group_by,
-            )
+            lost = 0
+            while True:
+                try:
+                    page = self.export_reviews(
+                        organization_id,
+                        dataset,
+                        from_time=from_time,
+                        to_time=to_time,
+                        format=format,
+                        cursor=cursor,
+                        group_by=group_by,
+                    )
+                    break
+                except ProoflineError as error:
+                    delay = _export_retry_delay(error, lost)
+                    if delay is None:
+                        raise
+                lost += 1
+                sleep(delay)
             cursor = _export_next_cursor(page, seen)
             yield page
             if cursor is None:
@@ -1034,6 +1059,13 @@ class AsyncProoflineClient(AsyncOperations):
         The iterator raises an error if a cursor repeats or if a cursor remains after
         ``max_pages`` pages.
 
+        A page whose connection is lost is read again with the same cursor, up to three
+        times in a row, after 1, 2 and 4 seconds or a longer ``Retry-After``. A fourth loss,
+        or a ``Retry-After`` over 60 seconds on a lost response, raises ``ProoflineError``
+        with type ``urn:proofline:sdk:transport-unavailable``. Complete 429 and 503 responses
+        are retried inside each read, as in ``export_reviews``; the iterator adds no retry
+        for other errors.
+
         This requires the PR automation private beta on GitHub.com and GitHub Enterprise Server
         or Merge request automation on GitLab. Without access, the API returns 403
         ``private_beta_required``.
@@ -1049,15 +1081,25 @@ class AsyncProoflineClient(AsyncOperations):
             _export_cursor(cursor)
         seen = {cursor} if cursor is not None else set()
         for _ in range(max_pages):
-            page = await self.export_reviews(
-                organization_id,
-                dataset,
-                from_time=from_time,
-                to_time=to_time,
-                format=format,
-                cursor=cursor,
-                group_by=group_by,
-            )
+            lost = 0
+            while True:
+                try:
+                    page = await self.export_reviews(
+                        organization_id,
+                        dataset,
+                        from_time=from_time,
+                        to_time=to_time,
+                        format=format,
+                        cursor=cursor,
+                        group_by=group_by,
+                    )
+                    break
+                except ProoflineError as error:
+                    delay = _export_retry_delay(error, lost)
+                    if delay is None:
+                        raise
+                lost += 1
+                await async_sleep(delay)
             cursor = _export_next_cursor(page, seen)
             yield page
             if cursor is None:
