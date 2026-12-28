@@ -332,6 +332,45 @@ if result.get("isError"):
 
 Calls under `client.fixes` never retry. Results retain untrusted-text wrappers, availability, assessment gaps, and `isError`. `PENDING` and `NOT_VERIFIED` do not establish a fix, and a tool request never records a human disposition.
 
+## Coding-agent sessions
+
+`start_approved_agent_session` hands a pull request finding to a Cursor Cloud Agents or Devin session only after a person approves the exact prompt. It reads the finding's prompt, selects the connection, and calls `approve` with an `AgentSessionPreview`: the text the vendor would receive, the number of protected values withheld from it, the pinned pull request and commit, and the connection with its billing account when the server labels one.
+
+```python
+from proofline import AgentSessionPreview, ProoflineClient
+
+
+def approve(preview: AgentSessionPreview) -> bool:
+    target, connection = preview.target, preview.connection
+    print(f"{connection.vendor} on {target.repository_full_name}#{target.pull_request_number}")
+    if connection.billing_account:
+        print(f"Billed to {connection.billing_account}")
+    print(preview.untrusted_text)
+    return input("Start this session? [y/N] ") == "y"
+
+
+with ProoflineClient() as client:
+    result = client.start_approved_agent_session(
+        organization_id, finding_id, approve=approve, vendor="DEVIN"
+    )
+    if result.session is not None:
+        print(result.session.id)
+    else:
+        print(result.status, result.reason)
+```
+
+With `AsyncProoflineClient`, await the same method. There, `approve` may be a plain or an async function. The synchronous client raises `ValueError` for an async one.
+
+The result's `status` is one of:
+
+- `STARTED`: `approve` returned `True`, and `session` holds the new session.
+- `DECLINED`: `approve` returned anything else. An exception from `approve` propagates. Neither starts a session.
+- `CONNECTION_REQUIRED`: several connections match, and `connections` lists them. The method never picks one for you. Pass `connection_id` or `vendor`.
+- `NO_CONNECTION`: no listed connection matches, and `reason` says why.
+- `UNAVAILABLE`: the finding cannot start a session, and `reason` holds the server's reason.
+
+The start names the previewed prompt's digest, so the session sends what the person saw. It is sent once and never retried, because each start can create another session, up to three per finding at one commit. After a timeout or a transport error, a session may still have started, so check before calling again. The prompt is untrusted finding data. Starting a session requires a personal token, live GitHub write access to the repository, and admission to the Fixes private beta. Without that admission, the API returns 403 `private_beta_required`.
+
 ## Development
 
 The repository bundles its public API contract in `openapi.public.json`. New public operations generate typed methods on both `ProoflineClient` and `AsyncProoflineClient` along with the code in `proofline/_generated/`.

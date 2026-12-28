@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import math
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from datetime import timedelta
@@ -16,7 +17,7 @@ import httpx2
 from anyio import sleep as async_sleep
 from pydantic import SecretStr
 
-from . import _transport, notifications
+from . import _transport, agents, notifications
 from ._generated.api.default import (
     get_agent_session,
     get_agent_session_prompt,
@@ -45,6 +46,7 @@ from ._generated.client import AuthenticatedClient
 from ._generated.models.agent_session import AgentSession
 from ._generated.models.agent_session_prompt_type_0 import AgentSessionPromptType0
 from ._generated.models.agent_session_prompt_type_1 import AgentSessionPromptType1
+from ._generated.models.agent_vendor import AgentVendor
 from ._generated.models.commit_review_request import CommitReviewRequest
 from ._generated.models.commit_review_response import CommitReviewResponse
 from ._generated.models.coverage_upload_request import CoverageUploadRequest
@@ -73,6 +75,7 @@ from ._generated.models.stop_response import StopResponse
 from ._generated.types import UNSET, Response, Unset
 from ._mcp import AsyncMcpClient, McpClient
 from ._transport import ProoflineError, path_uuid, validate_path_number
+from .agents import AgentSessionStart, Approve, AsyncApprove
 from .exports import (
     _FRACTION,
     _NAIVE_INSTANT,
@@ -621,6 +624,48 @@ class ProoflineClient(Operations):
         return self._call(
             start_agent_session.sync_detailed, AgentSession, organization_id, finding_id, body=body
         )
+
+    def start_approved_agent_session(
+        self,
+        organization_id: UUID,
+        finding_id: UUID,
+        *,
+        approve: Approve,
+        connection_id: UUID | str | None = None,
+        vendor: AgentVendor | str | None = None,
+    ) -> AgentSessionStart:
+        """Start a coding agent session only after ``approve`` accepts its exact prompt.
+
+        Reads the finding's prompt, selects the connection and calls ``approve``
+        with an ``AgentSessionPreview``. Only ``True`` starts the session: any
+        other answer returns ``DECLINED``, and an exception from ``approve``
+        propagates. Neither starts anything. The start names the previewed
+        prompt's digest, so the session sends what the person saw.
+
+        When several connections match, the result is ``CONNECTION_REQUIRED``
+        with the candidates. Pass ``connection_id`` or ``vendor`` to select one.
+
+        The start is sent once and never retried, because each start can create
+        another session. If it raises a timeout or transport error, a session
+        may still have started.
+
+        This requires the Fixes private beta. Without access, the API returns 403
+        ``private_beta_required``.
+        """
+        organization_id = path_uuid("organization_id", organization_id)
+        finding_id = path_uuid("finding_id", finding_id)
+        chosen_id, chosen_vendor = agents.validate_choice(approve, connection_id, vendor)
+        prompt = self.get_agent_session_prompt(organization_id, finding_id)
+        prepared = agents.prepare(prompt, chosen_id, chosen_vendor)
+        if isinstance(prepared, AgentSessionStart):
+            return prepared
+        preview, body = prepared
+        answer = approve(preview)
+        agents.require_plain_answer(answer)
+        if answer is not True:
+            return AgentSessionStart("DECLINED", preview=preview)
+        session = self.start_agent_session(organization_id, finding_id, body=body)
+        return AgentSessionStart("STARTED", session=session, preview=preview)
 
     def get_finding_fix_prompt(self, organization_id: UUID, finding_id: UUID) -> FindingFixPrompt:
         """Get a prompt to fix a finding.
@@ -1212,6 +1257,36 @@ class AsyncProoflineClient(AsyncOperations):
             finding_id,
             body=body,
         )
+
+    async def start_approved_agent_session(
+        self,
+        organization_id: UUID,
+        finding_id: UUID,
+        *,
+        approve: AsyncApprove,
+        connection_id: UUID | str | None = None,
+        vendor: AgentVendor | str | None = None,
+    ) -> AgentSessionStart:
+        """Start a coding agent session only after ``approve`` accepts its exact prompt.
+
+        Behaves asynchronously as ``ProoflineClient.start_approved_agent_session``.
+        ``approve`` may be a plain or an async function.
+        """
+        organization_id = path_uuid("organization_id", organization_id)
+        finding_id = path_uuid("finding_id", finding_id)
+        chosen_id, chosen_vendor = agents.validate_choice(approve, connection_id, vendor)
+        prompt = await self.get_agent_session_prompt(organization_id, finding_id)
+        prepared = agents.prepare(prompt, chosen_id, chosen_vendor)
+        if isinstance(prepared, AgentSessionStart):
+            return prepared
+        preview, body = prepared
+        answer = approve(preview)
+        if inspect.isawaitable(answer):
+            answer = await answer
+        if answer is not True:
+            return AgentSessionStart("DECLINED", preview=preview)
+        session = await self.start_agent_session(organization_id, finding_id, body=body)
+        return AgentSessionStart("STARTED", session=session, preview=preview)
 
     async def get_finding_fix_prompt(
         self, organization_id: UUID, finding_id: UUID

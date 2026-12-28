@@ -57,6 +57,7 @@ from ._generated.models import (
 )
 from ._transport import VERSION as __version__
 from ._transport import ConfigurationProblem, ProoflineError, RevisionResponse, RunNowRefusal
+from .agents import AgentSessionPreview, AgentSessionStart
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
 from .exports import ExportDataset, ExportFormat, ExportGroupBy, ExportPage
 from .knowledge import KnowledgeResult, WalkthroughResult
@@ -65,6 +66,8 @@ from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
 
 __all__ = [
     "AgentSession",
+    "AgentSessionPreview",
+    "AgentSessionStart",
     "AgentVendor",
     "AnswerSetupQuestion",
     "AskCodebase",
