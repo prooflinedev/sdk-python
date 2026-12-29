@@ -246,23 +246,21 @@ def _next_cursor(page: ReviewPage, seen: set[str]) -> str | None:
 
 _LOST_CONNECTION = "urn:proofline:sdk:transport-unavailable"
 _LOST_CONNECTION_LIMIT = 3
-# A proxy sends these when it cannot reach the server, as during a restart.
-_GATEWAY_ERRORS = frozenset({502, 504})
 
 
 def _read_again(error: ProoflineError, timeout: float, lost: int) -> bool:
     # A review read can be repeated, so a lost connection or a gateway error is
     # polled again while the wait has budget. A few in a row are tolerated; a
     # persistent failure, such as a host that never resolves, still raises.
-    unreached = error.type == _LOST_CONNECTION or error.status in _GATEWAY_ERRORS
+    unreached = error.type == _LOST_CONNECTION or error.status in _transport.GATEWAY_ERRORS
     return timeout > 0 and unreached and lost < _LOST_CONNECTION_LIMIT
 
 
 def _retry_after(error: ProoflineError) -> float:
-    # The next read waits at least as long as a cut-off 429 or 503 asked.
-    if isinstance(error, _transport.RetryableBodyLost) and error.retry_after is not None:
-        return error.retry_after
-    return 0.0
+    # The next read waits at least as long as a cut-off 429 or 503, or a gateway error, asked.
+    if isinstance(error, _transport.RetryableBodyLost):
+        return error.retry_after or 0.0
+    return error._retry_after or 0.0
 
 
 def _pagination_limit(detail: str) -> ProoflineError:
@@ -811,7 +809,7 @@ class ProoflineClient(Operations):
         504, is repeated at the next poll, up to three times in a row; a fourth
         raises its ProoflineError. A lost connection has type
         urn:proofline:sdk:transport-unavailable, and a gateway error keeps its
-        HTTP status. A lost 429 or 503 body keeps its
+        HTTP status. A lost 429 or 503 body and a gateway error keep their
         Retry-After: the next read waits at least that long, and a Retry-After
         that would reach the deadline returns TIMED_OUT. A wait with timeout=0
         reads once.

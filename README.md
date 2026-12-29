@@ -134,7 +134,7 @@ gateway answers with 502 or 504, such as during a server restart, is repeated at
 next poll, up to three times in a row; a fourth raises its `ProoflineError`. A lost
 connection has type `urn:proofline:sdk:transport-unavailable`, and a gateway error
 keeps its HTTP `status`.
-When the lost read was a 429 or 503 with `Retry-After`, the next read waits at least
+When the lost read was a 429, 502, 503 or 504 with `Retry-After`, the next read waits at least
 that long, and a `Retry-After` that would reach the deadline returns `TIMED_OUT`.
 
 `head_commit_sha` is a full SHA of 40 or 64 hexadecimal characters; any other value raises `ValueError` before a request. A review pinned to another head ends the wait on the read that names it. Its outcome is `INCOMPLETE` whatever the review's own status, its last gap has the reason code `HEAD_COMMIT_MISMATCH`, and `reason` says that the review is pinned to another head commit. A settled review that names no head has `HEAD_COMMIT_UNAVAILABLE` instead and is not `COMPLETED` either. `outcome.review.head_commit_sha` is the commit the review is pinned to. A patch review's head is a derived revision ID, so no commit matches it.

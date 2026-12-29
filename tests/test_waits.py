@@ -863,6 +863,45 @@ async def test_wait_does_not_repeat_other_problems_or_a_single_read(
         assert clock.delays == []
 
 
+@MODES
+@pytest.mark.parametrize("status", [502, 504])
+@pytest.mark.parametrize("disconnect_after", [None, 5])
+@pytest.mark.parametrize(
+    ("retry_after", "timeout", "outcome_status", "delays"),
+    [
+        ("60", 300, "COMPLETED", [60]),
+        # A shorter or invalid Retry-After never polls sooner than the normal interval.
+        ("1", 300, "COMPLETED", [5]),
+        ("soon", 300, "COMPLETED", [5]),
+        # A Retry-After that would reach the deadline ends the wait without sleeping.
+        ("60", 30, "TIMED_OUT", []),
+    ],
+)
+async def test_wait_keeps_retry_after_on_a_gateway_error(
+    mode: str,
+    status: int,
+    disconnect_after: int | None,
+    retry_after: str,
+    timeout: float,
+    outcome_status: str,
+    delays: list[float],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clock = Clock(monkeypatch)
+    refused = Reply(
+        status,
+        {"detail": "Upstream unavailable."},
+        {"Retry-After": retry_after},
+        disconnect_after=disconnect_after,
+    )
+    with Server(lambda request, index: refused if index == 0 else Reply(body=review())) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=timeout)
+        assert result.status == outcome_status
+        assert len(server.requests) == (2 if outcome_status == "COMPLETED" else 1)
+    assert clock.delays == delays
+
+
 def cut_off(status: int, retry_after: str | None) -> Reply:
     # The status line and headers arrive; the body ends after five bytes.
     headers = {} if retry_after is None else {"Retry-After": retry_after}
