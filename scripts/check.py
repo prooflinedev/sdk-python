@@ -247,7 +247,7 @@ def main() -> None:
                         "-q",
                         "-o",
                         f"cache_dir={pytest_cache}-mcp-types",
-                        "tests/test_http.py",
+                        "tests/test_mcp.py",
                         "-k",
                         mcp_types_test,
                         no_bytecode=True,

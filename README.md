@@ -2,7 +2,7 @@
 
 `proofline-sdk` provides typed synchronous (`ProoflineClient`) and asynchronous (`AsyncProoflineClient`) Python clients for the [Proofline](https://proofline.sh) review API. The clients read and request reviews with a scoped API token, and include pagination, waiting for a review, retries, and typed errors. The import package is `proofline`. Python 3.11 or newer is required.
 
-This repository is the published distribution of the Proofline Python SDK. The public OpenAPI contract in `openapi.public.json` generates the client and models in `proofline/_generated/`. [Open an issue](https://github.com/prooflinedev/sdk-python/issues) for changes to the OpenAPI contract, generated code, or workflows. Pull requests are welcome for the hand-written client in `proofline/client.py`, transport and helpers outside `proofline/_generated/`, and tests in `tests/`.
+This repository is the published distribution of the Proofline Python SDK. The public OpenAPI contract in `openapi.public.json` generates the client and models in `proofline/_generated/`. [Open an issue](https://github.com/prooflinedev/sdk-python/issues) for changes to the OpenAPI contract, generated code, or workflows. Pull requests are welcome for the hand-written client in `proofline/client/`, transport and helpers outside `proofline/_generated/`, and tests in `tests/`.
 
 ## Installation and authentication
 
@@ -182,6 +182,8 @@ with ProoflineClient() as client:
 ```
 
 Use `async for` with `AsyncProoflineClient`. Each yielded page retains its raw text, decoded rows, and metadata; CSV pages retain their individual headers. Pass `cursor=` to resume an export. Both `export_reviews` and `iter_export_pages` raise `ValueError` before sending a request if `cursor` is not a string, is empty, contains whitespace or control characters, or exceeds 8,192 bytes. Iteration stops only when the server omits the next cursor, including when an intermediate page has no rows. Empty or repeated continuation cursors raise `ProoflineError` with type `urn:proofline:sdk:invalid-pagination`, and the page that carries such a cursor is never yielded. The default bound is 100 pages; set `max_pages` to an integer from 1 to 1000. Exhausting that bound while a cursor remains raises `urn:proofline:sdk:pagination-limit`, so a partial export cannot silently appear complete. Stop iteration early when only a prefix is needed.
+
+A single `export_reviews` call is not repeated after a lost connection, but `iter_export_pages` reads the lost page again with the same cursor: up to three times in a row, after 1, 2 and 4 seconds, or after a longer `Retry-After` when the lost response was a 429 or 503. A fourth loss in a row, or a `Retry-After` over 60 seconds on a lost response, raises `ProoflineError` with type `urn:proofline:sdk:transport-unavailable`. Repeated reads do not count toward `max_pages`, and an incomplete page is never yielded. To resume after that error, call `iter_export_pages` again with the same arguments and `cursor=` set to the `next_cursor` of the last page you received. If no page arrived, repeat the original call.
 
 ## Coverage uploads
 
