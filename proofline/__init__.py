@@ -59,6 +59,7 @@ from ._transport import VERSION as __version__
 from ._transport import ConfigurationProblem, ProoflineError, RevisionResponse, RunNowRefusal
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
 from .exports import ExportDataset, ExportFormat, ExportGroupBy, ExportPage
+from .instructions import FixAnswer, FixAssessment, FixInstructions
 from .knowledge import KnowledgeResult, WalkthroughResult
 from .notifications import NotificationDefaultUpdate, NotificationKind
 from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
@@ -92,6 +93,9 @@ __all__ = [
     "ExportPage",
     "FileReviewRequest",
     "FileReviewResponse",
+    "FixAnswer",
+    "FixAssessment",
+    "FixInstructions",
     "KnowledgeResult",
     "LearningDecisionAction",
     "LearningDecisionRequest",
