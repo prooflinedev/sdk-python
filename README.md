@@ -129,9 +129,11 @@ if outcome.status != "COMPLETED":
 Set `timeout=0` for one read using the client's request timeout. A completed
 review that finishes decoding at the wait deadline still produces an outcome
 for the requested review. If a server retry delay would reach the wait deadline,
-the wait returns `TIMED_OUT` immediately. A read whose connection is lost, such as
-during a server restart, is repeated at the next poll, up to three times in a row; a
-fourth raises `ProoflineError` with type `urn:proofline:sdk:transport-unavailable`.
+the wait returns `TIMED_OUT` immediately. A read whose connection is lost or that a
+gateway answers with 502 or 504, such as during a server restart, is repeated at the
+next poll, up to three times in a row; a fourth raises its `ProoflineError`. A lost
+connection has type `urn:proofline:sdk:transport-unavailable`, and a gateway error
+keeps its HTTP `status`.
 When the lost read was a 429 or 503 with `Retry-After`, the next read waits at least
 that long, and a `Retry-After` that would reach the deadline returns `TIMED_OUT`.
 
