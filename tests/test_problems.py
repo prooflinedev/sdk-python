@@ -34,7 +34,9 @@ from .fixtures import (
 )
 from .http_server import Reply, Request, Server
 
-CONTRACT = json.loads((Path(__file__).parents[1] / "openapi.public.json").read_text())
+CONTRACT = json.loads(
+    (Path(__file__).parents[1] / "openapi.public.json").read_text(encoding="utf-8")
+)
 
 
 REFUSAL_VARIANTS = CONTRACT["components"]["schemas"]["RunNowRefusalView"]["oneOf"]
