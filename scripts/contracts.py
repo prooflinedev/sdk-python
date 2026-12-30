@@ -53,6 +53,7 @@ def main() -> None:
             "aclose",
             "iter_export_pages",
             "iter_reviews",
+            "start_approved_agent_session",
             "update_notification_default",
             "wait_for_review",
         }
