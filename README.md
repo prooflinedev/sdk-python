@@ -142,6 +142,27 @@ Pass the head of the pull request or merge request, not the commit a CI job chec
 - In a GitLab merge request pipeline on GitLab.com or a self-managed instance, pass `CI_MERGE_REQUEST_SOURCE_BRANCH_SHA` when it is set, and `CI_COMMIT_SHA` otherwise. In a merged results pipeline `CI_COMMIT_SHA` is a merge commit that Proofline never reviewed, so a wait on it ends `INCOMPLETE` with `HEAD_COMMIT_MISMATCH`.
 - In a GitHub Actions `pull_request` workflow, `GITHUB_SHA` is the merge commit. Pass the pull request head, `github.event.pull_request.head.sha`.
 
+## Markdown summaries for CI
+
+`review_markdown(outcome)` renders a `ReviewOutcome` as GitHub-flavoured Markdown for a pull request comment or CI job summary. It groups repeated finding occurrences only when the server supplied the same fingerprint, sorts groups by severity, and discloses incomplete review coverage instead of presenting missing findings as a clean result.
+
+Reviewer text is flattened and escaped so it cannot add HTML, Markdown links, autolinks, table structure or `@mentions`. Bidi and control characters are neutralized, and untrusted text fields are capped at 500 characters. Only repository locations verified against the reviewed head are shown. Findings withheld because they reference an environment value are counted but never displayed.
+
+```python
+import os
+from proofline import review_markdown
+
+outcome = client.wait_for_review(
+    organization_id,
+    review_id,
+    head_commit_sha=head_commit_sha,
+)
+with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+    summary.write(review_markdown(outcome))
+```
+
+Resolved findings are omitted by default. Set `include_resolved=True` to include them, `include_remediation=False` to omit remediation guidance, or `max_findings=25` to limit the number of grouped findings (1 to 500, default 50).
+
 ## Review exports
 
 Analytics exports are in private beta. When the organization selected for the call is not admitted, the call raises `ProoflineError` with HTTP status `403` and `code` `"private_beta_required"`.
