@@ -268,7 +268,7 @@ async def test_review_paths_preserve_coordinates_and_number_bounds(mode: str) ->
 @MODES
 async def test_all_public_operations_use_generated_models_and_scoped_paths(mode: str) -> None:
     metadata = Path(__file__).resolve().parents[1] / "pyproject.toml"
-    package_version = tomllib.loads(metadata.read_text())["project"]["version"]
+    package_version = tomllib.loads(metadata.read_text(encoding="utf-8"))["project"]["version"]
     prefix = f"/api/v1/organizations/{ORG}"
     paths = [
         ("GET", f"{prefix}/reviews", page(), ReviewPage),
@@ -700,7 +700,7 @@ async def test_review_reads_preserve_summary_and_exact_code_identity(
 @MODES
 async def test_shared_finding_vocabulary_survives_review_decode(mode: str) -> None:
     vocabulary = json.loads(
-        (Path(__file__).parent / "fixtures/finding-vocabulary.json").read_text()
+        (Path(__file__).parent / "fixtures/finding-vocabulary.json").read_text(encoding="utf-8")
     )
     pairs = [
         (severity, domain)
@@ -722,7 +722,9 @@ async def test_shared_finding_vocabulary_survives_review_decode(mode: str) -> No
 @MODES
 async def test_shared_review_outcome_contract(mode: str, monkeypatch: pytest.MonkeyPatch) -> None:
     Clock(monkeypatch)
-    fixture = json.loads((Path(__file__).parent / "fixtures/review-outcomes.json").read_text())
+    fixture = json.loads(
+        (Path(__file__).parent / "fixtures/review-outcomes.json").read_text(encoding="utf-8")
+    )
     for case in fixture["cases"]:
         body = case["review"]
         pending = case["outcome"] is None
