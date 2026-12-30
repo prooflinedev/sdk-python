@@ -756,6 +756,152 @@ async def test_wait_reads_again_only_after_a_lost_connection(
         assert clock.delays == []
 
 
+def gateway_error(status: int, form: str = "html") -> Reply:
+    # A proxy answers for a server it cannot reach, usually without a problem document.
+    if form == "problem":
+        return Reply(status, {"title": "Gateway error", "detail": "Upstream unavailable."})
+    page = b"<html><body>Bad gateway</body></html>"
+    if form == "cut-off":
+        return Reply(status, page, {"Content-Type": "text/html"}, disconnect_after=5)
+    return Reply(status, page, {"Content-Type": "text/html"})
+
+
+@MODES
+@pytest.mark.parametrize("status", [502, 504])
+@pytest.mark.parametrize("form", ["html", "problem", "cut-off"])
+async def test_wait_reads_again_after_a_gateway_error(
+    mode: str, status: int, form: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    replies = [Reply(body=review("RUNNING")), gateway_error(status, form), Reply(body=review())]
+    with Server(lambda request, index: replies[index]) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=300)
+        assert result.status == "COMPLETED"
+        assert result.review.id == REVIEW
+        assert len(server.requests) == 3
+        assert clock.delays == [5, 10]
+
+
+@MODES
+@pytest.mark.parametrize("status", [502, 504])
+async def test_wait_raises_the_gateway_error_after_four_failed_reads_in_a_row(
+    mode: str, status: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    with Server(lambda request, index: gateway_error(status)) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await call(client, "wait_for_review", ORG, REVIEW, timeout=300)
+        assert raised.value.status == status
+        assert len(server.requests) == 4
+        assert clock.delays == [5, 10, 20]
+
+
+@MODES
+async def test_gateway_errors_and_lost_connections_share_one_limit(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+
+    def respond(request: Request, index: int) -> Reply:
+        if index % 2 == 0:
+            raise LostConnection
+        return gateway_error(502)
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await call(client, "wait_for_review", ORG, REVIEW, timeout=300)
+        assert raised.value.status == 502
+        assert len(server.requests) == 4
+        assert clock.delays == [5, 10, 20]
+
+
+@MODES
+async def test_gateway_errors_until_the_deadline_time_out_with_the_last_review(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+
+    def respond(request: Request, index: int) -> Reply:
+        return Reply(body=review("RUNNING")) if index == 0 else gateway_error(502)
+
+    with Server(respond) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=20)
+        assert result.status == "TIMED_OUT"
+        assert result.review.id == REVIEW
+        assert len(server.requests) == 3
+        assert clock.delays == [5, 10, 5]
+
+
+@MODES
+@pytest.mark.parametrize(
+    ("status", "timeout"),
+    [
+        # A wait with timeout=0 reads once.
+        (502, 0),
+        (504, 0),
+        # Refusals and server faults are answers, so they still end the wait.
+        (401, 60),
+        (403, 60),
+        (404, 60),
+        (500, 60),
+    ],
+)
+async def test_wait_does_not_repeat_other_problems_or_a_single_read(
+    mode: str, status: int, timeout: float, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    with Server(lambda request, index: gateway_error(status, "problem")) as server:
+        async with session(mode, server.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await call(client, "wait_for_review", ORG, REVIEW, timeout=timeout)
+        assert raised.value.status == status
+        assert len(server.requests) == 1
+        assert clock.delays == []
+
+
+@MODES
+@pytest.mark.parametrize("status", [502, 504])
+@pytest.mark.parametrize("disconnect_after", [None, 5])
+@pytest.mark.parametrize(
+    ("retry_after", "timeout", "outcome_status", "delays"),
+    [
+        ("60", 300, "COMPLETED", [60]),
+        # A shorter or invalid Retry-After never polls sooner than the normal interval.
+        ("1", 300, "COMPLETED", [5]),
+        ("soon", 300, "COMPLETED", [5]),
+        # A Retry-After that would reach the deadline ends the wait without sleeping.
+        ("60", 30, "TIMED_OUT", []),
+    ],
+)
+async def test_wait_keeps_retry_after_on_a_gateway_error(
+    mode: str,
+    status: int,
+    disconnect_after: int | None,
+    retry_after: str,
+    timeout: float,
+    outcome_status: str,
+    delays: list[float],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clock = Clock(monkeypatch)
+    refused = Reply(
+        status,
+        {"detail": "Upstream unavailable."},
+        {"Retry-After": retry_after},
+        disconnect_after=disconnect_after,
+    )
+    with Server(lambda request, index: refused if index == 0 else Reply(body=review())) as server:
+        async with session(mode, server.url) as client:
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=timeout)
+        assert result.status == outcome_status
+        assert len(server.requests) == (2 if outcome_status == "COMPLETED" else 1)
+    assert clock.delays == delays
+
+
 def cut_off(status: int, retry_after: str | None) -> Reply:
     # The status line and headers arrive; the body ends after five bytes.
     headers = {} if retry_after is None else {"Retry-After": retry_after}

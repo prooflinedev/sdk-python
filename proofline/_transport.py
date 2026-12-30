@@ -228,6 +228,8 @@ class ProoflineError(Exception):
         self.repository_name = repository_name
         self.configuration_problem = configuration_problem
         self.code = code
+        # Set by the transport on a gateway error, for a review wait to honour.
+        self._retry_after: float | None = None
         super().__init__(f"Proofline request failed (HTTP {status}).")
 
     def __repr__(self) -> str:
@@ -364,6 +366,10 @@ def operation_errors() -> Iterator[None]:
 
 def timeout_error() -> ProoflineError:
     return ProoflineError(0, "urn:proofline:sdk:timeout", "The request deadline expired.")
+
+
+# A proxy sends these when it cannot reach the server, as during a restart.
+GATEWAY_ERRORS = frozenset({502, 504})
 
 
 class RetryDeadlineExceeded(ProoflineError):
@@ -743,6 +749,8 @@ class RetryTransport(httpx2.BaseTransport):
                 error = unreadable_problem(response.status_code)
             finally:
                 response.close()
+            if response.status_code in GATEWAY_ERRORS:
+                error._retry_after = retry_after(response.headers.get("Retry-After"))
             delay = retry_delay(response.headers.get("Retry-After"), attempt)
             if (
                 request.method != "GET"
@@ -796,6 +804,8 @@ class AsyncRetryTransport(httpx2.AsyncBaseTransport):
                 error = unreadable_problem(response.status_code)
             finally:
                 await response.aclose()
+            if response.status_code in GATEWAY_ERRORS:
+                error._retry_after = retry_after(response.headers.get("Retry-After"))
             delay = retry_delay(response.headers.get("Retry-After"), attempt)
             if (
                 request.method != "GET"
