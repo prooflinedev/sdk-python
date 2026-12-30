@@ -62,6 +62,7 @@ from .exports import ExportDataset, ExportFormat, ExportGroupBy, ExportPage
 from .knowledge import KnowledgeResult, WalkthroughResult
 from .notifications import NotificationDefaultUpdate, NotificationKind
 from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
+from .summary import review_markdown
 
 __all__ = [
     "AgentSession",
@@ -135,4 +136,5 @@ __all__ = [
     "WalkthroughResult",
     "__version__",
     "models",
+    "review_markdown",
 ]
