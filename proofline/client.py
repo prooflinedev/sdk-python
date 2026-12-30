@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import math
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from datetime import timedelta
@@ -224,6 +225,29 @@ def _head_commit(value: str | None) -> None:
         or any(character not in hexdigits for character in value)
     ):
         raise ValueError("The head commit must be a full 40 or 64 character hexadecimal SHA.")
+
+
+def _wait_limits(
+    timeout: float,
+    head_commit_sha: str | None,
+    poll_interval: float,
+    max_poll_interval: float,
+) -> None:
+    if not _finite_seconds(timeout) or timeout < 0:
+        raise ValueError("The review timeout must be a finite nonnegative number of seconds.")
+    if (
+        isinstance(poll_interval, bool)
+        or isinstance(max_poll_interval, bool)
+        or not math.isfinite(poll_interval)
+        or not math.isfinite(max_poll_interval)
+        or poll_interval <= 0
+        or max_poll_interval < poll_interval
+    ):
+        raise ValueError(
+            "Polling intervals must be finite positive numbers "
+            "with max_poll_interval >= poll_interval."
+        )
+    _head_commit(head_commit_sha)
 
 
 def _next_cursor(page: ReviewPage, seen: set[str]) -> str | None:
@@ -795,6 +819,9 @@ class ProoflineClient(Operations):
         *,
         timeout: float = 300,
         head_commit_sha: str | None = None,
+        poll_interval: float = 5.0,
+        max_poll_interval: float = 60.0,
+        on_poll: Callable[[CustomerReviewDetail], object] | None = None,
     ) -> ReviewOutcome:
         """Wait for recorded review completion or return TIMED_OUT.
 
@@ -804,6 +831,9 @@ class ProoflineClient(Operations):
         head_commit_sha holds the outcome to that commit. A review pinned to
         another head ends the wait on that read and is never COMPLETED.
 
+        on_poll runs after each non-terminal poll while waiting, receiving the
+        latest CustomerReviewDetail before sleeping.
+
         A read whose connection is lost is repeated at the next poll, up to three
         times in a row; a fourth raises ProoflineError with type
         urn:proofline:sdk:transport-unavailable. A lost 429 or 503 body keeps its
@@ -812,14 +842,12 @@ class ProoflineClient(Operations):
         reads once.
         """
 
-        if not _finite_seconds(timeout) or timeout < 0:
-            raise ValueError("The review timeout must be a finite nonnegative number of seconds.")
-        _head_commit(head_commit_sha)
+        _wait_limits(timeout, head_commit_sha, poll_interval, max_poll_interval)
         organization_id = path_uuid("organization_id", organization_id)
         review_id = path_uuid("review_id", review_id)
         url = _review_url(self._base_url, organization_id, review_id)
         last: CustomerReviewDetail | None = None
-        interval = 5.0
+        interval = float(poll_interval)
         lost = 0
         with _transport.review_wait_budget(timeout):
             while timeout == 0 or (_transport.remaining() or 0) > 0:
@@ -846,12 +874,14 @@ class ProoflineClient(Operations):
                     )
                     if result is not None:
                         return result
+                    if on_poll is not None:
+                        on_poll(last)
                 budget = _transport.remaining()
                 # A Retry-After that reaches the deadline ends the wait without sleeping.
                 if timeout == 0 or not budget or hold >= budget:
                     break
                 sleep(min(max(interval, hold), budget))
-                interval = min(60, interval * 2)
+                interval = min(float(max_poll_interval), interval * 2)
             timed_out = outcome(
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
             )
@@ -1396,15 +1426,16 @@ class AsyncProoflineClient(AsyncOperations):
         *,
         timeout: float = 300,
         head_commit_sha: str | None = None,
+        poll_interval: float = 5.0,
+        max_poll_interval: float = 60.0,
+        on_poll: Callable[[CustomerReviewDetail], object] | None = None,
     ) -> ReviewOutcome:
-        if not _finite_seconds(timeout) or timeout < 0:
-            raise ValueError("The review timeout must be a finite nonnegative number of seconds.")
-        _head_commit(head_commit_sha)
+        _wait_limits(timeout, head_commit_sha, poll_interval, max_poll_interval)
         organization_id = path_uuid("organization_id", organization_id)
         review_id = path_uuid("review_id", review_id)
         url = _review_url(self._base_url, organization_id, review_id)
         last: CustomerReviewDetail | None = None
-        interval = 5.0
+        interval = float(poll_interval)
         lost = 0
         with _transport.review_wait_budget(timeout):
             while timeout == 0 or (_transport.remaining() or 0) > 0:
@@ -1427,12 +1458,16 @@ class AsyncProoflineClient(AsyncOperations):
                     )
                     if result is not None:
                         return result
+                    if on_poll is not None:
+                        polled = on_poll(last)
+                        if inspect.isawaitable(polled):
+                            await polled
                 budget = _transport.remaining()
                 # A Retry-After that reaches the deadline ends the wait without sleeping.
                 if timeout == 0 or not budget or hold >= budget:
                     break
                 await async_sleep(min(max(interval, hold), budget))
-                interval = min(60, interval * 2)
+                interval = min(float(max_poll_interval), interval * 2)
             timed_out = outcome(
                 last, url, "TIMED_OUT", review_id=review_id, head_commit_sha=head_commit_sha
             )
