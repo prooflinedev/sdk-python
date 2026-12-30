@@ -52,6 +52,7 @@ def main() -> None:
             "close",
             "aclose",
             "iter_export_pages",
+            "iter_pull_request_reviews",
             "iter_reviews",
             "update_notification_default",
             "wait_for_review",
