@@ -126,6 +126,9 @@ def test_csv_response_byte_bound(extra: int) -> None:
     "text",
     [
         "",
+        "\n",
+        "\r\n",
+        "\r",
         'dataset_version,claim\n1,"unfinished',
         'dataset_version,claim\n1,"closed"junk',
         "dataset_version,claim,claim\n1,a,b",
@@ -139,6 +142,13 @@ def test_invalid_csv_retains_typed_error(text: str) -> None:
         decode_export(response(text), "csv", "reviews")
     assert caught.value.type == "urn:proofline:sdk:invalid-response"
     assert caught.value.status == 200
+
+
+def test_csv_header_without_data_is_a_valid_empty_export() -> None:
+    text = "dataset_version,claim\r\n"
+    page = decode_export(response(text), "csv", "reviews")
+    assert page.rows == []
+    assert page.text == text
 
 
 def test_csv_parser_matches_standard_dialect() -> None:
@@ -441,7 +451,21 @@ def test_finding_outcomes_sends_the_selected_group_in_both_clients(group_by: Exp
 
 @pytest.mark.parametrize(
     "cursor",
-    ["", "   ", "a b", "a\nb", "a\x00b", "a\x7fb", "x" * 8193, "é" * 4097, 42, b"opaque", ["a"]],
+    [
+        "",
+        "   ",
+        "a b",
+        "a\nb",
+        "a\u00a0b",
+        "a\u2003b",
+        "a\x00b",
+        "a\x7fb",
+        "x" * 8193,
+        "é" * 4097,
+        42,
+        b"opaque",
+        ["a"],
+    ],
 )
 @pytest.mark.parametrize("paginate", [False, True])
 def test_invalid_cursor_fails_before_any_request_in_both_clients(

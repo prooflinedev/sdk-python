@@ -83,6 +83,7 @@ from .exports import (
     ExportPage,
     _export_cursor,
     _parse_export_instant,
+    _valid_export_cursor,
     decode_export,
 )
 from .fixes import AsyncFixesClient, FixesClient
@@ -325,7 +326,7 @@ def _export_next_cursor(page: ExportPage, seen: set[str]) -> str | None:
     cursor = page.next_cursor
     if cursor is None:
         return None
-    if not cursor or cursor in seen:
+    if not _valid_export_cursor(cursor) or cursor in seen:
         raise ProoflineError(
             0,
             "urn:proofline:sdk:invalid-pagination",
