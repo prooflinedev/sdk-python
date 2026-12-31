@@ -14,17 +14,18 @@ T = TypeVar("T", bound="RerunResponse")
 
 @_attrs_define
 class RerunResponse:
-    """Manual rerun: a new review of the same immutable subjects, under a fresh
-    trigger key so history accumulates instead of overwriting.
+    """The run that answers a rerun: a new review of the same immutable subjects,
+    or the run of them that is already pending or running.
 
        Attributes:
-           public_key (str): The new review's stable public address.
-           review_id (UUID): The new review's identifier.
+           public_key (str): The run's stable public address.
+           review_id (UUID): The run's identifier. A request that starts nothing returns the identifier of the run that
+               already answers it.
            pull_request_number (int | None | Unset): The pull request number. Absent for a deployment review.
            repository_name (None | str | Unset): The repository's name within its owner. Absent when the original review
                names no repository.
-           run_number (int | None | Unset): The new review's one-based ordinal within its pull request. Absent for a
-               deployment review.
+           run_number (int | None | Unset): The run's one-based ordinal within its pull request. Absent for a deployment
+               review.
     """
 
     public_key: str

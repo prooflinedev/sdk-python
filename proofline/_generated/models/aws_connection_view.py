@@ -89,6 +89,10 @@ class AwsConnectionView:
                 confirmation. The screen states how long Proofline will keep checking
                 from this, never from `installer`: an own-tooling connection whose
                 administrator said the apply ran is being watched fast.
+           public_access_buckets (list[str] | Unset): The S3 buckets this connection opted in to having their public access
+                block read, sorted. Its role template grants
+                `s3:GetBucketPublicAccessBlock` on these alone; empty reads none.
+           role_name (None | str | Unset): Name of the IAM role for this connection.
     """
 
     alarm_intakes: list[AlarmIntakeView]
@@ -115,6 +119,8 @@ class AwsConnectionView:
     verification_last_checked_at: datetime.datetime | None | Unset = UNSET
     verification_parked_at: datetime.datetime | None | Unset = UNSET
     verification_watch: Literal["FAST"] | Literal["SLOW"] | None | Unset = UNSET
+    public_access_buckets: list[str] | Unset = UNSET
+    role_name: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -243,6 +249,16 @@ class AwsConnectionView:
         else:
             verification_watch = self.verification_watch
 
+        public_access_buckets: list[str] | Unset = UNSET
+        if not isinstance(self.public_access_buckets, Unset):
+            public_access_buckets = self.public_access_buckets
+
+        role_name: None | str | Unset
+        if isinstance(self.role_name, Unset):
+            role_name = UNSET
+        else:
+            role_name = self.role_name
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -286,6 +302,10 @@ class AwsConnectionView:
             field_dict["verification_parked_at"] = verification_parked_at
         if verification_watch is not UNSET:
             field_dict["verification_watch"] = verification_watch
+        if public_access_buckets is not UNSET:
+            field_dict["public_access_buckets"] = public_access_buckets
+        if role_name is not UNSET:
+            field_dict["role_name"] = role_name
 
         return field_dict
 
@@ -554,6 +574,17 @@ class AwsConnectionView:
 
         verification_watch = _parse_verification_watch(d.pop("verification_watch", UNSET))
 
+        public_access_buckets = cast(list[str], d.pop("public_access_buckets", UNSET))
+
+        def _parse_role_name(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        role_name = _parse_role_name(d.pop("role_name", UNSET))
+
         aws_connection_view = cls(
             alarm_intakes=alarm_intakes,
             cloudformation=cloudformation,
@@ -579,6 +610,8 @@ class AwsConnectionView:
             verification_last_checked_at=verification_last_checked_at,
             verification_parked_at=verification_parked_at,
             verification_watch=verification_watch,
+            public_access_buckets=public_access_buckets,
+            role_name=role_name,
         )
 
         aws_connection_view.additional_properties = d

@@ -8,6 +8,7 @@ from typing import Any, NotRequired, TypedDict, cast
 
 import httpx2
 
+from ._frames import guard_public_methods
 from ._transport import ProoflineError
 
 PROTOCOL = "2025-11-25"
@@ -70,6 +71,7 @@ def _decode(response: httpx2.Response, identity: int | None) -> dict[str, Any]:
     if (
         not isinstance(value, dict)
         or value.get("jsonrpc") != "2.0"
+        or isinstance(value.get("id"), bool)
         or value.get("id") != identity
         or "error" in value
         or not isinstance(value.get("result"), dict)
@@ -195,6 +197,7 @@ class AsyncMcpTools:
         return _result(result)
 
 
+@guard_public_methods
 class McpClient(McpTools):
     """Discover the organizations currently authorized for this MCP credential."""
 
@@ -202,6 +205,7 @@ class McpClient(McpTools):
         return self._call("list_organizations", {})
 
 
+@guard_public_methods
 class AsyncMcpClient(AsyncMcpTools):
     """Discover the organizations currently authorized for this MCP credential."""
 

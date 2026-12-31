@@ -44,6 +44,11 @@ def _parse_response(
 
         return response_200
 
+    if response.status_code == 403:
+        response_403 = Problem.from_dict(response.json())
+
+        return response_403
+
     response_default = Problem.from_dict(response.json())
 
     return response_default
@@ -71,11 +76,11 @@ def sync_detailed(
 
      Applies the answers to a finished survey's suggestions, saves the settings and, unless the mode is
     `off`, starts a pass. Requires a browser session and write access to the repository. Outside live
-    mode, a Proofline administrator can also use the App's access. Only a repository settings
-    administrator can authorize automatic drafts or test judging. A writer can turn Janitor off without
-    changing the judging policy. A newer scan or revision returns HTTP 409. The organization must have
-    access to the Code Janitor private beta. Without access, an otherwise authorized request returns
-    HTTP 403 with `private_beta_required`.
+    mode, a Proofline administrator can also use the App's access. A configured Super Admin signed in
+    within 24 hours can use the installed GitHub App instead of personal write access when Slack
+    questions are off. Only a repository settings administrator can authorize automatic drafts or test
+    judging. A writer can turn Janitor off without changing the judging policy. A newer scan or revision
+    returns HTTP 409.
 
     Args:
         org_id (UUID):
@@ -115,11 +120,11 @@ def sync(
 
      Applies the answers to a finished survey's suggestions, saves the settings and, unless the mode is
     `off`, starts a pass. Requires a browser session and write access to the repository. Outside live
-    mode, a Proofline administrator can also use the App's access. Only a repository settings
-    administrator can authorize automatic drafts or test judging. A writer can turn Janitor off without
-    changing the judging policy. A newer scan or revision returns HTTP 409. The organization must have
-    access to the Code Janitor private beta. Without access, an otherwise authorized request returns
-    HTTP 403 with `private_beta_required`.
+    mode, a Proofline administrator can also use the App's access. A configured Super Admin signed in
+    within 24 hours can use the installed GitHub App instead of personal write access when Slack
+    questions are off. Only a repository settings administrator can authorize automatic drafts or test
+    judging. A writer can turn Janitor off without changing the judging policy. A newer scan or revision
+    returns HTTP 409.
 
     Args:
         org_id (UUID):
@@ -154,11 +159,11 @@ async def asyncio_detailed(
 
      Applies the answers to a finished survey's suggestions, saves the settings and, unless the mode is
     `off`, starts a pass. Requires a browser session and write access to the repository. Outside live
-    mode, a Proofline administrator can also use the App's access. Only a repository settings
-    administrator can authorize automatic drafts or test judging. A writer can turn Janitor off without
-    changing the judging policy. A newer scan or revision returns HTTP 409. The organization must have
-    access to the Code Janitor private beta. Without access, an otherwise authorized request returns
-    HTTP 403 with `private_beta_required`.
+    mode, a Proofline administrator can also use the App's access. A configured Super Admin signed in
+    within 24 hours can use the installed GitHub App instead of personal write access when Slack
+    questions are off. Only a repository settings administrator can authorize automatic drafts or test
+    judging. A writer can turn Janitor off without changing the judging policy. A newer scan or revision
+    returns HTTP 409.
 
     Args:
         org_id (UUID):
@@ -196,11 +201,11 @@ async def asyncio(
 
      Applies the answers to a finished survey's suggestions, saves the settings and, unless the mode is
     `off`, starts a pass. Requires a browser session and write access to the repository. Outside live
-    mode, a Proofline administrator can also use the App's access. Only a repository settings
-    administrator can authorize automatic drafts or test judging. A writer can turn Janitor off without
-    changing the judging policy. A newer scan or revision returns HTTP 409. The organization must have
-    access to the Code Janitor private beta. Without access, an otherwise authorized request returns
-    HTTP 403 with `private_beta_required`.
+    mode, a Proofline administrator can also use the App's access. A configured Super Admin signed in
+    within 24 hours can use the installed GitHub App instead of personal write access when Slack
+    questions are off. Only a repository settings administrator can authorize automatic drafts or test
+    judging. A writer can turn Janitor off without changing the judging policy. A newer scan or revision
+    returns HTTP 409.
 
     Args:
         org_id (UUID):

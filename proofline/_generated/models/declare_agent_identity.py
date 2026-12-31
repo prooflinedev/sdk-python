@@ -14,15 +14,20 @@ class DeclareAgentIdentity:
     Attributes:
         active (bool): `false` retires an identity. The retired revision stays in history.
         expected_revision (int):
-        kind (Literal['GITHUB_ACCOUNT'] | Literal['GITHUB_APP'] | Literal['TRAILER_ADDRESS']): How an agent identity is
-            recognized. Logins and names never are.
+        kind (Literal['GITHUB_ACCOUNT'] | Literal['GITHUB_APP'] | Literal['GITLAB_USER'] | Literal['TRAILER_ADDRESS']):
+            How an agent identity is recognized. Logins and names never are.
         label (str):
         value (str):
     """
 
     active: bool
     expected_revision: int
-    kind: Literal["GITHUB_ACCOUNT"] | Literal["GITHUB_APP"] | Literal["TRAILER_ADDRESS"]
+    kind: (
+        Literal["GITHUB_ACCOUNT"]
+        | Literal["GITHUB_APP"]
+        | Literal["GITLAB_USER"]
+        | Literal["TRAILER_ADDRESS"]
+    )
     label: str
     value: str
 
@@ -31,7 +36,12 @@ class DeclareAgentIdentity:
 
         expected_revision = self.expected_revision
 
-        kind: Literal["GITHUB_ACCOUNT"] | Literal["GITHUB_APP"] | Literal["TRAILER_ADDRESS"]
+        kind: (
+            Literal["GITHUB_ACCOUNT"]
+            | Literal["GITHUB_APP"]
+            | Literal["GITLAB_USER"]
+            | Literal["TRAILER_ADDRESS"]
+        )
         kind = self.kind
 
         label = self.label
@@ -61,7 +71,12 @@ class DeclareAgentIdentity:
 
         def _parse_kind(
             data: object,
-        ) -> Literal["GITHUB_ACCOUNT"] | Literal["GITHUB_APP"] | Literal["TRAILER_ADDRESS"]:
+        ) -> (
+            Literal["GITHUB_ACCOUNT"]
+            | Literal["GITHUB_APP"]
+            | Literal["GITLAB_USER"]
+            | Literal["TRAILER_ADDRESS"]
+        ):
             try:
                 if not (type(data) is str and data == "GITHUB_ACCOUNT"):
                     raise TypeError()
@@ -84,14 +99,27 @@ class DeclareAgentIdentity:
                 return componentsschemas_agent_identity_kind_type_1
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            if not (type(data) is str and data == "TRAILER_ADDRESS"):
-                raise TypeError()
-            componentsschemas_agent_identity_kind_type_2 = cast(Literal["TRAILER_ADDRESS"], data)
-            if componentsschemas_agent_identity_kind_type_2 != "TRAILER_ADDRESS":
-                raise ValueError(
-                    f"/components/schemas/AgentIdentityKind_type_2 must match const 'TRAILER_ADDRESS', got '{componentsschemas_agent_identity_kind_type_2}'"
+            try:
+                if not (type(data) is str and data == "TRAILER_ADDRESS"):
+                    raise TypeError()
+                componentsschemas_agent_identity_kind_type_2 = cast(
+                    Literal["TRAILER_ADDRESS"], data
                 )
-            return componentsschemas_agent_identity_kind_type_2
+                if componentsschemas_agent_identity_kind_type_2 != "TRAILER_ADDRESS":
+                    raise ValueError(
+                        f"/components/schemas/AgentIdentityKind_type_2 must match const 'TRAILER_ADDRESS', got '{componentsschemas_agent_identity_kind_type_2}'"
+                    )
+                return componentsschemas_agent_identity_kind_type_2
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            if not (type(data) is str and data == "GITLAB_USER"):
+                raise TypeError()
+            componentsschemas_agent_identity_kind_type_3 = cast(Literal["GITLAB_USER"], data)
+            if componentsschemas_agent_identity_kind_type_3 != "GITLAB_USER":
+                raise ValueError(
+                    f"/components/schemas/AgentIdentityKind_type_3 must match const 'GITLAB_USER', got '{componentsschemas_agent_identity_kind_type_3}'"
+                )
+            return componentsschemas_agent_identity_kind_type_3
 
         kind = _parse_kind(d.pop("kind"))
 

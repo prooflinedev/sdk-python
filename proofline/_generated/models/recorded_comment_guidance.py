@@ -22,10 +22,9 @@ class RecordedCommentGuidance:
     informed a finding.
 
        Attributes:
-           source (CommentGuidanceSource | None | Unset): Where the comment is on GitHub. Null when the source is no longer
-                available: its stored text expired or was purged, GitHub reported it
-                deleted, or the repository's history no longer holds the recorded
-                comment.
+           source (CommentGuidanceSource | None | Unset): The comment on its recorded host. Null when the source has
+               expired,
+                was purged or deleted, or no longer matches the recorded comment.
     """
 
     source: CommentGuidanceSource | None | Unset = UNSET

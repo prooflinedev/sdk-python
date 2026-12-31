@@ -13,7 +13,7 @@ from ...types import Response
 
 
 def _get_kwargs(
-    enterprise_id: UUID,
+    enterprise: UUID,
     *,
     body: EnterpriseConfigurationPlanRequest,
 ) -> dict[str, Any]:
@@ -21,8 +21,8 @@ def _get_kwargs(
 
     _kwargs: dict[str, Any] = {
         "method": "post",
-        "url": "/api/v2/enterprises/{enterprise_id}/config:plan".format(
-            enterprise_id=quote(str(enterprise_id), safe=""),
+        "url": "/v2/enterprises/{enterprise}/config:plan".format(
+            enterprise=quote(str(enterprise), safe=""),
         ),
     }
 
@@ -69,7 +69,7 @@ def _build_response(
 
 
 def sync_detailed(
-    enterprise_id: UUID,
+    enterprise: UUID,
     *,
     client: AuthenticatedClient,
     body: EnterpriseConfigurationPlanRequest,
@@ -81,7 +81,7 @@ def sync_detailed(
     preview creates no configuration, approval, audit event or workflow run.
 
     Args:
-        enterprise_id (UUID):
+        enterprise (UUID):
         body (EnterpriseConfigurationPlanRequest):
 
     Raises:
@@ -93,7 +93,7 @@ def sync_detailed(
     """
 
     kwargs = _get_kwargs(
-        enterprise_id=enterprise_id,
+        enterprise=enterprise,
         body=body,
     )
 
@@ -105,7 +105,7 @@ def sync_detailed(
 
 
 def sync(
-    enterprise_id: UUID,
+    enterprise: UUID,
     *,
     client: AuthenticatedClient,
     body: EnterpriseConfigurationPlanRequest,
@@ -117,7 +117,7 @@ def sync(
     preview creates no configuration, approval, audit event or workflow run.
 
     Args:
-        enterprise_id (UUID):
+        enterprise (UUID):
         body (EnterpriseConfigurationPlanRequest):
 
     Raises:
@@ -129,14 +129,14 @@ def sync(
     """
 
     return sync_detailed(
-        enterprise_id=enterprise_id,
+        enterprise=enterprise,
         client=client,
         body=body,
     ).parsed
 
 
 async def asyncio_detailed(
-    enterprise_id: UUID,
+    enterprise: UUID,
     *,
     client: AuthenticatedClient,
     body: EnterpriseConfigurationPlanRequest,
@@ -148,7 +148,7 @@ async def asyncio_detailed(
     preview creates no configuration, approval, audit event or workflow run.
 
     Args:
-        enterprise_id (UUID):
+        enterprise (UUID):
         body (EnterpriseConfigurationPlanRequest):
 
     Raises:
@@ -160,7 +160,7 @@ async def asyncio_detailed(
     """
 
     kwargs = _get_kwargs(
-        enterprise_id=enterprise_id,
+        enterprise=enterprise,
         body=body,
     )
 
@@ -170,7 +170,7 @@ async def asyncio_detailed(
 
 
 async def asyncio(
-    enterprise_id: UUID,
+    enterprise: UUID,
     *,
     client: AuthenticatedClient,
     body: EnterpriseConfigurationPlanRequest,
@@ -182,7 +182,7 @@ async def asyncio(
     preview creates no configuration, approval, audit event or workflow run.
 
     Args:
-        enterprise_id (UUID):
+        enterprise (UUID):
         body (EnterpriseConfigurationPlanRequest):
 
     Raises:
@@ -195,7 +195,7 @@ async def asyncio(
 
     return (
         await asyncio_detailed(
-            enterprise_id=enterprise_id,
+            enterprise=enterprise,
             client=client,
             body=body,
         )

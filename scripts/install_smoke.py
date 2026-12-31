@@ -7,20 +7,35 @@ import importlib.metadata
 import json
 import sys
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
 import proofline
-from proofline import AsyncProoflineClient, ProoflineClient, ReviewFilters, SecretStr
+from proofline import AsyncProoflineClient, ProoflineClient, ReviewFilters, SecretStr, models
 
 ORG = UUID("00000000-0000-4000-8000-000000000001")
 REVIEW = UUID("00000000-0000-4000-8000-000000000002")
 ASSESSMENT = UUID("00000000-0000-4000-8000-000000000003")
 FINDING = UUID("00000000-0000-4000-8000-000000000004")
+REPOSITORY = UUID("00000000-0000-4000-8000-000000000005")
+HOST = "git.corp.example:8443/gitlab"
+FULL_NAME = "group/sub/project"
 TOKEN = "pln_synthetic_installed_package_token"
 QUERY = '(status:COMPLETED OR status:FAILED) AND -author:"release bot"'
+
+
+@contextmanager
+def rejected_repository_path() -> Iterator[None]:
+    try:
+        yield
+    except ValueError as error:
+        assert "leaf repository name" in str(error)
+    else:
+        raise AssertionError("Expected a repository path to raise ValueError")
 
 
 def main() -> None:
@@ -84,12 +99,28 @@ def main() -> None:
             assert self.headers["Authorization"] == f"Bearer {TOKEN}"
             assert self.headers["User-Agent"] == f"proofline-python/{package_version}"
             calls.append(self.path)
-            body = finding if "/findings/" in self.path else review
+            body: object = finding if "/findings/" in self.path else review
             path = urlsplit(self.path)
-            if path.path in (
+            if path.path == f"/api/v1/organizations/{ORG}/repositories/source":
+                assert parse_qs(path.query) == {
+                    "provider": ["gitlab"],
+                    "host": [HOST],
+                    "full_name": [FULL_NAME],
+                }
+                body = {
+                    "repository_id": str(REPOSITORY),
+                    "provider": "gitlab",
+                    "host": HOST,
+                    "full_name": FULL_NAME,
+                    "object_id": "17",
+                    "permalink": f"{path.path}?repository_id={REPOSITORY}",
+                }
+            elif path.path in (
                 f"/api/v1/organizations/{ORG}/reviews",
-                f"/api/v1/organizations/{ORG}/reviews/pr/repo%2Fname/42",
+                f"/api/v1/organizations/{ORG}/reviews/pr/project/42",
             ):
+                if "/reviews/pr/" in path.path:
+                    assert parse_qs(path.query)["repository"] == [str(REPOSITORY)]
                 assert parse_qs(path.query)["query"] == [QUERY]
                 assert "search" not in parse_qs(path.query)
                 body = {
@@ -112,7 +143,16 @@ def main() -> None:
     async def asynchronous() -> None:
         async with AsyncProoflineClient(SecretStr(TOKEN), base_url=url) as client:
             assert (await client.list_reviews(ORG, query=QUERY)).items == []
-            history = await client.list_pull_request_reviews(ORG, "repo/name", 42, filters=filters)
+            with rejected_repository_path():
+                await client.list_pull_request_reviews(ORG, FULL_NAME, 42)
+            with rejected_repository_path():
+                await client.get_pull_request_review(ORG, FULL_NAME, 42, 1)
+            repository = await client.resolve_source_repository(
+                ORG, provider=models.SourceProvider.GITLAB, host=HOST, full_name=FULL_NAME
+            )
+            history = await client.list_pull_request_reviews(
+                ORG, "project", 42, filters={"query": QUERY, "repository": repository.repository_id}
+            )
             assert history.items == []
             assert [item async for item in client.iter_reviews(ORG, filters=filters)] == []
             assert (await client.get_finding(ORG, FINDING)).id == FINDING
@@ -124,7 +164,16 @@ def main() -> None:
     try:
         with ProoflineClient(SecretStr(TOKEN), base_url=url) as client:
             assert client.list_reviews(ORG, query=QUERY).items == []
-            history = client.list_pull_request_reviews(ORG, "repo/name", 42, filters=filters)
+            with rejected_repository_path():
+                client.list_pull_request_reviews(ORG, FULL_NAME, 42)
+            with rejected_repository_path():
+                client.get_pull_request_review(ORG, FULL_NAME, 42, 1)
+            repository = client.resolve_source_repository(
+                ORG, provider=models.SourceProvider.GITLAB, host=HOST, full_name=FULL_NAME
+            )
+            history = client.list_pull_request_reviews(
+                ORG, "project", 42, filters={"query": QUERY, "repository": repository.repository_id}
+            )
             assert history.items == []
             assert list(client.iter_reviews(ORG, filters=filters)) == []
             assert client.get_finding(ORG, FINDING).id == FINDING
@@ -133,7 +182,7 @@ def main() -> None:
             assert result.gaps[0].reason_codes[0] == "WORLD_UNAVAILABLE"
             assert TOKEN not in repr(client)
         asyncio.run(asynchronous())
-        assert len(calls) == 10
+        assert len(calls) == 12
     finally:
         server.shutdown()
         server.server_close()

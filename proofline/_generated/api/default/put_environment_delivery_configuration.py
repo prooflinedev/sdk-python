@@ -69,8 +69,11 @@ def sync_detailed(
 ) -> Response[DeliveryConfigurationV2 | Problem]:
     """Replace an environment's delivery configuration
 
-     Appends a new complete delivery-configuration snapshot for an environment. Requires a browser
-    session holding the Manage review settings permission.
+     Appends a new complete delivery-configuration snapshot for an environment. An empty release label or
+    GitHub Environment of a stored target keeps the stored name, and a target whose names you cannot see
+    has to be sent that way. Requires a browser session holding the Manage review settings permission.
+    Setting or changing a GKE adapter's cluster, endpoint or namespaces needs a fresh administrator who
+    can manage cloud connections, as connecting the project does.
 
     Args:
         org_id (UUID):
@@ -107,8 +110,11 @@ def sync(
 ) -> DeliveryConfigurationV2 | Problem | None:
     """Replace an environment's delivery configuration
 
-     Appends a new complete delivery-configuration snapshot for an environment. Requires a browser
-    session holding the Manage review settings permission.
+     Appends a new complete delivery-configuration snapshot for an environment. An empty release label or
+    GitHub Environment of a stored target keeps the stored name, and a target whose names you cannot see
+    has to be sent that way. Requires a browser session holding the Manage review settings permission.
+    Setting or changing a GKE adapter's cluster, endpoint or namespaces needs a fresh administrator who
+    can manage cloud connections, as connecting the project does.
 
     Args:
         org_id (UUID):
@@ -140,8 +146,11 @@ async def asyncio_detailed(
 ) -> Response[DeliveryConfigurationV2 | Problem]:
     """Replace an environment's delivery configuration
 
-     Appends a new complete delivery-configuration snapshot for an environment. Requires a browser
-    session holding the Manage review settings permission.
+     Appends a new complete delivery-configuration snapshot for an environment. An empty release label or
+    GitHub Environment of a stored target keeps the stored name, and a target whose names you cannot see
+    has to be sent that way. Requires a browser session holding the Manage review settings permission.
+    Setting or changing a GKE adapter's cluster, endpoint or namespaces needs a fresh administrator who
+    can manage cloud connections, as connecting the project does.
 
     Args:
         org_id (UUID):
@@ -176,8 +185,11 @@ async def asyncio(
 ) -> DeliveryConfigurationV2 | Problem | None:
     """Replace an environment's delivery configuration
 
-     Appends a new complete delivery-configuration snapshot for an environment. Requires a browser
-    session holding the Manage review settings permission.
+     Appends a new complete delivery-configuration snapshot for an environment. An empty release label or
+    GitHub Environment of a stored target keeps the stored name, and a target whose names you cannot see
+    has to be sent that way. Requires a browser session holding the Manage review settings permission.
+    Setting or changing a GKE adapter's cluster, endpoint or namespaces needs a fresh administrator who
+    can manage cloud connections, as connecting the project does.
 
     Args:
         org_id (UUID):

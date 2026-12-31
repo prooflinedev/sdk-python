@@ -45,6 +45,7 @@ def main() -> None:
     expected = declared | {
         "export_reviews",
         "get_config_with_revision",
+        "get_configuration_schema_with_revision",
         "get_repo_config_with_revision",
     }
     for client in (ProoflineClient, AsyncProoflineClient):

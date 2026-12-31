@@ -375,8 +375,21 @@ async def test_export_cursor_is_validated_before_requests(mode: str, cursor: Any
         (["initial"], "initial", 0),
         (["a", "a"], None, 1),
         (["a", "b", "a"], None, 2),
+        (["a b"], None, 0),
+        (["opaque+/cursor", "a b"], None, 1),
+        (["x" * 8193], None, 0),
+        (["x" * 8192, "x" * 8193], None, 1),
     ],
-    ids=["empty", "resume", "repeat", "cycle"],
+    ids=[
+        "empty",
+        "resume",
+        "repeat",
+        "cycle",
+        "space-first",
+        "space-second",
+        "oversized-first",
+        "oversized-second",
+    ],
 )
 async def test_export_iterator_never_yields_the_page_with_an_invalid_cursor(
     mode: str, cursors: list[str], resume: str | None, yielded: int
@@ -406,8 +419,14 @@ async def test_export_iterator_never_yields_the_page_with_an_invalid_cursor(
                 while True:
                     pages.append(await next_export(iterator))
         assert raised.value.type == "urn:proofline:sdk:invalid-pagination"
+        if len(cursors[-1]) > 1:
+            assert cursors[-1] not in raised.value.detail
+            assert cursors[-1] not in str(raised.value)
         assert [page.rows[0]["page"] for page in pages] == list(range(yielded))
+        assert [page.next_cursor for page in pages] == cursors[:yielded]
         assert len(server.requests) == yielded + 1
+        sent = [parse_qs(urlsplit(request.path).query).get("cursor") for request in server.requests]
+        assert sent == [[resume] if resume else None, *([cursor] for cursor in cursors[:yielded])]
 
 
 @MODES

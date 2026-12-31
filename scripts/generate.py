@@ -223,25 +223,43 @@ def generate_json(destination: Path, document: Path) -> None:
             for status, response in operation["responses"].items()
         )
     }
+    not_modified_operations = {
+        PythonIdentifier(UntrustedString(operation["operationId"]), prefix=config.field_prefix)
+        for item in spec["paths"].values()
+        for method, operation in item.items()
+        if method in HTTP_METHODS and "operationId" in operation and "304" in operation["responses"]
+    }
     facade = project.env.get_template("operations.py.jinja").render(
         endpoints=endpoints,
         sync=custom["ProoflineClient"],
         asynchronous=custom["AsyncProoflineClient"],
         etag_operations=etag_operations,
+        not_modified_operations=not_modified_operations,
     )
     (destination / "api/operations.py").write_text(facade, encoding="utf-8")
-    body = spec["paths"][
-        "/api/v1/organizations/{org_id}/repositories/{repo_id}/pull-requests/{number}/review"
-    ]["post"].get("requestBody")
-    if body is not None:
+    # Keep both contract modules, but the public request_review adapters use v2.
+    for name, path in (
+        (
+            "request_review",
+            "/api/v1/organizations/{org_id}/repositories/{repo_id}/pull-requests/{number}/review",
+        ),
+        ("request_pull_review", "/v2/orgs/{org_id}/repos/{repo_id}/pulls/{number}/reviews"),
+    ):
+        operation = spec["paths"][path]["post"]
+        if (
+            operation["operationId"] != name
+            or operation.get("x-proofline-token-scope") != "reviews:request"
+        ):
+            raise SystemExit(f"POST {path} must expose {name} with reviews:request.")
+        body = operation.get("requestBody", {})
         if (
             body.get("required", False)
             or set(body.get("content", {})) != {"application/json"}
             or body["content"]["application/json"].get("schema", {}).get("$ref")
             != "#/components/schemas/RunNowRequest"
         ):
-            raise SystemExit("request_review requires its optional named RunNowRequest JSON body.")
-        endpoint = destination / "api" / "default" / "request_review.py"
+            raise SystemExit(f"{name} requires its optional named RunNowRequest JSON body.")
+        endpoint = destination / "api" / "default" / f"{name}.py"
         source = endpoint.read_text(encoding="utf-8")
         header = '    headers["Content-Type"] = "application/json"\n'
         json_body = (
@@ -252,7 +270,7 @@ def generate_json(destination: Path, document: Path) -> None:
             or source.count(json_body) != 1
             or "body: RunNowRequest | Unset = UNSET" not in source
         ):
-            raise SystemExit("The pinned optional request_review body template has changed.")
+            raise SystemExit(f"The pinned optional {name} body template has changed.")
         # The pinned generator sets this header even when its optional body is UNSET.
         endpoint.write_text(
             source.replace(header, "    if not isinstance(body, Unset):\n    " + header),

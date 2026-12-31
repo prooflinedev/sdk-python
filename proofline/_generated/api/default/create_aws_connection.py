@@ -67,8 +67,9 @@ def sync_detailed(
 ) -> Response[AwsConnectionView | Problem]:
     """Start or resume an AWS connection
 
-     Requires a fresh administrator browser session for integration_trust approval. Changes the setup
-    recorded in Proofline. Installing or updating the role in AWS is a separate step.
+     Supply a 12-digit aws_account_id and at least one region. Returns id, external_id and role_name for
+    that account. Requires an organization-wide setup:write approval and cloud:connect. A fresh
+    administrator browser session can also start an unnamed connection.
 
     Args:
         org_id (UUID):
@@ -104,8 +105,9 @@ def sync(
 ) -> AwsConnectionView | Problem | None:
     """Start or resume an AWS connection
 
-     Requires a fresh administrator browser session for integration_trust approval. Changes the setup
-    recorded in Proofline. Installing or updating the role in AWS is a separate step.
+     Supply a 12-digit aws_account_id and at least one region. Returns id, external_id and role_name for
+    that account. Requires an organization-wide setup:write approval and cloud:connect. A fresh
+    administrator browser session can also start an unnamed connection.
 
     Args:
         org_id (UUID):
@@ -136,8 +138,9 @@ async def asyncio_detailed(
 ) -> Response[AwsConnectionView | Problem]:
     """Start or resume an AWS connection
 
-     Requires a fresh administrator browser session for integration_trust approval. Changes the setup
-    recorded in Proofline. Installing or updating the role in AWS is a separate step.
+     Supply a 12-digit aws_account_id and at least one region. Returns id, external_id and role_name for
+    that account. Requires an organization-wide setup:write approval and cloud:connect. A fresh
+    administrator browser session can also start an unnamed connection.
 
     Args:
         org_id (UUID):
@@ -171,8 +174,9 @@ async def asyncio(
 ) -> AwsConnectionView | Problem | None:
     """Start or resume an AWS connection
 
-     Requires a fresh administrator browser session for integration_trust approval. Changes the setup
-    recorded in Proofline. Installing or updating the role in AWS is a separate step.
+     Supply a 12-digit aws_account_id and at least one region. Returns id, external_id and role_name for
+    that account. Requires an organization-wide setup:write approval and cloud:connect. A fresh
+    administrator browser session can also start an unnamed connection.
 
     Args:
         org_id (UUID):

@@ -31,6 +31,9 @@ if TYPE_CHECKING:
     from ..models.evidence_adapter_v2_type_15 import EvidenceAdapterV2Type15
     from ..models.evidence_adapter_v2_type_16 import EvidenceAdapterV2Type16
     from ..models.evidence_adapter_v2_type_17 import EvidenceAdapterV2Type17
+    from ..models.put_delivery_configuration_v2_gcp_inventory_regions import (
+        PutDeliveryConfigurationV2GcpInventoryRegions,
+    )
 
 
 T = TypeVar("T", bound="PutDeliveryConfigurationV2")
@@ -50,6 +53,8 @@ class PutDeliveryConfigurationV2:
              latest revision (optimistic concurrency).
         provider_bindings (list[DeliveryProviderBindingV2Type0 | DeliveryProviderBindingV2Type1 |
             DeliveryProviderBindingV2Type2] | Unset):
+        gcp_inventory_regions (PutDeliveryConfigurationV2GcpInventoryRegions | Unset): One to eight regions per Google
+            Cloud inventory adapter, keyed by adapter ID.
     """
 
     delivery_targets: list[DeliveryTargetV2]
@@ -82,6 +87,7 @@ class PutDeliveryConfigurationV2:
         ]
         | Unset
     ) = UNSET
+    gcp_inventory_regions: PutDeliveryConfigurationV2GcpInventoryRegions | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -168,6 +174,10 @@ class PutDeliveryConfigurationV2:
 
                 provider_bindings.append(provider_bindings_item)
 
+        gcp_inventory_regions: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.gcp_inventory_regions, Unset):
+            gcp_inventory_regions = self.gcp_inventory_regions.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -179,6 +189,8 @@ class PutDeliveryConfigurationV2:
         )
         if provider_bindings is not UNSET:
             field_dict["provider_bindings"] = provider_bindings
+        if gcp_inventory_regions is not UNSET:
+            field_dict["gcp_inventory_regions"] = gcp_inventory_regions
 
         return field_dict
 
@@ -206,6 +218,9 @@ class PutDeliveryConfigurationV2:
         from ..models.evidence_adapter_v2_type_15 import EvidenceAdapterV2Type15  # noqa: PLC0415
         from ..models.evidence_adapter_v2_type_16 import EvidenceAdapterV2Type16  # noqa: PLC0415
         from ..models.evidence_adapter_v2_type_17 import EvidenceAdapterV2Type17  # noqa: PLC0415
+        from ..models.put_delivery_configuration_v2_gcp_inventory_regions import (
+            PutDeliveryConfigurationV2GcpInventoryRegions,  # noqa: PLC0415
+        )
 
         d = dict(src_dict)
         delivery_targets = []
@@ -477,11 +492,21 @@ class PutDeliveryConfigurationV2:
 
                 provider_bindings.append(provider_bindings_item)
 
+        _gcp_inventory_regions = d.pop("gcp_inventory_regions", UNSET)
+        gcp_inventory_regions: PutDeliveryConfigurationV2GcpInventoryRegions | Unset
+        if isinstance(_gcp_inventory_regions, Unset):
+            gcp_inventory_regions = UNSET
+        else:
+            gcp_inventory_regions = PutDeliveryConfigurationV2GcpInventoryRegions.from_dict(
+                _gcp_inventory_regions
+            )
+
         put_delivery_configuration_v2 = cls(
             delivery_targets=delivery_targets,
             evidence_adapters=evidence_adapters,
             expected_revision=expected_revision,
             provider_bindings=provider_bindings,
+            gcp_inventory_regions=gcp_inventory_regions,
         )
 
         put_delivery_configuration_v2.additional_properties = d

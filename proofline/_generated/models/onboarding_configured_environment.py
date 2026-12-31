@@ -1,11 +1,17 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 from uuid import UUID
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
+
+from ..types import UNSET, Unset
+
+if TYPE_CHECKING:
+    from ..models.setup_diagnosis import SetupDiagnosis
+
 
 T = TypeVar("T", bound="OnboardingConfiguredEnvironment")
 
@@ -26,6 +32,9 @@ class OnboardingConfiguredEnvironment:
            external_key (str):
            ready (bool):
            repository_ids (list[UUID]):
+           diagnoses (list[SetupDiagnosis] | Unset): Structured cloud setup and inventory diagnoses for this environment,
+                including refused AWS resource types, Azure refusal detail and Google
+                Cloud health.
     """
 
     binding_ready: bool
@@ -36,6 +45,7 @@ class OnboardingConfiguredEnvironment:
     external_key: str
     ready: bool
     repository_ids: list[UUID]
+    diagnoses: list[SetupDiagnosis] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -58,6 +68,13 @@ class OnboardingConfiguredEnvironment:
             repository_ids_item = str(repository_ids_item_data)
             repository_ids.append(repository_ids_item)
 
+        diagnoses: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.diagnoses, Unset):
+            diagnoses = []
+            for diagnoses_item_data in self.diagnoses:
+                diagnoses_item = diagnoses_item_data.to_dict()
+                diagnoses.append(diagnoses_item)
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -72,11 +89,15 @@ class OnboardingConfiguredEnvironment:
                 "repository_ids": repository_ids,
             }
         )
+        if diagnoses is not UNSET:
+            field_dict["diagnoses"] = diagnoses
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.setup_diagnosis import SetupDiagnosis  # noqa: PLC0415
+
         d = dict(src_dict)
         binding_ready = d.pop("binding_ready")
 
@@ -99,6 +120,15 @@ class OnboardingConfiguredEnvironment:
 
             repository_ids.append(repository_ids_item)
 
+        _diagnoses = d.pop("diagnoses", UNSET)
+        diagnoses: list[SetupDiagnosis] | Unset = UNSET
+        if _diagnoses is not UNSET:
+            diagnoses = []
+            for diagnoses_item_data in _diagnoses:
+                diagnoses_item = SetupDiagnosis.from_dict(diagnoses_item_data)
+
+                diagnoses.append(diagnoses_item)
+
         onboarding_configured_environment = cls(
             binding_ready=binding_ready,
             cloud_ready=cloud_ready,
@@ -108,6 +138,7 @@ class OnboardingConfiguredEnvironment:
             external_key=external_key,
             ready=ready,
             repository_ids=repository_ids,
+            diagnoses=diagnoses,
         )
 
         onboarding_configured_environment.additional_properties = d

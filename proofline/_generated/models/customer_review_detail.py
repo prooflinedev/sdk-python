@@ -317,11 +317,11 @@ class CustomerReviewDetail:
              recorded depth. An Ultra Deep run reports `DEEP`.
              Absent when the run recorded no allocation, such as a run that has
              not allocated yet or one without a code assessment.
-        comment_guidance (list[RecordedCommentGuidance] | Unset): The same-repository review comments the code
-            assessment's orientation
-             recorded as candidate guidance, in recorded order, each with a link to
-             the comment on GitHub while its source is still available. It lists
-             recorded inputs and does not say that a comment informed a finding.
+        comment_guidance (list[RecordedCommentGuidance] | Unset): Comments the code assessment received as candidate
+            guidance, in order
+             of receipt. Each available source links to the GitHub comment or
+             GitLab merge request note on the recorded host. A citation does not
+             establish that the comment informed a finding.
              Absent when the code assessment recorded none.
         environment_coverage (Literal['CHECKED'] | Literal['NOT_CHECKED'] | Literal['UNKNOWN'] | None | Unset): Review-
             wide environment coverage, from the review's recorded selection

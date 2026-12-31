@@ -29,6 +29,7 @@ class RelatedReview:
             none.
         run_number (int | None | Unset): The related review's one-based ordinal within its pull request. Absent for a
             review that is not of a pull request.
+        completed_at (datetime.datetime | None | Unset): When the related review finished. Absent while it runs.
     """
 
     created_at: datetime.datetime
@@ -38,6 +39,7 @@ class RelatedReview:
     status: str
     head_commit_sha: None | str | Unset = UNSET
     run_number: int | None | Unset = UNSET
+    completed_at: datetime.datetime | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -63,6 +65,14 @@ class RelatedReview:
         else:
             run_number = self.run_number
 
+        completed_at: None | str | Unset
+        if isinstance(self.completed_at, Unset):
+            completed_at = UNSET
+        elif isinstance(self.completed_at, datetime.datetime):
+            completed_at = self.completed_at.isoformat()
+        else:
+            completed_at = self.completed_at
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -78,6 +88,8 @@ class RelatedReview:
             field_dict["head_commit_sha"] = head_commit_sha
         if run_number is not UNSET:
             field_dict["run_number"] = run_number
+        if completed_at is not UNSET:
+            field_dict["completed_at"] = completed_at
 
         return field_dict
 
@@ -112,6 +124,23 @@ class RelatedReview:
 
         run_number = _parse_run_number(d.pop("run_number", UNSET))
 
+        def _parse_completed_at(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                completed_at_type_0 = datetime.datetime.fromisoformat(data)
+
+                return completed_at_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        completed_at = _parse_completed_at(d.pop("completed_at", UNSET))
+
         related_review = cls(
             created_at=created_at,
             public_key=public_key,
@@ -120,6 +149,7 @@ class RelatedReview:
             status=status,
             head_commit_sha=head_commit_sha,
             run_number=run_number,
+            completed_at=completed_at,
         )
 
         related_review.additional_properties = d

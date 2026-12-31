@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from itertools import pairwise
 from typing import Any
 from uuid import UUID
 
@@ -22,6 +23,7 @@ from .fixtures import (
     ORG,
     PRIVATE,
     REVIEW,
+    REVIEW_PATH,
     TOKEN,
     assessment,
     code_assessment,
@@ -29,6 +31,38 @@ from .fixtures import (
     review,
 )
 from .http_server import Reply, Request, Server
+
+# Shared browser link vectors for network-order UUIDs. Exercise each ID in both positions.
+URL_IDS = [
+    ("01a28f85-0565-74a7-adff-7af725dd902e", "AaKPhQVldKet_3r3Jd2QLg"),
+    ("01a28f8e-dcd0-7540-a00d-ff4188aeecc4", "AaKPjtzQdUCgDf9BiK7sxA"),
+    ("00000000-0000-0000-0000-000000000000", "AAAAAAAAAAAAAAAAAAAAAA"),
+    ("ffffffff-ffff-ffff-ffff-ffffffffffff", "_____________________w"),
+    ("00112233-4455-4677-8899-aabbccddeeff", "ABEiM0RVRneImaq7zN3u_w"),
+    ("fbffffff-ffff-4fff-8fff-ffffffffffff", "-_______T_-P_________w"),
+    ("00000000-0000-0000-0000-000000000001", "AAAAAAAAAAAAAAAAAAAAAQ"),
+    ("00000000-0000-0000-0000-000000000002", "AAAAAAAAAAAAAAAAAAAAAg"),
+    ("00000000-0000-0000-0000-000000000003", "AAAAAAAAAAAAAAAAAAAAAw"),
+]
+
+
+@MODES
+@pytest.mark.parametrize(("organization", "review_id"), list(pairwise([*URL_IDS, URL_IDS[0]])))
+async def test_wait_compacts_only_the_browser_link(
+    mode: str, organization: tuple[str, str], review_id: tuple[str, str]
+) -> None:
+    org, org_segment = organization
+    requested, review_segment = review_id
+    body = {**review(), "id": requested}
+    with Server(lambda request, index: Reply(body=body)) as server:
+        async with session(mode, server.url + "/") as client:
+            result = await call(client, "wait_for_review", org.upper(), UUID(requested), timeout=0)
+        path = f"/orgs/by-id/{org_segment}/reviews/{review_segment}"
+        assert result.review_url == f"{server.url}{path}"
+        assert result.review.id == UUID(requested)
+        assert [(request.method, request.path) for request in server.requests] == [
+            ("GET", f"/api/v1/organizations/{org}/reviews/{requested}")
+        ]
 
 
 @MODES
@@ -72,7 +106,7 @@ async def test_wait_retains_evidence_gaps_after_running_review(
             result = await call(client, "wait_for_review", ORG, REVIEW, timeout=100)
         assert result.status == "INCOMPLETE"
         assert result.review.id == REVIEW
-        assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
+        assert result.review_url == f"{server.url}{REVIEW_PATH}"
         gap = result.gaps[0]
         assert gap.assessment_id == ASSESSMENT
         assert gap.reason_codes == ("WORLD_UNAVAILABLE", "WORLD", PRIVATE, "CHECKS_UNRESOLVED")
@@ -323,7 +357,7 @@ async def test_completion_uses_all_declared_lifecycles_and_recorded_checks(
             for status in expected:
                 result = await call(client, "wait_for_review", ORG, REVIEW)
                 assert result.status == status
-                assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
+                assert result.review_url == f"{server.url}{REVIEW_PATH}"
                 assert result.review.assessments[0].findings[0].claim == PRIVATE
         assert len(server.requests) == len(bodies)
 
@@ -406,7 +440,7 @@ async def test_failure_and_stop_remain_distinct(
         async with session(mode, server.url) as client:
             result = await call(client, "wait_for_review", ORG, REVIEW)
             assert result.status == ("FAILED" if status == "FAILED" else "STOPPED")
-            assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
+            assert result.review_url == f"{server.url}{REVIEW_PATH}"
             assert len(server.requests) == 1
 
 
@@ -445,7 +479,7 @@ async def test_wait_held_to_a_head_commit_never_completes_for_another(
             assert gap_facts(result) == [PINNED_ELSEWHERE]
             assert result.reason == "The review is pinned to another head commit."
             assert result.review.head_commit_sha == HEAD
-            assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
+            assert result.review_url == f"{server.url}{REVIEW_PATH}"
             assert HEAD not in repr(result) and OTHER_HEAD not in repr(result)
             # Without the keyword the same record completes, as it always has.
             result = await call(client, "wait_for_review", ORG, REVIEW)
@@ -587,6 +621,10 @@ async def test_wait_rejects_invalid_ids_before_any_request(mode: str) -> None:
                 await call(client, "wait_for_review", "org/../../admin", REVIEW)
             with pytest.raises(ValueError, match="review_id"):
                 await call(client, "wait_for_review", ORG, "not-a-uuid")
+            with pytest.raises(ValueError, match="organization_id"):
+                await call(client, "wait_for_review", URL_IDS[0][1], REVIEW)
+            with pytest.raises(ValueError, match="review_id"):
+                await call(client, "wait_for_review", ORG, URL_IDS[1][1])
         assert server.requests == []
 
 
@@ -599,7 +637,7 @@ async def test_wait_normalizes_uuid_strings(mode: str) -> None:
         assert server.requests[0].path == f"/api/v1/organizations/{ORG}/reviews/{REVIEW}"
         assert result.status == "COMPLETED"
         assert result.review.id == REVIEW
-        assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
+        assert result.review_url == f"{server.url}{REVIEW_PATH}"
 
 
 @MODES
@@ -642,7 +680,7 @@ async def test_polling_backoff_and_timeout_keep_review_url_and_last_record(
             assert result.review.id == REVIEW
             assert result.review.code_assessment.id == CODE_ASSESSMENT
             assert result.gaps[0].assessment_id == CODE_ASSESSMENT
-            assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
+            assert result.review_url == f"{server.url}{REVIEW_PATH}"
         assert clock.delays == [5, 10, 20, 40, 60, 60, 60, 5]
         assert len(server.requests) == 8
 
@@ -838,7 +876,7 @@ async def test_lost_connections_until_the_deadline_time_out(
             result = await call(client, "wait_for_review", ORG, REVIEW, timeout=10)
         assert result.status == "TIMED_OUT"
         assert result.review is None
-        assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
+        assert result.review_url == f"{server.url}{REVIEW_PATH}"
         assert len(server.requests) == 2
         assert clock.delays == [5, 5]
 

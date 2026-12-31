@@ -85,9 +85,10 @@ def sync_detailed(
 
      Lists the unrevoked Azure Monitor alert intakes of one recorded Azure connection, oldest first, each
     with its newest refusal still in force. An intake's credential is shown once at creation and is
-    never listed. Use an organization session or unrestricted org:read bearer. A connection outside the
-    organization or of another provider returns not_found. Each page contains at most 100 intakes.
-    Follow next_cursor.
+    never listed. A browser needs the organization administrator permission; an API token with org:read
+    reads only while the person who granted it administers the organization. A token limited to some
+    repositories is refused. A connection outside the organization or of another provider returns
+    not_found. Each page contains at most 100 intakes. Follow next_cursor.
 
     Args:
         org_id (UUID):
@@ -129,9 +130,10 @@ def sync(
 
      Lists the unrevoked Azure Monitor alert intakes of one recorded Azure connection, oldest first, each
     with its newest refusal still in force. An intake's credential is shown once at creation and is
-    never listed. Use an organization session or unrestricted org:read bearer. A connection outside the
-    organization or of another provider returns not_found. Each page contains at most 100 intakes.
-    Follow next_cursor.
+    never listed. A browser needs the organization administrator permission; an API token with org:read
+    reads only while the person who granted it administers the organization. A token limited to some
+    repositories is refused. A connection outside the organization or of another provider returns
+    not_found. Each page contains at most 100 intakes. Follow next_cursor.
 
     Args:
         org_id (UUID):
@@ -168,9 +170,10 @@ async def asyncio_detailed(
 
      Lists the unrevoked Azure Monitor alert intakes of one recorded Azure connection, oldest first, each
     with its newest refusal still in force. An intake's credential is shown once at creation and is
-    never listed. Use an organization session or unrestricted org:read bearer. A connection outside the
-    organization or of another provider returns not_found. Each page contains at most 100 intakes.
-    Follow next_cursor.
+    never listed. A browser needs the organization administrator permission; an API token with org:read
+    reads only while the person who granted it administers the organization. A token limited to some
+    repositories is refused. A connection outside the organization or of another provider returns
+    not_found. Each page contains at most 100 intakes. Follow next_cursor.
 
     Args:
         org_id (UUID):
@@ -210,9 +213,10 @@ async def asyncio(
 
      Lists the unrevoked Azure Monitor alert intakes of one recorded Azure connection, oldest first, each
     with its newest refusal still in force. An intake's credential is shown once at creation and is
-    never listed. Use an organization session or unrestricted org:read bearer. A connection outside the
-    organization or of another provider returns not_found. Each page contains at most 100 intakes.
-    Follow next_cursor.
+    never listed. A browser needs the organization administrator permission; an API token with org:read
+    reads only while the person who granted it administers the organization. A token limited to some
+    repositories is refused. A connection outside the organization or of another provider returns
+    not_found. Each page contains at most 100 intakes. Follow next_cursor.
 
     Args:
         org_id (UUID):

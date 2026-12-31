@@ -11,6 +11,7 @@ import pytest
 
 from proofline import (
     FileReviewRequest,
+    NotModified,
     PatchReviewRequest,
     ProoflineError,
     RevisionResponse,
@@ -275,6 +276,83 @@ async def test_configuration_reads_keep_legacy_bodies_and_expose_revisions(mode:
                     assert [
                         (r.method, r.path) for r in peer.requests[count + 1 :]
                     ] == expected_request
+
+
+@MODES
+async def test_schema_reads_keep_the_body_and_expose_the_etag(mode: str) -> None:
+    schema = {
+        "$defs": {},
+        "documents": {},
+        "precedence": [],
+        "registry_revision": "revision",
+        "settings": [],
+    }
+    etag = '"registry-current"'
+    with Server(lambda *_: Reply(body=schema, headers={"ETag": etag})) as peer:
+        async with session(mode, peer.url) as client:
+            body = await call(client, "get_configuration_schema", ORG)
+            assert isinstance(body, models.ConfigurationSchema)
+            assert body.to_dict() == schema
+            revision = await call(
+                client, "get_configuration_schema_with_revision", ORG, if_none_match='"old"'
+            )
+            assert revision.body == body
+            assert revision.etag == etag
+            assert peer.requests[-1].headers["If-None-Match"] == '"old"'
+
+
+@MODES
+async def test_a_matching_schema_validator_returns_not_modified(mode: str) -> None:
+    schema = {
+        "$defs": {},
+        "documents": {},
+        "precedence": [],
+        "registry_revision": "revision",
+        "settings": [],
+    }
+    etag = '"registry-current"'
+
+    def respond(request: Request, _index: int) -> Reply:
+        if request.headers.get("If-None-Match") == etag:
+            return Reply(304, b"", {"ETag": etag})
+        return Reply(body=schema, headers={"ETag": etag})
+
+    read = "get_configuration_schema_with_revision"
+    with Server(respond) as peer:
+        async with session(mode, peer.url) as client:
+            cached = await call(client, read, ORG)
+            assert isinstance(cached, RevisionResponse)
+            assert "If-None-Match" not in peer.requests[-1].headers
+            unchanged = await call(client, read, ORG, if_none_match=cached.etag)
+            assert unchanged == NotModified(etag)
+            stale = await call(client, read, ORG, if_none_match='"old"')
+            assert stale == cached
+            # The body-only read has no way to say that the body is unchanged.
+            with pytest.raises(ProoflineError) as raised:
+                await call(client, "get_configuration_schema", ORG, if_none_match=etag)
+            assert raised.value.status == 304
+        assert len(peer.requests) == 4
+
+
+@MODES
+@pytest.mark.parametrize(
+    ("status", "validator"),
+    [(304, None), (302, '"current"'), (307, '"current"'), (403, '"current"'), (404, '"current"')],
+)
+async def test_only_an_answered_validator_is_not_modified(
+    mode: str, status: int, validator: str | None
+) -> None:
+    headers = {"ETag": '"current"', "Location": "/elsewhere"}
+    body = b"" if status == 304 else {"title": "refused", "status": status, "detail": "Refused."}
+    conditional = {} if validator is None else {"if_none_match": validator}
+    with Server(lambda *_: Reply(status, body, headers)) as peer:
+        async with session(mode, peer.url) as client:
+            with pytest.raises(ProoflineError) as raised:
+                await call(client, "get_configuration_schema_with_revision", ORG, **conditional)
+        assert raised.value.status == status
+        redirected = raised.value.type == "urn:proofline:sdk:redirect-refused"
+        assert redirected == (status < 400)
+        assert len(peer.requests) == 1
 
 
 @MODES

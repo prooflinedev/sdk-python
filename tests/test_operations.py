@@ -29,6 +29,7 @@ from proofline import (
     RunNowMode,
     RunNowRequest,
     RunNowResponse,
+    SetupPlanItem,
     StopResponse,
     UploadedReport,
     models,
@@ -104,6 +105,12 @@ async def test_invalid_review_coordinates_send_no_requests(mode: str) -> None:
                     await call(client, "get_pull_request_review", ORG, value, 42, 3)
                 with pytest.raises(ValueError, match="repository"):
                     await call(client, "request_review", ORG, value, 42)
+            error = r"leaf repository name.*owner or group.*list_pull_request_reviews.*get_review"
+            for path in ("owner/repo", "group/sub/project"):
+                with pytest.raises(ValueError, match=error):
+                    await call(client, "list_pull_request_reviews", ORG, path, 42)
+                with pytest.raises(ValueError, match=error):
+                    await call(client, "get_pull_request_review", ORG, path, 42, 3)
         assert server.requests == []
 
 
@@ -112,12 +119,12 @@ UUID_PATH_ARGUMENTS: list[tuple[str, dict[str, Any], dict[str, Any]]] = [
     (
         "list_pull_request_reviews",
         {"organization_id": ORG},
-        {"repository": "repo/name", "pull_request_number": 42},
+        {"repository": "project", "pull_request_number": 42},
     ),
     (
         "get_pull_request_review",
         {"organization_id": ORG},
-        {"repository": "repo/name", "pull_request_number": 42, "run_number": 3},
+        {"repository": "project", "pull_request_number": 42, "run_number": 3},
     ),
     ("get_deployment_review", {"organization_id": ORG}, {"public_key": "key"}),
     ("get_review", {"organization_id": ORG, "review_id": REVIEW}, {}),
@@ -200,7 +207,7 @@ async def test_invalid_uuid_filters_send_no_requests(mode: str, field: str) -> N
                     await call(client, "list_reviews", ORG, **filters)
                 with pytest.raises(ValueError, match=error):
                     await call(
-                        client, "list_pull_request_reviews", ORG, "repo/name", 42, filters=filters
+                        client, "list_pull_request_reviews", ORG, "project", 42, filters=filters
                     )
                 with pytest.raises(ValueError, match=error):
                     await collect(client, filters=filters)
@@ -222,9 +229,7 @@ async def test_uuid_filters_accept_strings_instances_and_none(mode: str) -> None
                 original = dict(filters)
                 start = len(server.requests)
                 await call(client, "list_reviews", ORG, **filters)
-                await call(
-                    client, "list_pull_request_reviews", ORG, "repo/name", 42, filters=filters
-                )
+                await call(client, "list_pull_request_reviews", ORG, "project", 42, filters=filters)
                 await collect(client, filters=filters)
                 queries = [
                     parse_qs(urlsplit(request.path).query) for request in server.requests[start:]
@@ -239,13 +244,13 @@ async def test_invalid_review_numbers_send_no_requests(mode: str) -> None:
         async with session(mode, server.url) as client:
             for value in (0, -1, True, False, 1 << 63, 1.5, "1", None):
                 with pytest.raises(ValueError, match="pull_request_number"):
-                    await call(client, "list_pull_request_reviews", ORG, "repo/name", value)
+                    await call(client, "list_pull_request_reviews", ORG, "project", value)
                 with pytest.raises(ValueError, match="pull_request_number"):
-                    await call(client, "get_pull_request_review", ORG, "repo/name", value, 3)
+                    await call(client, "get_pull_request_review", ORG, "project", value, 3)
                 with pytest.raises(ValueError, match="pull_request_number"):
                     await call(client, "request_review", ORG, REPOSITORY, value)
                 with pytest.raises(ValueError, match="run_number"):
-                    await call(client, "get_pull_request_review", ORG, "repo/name", 42, value)
+                    await call(client, "get_pull_request_review", ORG, "project", 42, value)
         assert server.requests == []
 
 
@@ -254,12 +259,12 @@ async def test_review_paths_preserve_coordinates_and_number_bounds(mode: str) ->
     maximum = (1 << 63) - 1
     with Server(lambda request, index: Reply(body=review())) as server:
         async with session(mode, server.url) as client:
-            await call(client, "get_pull_request_review", ORG, " org/repo ", maximum, 1)
+            await call(client, "get_pull_request_review", ORG, " repo ", maximum, 1)
             await call(client, "get_pull_request_review", ORG, ".repo", 1, maximum)
             await call(client, "get_deployment_review", ORG, " key/1? ")
         prefix = f"/api/v1/organizations/{ORG}/reviews"
         assert [req.path for req in server.requests] == [
-            f"{prefix}/pr/%20org%2Frepo%20/{maximum}/runs/1",
+            f"{prefix}/pr/%20repo%20/{maximum}/runs/1",
             f"{prefix}/pr/.repo/1/runs/{maximum}",
             f"{prefix}/deployments/%20key%2F1%3F%20",
         ]
@@ -272,10 +277,10 @@ async def test_all_public_operations_use_generated_models_and_scoped_paths(mode:
     prefix = f"/api/v1/organizations/{ORG}"
     paths = [
         ("GET", f"{prefix}/reviews", page(), ReviewPage),
-        ("GET", f"{prefix}/reviews/pr/repo%2Fname/42", page(), ReviewPage),
+        ("GET", f"{prefix}/reviews/pr/project/42", page(), ReviewPage),
         (
             "GET",
-            f"{prefix}/reviews/pr/repo%2Fname/42/runs/3",
+            f"{prefix}/reviews/pr/project/42/runs/3",
             review(),
             CustomerReviewDetail,
         ),
@@ -323,16 +328,16 @@ async def test_all_public_operations_use_generated_models_and_scoped_paths(mode:
             {
                 "repository_id": str(REPOSITORY),
                 "provider": "gitlab",
-                "host": "git.example.org:8443",
+                "host": "git.corp.example:8443/gitlab",
                 "object_id": "17",
-                "full_name": "group/subgroup/project",
+                "full_name": "group/sub/project",
                 "permalink": f"{prefix}/repositories/source?repository_id={REPOSITORY}",
             },
             models.RepositoryAddress,
         ),
         (
             "POST",
-            f"{prefix}/repositories/{REPOSITORY}/pull-requests/42/review",
+            f"/v2/orgs/{ORG}/repos/{REPOSITORY}/pulls/42/reviews",
             {
                 "review_id": str(REVIEW),
                 "run_number": 1,
@@ -383,7 +388,7 @@ async def test_all_public_operations_use_generated_models_and_scoped_paths(mode:
                 ),
                 (
                     "list_pull_request_reviews",
-                    (ORG, "repo/name", 42),
+                    (ORG, "project", 42),
                     {
                         "filters": {
                             "repository": REPOSITORY,
@@ -392,7 +397,7 @@ async def test_all_public_operations_use_generated_models_and_scoped_paths(mode:
                         }
                     },
                 ),
-                ("get_pull_request_review", (ORG, "repo/name", 42, 3), {}),
+                ("get_pull_request_review", (ORG, "project", 42, 3), {}),
                 ("get_deployment_review", (ORG, "key/with?query"), {}),
                 ("get_review", (ORG, REVIEW), {}),
                 ("get_assessment", (ORG, REVIEW, ASSESSMENT), {}),
@@ -405,8 +410,8 @@ async def test_all_public_operations_use_generated_models_and_scoped_paths(mode:
                     "resolve_source_repository",
                     (ORG,),
                     {
-                        "full_name": "group/subgroup/project",
-                        "host": "git.example.org:8443",
+                        "full_name": "group/sub/project",
+                        "host": "git.corp.example:8443/gitlab",
                         "provider": models.SourceProvider.GITLAB,
                     },
                 ),
@@ -467,7 +472,7 @@ async def test_all_public_operations_use_generated_models_and_scoped_paths(mode:
 
     def respond_run_now(request: Request, index: int) -> Reply:
         assert request.method == "POST"
-        assert request.path == f"{prefix}/repositories/{REPOSITORY}/pull-requests/42/review"
+        assert request.path == f"/v2/orgs/{ORG}/repos/{REPOSITORY}/pulls/42/reviews"
         assert request.headers["Authorization"] == f"Bearer {TOKEN}"
         assert "Cookie" not in request.headers
         if expected[index] is None:
@@ -661,7 +666,7 @@ async def test_review_reads_preserve_summary_and_exact_code_identity(
         async with session(mode, server.url) as client:
             for operation, args in [
                 ("get_review", (ORG, REVIEW)),
-                ("get_pull_request_review", (ORG, "repo/name", 42, 3)),
+                ("get_pull_request_review", (ORG, "project", 42, 3)),
                 ("get_deployment_review", (ORG, "deployment")),
             ]:
                 result = await call(client, operation, *args)
@@ -745,3 +750,14 @@ async def test_shared_review_outcome_contract(mode: str, monkeypatch: pytest.Mon
                 }
                 for gap in result.gaps
             ] == case["gaps"], case["name"]
+
+
+def test_setup_plan_item_selects_the_model_from_the_kind() -> None:
+    base = {"account": "111111111111", "provider": "aws", "region": "us-east-1"}
+    for item in [
+        {**base, "kind": "connection", "installer": "terraform", "actor": "agent"},
+        {**base, "kind": "environment", "environment": "staging"},
+    ]:
+        assert SetupPlanItem.from_dict(item).to_dict() == item
+    with pytest.raises(ValueError):
+        SetupPlanItem.from_dict(base)

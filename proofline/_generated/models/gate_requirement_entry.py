@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from ..models.gate_requirement_origin_type_0 import GateRequirementOriginType0
     from ..models.gate_requirement_origin_type_1 import GateRequirementOriginType1
     from ..models.gate_requirement_origin_type_2 import GateRequirementOriginType2
+    from ..models.gate_requirement_origin_type_3 import GateRequirementOriginType3
     from ..models.gate_requirement_person import GateRequirementPerson
     from ..models.gate_requirement_type_0 import GateRequirementType0
     from ..models.gate_requirement_type_1 import GateRequirementType1
@@ -39,8 +40,8 @@ class GateRequirementEntry:
 
     Attributes:
         entry_id (UUID): The entry's identity, its first row's id.
-        origin (GateRequirementOriginType0 | GateRequirementOriginType1 | GateRequirementOriginType2): What proposed an
-            entry.
+        origin (GateRequirementOriginType0 | GateRequirementOriginType1 | GateRequirementOriginType2 |
+            GateRequirementOriginType3): What proposed an entry.
         proposed_at (datetime.datetime):
         requirement (GateRequirementType0 | GateRequirementType1 | GateRequirementType10 | GateRequirementType2 |
             GateRequirementType3 | GateRequirementType4 | GateRequirementType5 | GateRequirementType6 | GateRequirementType7
@@ -69,7 +70,12 @@ class GateRequirementEntry:
     """
 
     entry_id: UUID
-    origin: GateRequirementOriginType0 | GateRequirementOriginType1 | GateRequirementOriginType2
+    origin: (
+        GateRequirementOriginType0
+        | GateRequirementOriginType1
+        | GateRequirementOriginType2
+        | GateRequirementOriginType3
+    )
     proposed_at: datetime.datetime
     requirement: (
         GateRequirementType0
@@ -98,6 +104,7 @@ class GateRequirementEntry:
         from ..models.gate_requirement_latest_result import GateRequirementLatestResult  # noqa: PLC0415
         from ..models.gate_requirement_origin_type_0 import GateRequirementOriginType0  # noqa: PLC0415
         from ..models.gate_requirement_origin_type_1 import GateRequirementOriginType1  # noqa: PLC0415
+        from ..models.gate_requirement_origin_type_2 import GateRequirementOriginType2  # noqa: PLC0415
         from ..models.gate_requirement_person import GateRequirementPerson  # noqa: PLC0415
         from ..models.gate_requirement_type_0 import GateRequirementType0  # noqa: PLC0415
         from ..models.gate_requirement_type_1 import GateRequirementType1  # noqa: PLC0415
@@ -116,6 +123,8 @@ class GateRequirementEntry:
         if isinstance(self.origin, GateRequirementOriginType0):
             origin = self.origin.to_dict()
         elif isinstance(self.origin, GateRequirementOriginType1):
+            origin = self.origin.to_dict()
+        elif isinstance(self.origin, GateRequirementOriginType2):
             origin = self.origin.to_dict()
         else:
             origin = self.origin.to_dict()
@@ -218,6 +227,7 @@ class GateRequirementEntry:
         from ..models.gate_requirement_origin_type_0 import GateRequirementOriginType0  # noqa: PLC0415
         from ..models.gate_requirement_origin_type_1 import GateRequirementOriginType1  # noqa: PLC0415
         from ..models.gate_requirement_origin_type_2 import GateRequirementOriginType2  # noqa: PLC0415
+        from ..models.gate_requirement_origin_type_3 import GateRequirementOriginType3  # noqa: PLC0415
         from ..models.gate_requirement_person import GateRequirementPerson  # noqa: PLC0415
         from ..models.gate_requirement_type_0 import GateRequirementType0  # noqa: PLC0415
         from ..models.gate_requirement_type_1 import GateRequirementType1  # noqa: PLC0415
@@ -236,7 +246,12 @@ class GateRequirementEntry:
 
         def _parse_origin(
             data: object,
-        ) -> GateRequirementOriginType0 | GateRequirementOriginType1 | GateRequirementOriginType2:
+        ) -> (
+            GateRequirementOriginType0
+            | GateRequirementOriginType1
+            | GateRequirementOriginType2
+            | GateRequirementOriginType3
+        ):
             try:
                 if not isinstance(data, dict):
                     raise TypeError()
@@ -257,13 +272,23 @@ class GateRequirementEntry:
                 return componentsschemas_gate_requirement_origin_type_1
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                componentsschemas_gate_requirement_origin_type_2 = (
+                    GateRequirementOriginType2.from_dict(data)
+                )
+
+                return componentsschemas_gate_requirement_origin_type_2
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
             if not isinstance(data, dict):
                 raise TypeError()
-            componentsschemas_gate_requirement_origin_type_2 = GateRequirementOriginType2.from_dict(
+            componentsschemas_gate_requirement_origin_type_3 = GateRequirementOriginType3.from_dict(
                 data
             )
 
-            return componentsschemas_gate_requirement_origin_type_2
+            return componentsschemas_gate_requirement_origin_type_3
 
         origin = _parse_origin(d.pop("origin"))
 

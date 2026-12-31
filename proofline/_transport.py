@@ -30,6 +30,7 @@ from pydantic import (
     model_validator,
 )
 
+from ._frames import guarded
 from ._generated.models import (
     RefusedEnvironment,
     RunNowRefusalViewType0,
@@ -48,7 +49,7 @@ from ._generated.types import Unset
 from ._sync_http import IO_DEADLINE
 from ._sync_http import Transport as SyncHTTPTransport
 
-VERSION = "13.5.4"
+VERSION = "14.0.0"
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 WEEKDAY = r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)"
 FULL_WEEKDAY = r"(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"
@@ -173,6 +174,7 @@ CONFIGURATION_PROBLEMS: dict[str, type[ConfigurationProblem]] = {
 
 DEADLINE: ContextVar[float | None] = ContextVar("proofline_request_deadline", default=None)
 RETRY_READS: ContextVar[bool] = ContextVar("proofline_retry_reads", default=True)
+ACCEPT_NOT_MODIFIED: ContextVar[bool] = ContextVar("proofline_accept_not_modified", default=False)
 T = TypeVar("T")
 P = ParamSpec("P")
 
@@ -182,6 +184,13 @@ class RevisionResponse(Generic[T]):
     """A decoded response body and its quoted ETag, if present."""
 
     body: T
+    etag: str | None
+
+
+@dataclass(frozen=True)
+class NotModified:
+    """The resource still matches ``if_none_match``. Reuse the cached body."""
+
     etag: str | None
 
 
@@ -253,6 +262,7 @@ def token_value(token: str | SecretStr | None) -> SecretStr:
 def warn_ignored_base_url(init: Callable[P, None]) -> Callable[P, None]:
     """Check keyword presence before Python fills in the public base_url default."""
 
+    @guarded
     @wraps(init)
     def wrapped(*args: P.args, **kwargs: P.kwargs) -> None:
         if "base_url" not in kwargs:
@@ -263,7 +273,7 @@ def warn_ignored_base_url(init: Callable[P, None]) -> Callable[P, None]:
                 warnings.warn(
                     "PROOFLINE_BASE_URL is not used by the Python SDK. "
                     "To use a different server, pass base_url explicitly.",
-                    stacklevel=2,
+                    stacklevel=3,
                 )
         init(*args, **kwargs)
 
@@ -360,6 +370,24 @@ def operation_errors() -> Iterator[None]:
         raise network_error(error) from None
     except Exception:
         raise invalid_response() from None
+
+
+@contextmanager
+def accept_not_modified() -> Iterator[None]:
+    marker = ACCEPT_NOT_MODIFIED.set(True)
+    try:
+        yield
+    finally:
+        ACCEPT_NOT_MODIFIED.reset(marker)
+
+
+def not_modified(request: httpx2.Request, response: httpx2.Response) -> bool:
+    """Whether a 304 answers the validator that a conditional read sent."""
+    return (
+        response.status_code == 304
+        and ACCEPT_NOT_MODIFIED.get()
+        and "If-None-Match" in request.headers
+    )
 
 
 def timeout_error() -> ProoflineError:
@@ -722,7 +750,8 @@ class RetryTransport(httpx2.BaseTransport):
                 response = self._inner.handle_request(request)
             finally:
                 IO_DEADLINE.reset(marker)
-            if 300 <= response.status_code < 400:
+            unchanged = not_modified(request, response)
+            if 300 <= response.status_code < 400 and not unchanged:
                 response.close()
                 raise redirect_error(response.status_code) from None
             if encoded_response(response):
@@ -732,7 +761,7 @@ class RetryTransport(httpx2.BaseTransport):
                 response.close()
                 raise unreadable_problem(response.status_code)
             response.stream = DeadlineStream(response.stream, response.status_code, deadline)
-            if 200 <= response.status_code < 300:
+            if unchanged or 200 <= response.status_code < 300:
                 return response
             try:
                 response.read()
@@ -775,7 +804,8 @@ class AsyncRetryTransport(httpx2.AsyncBaseTransport):
                     response = await self._inner.handle_async_request(request)
             except TimeoutError:
                 raise httpx2.ReadTimeout("The request deadline expired.") from None
-            if 300 <= response.status_code < 400:
+            unchanged = not_modified(request, response)
+            if 300 <= response.status_code < 400 and not unchanged:
                 await response.aclose()
                 raise redirect_error(response.status_code) from None
             if encoded_response(response):
@@ -785,7 +815,7 @@ class AsyncRetryTransport(httpx2.AsyncBaseTransport):
                 await response.aclose()
                 raise unreadable_problem(response.status_code)
             response.stream = AsyncDeadlineStream(response.stream, response.status_code, deadline)
-            if 200 <= response.status_code < 300:
+            if unchanged or 200 <= response.status_code < 300:
                 return response
             try:
                 await response.aread()

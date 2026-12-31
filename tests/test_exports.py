@@ -141,6 +141,48 @@ def test_invalid_csv_retains_typed_error(text: str) -> None:
     assert caught.value.status == 200
 
 
+def ndjson_response(text: str) -> httpx2.Response:
+    return httpx2.Response(
+        200,
+        content=text.encode(),
+        headers={
+            "Content-Type": "application/x-ndjson",
+            "X-Proofline-Export-Version": "1",
+            "X-Proofline-Export-Settled-Until": "2026-11-16T00:00:00Z",
+        },
+    )
+
+
+@pytest.mark.parametrize("literal", ["NaN", "Infinity", "-Infinity"])
+@pytest.mark.parametrize("value", ["{}", '{"nested": [1, {}]}'])
+def test_ndjson_refuses_non_finite_literals(literal: str, value: str) -> None:
+    metric = value.replace("{}", literal)
+    text = f'{{"dataset_version": "1"}}\n{{"dataset_version": "1", "metric": {metric}}}\n'
+    with pytest.raises(ProoflineError) as caught:
+        decode_export(ndjson_response(text), "ndjson", "reviews")
+    assert caught.value.type == "urn:proofline:sdk:invalid-response"
+    assert caught.value.status == 200
+
+
+def test_ndjson_preserves_finite_numbers_and_quoted_text() -> None:
+    claim = "NaN, Infinity and -Infinity\u2028next\u2029last\u0085end"
+    text = (
+        f'{{"dataset_version": "1", "metrics": [0, -2, 1.5, -2.5e-3, 1e308], "claim": "{claim}"}}\n'
+    )
+    page = decode_export(ndjson_response(text), "ndjson", "reviews")
+    assert page.rows == [
+        {"dataset_version": "1", "metrics": [0, -2, 1.5, -0.0025, 1e308], "claim": claim}
+    ]
+    assert page.text == text
+
+
+def test_csv_keeps_non_finite_words_as_text() -> None:
+    page = decode_export(
+        response("dataset_version,a,b,c\n1,NaN,Infinity,-Infinity\n"), "csv", "reviews"
+    )
+    assert page.rows == [{"dataset_version": "1", "a": "NaN", "b": "Infinity", "c": "-Infinity"}]
+
+
 def test_csv_parser_matches_standard_dialect() -> None:
     from proofline._csv import parse_csv
 

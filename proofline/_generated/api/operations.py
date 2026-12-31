@@ -4,6 +4,7 @@ from typing import Literal, cast
 from uuid import UUID
 
 from ... import _transport
+from ..._frames import guard_public_methods
 from ..client import AuthenticatedClient
 from ..models.accept_link import AcceptLink
 from ..models.accepted_enterprise_link import AcceptedEnterpriseLink
@@ -31,6 +32,8 @@ from ..models.automatic_fix_rule_page import AutomaticFixRulePage
 from ..models.aws_connection_rename import AwsConnectionRename
 from ..models.aws_connection_rename_receipt import AwsConnectionRenameReceipt
 from ..models.aws_connection_view import AwsConnectionView
+from ..models.aws_install_files import AwsInstallFiles
+from ..models.aws_inventory_repair_change import AwsInventoryRepairChange
 from ..models.azure_connection import AzureConnection
 from ..models.azure_monitor_intake_issued import AzureMonitorIntakeIssued
 from ..models.azure_monitor_intake_page import AzureMonitorIntakePage
@@ -38,6 +41,8 @@ from ..models.azure_revocation import AzureRevocation
 from ..models.begin_customer_slack_installation import BeginCustomerSlackInstallation
 from ..models.begin_shared_slack_installation import BeginSharedSlackInstallation
 from ..models.clerk_enterprise_connection_view import ClerkEnterpriseConnectionView
+from ..models.closed_review_candidates import ClosedReviewCandidates
+from ..models.closed_review_started import ClosedReviewStarted
 from ..models.cloud_build_binding_retired import CloudBuildBindingRetired
 from ..models.cloud_monitoring_intake_issued import CloudMonitoringIntakeIssued
 from ..models.cloud_monitoring_intake_page import CloudMonitoringIntakePage
@@ -91,6 +96,7 @@ from ..models.deleted_scan_ticket_destination import DeletedScanTicketDestinatio
 from ..models.delivery_configuration_v2 import DeliveryConfigurationV2
 from ..models.delivery_stall_threshold import DeliveryStallThreshold
 from ..models.delivery_stall_threshold_request import DeliveryStallThresholdRequest
+from ..models.delivery_target_mapping_request import DeliveryTargetMappingRequest
 from ..models.deploy_signals_request import DeploySignalsRequest
 from ..models.deploy_signals_response import DeploySignalsResponse
 from ..models.describe_configuration_operation_map_of_string import (
@@ -164,6 +170,7 @@ from ..models.notification_email_domain_page import NotificationEmailDomainPage
 from ..models.notification_google_consent import NotificationGoogleConsent
 from ..models.notification_google_link_availability import NotificationGoogleLinkAvailability
 from ..models.notification_google_status import NotificationGoogleStatus
+from ..models.open_aws_inventory_repair_change import OpenAwsInventoryRepairChange
 from ..models.open_findings import OpenFindings
 from ..models.organization_api_key_page import OrganizationApiKeyPage
 from ..models.organization_api_key_receipt import OrganizationApiKeyReceipt
@@ -201,6 +208,7 @@ from ..models.recheck_list import RecheckList
 from ..models.recheck_request import RecheckRequest
 from ..models.recheck_result import RecheckResult
 from ..models.remove_request import RemoveRequest
+from ..models.report_setup_plan_result import ReportSetupPlanResult
 from ..models.repository_address import RepositoryAddress
 from ..models.repository_cluster_page import RepositoryClusterPage
 from ..models.repository_configuration_overrides import RepositoryConfigurationOverrides
@@ -208,6 +216,7 @@ from ..models.repository_file_validation import RepositoryFileValidation
 from ..models.repository_grant_view import RepositoryGrantView
 from ..models.repository_list_page import RepositoryListPage
 from ..models.repository_scan_ticket_authorization import RepositoryScanTicketAuthorization
+from ..models.rescan_window import RescanWindow
 from ..models.resource_kind import ResourceKind
 from ..models.resource_removed import ResourceRemoved
 from ..models.review_candidates import ReviewCandidates
@@ -247,13 +256,20 @@ from ..models.service_account_disabled import ServiceAccountDisabled
 from ..models.service_account_grant_revoked import ServiceAccountGrantRevoked
 from ..models.service_account_inventory_page import ServiceAccountInventoryPage
 from ..models.service_account_view import ServiceAccountView
+from ..models.set_aws_public_access_buckets_request import SetAwsPublicAccessBucketsRequest
 from ..models.set_aws_reads_request import SetAwsReadsRequest
 from ..models.set_aws_versioning_buckets_request import SetAwsVersioningBucketsRequest
 from ..models.set_gate_requirement_policy import SetGateRequirementPolicy
 from ..models.set_gcp_credential_path import SetGcpCredentialPath
 from ..models.set_installer_request import SetInstallerRequest
+from ..models.set_setup_deployment_target_request import SetSetupDeploymentTargetRequest
+from ..models.set_setup_deployment_target_response import SetSetupDeploymentTargetResponse
 from ..models.setup_candidates import SetupCandidates
 from ..models.setup_conversation import SetupConversation
+from ..models.setup_deployment_targets_response import SetupDeploymentTargetsResponse
+from ..models.setup_discovery import SetupDiscovery
+from ..models.setup_plan import SetupPlan
+from ..models.setup_plan_list import SetupPlanList
 from ..models.severity import Severity
 from ..models.slack_credentials_accepted import SlackCredentialsAccepted
 from ..models.slack_installation import SlackInstallation
@@ -268,10 +284,13 @@ from ..models.sso_connection_view import SsoConnectionView
 from ..models.sso_domain_challenge import SsoDomainChallenge
 from ..models.sso_enforcement_disabled import SsoEnforcementDisabled
 from ..models.sso_enforcement_update import SsoEnforcementUpdate
+from ..models.sso_link_ended import SsoLinkEnded
+from ..models.sso_link_page import SsoLinkPage
 from ..models.start_request import StartRequest
 from ..models.start_sentry_consent import StartSentryConsent
 from ..models.started import Started
 from ..models.stored_secret import StoredSecret
+from ..models.submit_setup_plan import SubmitSetupPlan
 from ..models.telemetry_connection_view import TelemetryConnectionView
 from ..models.telemetry_credentials import TelemetryCredentials
 from ..models.telemetry_credentials_stored import TelemetryCredentialsStored
@@ -301,6 +320,7 @@ from .default import (
     begin_customer_slack_installation as operation_begin_customer_slack_installation,
 )
 from .default import begin_shared_slack_installation as operation_begin_shared_slack_installation
+from .default import cancel_setup_plan as operation_cancel_setup_plan
 from .default import cancel_slack_installation as operation_cancel_slack_installation
 from .default import clear_alarm_watch as operation_clear_alarm_watch
 from .default import (
@@ -378,11 +398,13 @@ from .default import (
 from .default import (
     end_delivery_target_gate_requirement_exception as operation_end_delivery_target_gate_requirement_exception,
 )
+from .default import end_organization_sso_link as operation_end_organization_sso_link
 from .default import find_repository_reviews as operation_find_repository_reviews
 from .default import (
     get_active_security_policy_revision as operation_get_active_security_policy_revision,
 )
 from .default import get_architecture_document as operation_get_architecture_document
+from .default import get_aws_install_files as operation_get_aws_install_files
 from .default import get_commit_deploy_verifications as operation_get_commit_deploy_verifications
 from .default import get_config as operation_get_config
 from .default import get_configuration_approval as operation_get_configuration_approval
@@ -414,6 +436,8 @@ from .default import get_review_rules_applied as operation_get_review_rules_appl
 from .default import get_review_status as operation_get_review_status
 from .default import get_scan_ticket_authorization as operation_get_scan_ticket_authorization
 from .default import get_setup_conversation as operation_get_setup_conversation
+from .default import get_setup_discovery as operation_get_setup_discovery
+from .default import get_setup_plan as operation_get_setup_plan
 from .default import get_setup_status as operation_get_setup_status
 from .default import get_walkthrough as operation_get_walkthrough
 from .default import get_wiki_page as operation_get_wiki_page
@@ -429,10 +453,14 @@ from .default import list_agent_identities as operation_list_agent_identities
 from .default import list_agent_vendor_connections as operation_list_agent_vendor_connections
 from .default import list_automatic_fix_rules as operation_list_automatic_fix_rules
 from .default import list_azure_monitor_intakes as operation_list_azure_monitor_intakes
+from .default import list_closed_review_candidates as operation_list_closed_review_candidates
 from .default import list_cloud_monitoring_intakes as operation_list_cloud_monitoring_intakes
 from .default import list_configuration_operations as operation_list_configuration_operations
 from .default import list_customer_mcp_servers as operation_list_customer_mcp_servers
 from .default import list_enterprise_organizations as operation_list_enterprise_organizations
+from .default import (
+    list_enterprise_organizations_legacy as operation_list_enterprise_organizations_legacy,
+)
 from .default import list_enterprise_rules as operation_list_enterprise_rules
 from .default import list_environments as operation_list_environments
 from .default import list_inherited_enterprise_rules as operation_list_inherited_enterprise_rules
@@ -449,6 +477,7 @@ from .default import list_organization_members as operation_list_organization_me
 from .default import list_organization_memory as operation_list_organization_memory
 from .default import list_organization_roles as operation_list_organization_roles
 from .default import list_organization_rules as operation_list_organization_rules
+from .default import list_organization_sso_links as operation_list_organization_sso_links
 from .default import list_organizations as operation_list_organizations
 from .default import list_postgres_catalog_bindings as operation_list_postgres_catalog_bindings
 from .default import list_rechecks as operation_list_rechecks
@@ -462,12 +491,18 @@ from .default import list_scan_ticket_destinations as operation_list_scan_ticket
 from .default import list_scim_tokens as operation_list_scim_tokens
 from .default import list_service_accounts as operation_list_service_accounts
 from .default import list_setup_candidates as operation_list_setup_candidates
+from .default import list_setup_deployment_targets as operation_list_setup_deployment_targets
+from .default import list_setup_plans as operation_list_setup_plans
 from .default import list_wiki_pages as operation_list_wiki_pages
+from .default import open_aws_inventory_repair_change as operation_open_aws_inventory_repair_change
 from .default import patch_config as operation_patch_config
 from .default import patch_notification_defaults as operation_patch_notification_defaults
 from .default import patch_repo_config as operation_patch_repo_config
 from .default import plan_configuration as operation_plan_configuration
 from .default import plan_enterprise_configuration as operation_plan_enterprise_configuration
+from .default import (
+    plan_enterprise_configuration_legacy as operation_plan_enterprise_configuration_legacy,
+)
 from .default import plan_organization_configuration as operation_plan_organization_configuration
 from .default import plan_repository_configuration as operation_plan_repository_configuration
 from .default import propose_configuration_change as operation_propose_configuration_change
@@ -493,12 +528,15 @@ from .default import (
 )
 from .default import replace_repo_config as operation_replace_repo_config
 from .default import replace_telemetry_credentials as operation_replace_telemetry_credentials
+from .default import report_setup_plan_result as operation_report_setup_plan_result
+from .default import request_closed_first_review as operation_request_closed_first_review
 from .default import (
     request_learning_decision_handoff as operation_request_learning_decision_handoff,
 )
 from .default import request_pull_review as operation_request_pull_review
 from .default import request_recheck as operation_request_recheck
 from .default import request_scan as operation_request_scan
+from .default import rescan_setup_discovery as operation_rescan_setup_discovery
 from .default import resolve_source_repository as operation_resolve_source_repository
 from .default import retire_cloud_build_binding as operation_retire_cloud_build_binding
 from .default import revoke_automatic_fix_rule as operation_revoke_automatic_fix_rule
@@ -523,6 +561,7 @@ from .default import save_code_janitor_setup as operation_save_code_janitor_setu
 from .default import save_github_issues as operation_save_github_issues
 from .default import send_setup_message as operation_send_setup_message
 from .default import set_aws_installer as operation_set_aws_installer
+from .default import set_aws_public_access_buckets as operation_set_aws_public_access_buckets
 from .default import set_aws_reads as operation_set_aws_reads
 from .default import set_aws_versioning_buckets as operation_set_aws_versioning_buckets
 from .default import (
@@ -537,11 +576,13 @@ from .default import (
 )
 from .default import set_investigations_channel as operation_set_investigations_channel
 from .default import set_organization_secret as operation_set_organization_secret
+from .default import set_setup_deployment_target as operation_set_setup_deployment_target
 from .default import start_external_connection as operation_start_external_connection
 from .default import (
     start_my_notification_google_link as operation_start_my_notification_google_link,
 )
 from .default import start_sentry_consent as operation_start_sentry_consent
+from .default import submit_setup_plan as operation_submit_setup_plan
 from .default import supply_slack_credentials as operation_supply_slack_credentials
 from .default import unlink_enterprise_organization as operation_unlink_enterprise_organization
 from .default import unlink_organization_enterprise as operation_unlink_organization_enterprise
@@ -550,6 +591,9 @@ from .default import update_audit_cadence as operation_update_audit_cadence
 from .default import update_automatic_fix_rule as operation_update_automatic_fix_rule
 from .default import update_code_janitor_settings as operation_update_code_janitor_settings
 from .default import update_environment as operation_update_environment
+from .default import (
+    update_environment_delivery_target_mapping as operation_update_environment_delivery_target_mapping,
+)
 from .default import update_environment_review_focus as operation_update_environment_review_focus
 from .default import update_organization_role as operation_update_organization_role
 from .default import update_personal_notifications as operation_update_personal_notifications
@@ -580,6 +624,7 @@ from .default import (
 )
 
 
+@guard_public_methods
 class Operations:
     _api: AuthenticatedClient
 
@@ -805,6 +850,28 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(SlackInstallation, response.parsed)
 
+    def cancel_setup_plan(
+        self,
+        org_id: UUID,
+        plan_id: UUID,
+    ) -> SetupPlan:
+        """Cancel a setup plan
+
+        Cancels your pending plan or stops further work on an applied plan. This leaves existing resources
+        unchanged. Requires an administrator’s setup:write approval for all repositories.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        plan_id = _transport.path_uuid("plan_id", plan_id)
+        with _transport.operation_errors():
+            response = operation_cancel_setup_plan.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                plan_id=plan_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupPlan, response.parsed)
+
     def cancel_slack_installation(
         self,
         org_id: UUID,
@@ -933,14 +1000,6 @@ class Operations:
 
         Save or update an organization's OIDC single sign-on connection. Requires a fresh full browser
         session for an organization administrator.
-
-        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
-        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
-        General & Notifications → Private beta, select Show features in private beta if the list is
-        collapsed, then select Request access for Enterprise IAM.
-
-        After access ends, authorized users can still read SSO status and organization administrators can
-        disable SSO enforcement.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         with _transport.operation_errors():
@@ -1098,8 +1157,9 @@ class Operations:
     ) -> AwsConnectionView:
         """Start or resume an AWS connection
 
-        Requires a fresh administrator browser session for integration_trust approval. Changes the setup
-        recorded in Proofline. Installing or updating the role in AWS is a separate step.
+        Supply a 12-digit aws_account_id and at least one region. Returns id, external_id and role_name for
+        that account. Requires an organization-wide setup:write approval and cloud:connect. A fresh
+        administrator browser session can also start an unnamed connection.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         with _transport.operation_errors():
@@ -2169,14 +2229,6 @@ class Operations:
 
         Require members of an organization to hold a live single sign-on assertion. Requires a fresh full
         browser session for an organization administrator holding a live assertion.
-
-        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
-        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
-        General & Notifications → Private beta, select Show features in private beta if the list is
-        collapsed, then select Request access for Enterprise IAM.
-
-        After access ends, authorized users can still read SSO status and organization administrators can
-        disable SSO enforcement.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         with _transport.operation_errors():
@@ -2222,6 +2274,29 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(GateRequirementException, response.parsed)
+
+    def end_organization_sso_link(
+        self,
+        org_id: UUID,
+        link_id: UUID,
+    ) -> SsoLinkEnded:
+        """End a company sign-in link
+
+        End one person's link to the organization's identity provider, with the single sign-on sessions and
+        enterprise MCP tokens that came from it. The person's next company sign-in creates a new link.
+        Requires a fresh full browser session for an organization owner.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        link_id = _transport.path_uuid("link_id", link_id)
+        with _transport.operation_errors():
+            response = operation_end_organization_sso_link.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                link_id=link_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SsoLinkEnded, response.parsed)
 
     def find_repository_reviews(
         self,
@@ -2294,6 +2369,41 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ArchitectureDocument, response.parsed)
+
+    def get_aws_install_files(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+        *,
+        account: str,
+        boundary: str | Unset = "",
+        installed: bool | Unset = False,
+        inventory_regions: None | str | Unset = UNSET,
+        profile: str | Unset = "",
+        region: str,
+    ) -> AwsInstallFiles:
+        """Render AWS connection installation files
+
+        Returns CloudFormation and Terraform for the connection's read role. Omit inventory_regions to leave
+        out the inventory grant. No change is applied in AWS.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        conn_id = _transport.path_uuid("conn_id", conn_id)
+        with _transport.operation_errors():
+            response = operation_get_aws_install_files.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+                account=account,
+                boundary=boundary,
+                installed=installed,
+                inventory_regions=inventory_regions,
+                profile=profile,
+                region=region,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AwsInstallFiles, response.parsed)
 
     def get_commit_deploy_verifications(
         self,
@@ -2413,6 +2523,8 @@ class Operations:
     def get_configuration_schema(
         self,
         org_id: UUID,
+        *,
+        if_none_match: str | Unset = UNSET,
     ) -> ConfigurationSchema:
         """Read the settings registry
 
@@ -2425,10 +2537,38 @@ class Operations:
             response = operation_get_configuration_schema.sync_detailed(
                 client=self._api,
                 org_id=org_id,
+                if_none_match=if_none_match,
             )
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ConfigurationSchema, response.parsed)
+
+    def get_configuration_schema_with_revision(
+        self,
+        org_id: UUID,
+        *,
+        if_none_match: str | Unset = UNSET,
+    ) -> _transport.RevisionResponse[ConfigurationSchema] | _transport.NotModified:
+        """Read the settings registry
+
+        Returns every setting with its layers, default, JSON Schema, approval category and whether
+        `.proofline.yaml` may set it, plus the schema of each layer's document. The registry is the same for
+        every organization. Its revision changes with any declaration or default.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors(), _transport.accept_not_modified():
+            response = operation_get_configuration_schema.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                if_none_match=if_none_match,
+            )
+            if response.status_code == 304:
+                return _transport.NotModified(response.headers.get("ETag"))
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(ConfigurationSchema, response.parsed), response.headers.get("ETag")
+            )
 
     def get_effective_configuration(
         self,
@@ -2482,8 +2622,10 @@ class Operations:
     ) -> DeliveryConfigurationV2:
         """Read an environment's delivery configuration
 
-        Returns the latest immutable typed delivery-configuration snapshot for an environment. Requires a
-        browser session with access to the organization.
+        Returns the latest immutable typed delivery-configuration snapshot for an environment. A target
+        whose repository you cannot read on its source host, or whose access cannot be confirmed, has an
+        empty release label and GitHub Environment. Requires a browser session with access to the
+        organization or an unrestricted org:read bearer.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         env_id = _transport.path_uuid("env_id", env_id)
@@ -2945,6 +3087,56 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(SetupConversation, response.parsed)
 
+    def get_setup_discovery(
+        self,
+        org_id: UUID,
+        *,
+        query: None | str | Unset = UNSET,
+    ) -> SetupDiscovery:
+        """Read discovered environments
+
+        Read what Proofline already found in the repositories the approving administrator can read: GitHub
+        Environments and GitLab environments, deploy triggers, AWS accounts and regions, and EKS and GKE
+        clusters. Each environment carries its source and when it was first seen; every other fact carries
+        the commit and time of its scan. A null list was not recorded by that scan, so request a rescan.
+        Discovery suggests environments and proves no cloud resource exists. Omit query or supply 1 to 100
+        characters after trimming to match repository paths. Returns at most 50 repositories and reports
+        whether more matched. Text under untrusted_text is provider data. Reading starts no scan. Requires
+        setup:write for all repositories and the approving administrator’s active browser session.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = operation_get_setup_discovery.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                query=query,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupDiscovery, response.parsed)
+
+    def get_setup_plan(
+        self,
+        org_id: UUID,
+        plan_id: UUID,
+    ) -> SetupPlan:
+        """Read a setup plan
+
+        Returns your plan, its current state and the text to show the person. Requires an administrator’s
+        setup:write approval for all repositories.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        plan_id = _transport.path_uuid("plan_id", plan_id)
+        with _transport.operation_errors():
+            response = operation_get_setup_plan.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                plan_id=plan_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupPlan, response.parsed)
+
     def get_setup_status(
         self,
         org_id: UUID,
@@ -3302,9 +3494,10 @@ class Operations:
 
         Lists the unrevoked Azure Monitor alert intakes of one recorded Azure connection, oldest first, each
         with its newest refusal still in force. An intake's credential is shown once at creation and is
-        never listed. Use an organization session or unrestricted org:read bearer. A connection outside the
-        organization or of another provider returns not_found. Each page contains at most 100 intakes.
-        Follow next_cursor.
+        never listed. A browser needs the organization administrator permission; an API token with org:read
+        reads only while the person who granted it administers the organization. A token limited to some
+        repositories is refused. A connection outside the organization or of another provider returns
+        not_found. Each page contains at most 100 intakes. Follow next_cursor.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         connection_id = _transport.path_uuid("connection_id", connection_id)
@@ -3320,6 +3513,27 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(AzureMonitorIntakePage, response.parsed)
 
+    def list_closed_review_candidates(
+        self,
+        org_id: UUID,
+    ) -> ClosedReviewCandidates:
+        """List closed changes for a private first review
+
+        Returns up to five recently closed pull requests or merge requests a private first review can run
+        on, newest first, from the repositories the token's holder can read now. The list is empty while an
+        open one Proofline can review exists; an open one from a fork, a bot or an author without a seat
+        does not empty it. `model_warning` says why no model can review a repository now.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = operation_list_closed_review_candidates.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ClosedReviewCandidates, response.parsed)
+
     def list_cloud_monitoring_intakes(
         self,
         org_id: UUID,
@@ -3332,9 +3546,10 @@ class Operations:
 
         Lists the unrevoked Cloud Monitoring alert intakes of one recorded Google Cloud connection, oldest
         first, each with its newest refusal of the last 7 days. An intake's credential is shown once at
-        creation and is never listed. Use an organization session or unrestricted org:read bearer. A
-        connection outside the organization or of another provider returns not_found. Each page contains at
-        most 100 intakes. Follow next_cursor.
+        creation and is never listed. A browser needs the organization administrator permission; an API
+        token with org:read reads only while the person who granted it administers the organization. A token
+        limited to some repositories is refused. A connection outside the organization or of another
+        provider returns not_found. Each page contains at most 100 intakes. Follow next_cursor.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         connection_id = _transport.path_uuid("connection_id", connection_id)
@@ -3412,7 +3627,7 @@ class Operations:
 
     def list_enterprise_organizations(
         self,
-        enterprise_id: UUID,
+        enterprise: UUID,
         *,
         cursor: None | str | Unset = UNSET,
         limit: int | None | Unset = UNSET,
@@ -3425,9 +3640,33 @@ class Operations:
         with cursor pagination. An enterprise administrator's session or an enterprise read grant for this
         enterprise can call it.
         """
-        enterprise_id = _transport.path_uuid("enterprise_id", enterprise_id)
+        enterprise = _transport.path_uuid("enterprise", enterprise)
         with _transport.operation_errors():
             response = operation_list_enterprise_organizations.sync_detailed(
+                client=self._api,
+                enterprise=enterprise,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(EnterpriseOrganizationPage, response.parsed)
+
+    def list_enterprise_organizations_legacy(
+        self,
+        enterprise_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> EnterpriseOrganizationPage:
+        """List enterprise organizations (deprecated)
+
+        Use GET /v2/enterprises/{enterprise}/organizations. This alias remains available for one SDK
+        release.
+        """
+        enterprise_id = _transport.path_uuid("enterprise_id", enterprise_id)
+        with _transport.operation_errors():
+            response = operation_list_enterprise_organizations_legacy.sync_detailed(
                 client=self._api,
                 enterprise_id=enterprise_id,
                 cursor=cursor,
@@ -3738,11 +3977,12 @@ class Operations:
         """List the organization's memory entries
 
         Lists one page of the policy, decision, Kian runtime and observation entries the signed-in person
-        can read in the organization's versioned memory, at one committed snapshot. Proofline checks each
-        repository and environment against the person's current source grants. A CLI sign-in omits projects
-        that require a source grant from a browser session. Supply repository_id to list one repository.
-        Pass next_cursor as cursor to continue the same snapshot. Organization, CI job and service account
-        tokens are refused. The organization must have access to the Memory private beta. Without access, an
+        can read in the organization's versioned memory, at one committed snapshot. A decision carries the
+        opening words of the finding it answers when its file records them. Proofline checks each repository
+        and environment against the person's current source grants. A CLI sign-in omits projects that
+        require a source grant from a browser session. Supply repository_id to list one repository. Pass
+        next_cursor as cursor to continue the same snapshot. Organization, CI job and service account tokens
+        are refused. The organization must have access to the Memory private beta. Without access, an
         otherwise authorized request returns HTTP 403 with `private_beta_required`. An organization
         administrator can open Settings → Workspace → General & Notifications → Private beta, select Show
         features in private beta if the list is collapsed, then select Request access for Memory.
@@ -3809,6 +4049,30 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationRulePage, response.parsed)
+
+    def list_organization_sso_links(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | Unset | UUID = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> SsoLinkPage:
+        """List company sign-in links
+
+        List the people whose accounts are linked to the organization's identity provider, newest link
+        first. Ended links are left out. Requires a fresh full browser session for an organization owner.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = operation_list_organization_sso_links.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SsoLinkPage, response.parsed)
 
     def list_organizations(
         self,
@@ -4102,6 +4366,49 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(SetupCandidates, response.parsed)
 
+    def list_setup_deployment_targets(
+        self,
+        org_id: UUID,
+    ) -> SetupDeploymentTargetsResponse:
+        """List per-repository setup deployment targets
+
+        Returns each readable connected repository's recorded setup deployment target (`supported_cloud`,
+        named `other_host`, `nothing_deployed`, or `later`) together with the server-evaluated `finished_as`
+        status. Requires an organization administrator browser session or an organization-wide `setup:write`
+        grant with a live approving administrator session. Reads only.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = operation_list_setup_deployment_targets.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupDeploymentTargetsResponse, response.parsed)
+
+    def list_setup_plans(
+        self,
+        org_id: UUID,
+        *,
+        before: None | Unset | UUID = UNSET,
+    ) -> SetupPlanList:
+        """List your setup plans
+
+        Returns up to 20 plans in descending ID order. Pass next_before as before until next_before is null.
+        Requires an administrator’s setup:write approval for all repositories.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = operation_list_setup_plans.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                before=before,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupPlanList, response.parsed)
+
     def list_wiki_pages(
         self,
         org_id: UUID,
@@ -4126,6 +4433,33 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(WikiPages, response.parsed)
+
+    def open_aws_inventory_repair_change(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+        *,
+        body: OpenAwsInventoryRepairChange,
+    ) -> AwsInventoryRepairChange:
+        """Open a draft change with an AWS connection's repair policy
+
+        Opens a draft pull request or merge request that adds the Terraform policy for the connection's
+        refused reads to one `.tf` file in a connected repository. Repeating the request for the same file
+        and policy returns the change that is already there. Takes a fresh browser session of an
+        organization administrator.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        conn_id = _transport.path_uuid("conn_id", conn_id)
+        with _transport.operation_errors():
+            response = operation_open_aws_inventory_repair_change.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AwsInventoryRepairChange, response.parsed)
 
     def patch_config(
         self,
@@ -4296,7 +4630,7 @@ class Operations:
 
     def plan_enterprise_configuration(
         self,
-        enterprise_id: UUID,
+        enterprise: UUID,
         *,
         body: EnterpriseConfigurationPlanRequest,
     ) -> EnterpriseConfigurationPlan:
@@ -4306,9 +4640,32 @@ class Operations:
         administrator's full session or a grant with org:configure for this enterprise can call it. The
         preview creates no configuration, approval, audit event or workflow run.
         """
-        enterprise_id = _transport.path_uuid("enterprise_id", enterprise_id)
+        enterprise = _transport.path_uuid("enterprise", enterprise)
         with _transport.operation_errors():
             response = operation_plan_enterprise_configuration.sync_detailed(
+                client=self._api,
+                enterprise=enterprise,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(EnterpriseConfigurationPlan, response.parsed)
+
+    def plan_enterprise_configuration_legacy(
+        self,
+        enterprise_id: UUID,
+        *,
+        body: EnterpriseConfigurationPlanRequest,
+    ) -> EnterpriseConfigurationPlan:
+        """Preview enterprise configuration (deprecated)
+
+        Use POST /v2/enterprises/{enterprise}/config:plan instead. This compatibility route previews the
+        current snapshot without saving changes. It requires the same administrator session or enterprise
+        grant with org:configure.
+        """
+        enterprise_id = _transport.path_uuid("enterprise_id", enterprise_id)
+        with _transport.operation_errors():
+            response = operation_plan_enterprise_configuration_legacy.sync_detailed(
                 client=self._api,
                 enterprise_id=enterprise_id,
                 body=body,
@@ -4439,8 +4796,11 @@ class Operations:
     ) -> DeliveryConfigurationV2:
         """Replace an environment's delivery configuration
 
-        Appends a new complete delivery-configuration snapshot for an environment. Requires a browser
-        session holding the Manage review settings permission.
+        Appends a new complete delivery-configuration snapshot for an environment. An empty release label or
+        GitHub Environment of a stored target keeps the stored name, and a target whose names you cannot see
+        has to be sent that way. Requires a browser session holding the Manage review settings permission.
+        Setting or changing a GKE adapter's cluster, endpoint or namespaces needs a fresh administrator who
+        can manage cloud connections, as connecting the project does.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         env_id = _transport.path_uuid("env_id", env_id)
@@ -5000,6 +5360,63 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(TelemetryCredentialsStored, response.parsed)
 
+    def report_setup_plan_result(
+        self,
+        org_id: UUID,
+        plan_id: UUID,
+        item_id: UUID,
+        *,
+        body: ReportSetupPlanResult,
+    ) -> SetupPlan:
+        """Report a setup plan item result
+
+        Records what the agent reported for one item. A report never completes a setup step. Requires an
+        administrator’s setup:write approval for all repositories.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        plan_id = _transport.path_uuid("plan_id", plan_id)
+        item_id = _transport.path_uuid("item_id", item_id)
+        with _transport.operation_errors():
+            response = operation_report_setup_plan_result.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                plan_id=plan_id,
+                item_id=item_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupPlan, response.parsed)
+
+    def request_closed_first_review(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        number: int,
+    ) -> ClosedReviewStarted:
+        """Start a private first review of a closed change
+
+        Reviews a change `list_closed_review_candidates` lists, at the head and base recorded when it
+        closed, or returns the review that head already has, so a repeated request returns the same review.
+        The review is private, is never posted to the pull request or merge request, reads the code only and
+        checks no environment. It uses the organization's own model and credits. A missing seat, credit or
+        model refuses the request with the reason and the fix before any review starts. Requires current
+        GitHub write access or the GitLab Developer role or higher.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        repo_id = _transport.path_uuid("repo_id", repo_id)
+        _transport.validate_path_number("number", number)
+        with _transport.operation_errors():
+            response = operation_request_closed_first_review.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                number=number,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ClosedReviewStarted, response.parsed)
+
     def request_learning_decision_handoff(
         self,
         org_id: UUID,
@@ -5042,8 +5459,9 @@ class Operations:
 
         Returns the active or result-bearing review at the live head of an open pull request or merge
         request, or creates a withheld one, so a repeated `EXISTING_OR_NEW` request returns the same review.
-        The `FULL` mode creates a new review of the whole change unless one is pending or running. Requires
-        current GitHub write access or the GitLab Developer role or higher.
+        The `FULL` mode creates a new review of the whole change unless one is pending or running. One
+        requester can start five reruns and `FULL` reviews of one commit in 24 hours; a further one gets 429
+        and starts nothing. Requires current GitHub write access or the GitLab Developer role or higher.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         repo_id = _transport.path_uuid("repo_id", repo_id)
@@ -5130,6 +5548,28 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ScanResponse, response.parsed)
+
+    def rescan_setup_discovery(
+        self,
+        org_id: UUID,
+    ) -> RescanWindow:
+        """Rescan for environments
+
+        Scan the repositories the approving administrator can read again, as Rescan workflows does in the
+        console. An organization may rescan once every 10 minutes, shared with the console. The response
+        gives next_allowed_at; a refused request answers 429 with Retry-After. Read get_setup_discovery for
+        progress and results. Requires setup:write for all repositories and a browser session that can
+        manage environments and cloud trust.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = operation_rescan_setup_discovery.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RescanWindow, response.parsed)
 
     def resolve_source_repository(
         self,
@@ -5533,11 +5973,11 @@ class Operations:
 
         Applies the answers to a finished survey's suggestions, saves the settings and, unless the mode is
         `off`, starts a pass. Requires a browser session and write access to the repository. Outside live
-        mode, a Proofline administrator can also use the App's access. Only a repository settings
-        administrator can authorize automatic drafts or test judging. A writer can turn Janitor off without
-        changing the judging policy. A newer scan or revision returns HTTP 409. The organization must have
-        access to the Code Janitor private beta. Without access, an otherwise authorized request returns
-        HTTP 403 with `private_beta_required`.
+        mode, a Proofline administrator can also use the App's access. A configured Super Admin signed in
+        within 24 hours can use the installed GitHub App instead of personal write access when Slack
+        questions are off. Only a repository settings administrator can authorize automatic drafts or test
+        judging. A writer can turn Janitor off without changing the judging policy. A newer scan or revision
+        returns HTTP 409.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         repo_id = _transport.path_uuid("repo_id", repo_id)
@@ -5617,6 +6057,33 @@ class Operations:
         conn_id = _transport.path_uuid("conn_id", conn_id)
         with _transport.operation_errors():
             response = operation_set_aws_installer.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+                body=body,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AwsConnectionView, response.parsed)
+
+    def set_aws_public_access_buckets(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+        *,
+        body: SetAwsPublicAccessBucketsRequest,
+        if_match: str,
+    ) -> AwsConnectionView:
+        """Choose S3 buckets for public access block reads
+
+        Requires a fresh administrator browser session for integration_trust approval. Changes the setup
+        recorded in Proofline. Installing or updating the role in AWS is a separate step.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        conn_id = _transport.path_uuid("conn_id", conn_id)
+        with _transport.operation_errors():
+            response = operation_set_aws_public_access_buckets.sync_detailed(
                 client=self._api,
                 org_id=org_id,
                 conn_id=conn_id,
@@ -5857,6 +6324,34 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(StoredSecret, response.parsed)
 
+    def set_setup_deployment_target(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        *,
+        body: SetSetupDeploymentTargetRequest,
+    ) -> SetSetupDeploymentTargetResponse:
+        """Set a repository's setup deployment target
+
+        Records or updates where a chosen repository deploys during setup (`supported_cloud`, named
+        `other_host`, `nothing_deployed`, or `later`) and returns the updated target with the
+        server-evaluated `finished_as` status. Never marks any environment checked or alters review
+        settings. Requires an organization administrator browser session or an organization-wide
+        `setup:write` grant with a live approving administrator session.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        repo_id = _transport.path_uuid("repo_id", repo_id)
+        with _transport.operation_errors():
+            response = operation_set_setup_deployment_target.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetSetupDeploymentTargetResponse, response.parsed)
+
     def start_external_connection(
         self,
         org_id: UUID,
@@ -5938,6 +6433,29 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(SentryConsentStarted, response.parsed)
+
+    def submit_setup_plan(
+        self,
+        org_id: UUID,
+        *,
+        body: SubmitSetupPlan,
+    ) -> SetupPlan:
+        """Record a setup plan
+
+        Records a plan without applying it. Show the person the server’s text. Retry with the same request
+        ID and content to retrieve the same plan. Requires an administrator’s setup:write approval for all
+        repositories.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = operation_submit_setup_plan.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupPlan, response.parsed)
 
     def supply_slack_credentials(
         self,
@@ -6107,10 +6625,10 @@ class Operations:
         """Save a repository's Code Janitor settings
 
         Replaces the repository's Code Janitor settings. Requires a browser session and write access to the
-        repository. Only a repository settings administrator can authorize automatic drafts or test judging.
-        A writer can turn Janitor off without changing the judging policy. A save over a newer revision
-        returns HTTP 409. The organization must have access to the Code Janitor private beta. Without
-        access, an otherwise authorized request returns HTTP 403 with `private_beta_required`.
+        repository. A configured Super Admin signed in within 24 hours can use the installed GitHub App
+        instead of personal write access when Slack questions are off. Only a repository settings
+        administrator can authorize automatic drafts or test judging. A writer can turn Janitor off without
+        changing the judging policy. A save over a newer revision returns HTTP 409.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         repo_id = _transport.path_uuid("repo_id", repo_id)
@@ -6162,6 +6680,40 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(EnvironmentDetail, response.parsed)
+
+    def update_environment_delivery_target_mapping(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        target_id: UUID,
+        *,
+        body: DeliveryTargetMappingRequest,
+    ) -> DeliveryConfigurationV2:
+        """Correct one delivery target's GitHub Actions mapping
+
+        Corrects which GitHub Environment one delivery target observes, or sets the target to workflow runs
+        only, and appends a new delivery-configuration revision. Every other target, provider binding,
+        evidence adapter, runtime adapter and deployment task service is carried over. Reviews of the
+        corrected target then open on GitHub's deployment-protection request. Send the revision you read as
+        expected_revision; another current revision receives HTTP 409. A mapping the target already has
+        returns the current snapshot and appends nothing. A target whose names you cannot see receives HTTP
+        403. Requires `MANAGE_REVIEW_SETTINGS`; a bearer needs unrestricted org:configure and an approving
+        administrator session that is still current.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        env_id = _transport.path_uuid("env_id", env_id)
+        target_id = _transport.path_uuid("target_id", target_id)
+        with _transport.operation_errors():
+            response = operation_update_environment_delivery_target_mapping.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                target_id=target_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DeliveryConfigurationV2, response.parsed)
 
     def update_environment_review_focus(
         self,
@@ -6658,6 +7210,7 @@ class Operations:
             return cast(GcpConnectionChanged, response.parsed)
 
 
+@guard_public_methods
 class AsyncOperations:
     _api: AuthenticatedClient
 
@@ -6883,6 +7436,28 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(SlackInstallation, response.parsed)
 
+    async def cancel_setup_plan(
+        self,
+        org_id: UUID,
+        plan_id: UUID,
+    ) -> SetupPlan:
+        """Cancel a setup plan
+
+        Cancels your pending plan or stops further work on an applied plan. This leaves existing resources
+        unchanged. Requires an administrator’s setup:write approval for all repositories.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        plan_id = _transport.path_uuid("plan_id", plan_id)
+        with _transport.operation_errors():
+            response = await operation_cancel_setup_plan.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                plan_id=plan_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupPlan, response.parsed)
+
     async def cancel_slack_installation(
         self,
         org_id: UUID,
@@ -7011,14 +7586,6 @@ class AsyncOperations:
 
         Save or update an organization's OIDC single sign-on connection. Requires a fresh full browser
         session for an organization administrator.
-
-        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
-        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
-        General & Notifications → Private beta, select Show features in private beta if the list is
-        collapsed, then select Request access for Enterprise IAM.
-
-        After access ends, authorized users can still read SSO status and organization administrators can
-        disable SSO enforcement.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         with _transport.operation_errors():
@@ -7176,8 +7743,9 @@ class AsyncOperations:
     ) -> AwsConnectionView:
         """Start or resume an AWS connection
 
-        Requires a fresh administrator browser session for integration_trust approval. Changes the setup
-        recorded in Proofline. Installing or updating the role in AWS is a separate step.
+        Supply a 12-digit aws_account_id and at least one region. Returns id, external_id and role_name for
+        that account. Requires an organization-wide setup:write approval and cloud:connect. A fresh
+        administrator browser session can also start an unnamed connection.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         with _transport.operation_errors():
@@ -8249,14 +8817,6 @@ class AsyncOperations:
 
         Require members of an organization to hold a live single sign-on assertion. Requires a fresh full
         browser session for an organization administrator holding a live assertion.
-
-        Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
-        403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
-        General & Notifications → Private beta, select Show features in private beta if the list is
-        collapsed, then select Request access for Enterprise IAM.
-
-        After access ends, authorized users can still read SSO status and organization administrators can
-        disable SSO enforcement.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         with _transport.operation_errors():
@@ -8304,6 +8864,29 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(GateRequirementException, response.parsed)
+
+    async def end_organization_sso_link(
+        self,
+        org_id: UUID,
+        link_id: UUID,
+    ) -> SsoLinkEnded:
+        """End a company sign-in link
+
+        End one person's link to the organization's identity provider, with the single sign-on sessions and
+        enterprise MCP tokens that came from it. The person's next company sign-in creates a new link.
+        Requires a fresh full browser session for an organization owner.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        link_id = _transport.path_uuid("link_id", link_id)
+        with _transport.operation_errors():
+            response = await operation_end_organization_sso_link.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                link_id=link_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SsoLinkEnded, response.parsed)
 
     async def find_repository_reviews(
         self,
@@ -8376,6 +8959,41 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ArchitectureDocument, response.parsed)
+
+    async def get_aws_install_files(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+        *,
+        account: str,
+        boundary: str | Unset = "",
+        installed: bool | Unset = False,
+        inventory_regions: None | str | Unset = UNSET,
+        profile: str | Unset = "",
+        region: str,
+    ) -> AwsInstallFiles:
+        """Render AWS connection installation files
+
+        Returns CloudFormation and Terraform for the connection's read role. Omit inventory_regions to leave
+        out the inventory grant. No change is applied in AWS.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        conn_id = _transport.path_uuid("conn_id", conn_id)
+        with _transport.operation_errors():
+            response = await operation_get_aws_install_files.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+                account=account,
+                boundary=boundary,
+                installed=installed,
+                inventory_regions=inventory_regions,
+                profile=profile,
+                region=region,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AwsInstallFiles, response.parsed)
 
     async def get_commit_deploy_verifications(
         self,
@@ -8495,6 +9113,8 @@ class AsyncOperations:
     async def get_configuration_schema(
         self,
         org_id: UUID,
+        *,
+        if_none_match: str | Unset = UNSET,
     ) -> ConfigurationSchema:
         """Read the settings registry
 
@@ -8507,10 +9127,38 @@ class AsyncOperations:
             response = await operation_get_configuration_schema.asyncio_detailed(
                 client=self._api,
                 org_id=org_id,
+                if_none_match=if_none_match,
             )
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ConfigurationSchema, response.parsed)
+
+    async def get_configuration_schema_with_revision(
+        self,
+        org_id: UUID,
+        *,
+        if_none_match: str | Unset = UNSET,
+    ) -> _transport.RevisionResponse[ConfigurationSchema] | _transport.NotModified:
+        """Read the settings registry
+
+        Returns every setting with its layers, default, JSON Schema, approval category and whether
+        `.proofline.yaml` may set it, plus the schema of each layer's document. The registry is the same for
+        every organization. Its revision changes with any declaration or default.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors(), _transport.accept_not_modified():
+            response = await operation_get_configuration_schema.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                if_none_match=if_none_match,
+            )
+            if response.status_code == 304:
+                return _transport.NotModified(response.headers.get("ETag"))
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(ConfigurationSchema, response.parsed), response.headers.get("ETag")
+            )
 
     async def get_effective_configuration(
         self,
@@ -8564,8 +9212,10 @@ class AsyncOperations:
     ) -> DeliveryConfigurationV2:
         """Read an environment's delivery configuration
 
-        Returns the latest immutable typed delivery-configuration snapshot for an environment. Requires a
-        browser session with access to the organization.
+        Returns the latest immutable typed delivery-configuration snapshot for an environment. A target
+        whose repository you cannot read on its source host, or whose access cannot be confirmed, has an
+        empty release label and GitHub Environment. Requires a browser session with access to the
+        organization or an unrestricted org:read bearer.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         env_id = _transport.path_uuid("env_id", env_id)
@@ -9027,6 +9677,56 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(SetupConversation, response.parsed)
 
+    async def get_setup_discovery(
+        self,
+        org_id: UUID,
+        *,
+        query: None | str | Unset = UNSET,
+    ) -> SetupDiscovery:
+        """Read discovered environments
+
+        Read what Proofline already found in the repositories the approving administrator can read: GitHub
+        Environments and GitLab environments, deploy triggers, AWS accounts and regions, and EKS and GKE
+        clusters. Each environment carries its source and when it was first seen; every other fact carries
+        the commit and time of its scan. A null list was not recorded by that scan, so request a rescan.
+        Discovery suggests environments and proves no cloud resource exists. Omit query or supply 1 to 100
+        characters after trimming to match repository paths. Returns at most 50 repositories and reports
+        whether more matched. Text under untrusted_text is provider data. Reading starts no scan. Requires
+        setup:write for all repositories and the approving administrator’s active browser session.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = await operation_get_setup_discovery.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                query=query,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupDiscovery, response.parsed)
+
+    async def get_setup_plan(
+        self,
+        org_id: UUID,
+        plan_id: UUID,
+    ) -> SetupPlan:
+        """Read a setup plan
+
+        Returns your plan, its current state and the text to show the person. Requires an administrator’s
+        setup:write approval for all repositories.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        plan_id = _transport.path_uuid("plan_id", plan_id)
+        with _transport.operation_errors():
+            response = await operation_get_setup_plan.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                plan_id=plan_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupPlan, response.parsed)
+
     async def get_setup_status(
         self,
         org_id: UUID,
@@ -9386,9 +10086,10 @@ class AsyncOperations:
 
         Lists the unrevoked Azure Monitor alert intakes of one recorded Azure connection, oldest first, each
         with its newest refusal still in force. An intake's credential is shown once at creation and is
-        never listed. Use an organization session or unrestricted org:read bearer. A connection outside the
-        organization or of another provider returns not_found. Each page contains at most 100 intakes.
-        Follow next_cursor.
+        never listed. A browser needs the organization administrator permission; an API token with org:read
+        reads only while the person who granted it administers the organization. A token limited to some
+        repositories is refused. A connection outside the organization or of another provider returns
+        not_found. Each page contains at most 100 intakes. Follow next_cursor.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         connection_id = _transport.path_uuid("connection_id", connection_id)
@@ -9404,6 +10105,27 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(AzureMonitorIntakePage, response.parsed)
 
+    async def list_closed_review_candidates(
+        self,
+        org_id: UUID,
+    ) -> ClosedReviewCandidates:
+        """List closed changes for a private first review
+
+        Returns up to five recently closed pull requests or merge requests a private first review can run
+        on, newest first, from the repositories the token's holder can read now. The list is empty while an
+        open one Proofline can review exists; an open one from a fork, a bot or an author without a seat
+        does not empty it. `model_warning` says why no model can review a repository now.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = await operation_list_closed_review_candidates.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ClosedReviewCandidates, response.parsed)
+
     async def list_cloud_monitoring_intakes(
         self,
         org_id: UUID,
@@ -9416,9 +10138,10 @@ class AsyncOperations:
 
         Lists the unrevoked Cloud Monitoring alert intakes of one recorded Google Cloud connection, oldest
         first, each with its newest refusal of the last 7 days. An intake's credential is shown once at
-        creation and is never listed. Use an organization session or unrestricted org:read bearer. A
-        connection outside the organization or of another provider returns not_found. Each page contains at
-        most 100 intakes. Follow next_cursor.
+        creation and is never listed. A browser needs the organization administrator permission; an API
+        token with org:read reads only while the person who granted it administers the organization. A token
+        limited to some repositories is refused. A connection outside the organization or of another
+        provider returns not_found. Each page contains at most 100 intakes. Follow next_cursor.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         connection_id = _transport.path_uuid("connection_id", connection_id)
@@ -9496,7 +10219,7 @@ class AsyncOperations:
 
     async def list_enterprise_organizations(
         self,
-        enterprise_id: UUID,
+        enterprise: UUID,
         *,
         cursor: None | str | Unset = UNSET,
         limit: int | None | Unset = UNSET,
@@ -9509,9 +10232,33 @@ class AsyncOperations:
         with cursor pagination. An enterprise administrator's session or an enterprise read grant for this
         enterprise can call it.
         """
-        enterprise_id = _transport.path_uuid("enterprise_id", enterprise_id)
+        enterprise = _transport.path_uuid("enterprise", enterprise)
         with _transport.operation_errors():
             response = await operation_list_enterprise_organizations.asyncio_detailed(
+                client=self._api,
+                enterprise=enterprise,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(EnterpriseOrganizationPage, response.parsed)
+
+    async def list_enterprise_organizations_legacy(
+        self,
+        enterprise_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> EnterpriseOrganizationPage:
+        """List enterprise organizations (deprecated)
+
+        Use GET /v2/enterprises/{enterprise}/organizations. This alias remains available for one SDK
+        release.
+        """
+        enterprise_id = _transport.path_uuid("enterprise_id", enterprise_id)
+        with _transport.operation_errors():
+            response = await operation_list_enterprise_organizations_legacy.asyncio_detailed(
                 client=self._api,
                 enterprise_id=enterprise_id,
                 cursor=cursor,
@@ -9824,11 +10571,12 @@ class AsyncOperations:
         """List the organization's memory entries
 
         Lists one page of the policy, decision, Kian runtime and observation entries the signed-in person
-        can read in the organization's versioned memory, at one committed snapshot. Proofline checks each
-        repository and environment against the person's current source grants. A CLI sign-in omits projects
-        that require a source grant from a browser session. Supply repository_id to list one repository.
-        Pass next_cursor as cursor to continue the same snapshot. Organization, CI job and service account
-        tokens are refused. The organization must have access to the Memory private beta. Without access, an
+        can read in the organization's versioned memory, at one committed snapshot. A decision carries the
+        opening words of the finding it answers when its file records them. Proofline checks each repository
+        and environment against the person's current source grants. A CLI sign-in omits projects that
+        require a source grant from a browser session. Supply repository_id to list one repository. Pass
+        next_cursor as cursor to continue the same snapshot. Organization, CI job and service account tokens
+        are refused. The organization must have access to the Memory private beta. Without access, an
         otherwise authorized request returns HTTP 403 with `private_beta_required`. An organization
         administrator can open Settings → Workspace → General & Notifications → Private beta, select Show
         features in private beta if the list is collapsed, then select Request access for Memory.
@@ -9895,6 +10643,30 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(OrganizationRulePage, response.parsed)
+
+    async def list_organization_sso_links(
+        self,
+        org_id: UUID,
+        *,
+        cursor: None | Unset | UUID = UNSET,
+        limit: int | None | Unset = UNSET,
+    ) -> SsoLinkPage:
+        """List company sign-in links
+
+        List the people whose accounts are linked to the organization's identity provider, newest link
+        first. Ended links are left out. Requires a fresh full browser session for an organization owner.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = await operation_list_organization_sso_links.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SsoLinkPage, response.parsed)
 
     async def list_organizations(
         self,
@@ -10188,6 +10960,49 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(SetupCandidates, response.parsed)
 
+    async def list_setup_deployment_targets(
+        self,
+        org_id: UUID,
+    ) -> SetupDeploymentTargetsResponse:
+        """List per-repository setup deployment targets
+
+        Returns each readable connected repository's recorded setup deployment target (`supported_cloud`,
+        named `other_host`, `nothing_deployed`, or `later`) together with the server-evaluated `finished_as`
+        status. Requires an organization administrator browser session or an organization-wide `setup:write`
+        grant with a live approving administrator session. Reads only.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = await operation_list_setup_deployment_targets.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupDeploymentTargetsResponse, response.parsed)
+
+    async def list_setup_plans(
+        self,
+        org_id: UUID,
+        *,
+        before: None | Unset | UUID = UNSET,
+    ) -> SetupPlanList:
+        """List your setup plans
+
+        Returns up to 20 plans in descending ID order. Pass next_before as before until next_before is null.
+        Requires an administrator’s setup:write approval for all repositories.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = await operation_list_setup_plans.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                before=before,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupPlanList, response.parsed)
+
     async def list_wiki_pages(
         self,
         org_id: UUID,
@@ -10212,6 +11027,33 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(WikiPages, response.parsed)
+
+    async def open_aws_inventory_repair_change(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+        *,
+        body: OpenAwsInventoryRepairChange,
+    ) -> AwsInventoryRepairChange:
+        """Open a draft change with an AWS connection's repair policy
+
+        Opens a draft pull request or merge request that adds the Terraform policy for the connection's
+        refused reads to one `.tf` file in a connected repository. Repeating the request for the same file
+        and policy returns the change that is already there. Takes a fresh browser session of an
+        organization administrator.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        conn_id = _transport.path_uuid("conn_id", conn_id)
+        with _transport.operation_errors():
+            response = await operation_open_aws_inventory_repair_change.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AwsInventoryRepairChange, response.parsed)
 
     async def patch_config(
         self,
@@ -10382,7 +11224,7 @@ class AsyncOperations:
 
     async def plan_enterprise_configuration(
         self,
-        enterprise_id: UUID,
+        enterprise: UUID,
         *,
         body: EnterpriseConfigurationPlanRequest,
     ) -> EnterpriseConfigurationPlan:
@@ -10392,9 +11234,32 @@ class AsyncOperations:
         administrator's full session or a grant with org:configure for this enterprise can call it. The
         preview creates no configuration, approval, audit event or workflow run.
         """
-        enterprise_id = _transport.path_uuid("enterprise_id", enterprise_id)
+        enterprise = _transport.path_uuid("enterprise", enterprise)
         with _transport.operation_errors():
             response = await operation_plan_enterprise_configuration.asyncio_detailed(
+                client=self._api,
+                enterprise=enterprise,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(EnterpriseConfigurationPlan, response.parsed)
+
+    async def plan_enterprise_configuration_legacy(
+        self,
+        enterprise_id: UUID,
+        *,
+        body: EnterpriseConfigurationPlanRequest,
+    ) -> EnterpriseConfigurationPlan:
+        """Preview enterprise configuration (deprecated)
+
+        Use POST /v2/enterprises/{enterprise}/config:plan instead. This compatibility route previews the
+        current snapshot without saving changes. It requires the same administrator session or enterprise
+        grant with org:configure.
+        """
+        enterprise_id = _transport.path_uuid("enterprise_id", enterprise_id)
+        with _transport.operation_errors():
+            response = await operation_plan_enterprise_configuration_legacy.asyncio_detailed(
                 client=self._api,
                 enterprise_id=enterprise_id,
                 body=body,
@@ -10525,8 +11390,11 @@ class AsyncOperations:
     ) -> DeliveryConfigurationV2:
         """Replace an environment's delivery configuration
 
-        Appends a new complete delivery-configuration snapshot for an environment. Requires a browser
-        session holding the Manage review settings permission.
+        Appends a new complete delivery-configuration snapshot for an environment. An empty release label or
+        GitHub Environment of a stored target keeps the stored name, and a target whose names you cannot see
+        has to be sent that way. Requires a browser session holding the Manage review settings permission.
+        Setting or changing a GKE adapter's cluster, endpoint or namespaces needs a fresh administrator who
+        can manage cloud connections, as connecting the project does.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         env_id = _transport.path_uuid("env_id", env_id)
@@ -11086,6 +11954,63 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(TelemetryCredentialsStored, response.parsed)
 
+    async def report_setup_plan_result(
+        self,
+        org_id: UUID,
+        plan_id: UUID,
+        item_id: UUID,
+        *,
+        body: ReportSetupPlanResult,
+    ) -> SetupPlan:
+        """Report a setup plan item result
+
+        Records what the agent reported for one item. A report never completes a setup step. Requires an
+        administrator’s setup:write approval for all repositories.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        plan_id = _transport.path_uuid("plan_id", plan_id)
+        item_id = _transport.path_uuid("item_id", item_id)
+        with _transport.operation_errors():
+            response = await operation_report_setup_plan_result.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                plan_id=plan_id,
+                item_id=item_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupPlan, response.parsed)
+
+    async def request_closed_first_review(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        number: int,
+    ) -> ClosedReviewStarted:
+        """Start a private first review of a closed change
+
+        Reviews a change `list_closed_review_candidates` lists, at the head and base recorded when it
+        closed, or returns the review that head already has, so a repeated request returns the same review.
+        The review is private, is never posted to the pull request or merge request, reads the code only and
+        checks no environment. It uses the organization's own model and credits. A missing seat, credit or
+        model refuses the request with the reason and the fix before any review starts. Requires current
+        GitHub write access or the GitLab Developer role or higher.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        repo_id = _transport.path_uuid("repo_id", repo_id)
+        _transport.validate_path_number("number", number)
+        with _transport.operation_errors():
+            response = await operation_request_closed_first_review.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                number=number,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(ClosedReviewStarted, response.parsed)
+
     async def request_learning_decision_handoff(
         self,
         org_id: UUID,
@@ -11128,8 +12053,9 @@ class AsyncOperations:
 
         Returns the active or result-bearing review at the live head of an open pull request or merge
         request, or creates a withheld one, so a repeated `EXISTING_OR_NEW` request returns the same review.
-        The `FULL` mode creates a new review of the whole change unless one is pending or running. Requires
-        current GitHub write access or the GitLab Developer role or higher.
+        The `FULL` mode creates a new review of the whole change unless one is pending or running. One
+        requester can start five reruns and `FULL` reviews of one commit in 24 hours; a further one gets 429
+        and starts nothing. Requires current GitHub write access or the GitLab Developer role or higher.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         repo_id = _transport.path_uuid("repo_id", repo_id)
@@ -11216,6 +12142,28 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(ScanResponse, response.parsed)
+
+    async def rescan_setup_discovery(
+        self,
+        org_id: UUID,
+    ) -> RescanWindow:
+        """Rescan for environments
+
+        Scan the repositories the approving administrator can read again, as Rescan workflows does in the
+        console. An organization may rescan once every 10 minutes, shared with the console. The response
+        gives next_allowed_at; a refused request answers 429 with Retry-After. Read get_setup_discovery for
+        progress and results. Requires setup:write for all repositories and a browser session that can
+        manage environments and cloud trust.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = await operation_rescan_setup_discovery.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(RescanWindow, response.parsed)
 
     async def resolve_source_repository(
         self,
@@ -11619,11 +12567,11 @@ class AsyncOperations:
 
         Applies the answers to a finished survey's suggestions, saves the settings and, unless the mode is
         `off`, starts a pass. Requires a browser session and write access to the repository. Outside live
-        mode, a Proofline administrator can also use the App's access. Only a repository settings
-        administrator can authorize automatic drafts or test judging. A writer can turn Janitor off without
-        changing the judging policy. A newer scan or revision returns HTTP 409. The organization must have
-        access to the Code Janitor private beta. Without access, an otherwise authorized request returns
-        HTTP 403 with `private_beta_required`.
+        mode, a Proofline administrator can also use the App's access. A configured Super Admin signed in
+        within 24 hours can use the installed GitHub App instead of personal write access when Slack
+        questions are off. Only a repository settings administrator can authorize automatic drafts or test
+        judging. A writer can turn Janitor off without changing the judging policy. A newer scan or revision
+        returns HTTP 409.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         repo_id = _transport.path_uuid("repo_id", repo_id)
@@ -11703,6 +12651,33 @@ class AsyncOperations:
         conn_id = _transport.path_uuid("conn_id", conn_id)
         with _transport.operation_errors():
             response = await operation_set_aws_installer.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                conn_id=conn_id,
+                body=body,
+                if_match=if_match,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AwsConnectionView, response.parsed)
+
+    async def set_aws_public_access_buckets(
+        self,
+        org_id: UUID,
+        conn_id: UUID,
+        *,
+        body: SetAwsPublicAccessBucketsRequest,
+        if_match: str,
+    ) -> AwsConnectionView:
+        """Choose S3 buckets for public access block reads
+
+        Requires a fresh administrator browser session for integration_trust approval. Changes the setup
+        recorded in Proofline. Installing or updating the role in AWS is a separate step.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        conn_id = _transport.path_uuid("conn_id", conn_id)
+        with _transport.operation_errors():
+            response = await operation_set_aws_public_access_buckets.asyncio_detailed(
                 client=self._api,
                 org_id=org_id,
                 conn_id=conn_id,
@@ -11943,6 +12918,34 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(StoredSecret, response.parsed)
 
+    async def set_setup_deployment_target(
+        self,
+        org_id: UUID,
+        repo_id: UUID,
+        *,
+        body: SetSetupDeploymentTargetRequest,
+    ) -> SetSetupDeploymentTargetResponse:
+        """Set a repository's setup deployment target
+
+        Records or updates where a chosen repository deploys during setup (`supported_cloud`, named
+        `other_host`, `nothing_deployed`, or `later`) and returns the updated target with the
+        server-evaluated `finished_as` status. Never marks any environment checked or alters review
+        settings. Requires an organization administrator browser session or an organization-wide
+        `setup:write` grant with a live approving administrator session.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        repo_id = _transport.path_uuid("repo_id", repo_id)
+        with _transport.operation_errors():
+            response = await operation_set_setup_deployment_target.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                repo_id=repo_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetSetupDeploymentTargetResponse, response.parsed)
+
     async def start_external_connection(
         self,
         org_id: UUID,
@@ -12024,6 +13027,29 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(SentryConsentStarted, response.parsed)
+
+    async def submit_setup_plan(
+        self,
+        org_id: UUID,
+        *,
+        body: SubmitSetupPlan,
+    ) -> SetupPlan:
+        """Record a setup plan
+
+        Records a plan without applying it. Show the person the server’s text. Retry with the same request
+        ID and content to retrieve the same plan. Requires an administrator’s setup:write approval for all
+        repositories.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = await operation_submit_setup_plan.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupPlan, response.parsed)
 
     async def supply_slack_credentials(
         self,
@@ -12193,10 +13219,10 @@ class AsyncOperations:
         """Save a repository's Code Janitor settings
 
         Replaces the repository's Code Janitor settings. Requires a browser session and write access to the
-        repository. Only a repository settings administrator can authorize automatic drafts or test judging.
-        A writer can turn Janitor off without changing the judging policy. A save over a newer revision
-        returns HTTP 409. The organization must have access to the Code Janitor private beta. Without
-        access, an otherwise authorized request returns HTTP 403 with `private_beta_required`.
+        repository. A configured Super Admin signed in within 24 hours can use the installed GitHub App
+        instead of personal write access when Slack questions are off. Only a repository settings
+        administrator can authorize automatic drafts or test judging. A writer can turn Janitor off without
+        changing the judging policy. A save over a newer revision returns HTTP 409.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         repo_id = _transport.path_uuid("repo_id", repo_id)
@@ -12248,6 +13274,40 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(EnvironmentDetail, response.parsed)
+
+    async def update_environment_delivery_target_mapping(
+        self,
+        org_id: UUID,
+        env_id: UUID,
+        target_id: UUID,
+        *,
+        body: DeliveryTargetMappingRequest,
+    ) -> DeliveryConfigurationV2:
+        """Correct one delivery target's GitHub Actions mapping
+
+        Corrects which GitHub Environment one delivery target observes, or sets the target to workflow runs
+        only, and appends a new delivery-configuration revision. Every other target, provider binding,
+        evidence adapter, runtime adapter and deployment task service is carried over. Reviews of the
+        corrected target then open on GitHub's deployment-protection request. Send the revision you read as
+        expected_revision; another current revision receives HTTP 409. A mapping the target already has
+        returns the current snapshot and appends nothing. A target whose names you cannot see receives HTTP
+        403. Requires `MANAGE_REVIEW_SETTINGS`; a bearer needs unrestricted org:configure and an approving
+        administrator session that is still current.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        env_id = _transport.path_uuid("env_id", env_id)
+        target_id = _transport.path_uuid("target_id", target_id)
+        with _transport.operation_errors():
+            response = await operation_update_environment_delivery_target_mapping.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                env_id=env_id,
+                target_id=target_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(DeliveryConfigurationV2, response.parsed)
 
     async def update_environment_review_focus(
         self,

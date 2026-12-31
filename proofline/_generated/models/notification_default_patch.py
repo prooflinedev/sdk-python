@@ -20,8 +20,8 @@ class NotificationDefaultPatch:
             Literal['EVIDENCE_RECHECK'] | Literal['FIX_OFFERED'] | Literal['FIX_RECHECK_FAILED'] |
             Literal['INTEGRATION_BROKEN'] | Literal['INVESTIGATION_RESULT'] | Literal['LATENT_RISK_FOUND'] |
             Literal['SETUP_TASK_OPENED'] | Literal['SPEND_LIMIT_REACHED'] | Literal['TOPUP_FAILED'] |
-            Literal['TRIAL_ENDING'] | Literal['WEEKLY_SUMMARY'] | NotificationKindType0): The kind of a notice.
-            `TERRAFORM_REQUEST`, `TERRAFORM_OUTCOME` and
+            Literal['TRIAL_ENDING'] | Literal['TRIAL_EXHAUSTED'] | Literal['WEEKLY_SUMMARY'] | NotificationKindType0): The
+            kind of a notice. `TERRAFORM_REQUEST`, `TERRAFORM_OUTCOME` and
              `TERRAFORM_RETRY` are kept only for recorded Terraform requests.
         enabled (bool | None | Unset): The organization's default, or null to clear it so the catalog's
              default applies again. Required: a body that leaves it out is refused
@@ -42,6 +42,7 @@ class NotificationDefaultPatch:
         | Literal["SPEND_LIMIT_REACHED"]
         | Literal["TOPUP_FAILED"]
         | Literal["TRIAL_ENDING"]
+        | Literal["TRIAL_EXHAUSTED"]
         | Literal["WEEKLY_SUMMARY"]
         | NotificationKindType0
     )
@@ -62,6 +63,7 @@ class NotificationDefaultPatch:
             | Literal["SPEND_LIMIT_REACHED"]
             | Literal["TOPUP_FAILED"]
             | Literal["TRIAL_ENDING"]
+            | Literal["TRIAL_EXHAUSTED"]
             | Literal["WEEKLY_SUMMARY"]
             | str
         )
@@ -108,6 +110,7 @@ class NotificationDefaultPatch:
             | Literal["SPEND_LIMIT_REACHED"]
             | Literal["TOPUP_FAILED"]
             | Literal["TRIAL_ENDING"]
+            | Literal["TRIAL_EXHAUSTED"]
             | Literal["WEEKLY_SUMMARY"]
             | NotificationKindType0
         ):
@@ -229,61 +232,72 @@ class NotificationDefaultPatch:
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
             try:
-                if not (type(data) is str and data == "ANSWER_READY"):
+                if not (type(data) is str and data == "TRIAL_EXHAUSTED"):
                     raise TypeError()
-                componentsschemas_notification_kind_type_10 = cast(Literal["ANSWER_READY"], data)
-                if componentsschemas_notification_kind_type_10 != "ANSWER_READY":
+                componentsschemas_notification_kind_type_10 = cast(Literal["TRIAL_EXHAUSTED"], data)
+                if componentsschemas_notification_kind_type_10 != "TRIAL_EXHAUSTED":
                     raise ValueError(
-                        f"/components/schemas/NotificationKind_type_10 must match const 'ANSWER_READY', got '{componentsschemas_notification_kind_type_10}'"
+                        f"/components/schemas/NotificationKind_type_10 must match const 'TRIAL_EXHAUSTED', got '{componentsschemas_notification_kind_type_10}'"
                     )
                 return componentsschemas_notification_kind_type_10
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
             try:
-                if not (type(data) is str and data == "LATENT_RISK_FOUND"):
+                if not (type(data) is str and data == "ANSWER_READY"):
                     raise TypeError()
-                componentsschemas_notification_kind_type_11 = cast(
-                    Literal["LATENT_RISK_FOUND"], data
-                )
-                if componentsschemas_notification_kind_type_11 != "LATENT_RISK_FOUND":
+                componentsschemas_notification_kind_type_11 = cast(Literal["ANSWER_READY"], data)
+                if componentsschemas_notification_kind_type_11 != "ANSWER_READY":
                     raise ValueError(
-                        f"/components/schemas/NotificationKind_type_11 must match const 'LATENT_RISK_FOUND', got '{componentsschemas_notification_kind_type_11}'"
+                        f"/components/schemas/NotificationKind_type_11 must match const 'ANSWER_READY', got '{componentsschemas_notification_kind_type_11}'"
                     )
                 return componentsschemas_notification_kind_type_11
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
             try:
-                if not (type(data) is str and data == "FIX_OFFERED"):
+                if not (type(data) is str and data == "LATENT_RISK_FOUND"):
                     raise TypeError()
-                componentsschemas_notification_kind_type_12 = cast(Literal["FIX_OFFERED"], data)
-                if componentsschemas_notification_kind_type_12 != "FIX_OFFERED":
+                componentsschemas_notification_kind_type_12 = cast(
+                    Literal["LATENT_RISK_FOUND"], data
+                )
+                if componentsschemas_notification_kind_type_12 != "LATENT_RISK_FOUND":
                     raise ValueError(
-                        f"/components/schemas/NotificationKind_type_12 must match const 'FIX_OFFERED', got '{componentsschemas_notification_kind_type_12}'"
+                        f"/components/schemas/NotificationKind_type_12 must match const 'LATENT_RISK_FOUND', got '{componentsschemas_notification_kind_type_12}'"
                     )
                 return componentsschemas_notification_kind_type_12
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
             try:
-                if not (type(data) is str and data == "FIX_RECHECK_FAILED"):
+                if not (type(data) is str and data == "FIX_OFFERED"):
                     raise TypeError()
-                componentsschemas_notification_kind_type_13 = cast(
-                    Literal["FIX_RECHECK_FAILED"], data
-                )
-                if componentsschemas_notification_kind_type_13 != "FIX_RECHECK_FAILED":
+                componentsschemas_notification_kind_type_13 = cast(Literal["FIX_OFFERED"], data)
+                if componentsschemas_notification_kind_type_13 != "FIX_OFFERED":
                     raise ValueError(
-                        f"/components/schemas/NotificationKind_type_13 must match const 'FIX_RECHECK_FAILED', got '{componentsschemas_notification_kind_type_13}'"
+                        f"/components/schemas/NotificationKind_type_13 must match const 'FIX_OFFERED', got '{componentsschemas_notification_kind_type_13}'"
                     )
                 return componentsschemas_notification_kind_type_13
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
+            try:
+                if not (type(data) is str and data == "FIX_RECHECK_FAILED"):
+                    raise TypeError()
+                componentsschemas_notification_kind_type_14 = cast(
+                    Literal["FIX_RECHECK_FAILED"], data
+                )
+                if componentsschemas_notification_kind_type_14 != "FIX_RECHECK_FAILED":
+                    raise ValueError(
+                        f"/components/schemas/NotificationKind_type_14 must match const 'FIX_RECHECK_FAILED', got '{componentsschemas_notification_kind_type_14}'"
+                    )
+                return componentsschemas_notification_kind_type_14
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
             if not (type(data) is str and data == "WEEKLY_SUMMARY"):
                 raise TypeError()
-            componentsschemas_notification_kind_type_14 = cast(Literal["WEEKLY_SUMMARY"], data)
-            if componentsschemas_notification_kind_type_14 != "WEEKLY_SUMMARY":
+            componentsschemas_notification_kind_type_15 = cast(Literal["WEEKLY_SUMMARY"], data)
+            if componentsschemas_notification_kind_type_15 != "WEEKLY_SUMMARY":
                 raise ValueError(
-                    f"/components/schemas/NotificationKind_type_14 must match const 'WEEKLY_SUMMARY', got '{componentsschemas_notification_kind_type_14}'"
+                    f"/components/schemas/NotificationKind_type_15 must match const 'WEEKLY_SUMMARY', got '{componentsschemas_notification_kind_type_15}'"
                 )
-            return componentsschemas_notification_kind_type_14
+            return componentsschemas_notification_kind_type_15
 
         kind = _parse_kind(d.pop("kind"))
 

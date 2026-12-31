@@ -74,6 +74,8 @@ from .automatic_fix_rule_page import AutomaticFixRulePage
 from .aws_connection_rename import AwsConnectionRename
 from .aws_connection_rename_receipt import AwsConnectionRenameReceipt
 from .aws_connection_view import AwsConnectionView
+from .aws_install_files import AwsInstallFiles
+from .aws_inventory_repair_change import AwsInventoryRepairChange
 from .aws_organizations_reader_probe_state import AwsOrganizationsReaderProbeState
 from .aws_organizations_reader_view import AwsOrganizationsReaderView
 from .aws_scope import AwsScope
@@ -110,8 +112,11 @@ from .clerk_enterprise_saml_input import ClerkEnterpriseSamlInput
 from .clerk_oauth_config_detail import ClerkOauthConfigDetail
 from .clerk_saml_attribute_mapping import ClerkSamlAttributeMapping
 from .clerk_saml_connection_detail import ClerkSamlConnectionDetail
+from .closed_first_review_candidate import ClosedFirstReviewCandidate
 from .closed_proposal_problem_type_0 import ClosedProposalProblemType0
 from .closed_proposal_problem_type_1 import ClosedProposalProblemType1
+from .closed_review_candidates import ClosedReviewCandidates
+from .closed_review_started import ClosedReviewStarted
 from .cloud_build_binding_retired import CloudBuildBindingRetired
 from .cloud_connection_provider import CloudConnectionProvider
 from .cloud_monitoring_intake import CloudMonitoringIntake
@@ -224,6 +229,7 @@ from .customer_mcp_tool_approval import CustomerMcpToolApproval
 from .customer_review_detail import CustomerReviewDetail
 from .dataset import Dataset
 from .declare_agent_identity import DeclareAgentIdentity
+from .declined_grant import DeclinedGrant
 from .deep_review_escalation import DeepReviewEscalation
 from .deep_review_escalation_status import DeepReviewEscalationStatus
 from .delegated_policy import DelegatedPolicy
@@ -238,11 +244,15 @@ from .deleted_model_key import DeletedModelKey
 from .deleted_personal_subscription import DeletedPersonalSubscription
 from .deleted_scan_ticket_destination import DeletedScanTicketDestination
 from .delivery_configuration_v2 import DeliveryConfigurationV2
+from .delivery_configuration_v2_gcp_inventory_regions import (
+    DeliveryConfigurationV2GcpInventoryRegions,
+)
 from .delivery_provider_binding_v2_type_0 import DeliveryProviderBindingV2Type0
 from .delivery_provider_binding_v2_type_1 import DeliveryProviderBindingV2Type1
 from .delivery_provider_binding_v2_type_2 import DeliveryProviderBindingV2Type2
 from .delivery_stall_threshold import DeliveryStallThreshold
 from .delivery_stall_threshold_request import DeliveryStallThresholdRequest
+from .delivery_target_mapping_request import DeliveryTargetMappingRequest
 from .delivery_target_v2 import DeliveryTargetV2
 from .deploy_checkpoint import DeployCheckpoint
 from .deploy_cloud_watch_ecs_service import DeployCloudWatchEcsService
@@ -280,6 +290,13 @@ from .disconnect_connection_request_type_3 import DisconnectConnectionRequestTyp
 from .disconnect_connection_request_type_4 import DisconnectConnectionRequestType4
 from .disconnect_provider import DisconnectProvider
 from .disconnect_receipt_type_0 import DisconnectReceiptType0
+from .discovered_aws_account import DiscoveredAwsAccount
+from .discovered_eks_cluster import DiscoveredEksCluster
+from .discovered_environment import DiscoveredEnvironment
+from .discovered_gke_cluster import DiscoveredGkeCluster
+from .discovered_repository import DiscoveredRepository
+from .discovered_text import DiscoveredText
+from .discovered_trigger import DiscoveredTrigger
 from .dismissed_schedule_confirmation import DismissedScheduleConfirmation
 from .document_status_type_0 import DocumentStatusType0
 from .domain_view import DomainView
@@ -288,6 +305,8 @@ from .ec_2_instance_selector import Ec2InstanceSelector
 from .ecs_target import EcsTarget
 from .effective_configuration import EffectiveConfiguration
 from .effective_configuration_settings import EffectiveConfigurationSettings
+from .eks_setup_gap import EksSetupGap
+from .eks_setup_task import EksSetupTask
 from .end_gate_requirement_exception import EndGateRequirementException
 from .enrollment import Enrollment
 from .enterprise_configuration import EnterpriseConfiguration
@@ -313,6 +332,7 @@ from .environment_detail import EnvironmentDetail
 from .environment_evidence_readiness import EnvironmentEvidenceReadiness
 from .environment_list_response import EnvironmentListResponse
 from .environment_setup import EnvironmentSetup
+from .environment_source import EnvironmentSource
 from .environment_status import EnvironmentStatus
 from .environment_summary_item import EnvironmentSummaryItem
 from .environment_sync_status_response import EnvironmentSyncStatusResponse
@@ -407,6 +427,7 @@ from .gate_requirement_latest_result import GateRequirementLatestResult
 from .gate_requirement_origin_type_0 import GateRequirementOriginType0
 from .gate_requirement_origin_type_1 import GateRequirementOriginType1
 from .gate_requirement_origin_type_2 import GateRequirementOriginType2
+from .gate_requirement_origin_type_3 import GateRequirementOriginType3
 from .gate_requirement_person import GateRequirementPerson
 from .gate_requirement_person_provider import GateRequirementPersonProvider
 from .gate_requirement_platform_tier import GateRequirementPlatformTier
@@ -436,6 +457,8 @@ from .gcp_evidence_scope_type_3 import GcpEvidenceScopeType3
 from .gcp_evidence_scope_type_4 import GcpEvidenceScopeType4
 from .gcp_evidence_scope_type_5 import GcpEvidenceScopeType5
 from .gcp_evidence_scope_type_6 import GcpEvidenceScopeType6
+from .gcp_evidence_scope_type_7 import GcpEvidenceScopeType7
+from .gcp_inventory_region import GcpInventoryRegion
 from .github_issues_view import GithubIssuesView
 from .gitlab_connection import GitlabConnection
 from .gke_population_v2 import GkePopulationV2
@@ -566,6 +589,7 @@ from .onboarding_risk_domain_mode import OnboardingRiskDomainMode
 from .onboarding_rung import OnboardingRung
 from .onboarding_rung_state import OnboardingRungState
 from .onboarding_stage import OnboardingStage
+from .open_aws_inventory_repair_change import OpenAwsInventoryRepairChange
 from .open_finding import OpenFinding
 from .open_finding_counts import OpenFindingCounts
 from .open_findings import OpenFindings
@@ -624,8 +648,12 @@ from .personal_subscription_page import PersonalSubscriptionPage
 from .personal_subscription_problem import PersonalSubscriptionProblem
 from .personal_subscription_update import PersonalSubscriptionUpdate
 from .plan import Plan
+from .plan_actor import PlanActor
+from .plan_cloud import PlanCloud
+from .plan_installer import PlanInstaller
 from .plan_method import PlanMethod
 from .plan_projection import PlanProjection
+from .planned_item import PlannedItem
 from .policy_application_view import PolicyApplicationView
 from .policy_applications_view import PolicyApplicationsView
 from .policy_content_type_0 import PolicyContentType0
@@ -658,6 +686,9 @@ from .provider_wait import ProviderWait
 from .provider_wait_reason import ProviderWaitReason
 from .pull_request_merge_gate import PullRequestMergeGate
 from .put_delivery_configuration_v2 import PutDeliveryConfigurationV2
+from .put_delivery_configuration_v2_gcp_inventory_regions import (
+    PutDeliveryConfigurationV2GcpInventoryRegions,
+)
 from .put_model_key_request import PutModelKeyRequest
 from .question_status_type_0 import QuestionStatusType0
 from .questions_unavailable_reason import QuestionsUnavailableReason
@@ -674,6 +705,7 @@ from .release_artifact_format_v2 import ReleaseArtifactFormatV2
 from .release_artifact_selector_v2 import ReleaseArtifactSelectorV2
 from .remove_request import RemoveRequest
 from .repeated_decline import RepeatedDecline
+from .report_setup_plan_result import ReportSetupPlanResult
 from .repository_address import RepositoryAddress
 from .repository_choice import RepositoryChoice
 from .repository_cluster import RepositoryCluster
@@ -706,6 +738,7 @@ from .required_connection_v2_type_0 import RequiredConnectionV2Type0
 from .required_connection_v2_type_1 import RequiredConnectionV2Type1
 from .required_connection_v2_type_2 import RequiredConnectionV2Type2
 from .rerun_response import RerunResponse
+from .rescan_window import RescanWindow
 from .resource_kind import ResourceKind
 from .resource_removed import ResourceRemoved
 from .retention_windows import RetentionWindows
@@ -804,6 +837,7 @@ from .scan_schedule_deleted import ScanScheduleDeleted
 from .scan_ticket_authorization import ScanTicketAuthorization
 from .scan_ticket_destination import ScanTicketDestination
 from .scan_ticket_destination_page import ScanTicketDestinationPage
+from .scim_link_provider import ScimLinkProvider
 from .scim_token import ScimToken
 from .scim_token_page import ScimTokenPage
 from .scim_token_revoked import ScimTokenRevoked
@@ -827,27 +861,50 @@ from .service_account_inventory_page import ServiceAccountInventoryPage
 from .service_account_key_metadata import ServiceAccountKeyMetadata
 from .service_account_repository_access import ServiceAccountRepositoryAccess
 from .service_account_view import ServiceAccountView
+from .set_aws_public_access_buckets_request import SetAwsPublicAccessBucketsRequest
 from .set_aws_reads_request import SetAwsReadsRequest
 from .set_aws_versioning_buckets_request import SetAwsVersioningBucketsRequest
 from .set_gate_requirement_policy import SetGateRequirementPolicy
 from .set_gcp_credential_path import SetGcpCredentialPath
 from .set_installer_request import SetInstallerRequest
+from .set_setup_deployment_target_request import SetSetupDeploymentTargetRequest
+from .set_setup_deployment_target_response import SetSetupDeploymentTargetResponse
 from .setup_agent_cloud_evidence import SetupAgentCloudEvidence
 from .setup_agent_recommendation import SetupAgentRecommendation
 from .setup_agent_step_kind_type_0 import SetupAgentStepKindType0
 from .setup_candidates import SetupCandidates
+from .setup_cloud_state import SetupCloudState
 from .setup_conversation import SetupConversation
 from .setup_conversation_question_type_0 import SetupConversationQuestionType0
+from .setup_customer_kind import SetupCustomerKind
 from .setup_deployment_candidate import SetupDeploymentCandidate
+from .setup_deployment_target_kind import SetupDeploymentTargetKind
+from .setup_deployment_target_type_0 import SetupDeploymentTargetType0
+from .setup_deployment_target_type_1 import SetupDeploymentTargetType1
+from .setup_deployment_target_type_2 import SetupDeploymentTargetType2
+from .setup_deployment_target_type_3 import SetupDeploymentTargetType3
+from .setup_deployment_targets_response import SetupDeploymentTargetsResponse
+from .setup_diagnosis import SetupDiagnosis
+from .setup_discovery import SetupDiscovery
 from .setup_exchange import SetupExchange
+from .setup_finish_evaluation import SetupFinishEvaluation
+from .setup_finish_state import SetupFinishState
 from .setup_gap import SetupGap
 from .setup_gap_code import SetupGapCode
 from .setup_gap_scope_type_0 import SetupGapScopeType0
 from .setup_gap_scope_type_1 import SetupGapScopeType1
+from .setup_plan import SetupPlan
+from .setup_plan_agent_result import SetupPlanAgentResult
+from .setup_plan_item_type_0 import SetupPlanItemType0
+from .setup_plan_item_type_1 import SetupPlanItemType1
+from .setup_plan_list import SetupPlanList
+from .setup_plan_report import SetupPlanReport
+from .setup_plan_state import SetupPlanState
 from .setup_rail_step import SetupRailStep
 from .setup_rail_step_kind import SetupRailStepKind
 from .setup_rail_step_state_type_0 import SetupRailStepStateType0
 from .setup_repository_candidate import SetupRepositoryCandidate
+from .setup_repository_deployment_target import SetupRepositoryDeploymentTarget
 from .setup_run import SetupRun
 from .setup_wait import SetupWait
 from .severity import Severity
@@ -876,6 +933,9 @@ from .sso_connection_view import SsoConnectionView
 from .sso_domain_challenge import SsoDomainChallenge
 from .sso_enforcement_disabled import SsoEnforcementDisabled
 from .sso_enforcement_update import SsoEnforcementUpdate
+from .sso_link import SsoLink
+from .sso_link_ended import SsoLinkEnded
+from .sso_link_page import SsoLinkPage
 from .sso_subject_claim import SsoSubjectClaim
 from .stack_handshake import StackHandshake
 from .stack_parameters import StackParameters
@@ -897,6 +957,7 @@ from .subject import Subject
 from .subject_authorization import SubjectAuthorization
 from .subject_kind import SubjectKind
 from .subject_view import SubjectView
+from .submit_setup_plan import SubmitSetupPlan
 from .submitted_review import SubmittedReview
 from .summary_route import SummaryRoute
 from .telemetry_connection_status import TelemetryConnectionStatus
@@ -925,9 +986,11 @@ from .ticket_destination_target_type_0 import TicketDestinationTargetType0
 from .ticket_destination_target_type_1 import TicketDestinationTargetType1
 from .ticket_destination_target_type_2 import TicketDestinationTargetType2
 from .token_kind_type_0 import TokenKindType0
+from .trigger_event import TriggerEvent
 from .trigger_policy import TriggerPolicy
 from .unchecked_dimension import UncheckedDimension
 from .untrusted import Untrusted
+from .untrusted_provider_text import UntrustedProviderText
 from .untrusted_text import UntrustedText
 from .update_cluster import UpdateCluster
 from .update_environment_request import UpdateEnvironmentRequest
@@ -958,6 +1021,7 @@ from .wiki_citation import WikiCitation
 from .wiki_page import WikiPage
 from .wiki_page_summary import WikiPageSummary
 from .wiki_pages import WikiPages
+from .workflow_facts import WorkflowFacts
 
 __all__ = (
     "AcceptedEnterpriseLink",
@@ -1026,6 +1090,8 @@ __all__ = (
     "AwsConnectionRename",
     "AwsConnectionRenameReceipt",
     "AwsConnectionView",
+    "AwsInstallFiles",
+    "AwsInventoryRepairChange",
     "AwsOrganizationsReaderProbeState",
     "AwsOrganizationsReaderView",
     "AwsScope",
@@ -1062,8 +1128,11 @@ __all__ = (
     "ClerkOauthConfigDetail",
     "ClerkSamlAttributeMapping",
     "ClerkSamlConnectionDetail",
+    "ClosedFirstReviewCandidate",
     "ClosedProposalProblemType0",
     "ClosedProposalProblemType1",
+    "ClosedReviewCandidates",
+    "ClosedReviewStarted",
     "CloudBuildBindingRetired",
     "CloudConnectionProvider",
     "CloudMonitoringIntake",
@@ -1176,6 +1245,7 @@ __all__ = (
     "CustomRoleGrantee",
     "Dataset",
     "DeclareAgentIdentity",
+    "DeclinedGrant",
     "DeepReviewEscalation",
     "DeepReviewEscalationStatus",
     "DelegatedPolicy",
@@ -1190,11 +1260,13 @@ __all__ = (
     "DeletedScanTicketDestination",
     "DeleteReviewRule",
     "DeliveryConfigurationV2",
+    "DeliveryConfigurationV2GcpInventoryRegions",
     "DeliveryProviderBindingV2Type0",
     "DeliveryProviderBindingV2Type1",
     "DeliveryProviderBindingV2Type2",
     "DeliveryStallThreshold",
     "DeliveryStallThresholdRequest",
+    "DeliveryTargetMappingRequest",
     "DeliveryTargetV2",
     "DeployCheckpoint",
     "DeployCloudWatchEcsService",
@@ -1230,6 +1302,13 @@ __all__ = (
     "DisconnectConnectionRequestType4",
     "DisconnectProvider",
     "DisconnectReceiptType0",
+    "DiscoveredAwsAccount",
+    "DiscoveredEksCluster",
+    "DiscoveredEnvironment",
+    "DiscoveredGkeCluster",
+    "DiscoveredRepository",
+    "DiscoveredText",
+    "DiscoveredTrigger",
     "DismissedScheduleConfirmation",
     "DocumentStatusType0",
     "DomainView",
@@ -1238,6 +1317,8 @@ __all__ = (
     "EcsTarget",
     "EffectiveConfiguration",
     "EffectiveConfigurationSettings",
+    "EksSetupGap",
+    "EksSetupTask",
     "EndGateRequirementException",
     "Enrollment",
     "EnterpriseConfiguration",
@@ -1263,6 +1344,7 @@ __all__ = (
     "EnvironmentEvidenceReadiness",
     "EnvironmentListResponse",
     "EnvironmentSetup",
+    "EnvironmentSource",
     "EnvironmentStatus",
     "EnvironmentSummaryItem",
     "EnvironmentSyncStatusResponse",
@@ -1357,6 +1439,7 @@ __all__ = (
     "GateRequirementOriginType0",
     "GateRequirementOriginType1",
     "GateRequirementOriginType2",
+    "GateRequirementOriginType3",
     "GateRequirementPerson",
     "GateRequirementPersonProvider",
     "GateRequirementPlatformTier",
@@ -1386,6 +1469,8 @@ __all__ = (
     "GcpEvidenceScopeType4",
     "GcpEvidenceScopeType5",
     "GcpEvidenceScopeType6",
+    "GcpEvidenceScopeType7",
+    "GcpInventoryRegion",
     "GithubIssuesView",
     "GitlabConnection",
     "GkePopulationV2",
@@ -1516,6 +1601,7 @@ __all__ = (
     "OnboardingRung",
     "OnboardingRungState",
     "OnboardingStage",
+    "OpenAwsInventoryRepairChange",
     "OpenFinding",
     "OpenFindingCounts",
     "OpenFindings",
@@ -1574,7 +1660,11 @@ __all__ = (
     "PersonalSubscriptionProblem",
     "PersonalSubscriptionUpdate",
     "Plan",
+    "PlanActor",
+    "PlanCloud",
+    "PlanInstaller",
     "PlanMethod",
+    "PlannedItem",
     "PlanProjection",
     "PolicyApplicationsView",
     "PolicyApplicationView",
@@ -1608,6 +1698,7 @@ __all__ = (
     "ProviderWaitReason",
     "PullRequestMergeGate",
     "PutDeliveryConfigurationV2",
+    "PutDeliveryConfigurationV2GcpInventoryRegions",
     "PutModelKeyRequest",
     "QuestionStatusType0",
     "QuestionsUnavailableReason",
@@ -1624,6 +1715,7 @@ __all__ = (
     "ReleaseArtifactSelectorV2",
     "RemoveRequest",
     "RepeatedDecline",
+    "ReportSetupPlanResult",
     "RepositoryAddress",
     "RepositoryChoice",
     "RepositoryCluster",
@@ -1656,6 +1748,7 @@ __all__ = (
     "RequiredConnectionV2Type1",
     "RequiredConnectionV2Type2",
     "RerunResponse",
+    "RescanWindow",
     "ResourceKind",
     "ResourceRemoved",
     "RetentionWindows",
@@ -1754,6 +1847,7 @@ __all__ = (
     "ScanTicketAuthorization",
     "ScanTicketDestination",
     "ScanTicketDestinationPage",
+    "ScimLinkProvider",
     "ScimToken",
     "ScimTokenPage",
     "ScimTokenRevoked",
@@ -1777,27 +1871,50 @@ __all__ = (
     "ServiceAccountKeyMetadata",
     "ServiceAccountRepositoryAccess",
     "ServiceAccountView",
+    "SetAwsPublicAccessBucketsRequest",
     "SetAwsReadsRequest",
     "SetAwsVersioningBucketsRequest",
     "SetGateRequirementPolicy",
     "SetGcpCredentialPath",
     "SetInstallerRequest",
+    "SetSetupDeploymentTargetRequest",
+    "SetSetupDeploymentTargetResponse",
     "SetupAgentCloudEvidence",
     "SetupAgentRecommendation",
     "SetupAgentStepKindType0",
     "SetupCandidates",
+    "SetupCloudState",
     "SetupConversation",
     "SetupConversationQuestionType0",
+    "SetupCustomerKind",
     "SetupDeploymentCandidate",
+    "SetupDeploymentTargetKind",
+    "SetupDeploymentTargetsResponse",
+    "SetupDeploymentTargetType0",
+    "SetupDeploymentTargetType1",
+    "SetupDeploymentTargetType2",
+    "SetupDeploymentTargetType3",
+    "SetupDiagnosis",
+    "SetupDiscovery",
     "SetupExchange",
+    "SetupFinishEvaluation",
+    "SetupFinishState",
     "SetupGap",
     "SetupGapCode",
     "SetupGapScopeType0",
     "SetupGapScopeType1",
+    "SetupPlan",
+    "SetupPlanAgentResult",
+    "SetupPlanItemType0",
+    "SetupPlanItemType1",
+    "SetupPlanList",
+    "SetupPlanReport",
+    "SetupPlanState",
     "SetupRailStep",
     "SetupRailStepKind",
     "SetupRailStepStateType0",
     "SetupRepositoryCandidate",
+    "SetupRepositoryDeploymentTarget",
     "SetupRun",
     "SetupWait",
     "Severity",
@@ -1826,6 +1943,9 @@ __all__ = (
     "SsoDomainChallenge",
     "SsoEnforcementDisabled",
     "SsoEnforcementUpdate",
+    "SsoLink",
+    "SsoLinkEnded",
+    "SsoLinkPage",
     "SsoSubjectClaim",
     "StackHandshake",
     "StackParameters",
@@ -1847,6 +1967,7 @@ __all__ = (
     "SubjectAuthorization",
     "SubjectKind",
     "SubjectView",
+    "SubmitSetupPlan",
     "SubmittedReview",
     "SummaryRoute",
     "TelemetryConnectionStatus",
@@ -1875,9 +1996,11 @@ __all__ = (
     "TicketDestinationTargetType1",
     "TicketDestinationTargetType2",
     "TokenKindType0",
+    "TriggerEvent",
     "TriggerPolicy",
     "UncheckedDimension",
     "Untrusted",
+    "UntrustedProviderText",
     "UntrustedText",
     "UpdateCluster",
     "UpdateEnvironmentRequest",
@@ -1908,4 +2031,5 @@ __all__ = (
     "WikiPage",
     "WikiPages",
     "WikiPageSummary",
+    "WorkflowFacts",
 )

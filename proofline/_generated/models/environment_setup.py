@@ -10,6 +10,7 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.inventory_access_need import InventoryAccessNeed
+    from ..models.setup_diagnosis import SetupDiagnosis
     from ..models.setup_wait import SetupWait
 
 
@@ -47,6 +48,8 @@ class EnvironmentSetup:
                 blockers wait, and when that blocker carries no estimate or has
                 overrun it, so a page never shows a duration the server did not
                 measure.
+           diagnoses (list[SetupDiagnosis] | Unset): Structured reason, fix, actor and retry timing for every open blocker
+                and cloud/inventory gap on this environment.
     """
 
     reasons: list[str]
@@ -54,6 +57,7 @@ class EnvironmentSetup:
     inventory_access: list[InventoryAccessNeed] | Unset = UNSET
     inventory_access_reason: None | str | Unset = UNSET
     wait: None | SetupWait | Unset = UNSET
+    diagnoses: list[SetupDiagnosis] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -85,6 +89,13 @@ class EnvironmentSetup:
         else:
             wait = self.wait
 
+        diagnoses: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.diagnoses, Unset):
+            diagnoses = []
+            for diagnoses_item_data in self.diagnoses:
+                diagnoses_item = diagnoses_item_data.to_dict()
+                diagnoses.append(diagnoses_item)
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -99,12 +110,15 @@ class EnvironmentSetup:
             field_dict["inventory_access_reason"] = inventory_access_reason
         if wait is not UNSET:
             field_dict["wait"] = wait
+        if diagnoses is not UNSET:
+            field_dict["diagnoses"] = diagnoses
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.inventory_access_need import InventoryAccessNeed  # noqa: PLC0415
+        from ..models.setup_diagnosis import SetupDiagnosis  # noqa: PLC0415
         from ..models.setup_wait import SetupWait  # noqa: PLC0415
 
         d = dict(src_dict)
@@ -183,12 +197,22 @@ class EnvironmentSetup:
 
         wait = _parse_wait(d.pop("wait", UNSET))
 
+        _diagnoses = d.pop("diagnoses", UNSET)
+        diagnoses: list[SetupDiagnosis] | Unset = UNSET
+        if _diagnoses is not UNSET:
+            diagnoses = []
+            for diagnoses_item_data in _diagnoses:
+                diagnoses_item = SetupDiagnosis.from_dict(diagnoses_item_data)
+
+                diagnoses.append(diagnoses_item)
+
         environment_setup = cls(
             reasons=reasons,
             state=state,
             inventory_access=inventory_access,
             inventory_access_reason=inventory_access_reason,
             wait=wait,
+            diagnoses=diagnoses,
         )
 
         environment_setup.additional_properties = d

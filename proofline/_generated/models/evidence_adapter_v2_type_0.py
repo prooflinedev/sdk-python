@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from ..models.gcp_evidence_scope_type_4 import GcpEvidenceScopeType4
     from ..models.gcp_evidence_scope_type_5 import GcpEvidenceScopeType5
     from ..models.gcp_evidence_scope_type_6 import GcpEvidenceScopeType6
+    from ..models.gcp_evidence_scope_type_7 import GcpEvidenceScopeType7
 
 
 T = TypeVar("T", bound="EvidenceAdapterV2Type0")
@@ -28,7 +29,7 @@ class EvidenceAdapterV2Type0:
         id (UUID):
         kind (Literal['GCP_EVIDENCE_EXPLICIT']):
         population (GcpEvidenceScopeType0 | GcpEvidenceScopeType1 | GcpEvidenceScopeType2 | GcpEvidenceScopeType3 |
-            GcpEvidenceScopeType4 | GcpEvidenceScopeType5 | GcpEvidenceScopeType6):
+            GcpEvidenceScopeType4 | GcpEvidenceScopeType5 | GcpEvidenceScopeType6 | GcpEvidenceScopeType7):
     """
 
     gcp_connection_id: UUID
@@ -42,6 +43,7 @@ class EvidenceAdapterV2Type0:
         | GcpEvidenceScopeType4
         | GcpEvidenceScopeType5
         | GcpEvidenceScopeType6
+        | GcpEvidenceScopeType7
     )
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -52,6 +54,7 @@ class EvidenceAdapterV2Type0:
         from ..models.gcp_evidence_scope_type_3 import GcpEvidenceScopeType3  # noqa: PLC0415
         from ..models.gcp_evidence_scope_type_4 import GcpEvidenceScopeType4  # noqa: PLC0415
         from ..models.gcp_evidence_scope_type_5 import GcpEvidenceScopeType5  # noqa: PLC0415
+        from ..models.gcp_evidence_scope_type_6 import GcpEvidenceScopeType6  # noqa: PLC0415
 
         gcp_connection_id = str(self.gcp_connection_id)
 
@@ -71,6 +74,8 @@ class EvidenceAdapterV2Type0:
         elif isinstance(self.population, GcpEvidenceScopeType4):
             population = self.population.to_dict()
         elif isinstance(self.population, GcpEvidenceScopeType5):
+            population = self.population.to_dict()
+        elif isinstance(self.population, GcpEvidenceScopeType6):
             population = self.population.to_dict()
         else:
             population = self.population.to_dict()
@@ -97,6 +102,7 @@ class EvidenceAdapterV2Type0:
         from ..models.gcp_evidence_scope_type_4 import GcpEvidenceScopeType4  # noqa: PLC0415
         from ..models.gcp_evidence_scope_type_5 import GcpEvidenceScopeType5  # noqa: PLC0415
         from ..models.gcp_evidence_scope_type_6 import GcpEvidenceScopeType6  # noqa: PLC0415
+        from ..models.gcp_evidence_scope_type_7 import GcpEvidenceScopeType7  # noqa: PLC0415
 
         d = dict(src_dict)
         gcp_connection_id = UUID(d.pop("gcp_connection_id"))
@@ -117,6 +123,7 @@ class EvidenceAdapterV2Type0:
             | GcpEvidenceScopeType4
             | GcpEvidenceScopeType5
             | GcpEvidenceScopeType6
+            | GcpEvidenceScopeType7
         ):
             try:
                 if not isinstance(data, dict):
@@ -166,11 +173,19 @@ class EvidenceAdapterV2Type0:
                 return componentsschemas_gcp_evidence_scope_type_5
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                componentsschemas_gcp_evidence_scope_type_6 = GcpEvidenceScopeType6.from_dict(data)
+
+                return componentsschemas_gcp_evidence_scope_type_6
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
             if not isinstance(data, dict):
                 raise TypeError()
-            componentsschemas_gcp_evidence_scope_type_6 = GcpEvidenceScopeType6.from_dict(data)
+            componentsschemas_gcp_evidence_scope_type_7 = GcpEvidenceScopeType7.from_dict(data)
 
-            return componentsschemas_gcp_evidence_scope_type_6
+            return componentsschemas_gcp_evidence_scope_type_7
 
         population = _parse_population(d.pop("population"))
 

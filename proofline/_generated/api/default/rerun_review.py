@@ -59,14 +59,19 @@ def sync_detailed(
 ) -> Response[Problem | RerunResponse]:
     """Rerun a review
 
-     Creates a new run of the review's original immutable code subject and leaves earlier runs unchanged.
-    Local patch, commit, named-file, merge-group and deployment reviews and whole-repository reviews are
-    not rerun and return 400. GitHub requires current write access to the repository. GitLab requires
-    the Developer role or higher on the primary project and access to every companion project, for the
-    browser session's GitLab grant or for the GitLab account a token's holder signs in with; the merge
-    request must be open at the reviewed revision. A service account needs a WRITE grant on the primary
-    project and a grant on every companion project. A rerun by an organization token or a service
-    account stays withheld. Send the request once. A repeated request can create another run.
+     Creates a new run of the review's original immutable code subject, or returns the run that already
+    answers the request, and leaves earlier runs unchanged. Local patch, commit, named-file, merge-group
+    and deployment reviews and whole-repository reviews are not rerun and return 400. GitHub requires
+    current write access to the repository. GitLab requires the Developer role or higher on the primary
+    project and access to every companion project, for the browser session's GitLab grant or for the
+    GitLab account a token's holder signs in with; the merge request must be open at the reviewed
+    revision. A service account needs a WRITE grant on the primary project and a grant on every
+    companion project. A rerun by an organization token or a service account stays withheld. A request
+    made while a run of the same change is pending or running returns that run and starts nothing. A
+    repeated request returns the requester's completed rerun for ten minutes after that rerun started; a
+    run that ended without a result can be rerun at once. One requester can start five reruns and `FULL`
+    reviews of one commit in 24 hours; a further one gets 429, whose `Retry-After` says when the next
+    can start. No token can stop the run: a person with write access stops it in the console.
 
     Args:
         org_id (UUID):
@@ -100,14 +105,19 @@ def sync(
 ) -> Problem | RerunResponse | None:
     """Rerun a review
 
-     Creates a new run of the review's original immutable code subject and leaves earlier runs unchanged.
-    Local patch, commit, named-file, merge-group and deployment reviews and whole-repository reviews are
-    not rerun and return 400. GitHub requires current write access to the repository. GitLab requires
-    the Developer role or higher on the primary project and access to every companion project, for the
-    browser session's GitLab grant or for the GitLab account a token's holder signs in with; the merge
-    request must be open at the reviewed revision. A service account needs a WRITE grant on the primary
-    project and a grant on every companion project. A rerun by an organization token or a service
-    account stays withheld. Send the request once. A repeated request can create another run.
+     Creates a new run of the review's original immutable code subject, or returns the run that already
+    answers the request, and leaves earlier runs unchanged. Local patch, commit, named-file, merge-group
+    and deployment reviews and whole-repository reviews are not rerun and return 400. GitHub requires
+    current write access to the repository. GitLab requires the Developer role or higher on the primary
+    project and access to every companion project, for the browser session's GitLab grant or for the
+    GitLab account a token's holder signs in with; the merge request must be open at the reviewed
+    revision. A service account needs a WRITE grant on the primary project and a grant on every
+    companion project. A rerun by an organization token or a service account stays withheld. A request
+    made while a run of the same change is pending or running returns that run and starts nothing. A
+    repeated request returns the requester's completed rerun for ten minutes after that rerun started; a
+    run that ended without a result can be rerun at once. One requester can start five reruns and `FULL`
+    reviews of one commit in 24 hours; a further one gets 429, whose `Retry-After` says when the next
+    can start. No token can stop the run: a person with write access stops it in the console.
 
     Args:
         org_id (UUID):
@@ -136,14 +146,19 @@ async def asyncio_detailed(
 ) -> Response[Problem | RerunResponse]:
     """Rerun a review
 
-     Creates a new run of the review's original immutable code subject and leaves earlier runs unchanged.
-    Local patch, commit, named-file, merge-group and deployment reviews and whole-repository reviews are
-    not rerun and return 400. GitHub requires current write access to the repository. GitLab requires
-    the Developer role or higher on the primary project and access to every companion project, for the
-    browser session's GitLab grant or for the GitLab account a token's holder signs in with; the merge
-    request must be open at the reviewed revision. A service account needs a WRITE grant on the primary
-    project and a grant on every companion project. A rerun by an organization token or a service
-    account stays withheld. Send the request once. A repeated request can create another run.
+     Creates a new run of the review's original immutable code subject, or returns the run that already
+    answers the request, and leaves earlier runs unchanged. Local patch, commit, named-file, merge-group
+    and deployment reviews and whole-repository reviews are not rerun and return 400. GitHub requires
+    current write access to the repository. GitLab requires the Developer role or higher on the primary
+    project and access to every companion project, for the browser session's GitLab grant or for the
+    GitLab account a token's holder signs in with; the merge request must be open at the reviewed
+    revision. A service account needs a WRITE grant on the primary project and a grant on every
+    companion project. A rerun by an organization token or a service account stays withheld. A request
+    made while a run of the same change is pending or running returns that run and starts nothing. A
+    repeated request returns the requester's completed rerun for ten minutes after that rerun started; a
+    run that ended without a result can be rerun at once. One requester can start five reruns and `FULL`
+    reviews of one commit in 24 hours; a further one gets 429, whose `Retry-After` says when the next
+    can start. No token can stop the run: a person with write access stops it in the console.
 
     Args:
         org_id (UUID):
@@ -175,14 +190,19 @@ async def asyncio(
 ) -> Problem | RerunResponse | None:
     """Rerun a review
 
-     Creates a new run of the review's original immutable code subject and leaves earlier runs unchanged.
-    Local patch, commit, named-file, merge-group and deployment reviews and whole-repository reviews are
-    not rerun and return 400. GitHub requires current write access to the repository. GitLab requires
-    the Developer role or higher on the primary project and access to every companion project, for the
-    browser session's GitLab grant or for the GitLab account a token's holder signs in with; the merge
-    request must be open at the reviewed revision. A service account needs a WRITE grant on the primary
-    project and a grant on every companion project. A rerun by an organization token or a service
-    account stays withheld. Send the request once. A repeated request can create another run.
+     Creates a new run of the review's original immutable code subject, or returns the run that already
+    answers the request, and leaves earlier runs unchanged. Local patch, commit, named-file, merge-group
+    and deployment reviews and whole-repository reviews are not rerun and return 400. GitHub requires
+    current write access to the repository. GitLab requires the Developer role or higher on the primary
+    project and access to every companion project, for the browser session's GitLab grant or for the
+    GitLab account a token's holder signs in with; the merge request must be open at the reviewed
+    revision. A service account needs a WRITE grant on the primary project and a grant on every
+    companion project. A rerun by an organization token or a service account stays withheld. A request
+    made while a run of the same change is pending or running returns that run and starts nothing. A
+    repeated request returns the requester's completed rerun for ten minutes after that rerun started; a
+    run that ended without a result can be rerun at once. One requester can start five reruns and `FULL`
+    reviews of one commit in 24 hours; a further one gets 429, whose `Retry-After` says when the next
+    can start. No token can stop the run: a person with write access stops it in the console.
 
     Args:
         org_id (UUID):

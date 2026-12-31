@@ -6,8 +6,9 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, ValidationError
 
+from ._frames import guard_public_methods
 from ._mcp import AsyncMcpTools, KnowledgeResult, McpTools, _refused, _repository
-from ._transport import parse_uuid_text
+from ._transport import parse_uuid_text, path_uuid
 
 
 class WalkthroughReference(BaseModel):
@@ -25,8 +26,8 @@ class WalkthroughCitation(BaseModel):
     commit_sha: str
     side: str
     path: WalkthroughText
-    start_line: int
-    end_line: int
+    start_line: int = Field(ge=0)
+    end_line: int = Field(ge=0)
 
 
 class WalkthroughSentence(BaseModel):
@@ -35,7 +36,7 @@ class WalkthroughSentence(BaseModel):
 
 
 class WalkthroughPart(BaseModel):
-    number: int
+    number: int = Field(ge=0)
     title: WalkthroughText | None = None
     description: WalkthroughText | None = None
     explanation: list[WalkthroughSentence]
@@ -111,16 +112,32 @@ def _walkthrough(result: KnowledgeResult) -> WalkthroughResult:
     payload = result.get("structuredContent", {})
     if result.get("isError") or payload.get("ok") is False:
         error = payload.get("error")
-        if isinstance(error, dict) and isinstance(error.get("message"), str):
-            code = error.get("code")
-            raise _refused(error["message"], code=code if isinstance(code, str) else None)
-        raise _refused()
+        if not isinstance(error, dict):
+            raise _refused()
+        code = error.get("code")
+        message = error.get("message")
+        if not isinstance(code, str):
+            code = None
+        if isinstance(message, str):
+            raise _refused(message, code=code)
+        raise _refused(code=code)
     if payload.get("ok") is not True:
         raise _refused()
     try:
         return WalkthroughResult.model_validate(payload.get("data"), strict=True)
     except ValidationError:
         raise _refused() from None
+
+
+def _walkthrough_for_review(result: KnowledgeResult, expected: UUID) -> WalkthroughResult:
+    read = _walkthrough(result)
+    try:
+        returned = parse_uuid_text("review_id", read.review_id)
+    except ValueError:
+        raise _refused() from None
+    if returned != expected:
+        raise _refused()
+    return read
 
 
 def _ask_codebase_args(repository: str, question: str, commit: str | None) -> dict[str, str]:
@@ -170,6 +187,7 @@ def _parked(method: str) -> str:
     )
 
 
+@guard_public_methods
 class KnowledgeClient(McpTools):
     def list_wiki_pages(
         self, repository: str, *, commit: str | None = None, organization_id: str | None = None
@@ -178,7 +196,7 @@ class KnowledgeClient(McpTools):
 
         Use ask_codebase or get_architecture_document instead.
         """
-        warnings.warn(_parked("list_wiki_pages"), DeprecationWarning, stacklevel=2)
+        warnings.warn(_parked("list_wiki_pages"), DeprecationWarning, stacklevel=3)
         return self._call(
             "list_wiki_pages", _repository(repository, commit), organization_id=organization_id
         )
@@ -195,7 +213,7 @@ class KnowledgeClient(McpTools):
 
         Use ask_codebase or get_architecture_document instead.
         """
-        warnings.warn(_parked("get_wiki_page"), DeprecationWarning, stacklevel=2)
+        warnings.warn(_parked("get_wiki_page"), DeprecationWarning, stacklevel=3)
         return self._call(
             "get_wiki_page",
             {**_repository(repository, commit), "page_key": page_key},
@@ -230,12 +248,13 @@ class KnowledgeClient(McpTools):
         console, selects **Show features in private beta** if the list is collapsed and
         chooses **Request access** for that feature.
         """
+        expected = path_uuid("review_id", review_id)
         result = self._call(
             "get_walkthrough",
-            {"review_id": _uuid_text("review_id", review_id)},
+            {"review_id": str(review_id)},
             organization_id=organization_id,
         )
-        return _walkthrough(result)
+        return _walkthrough_for_review(result, expected)
 
     def get_architecture_document(
         self, environment_id: str | UUID, *, organization_id: str | None = None
@@ -251,7 +270,7 @@ class KnowledgeClient(McpTools):
 
         Use ask_codebase or get_architecture_document instead.
         """
-        warnings.warn(_parked("get_plan"), DeprecationWarning, stacklevel=2)
+        warnings.warn(_parked("get_plan"), DeprecationWarning, stacklevel=3)
         return self._call("get_plan", {"plan_id": plan_id}, organization_id=organization_id)
 
     def start_plan_implementation(
@@ -261,7 +280,7 @@ class KnowledgeClient(McpTools):
 
         Use ask_codebase or get_architecture_document instead.
         """
-        warnings.warn(_parked("start_plan_implementation"), DeprecationWarning, stacklevel=2)
+        warnings.warn(_parked("start_plan_implementation"), DeprecationWarning, stacklevel=3)
         return self._call(
             "start_plan_implementation", {"plan_id": plan_id}, organization_id=organization_id
         )
@@ -273,7 +292,7 @@ class KnowledgeClient(McpTools):
 
         Use ask_codebase or get_architecture_document instead.
         """
-        warnings.warn(_parked("get_plan_implementation"), DeprecationWarning, stacklevel=2)
+        warnings.warn(_parked("get_plan_implementation"), DeprecationWarning, stacklevel=3)
         return self._call(
             "get_plan_implementation",
             {"implementation_id": implementation_id},
@@ -281,6 +300,7 @@ class KnowledgeClient(McpTools):
         )
 
 
+@guard_public_methods
 class AsyncKnowledgeClient(AsyncMcpTools):
     async def list_wiki_pages(
         self, repository: str, *, commit: str | None = None, organization_id: str | None = None
@@ -289,7 +309,7 @@ class AsyncKnowledgeClient(AsyncMcpTools):
 
         Use ask_codebase or get_architecture_document instead.
         """
-        warnings.warn(_parked("list_wiki_pages"), DeprecationWarning, stacklevel=2)
+        warnings.warn(_parked("list_wiki_pages"), DeprecationWarning, stacklevel=3)
         return await self._call(
             "list_wiki_pages", _repository(repository, commit), organization_id=organization_id
         )
@@ -306,7 +326,7 @@ class AsyncKnowledgeClient(AsyncMcpTools):
 
         Use ask_codebase or get_architecture_document instead.
         """
-        warnings.warn(_parked("get_wiki_page"), DeprecationWarning, stacklevel=2)
+        warnings.warn(_parked("get_wiki_page"), DeprecationWarning, stacklevel=3)
         return await self._call(
             "get_wiki_page",
             {**_repository(repository, commit), "page_key": page_key},
@@ -341,12 +361,13 @@ class AsyncKnowledgeClient(AsyncMcpTools):
         console, selects **Show features in private beta** if the list is collapsed and
         chooses **Request access** for that feature.
         """
+        expected = path_uuid("review_id", review_id)
         result = await self._call(
             "get_walkthrough",
-            {"review_id": _uuid_text("review_id", review_id)},
+            {"review_id": str(review_id)},
             organization_id=organization_id,
         )
-        return _walkthrough(result)
+        return _walkthrough_for_review(result, expected)
 
     async def get_architecture_document(
         self, environment_id: str | UUID, *, organization_id: str | None = None
@@ -364,7 +385,7 @@ class AsyncKnowledgeClient(AsyncMcpTools):
 
         Use ask_codebase or get_architecture_document instead.
         """
-        warnings.warn(_parked("get_plan"), DeprecationWarning, stacklevel=2)
+        warnings.warn(_parked("get_plan"), DeprecationWarning, stacklevel=3)
         return await self._call("get_plan", {"plan_id": plan_id}, organization_id=organization_id)
 
     async def start_plan_implementation(
@@ -374,7 +395,7 @@ class AsyncKnowledgeClient(AsyncMcpTools):
 
         Use ask_codebase or get_architecture_document instead.
         """
-        warnings.warn(_parked("start_plan_implementation"), DeprecationWarning, stacklevel=2)
+        warnings.warn(_parked("start_plan_implementation"), DeprecationWarning, stacklevel=3)
         return await self._call(
             "start_plan_implementation", {"plan_id": plan_id}, organization_id=organization_id
         )
@@ -386,7 +407,7 @@ class AsyncKnowledgeClient(AsyncMcpTools):
 
         Use ask_codebase or get_architecture_document instead.
         """
-        warnings.warn(_parked("get_plan_implementation"), DeprecationWarning, stacklevel=2)
+        warnings.warn(_parked("get_plan_implementation"), DeprecationWarning, stacklevel=3)
         return await self._call(
             "get_plan_implementation",
             {"implementation_id": implementation_id},

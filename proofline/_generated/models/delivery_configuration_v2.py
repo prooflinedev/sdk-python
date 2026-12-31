@@ -9,6 +9,9 @@ from attrs import field as _attrs_field
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.delivery_configuration_v2_gcp_inventory_regions import (
+        DeliveryConfigurationV2GcpInventoryRegions,
+    )
     from ..models.delivery_provider_binding_v2_type_0 import DeliveryProviderBindingV2Type0
     from ..models.delivery_provider_binding_v2_type_1 import DeliveryProviderBindingV2Type1
     from ..models.delivery_provider_binding_v2_type_2 import DeliveryProviderBindingV2Type2
@@ -50,6 +53,8 @@ class DeliveryConfigurationV2:
             DeliveryProviderBindingV2Type2]):
         migration_required (None | str | Unset):
         revision (int | None | Unset): Absent means no lossless typed snapshot exists yet.
+        gcp_inventory_regions (DeliveryConfigurationV2GcpInventoryRegions | Unset): One to eight regions per Google
+            Cloud inventory adapter, keyed by adapter ID.
     """
 
     delivery_targets: list[DeliveryTargetV2]
@@ -80,6 +85,7 @@ class DeliveryConfigurationV2:
     ]
     migration_required: None | str | Unset = UNSET
     revision: int | None | Unset = UNSET
+    gcp_inventory_regions: DeliveryConfigurationV2GcpInventoryRegions | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -174,6 +180,10 @@ class DeliveryConfigurationV2:
         else:
             revision = self.revision
 
+        gcp_inventory_regions: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.gcp_inventory_regions, Unset):
+            gcp_inventory_regions = self.gcp_inventory_regions.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -187,11 +197,16 @@ class DeliveryConfigurationV2:
             field_dict["migration_required"] = migration_required
         if revision is not UNSET:
             field_dict["revision"] = revision
+        if gcp_inventory_regions is not UNSET:
+            field_dict["gcp_inventory_regions"] = gcp_inventory_regions
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.delivery_configuration_v2_gcp_inventory_regions import (
+            DeliveryConfigurationV2GcpInventoryRegions,  # noqa: PLC0415
+        )
         from ..models.delivery_provider_binding_v2_type_0 import DeliveryProviderBindingV2Type0  # noqa: PLC0415
         from ..models.delivery_provider_binding_v2_type_1 import DeliveryProviderBindingV2Type1  # noqa: PLC0415
         from ..models.delivery_provider_binding_v2_type_2 import DeliveryProviderBindingV2Type2  # noqa: PLC0415
@@ -492,12 +507,22 @@ class DeliveryConfigurationV2:
 
         revision = _parse_revision(d.pop("revision", UNSET))
 
+        _gcp_inventory_regions = d.pop("gcp_inventory_regions", UNSET)
+        gcp_inventory_regions: DeliveryConfigurationV2GcpInventoryRegions | Unset
+        if isinstance(_gcp_inventory_regions, Unset):
+            gcp_inventory_regions = UNSET
+        else:
+            gcp_inventory_regions = DeliveryConfigurationV2GcpInventoryRegions.from_dict(
+                _gcp_inventory_regions
+            )
+
         delivery_configuration_v2 = cls(
             delivery_targets=delivery_targets,
             evidence_adapters=evidence_adapters,
             provider_bindings=provider_bindings,
             migration_required=migration_required,
             revision=revision,
+            gcp_inventory_regions=gcp_inventory_regions,
         )
 
         delivery_configuration_v2.additional_properties = d

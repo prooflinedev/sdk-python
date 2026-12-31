@@ -34,7 +34,8 @@ def _get_kwargs(
     if not isinstance(body, Unset):
         _kwargs["json"] = body.to_dict()
 
-    headers["Content-Type"] = "application/json"
+    if not isinstance(body, Unset):
+        headers["Content-Type"] = "application/json"
 
     _kwargs["headers"] = headers
     return _kwargs
@@ -81,8 +82,9 @@ def sync_detailed(
 
      Returns the active or result-bearing review at the live head of an open pull request or merge
     request, or creates a withheld one, so a repeated `EXISTING_OR_NEW` request returns the same review.
-    The `FULL` mode creates a new review of the whole change unless one is pending or running. Requires
-    current GitHub write access or the GitLab Developer role or higher.
+    The `FULL` mode creates a new review of the whole change unless one is pending or running. One
+    requester can start five reruns and `FULL` reviews of one commit in 24 hours; a further one gets 429
+    and starts nothing. Requires current GitHub write access or the GitLab Developer role or higher.
 
     Args:
         org_id (UUID):
@@ -125,8 +127,9 @@ def sync(
 
      Returns the active or result-bearing review at the live head of an open pull request or merge
     request, or creates a withheld one, so a repeated `EXISTING_OR_NEW` request returns the same review.
-    The `FULL` mode creates a new review of the whole change unless one is pending or running. Requires
-    current GitHub write access or the GitLab Developer role or higher.
+    The `FULL` mode creates a new review of the whole change unless one is pending or running. One
+    requester can start five reruns and `FULL` reviews of one commit in 24 hours; a further one gets 429
+    and starts nothing. Requires current GitHub write access or the GitLab Developer role or higher.
 
     Args:
         org_id (UUID):
@@ -164,8 +167,9 @@ async def asyncio_detailed(
 
      Returns the active or result-bearing review at the live head of an open pull request or merge
     request, or creates a withheld one, so a repeated `EXISTING_OR_NEW` request returns the same review.
-    The `FULL` mode creates a new review of the whole change unless one is pending or running. Requires
-    current GitHub write access or the GitLab Developer role or higher.
+    The `FULL` mode creates a new review of the whole change unless one is pending or running. One
+    requester can start five reruns and `FULL` reviews of one commit in 24 hours; a further one gets 429
+    and starts nothing. Requires current GitHub write access or the GitLab Developer role or higher.
 
     Args:
         org_id (UUID):
@@ -206,8 +210,9 @@ async def asyncio(
 
      Returns the active or result-bearing review at the live head of an open pull request or merge
     request, or creates a withheld one, so a repeated `EXISTING_OR_NEW` request returns the same review.
-    The `FULL` mode creates a new review of the whole change unless one is pending or running. Requires
-    current GitHub write access or the GitLab Developer role or higher.
+    The `FULL` mode creates a new review of the whole change unless one is pending or running. One
+    requester can start five reruns and `FULL` reviews of one commit in 24 hours; a further one gets 429
+    and starts nothing. Requires current GitHub write access or the GitLab Developer role or higher.
 
     Args:
         org_id (UUID):

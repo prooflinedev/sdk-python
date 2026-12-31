@@ -51,7 +51,8 @@ class SubjectView:
         file_scope (FileScope | None | Unset): Whole-file selection at the pinned revision; absent for comparisons.
         patch_digest (None | str | Unset): The SHA-256 of a `GIT_PATCH` subject's canonical patch. Absent for
              other kinds.
-        repository_full_name (None | str | Unset): Absent only when the subject's repository record itself is gone.
+        repository_full_name (None | str | Unset): Absent when the organization no longer has the subject's repository,
+             such as a companion that was deleted or that another organization holds.
         repository_id (None | Unset | UUID): The immutable repository identity of this subject, including companions.
         url (None | str | Unset): The subject on GitHub: the commit for a revision, the run for a
              workflow run. Absent for kinds GitHub does not address (`GIT_PATCH`,

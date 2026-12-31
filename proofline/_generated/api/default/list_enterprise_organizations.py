@@ -12,7 +12,7 @@ from ...types import UNSET, Response, Unset
 
 
 def _get_kwargs(
-    enterprise_id: UUID,
+    enterprise: UUID,
     *,
     cursor: None | str | Unset = UNSET,
     limit: int | None | Unset = UNSET,
@@ -38,8 +38,8 @@ def _get_kwargs(
 
     _kwargs: dict[str, Any] = {
         "method": "get",
-        "url": "/api/v2/enterprises/{enterprise_id}/organizations".format(
-            enterprise_id=quote(str(enterprise_id), safe=""),
+        "url": "/v2/enterprises/{enterprise}/organizations".format(
+            enterprise=quote(str(enterprise), safe=""),
         ),
         "params": params,
     }
@@ -72,7 +72,7 @@ def _build_response(
 
 
 def sync_detailed(
-    enterprise_id: UUID,
+    enterprise: UUID,
     *,
     client: AuthenticatedClient,
     cursor: None | str | Unset = UNSET,
@@ -87,7 +87,7 @@ def sync_detailed(
     enterprise can call it.
 
     Args:
-        enterprise_id (UUID):
+        enterprise (UUID):
         cursor (None | str | Unset): The `next_cursor` of the previous page.
         limit (int | None | Unset): 1 to 100 organizations; 50 when absent.
 
@@ -100,7 +100,7 @@ def sync_detailed(
     """
 
     kwargs = _get_kwargs(
-        enterprise_id=enterprise_id,
+        enterprise=enterprise,
         cursor=cursor,
         limit=limit,
     )
@@ -113,7 +113,7 @@ def sync_detailed(
 
 
 def sync(
-    enterprise_id: UUID,
+    enterprise: UUID,
     *,
     client: AuthenticatedClient,
     cursor: None | str | Unset = UNSET,
@@ -128,7 +128,7 @@ def sync(
     enterprise can call it.
 
     Args:
-        enterprise_id (UUID):
+        enterprise (UUID):
         cursor (None | str | Unset): The `next_cursor` of the previous page.
         limit (int | None | Unset): 1 to 100 organizations; 50 when absent.
 
@@ -141,7 +141,7 @@ def sync(
     """
 
     return sync_detailed(
-        enterprise_id=enterprise_id,
+        enterprise=enterprise,
         client=client,
         cursor=cursor,
         limit=limit,
@@ -149,7 +149,7 @@ def sync(
 
 
 async def asyncio_detailed(
-    enterprise_id: UUID,
+    enterprise: UUID,
     *,
     client: AuthenticatedClient,
     cursor: None | str | Unset = UNSET,
@@ -164,7 +164,7 @@ async def asyncio_detailed(
     enterprise can call it.
 
     Args:
-        enterprise_id (UUID):
+        enterprise (UUID):
         cursor (None | str | Unset): The `next_cursor` of the previous page.
         limit (int | None | Unset): 1 to 100 organizations; 50 when absent.
 
@@ -177,7 +177,7 @@ async def asyncio_detailed(
     """
 
     kwargs = _get_kwargs(
-        enterprise_id=enterprise_id,
+        enterprise=enterprise,
         cursor=cursor,
         limit=limit,
     )
@@ -188,7 +188,7 @@ async def asyncio_detailed(
 
 
 async def asyncio(
-    enterprise_id: UUID,
+    enterprise: UUID,
     *,
     client: AuthenticatedClient,
     cursor: None | str | Unset = UNSET,
@@ -203,7 +203,7 @@ async def asyncio(
     enterprise can call it.
 
     Args:
-        enterprise_id (UUID):
+        enterprise (UUID):
         cursor (None | str | Unset): The `next_cursor` of the previous page.
         limit (int | None | Unset): 1 to 100 organizations; 50 when absent.
 
@@ -217,7 +217,7 @@ async def asyncio(
 
     return (
         await asyncio_detailed(
-            enterprise_id=enterprise_id,
+            enterprise=enterprise,
             client=client,
             cursor=cursor,
             limit=limit,
