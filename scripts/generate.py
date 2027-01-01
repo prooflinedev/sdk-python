@@ -21,6 +21,13 @@ OUTPUT = ROOT / "proofline" / "_generated"
 HTTP_METHODS = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
 
 
+def supports_bearer_auth(operation: dict) -> bool:
+    security = operation.get("security")
+    if security is None:
+        return True
+    return any("bearerAuth" in requirement for requirement in security)
+
+
 def json_operations(document: dict) -> dict:
     """Keep JSON callers; the one metadata stream uses its public HTTP contract."""
     paths = {}
@@ -28,6 +35,8 @@ def json_operations(document: dict) -> dict:
         operations = {}
         for method, operation in item.items():
             if method not in HTTP_METHODS:
+                continue
+            if not supports_bearer_auth(operation):
                 continue
             success: dict = next(
                 (
