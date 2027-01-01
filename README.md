@@ -188,6 +188,31 @@ Pass the head of the pull request or merge request, not the commit a CI job chec
 - In a GitLab merge request pipeline on GitLab.com or a self-managed instance, pass `CI_MERGE_REQUEST_SOURCE_BRANCH_SHA` when it is set, and `CI_COMMIT_SHA` otherwise. In a merged results pipeline `CI_COMMIT_SHA` is a merge commit that Proofline never reviewed, so a wait on it ends `INCOMPLETE` with `HEAD_COMMIT_MISMATCH`.
 - In a GitHub Actions `pull_request` workflow, `GITHUB_SHA` is the merge commit. Pass the pull request head, `github.event.pull_request.head.sha`.
 
+## Testing your code
+
+`proofline.testing` runs a fake Proofline server on your machine. Point the client at `fake.url` to test your code offline. Pass `fake.token` as its token.
+
+```python
+from proofline import ProoflineClient
+from proofline.testing import FakeProofline, fake_finding
+
+with FakeProofline() as fake:
+    review_id = fake.add_review(pull_request=7, findings=[fake_finding(severity="SERIOUS")])
+    with ProoflineClient(fake.token, base_url=fake.url) as client:
+        outcome = client.wait_for_review(fake.organization_id, review_id)
+assert outcome.status == "COMPLETED"
+```
+
+It works with the sync and async clients and covers requesting, reading, listing, stopping and rerunning reviews, plus the run history of a pull request.
+
+- `add_review` creates the runs. `request_review` answers with the latest run of a pull request you added, and 404 for any other.
+- `add_review(states=...)` returns the next state on each read. `wait_for_review` keeps its real polling interval, so a review that starts as `RUNNING` adds five seconds to the test.
+- `fail(429, retry_after=2)` queues a problem response, which the client retries and raises as it would a real one. `times`, `method` and `path` narrow it.
+- `route(method, path, handler)` answers any other endpoint; the handler takes a `FakeRequest` and returns `(status, document)`. The fake sends the document as it is.
+- `requests` lists what your code sent: method, path, query, headers and body.
+
+Calls outside this list answer 404, and list filters other than `repository`, `limit` and `cursor` answer 400.
+
 ## Review exports
 
 Analytics exports are in private beta. When the organization selected for the call is not admitted, the call raises `ProoflineError` with HTTP status `403` and `code` `"private_beta_required"`.
