@@ -14,10 +14,13 @@ T = TypeVar("T", bound="ApprovedVerificationType2")
 
 @_attrs_define
 class ApprovedVerificationType2:
-    """
-    Attributes:
-        provider (Literal['AZURE']):
-        report (AzureVerifyReport):
+    """The result after the approval, which starts the check. `state` is PENDING
+    until a check made after the approval records a result, and later checks
+    can change it.
+
+       Attributes:
+           provider (Literal['AZURE']):
+           report (AzureVerifyReport):
     """
 
     provider: Literal["AZURE"]

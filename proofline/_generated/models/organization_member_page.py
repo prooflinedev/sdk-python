@@ -19,7 +19,9 @@ T = TypeVar("T", bound="OrganizationMemberPage")
 class OrganizationMemberPage:
     """
     Attributes:
-        items (list[OrganizationMember]): Members in display name order.
+        items (list[OrganizationMember]): Members in display name order. Each page reads current names, so
+             a member renamed while you page can be missed or listed twice. Identify
+             members by `provider`, `provider_host` and `provider_object_id`.
         next_cursor (None | str | Unset): Pass as `cursor` for the next page. Null on the last page.
     """
 

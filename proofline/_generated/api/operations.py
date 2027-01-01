@@ -12,6 +12,11 @@ from ..models.active_security_policy import ActiveSecurityPolicy
 from ..models.add_gate_requirement import AddGateRequirement
 from ..models.agent_identities import AgentIdentities
 from ..models.agent_vendor_connection_page import AgentVendorConnectionPage
+from ..models.agentic_qa_finding_detail import AgenticQaFindingDetail
+from ..models.agentic_qa_finding_page import AgenticQaFindingPage
+from ..models.agentic_qa_run_page import AgenticQaRunPage
+from ..models.agentic_qa_run_result import AgenticQaRunResult
+from ..models.agentic_qa_settings import AgenticQaSettings
 from ..models.alarm_watch_request import AlarmWatchRequest
 from ..models.alarm_watch_scope import AlarmWatchScope
 from ..models.alarm_watch_view import AlarmWatchView
@@ -72,6 +77,7 @@ from ..models.create_azure_connection import CreateAzureConnection
 from ..models.create_binding_request import CreateBindingRequest
 from ..models.create_clerk_enterprise_connection import CreateClerkEnterpriseConnection
 from ..models.create_cluster import CreateCluster
+from ..models.create_environment import CreateEnvironment
 from ..models.create_gcp_connection import CreateGcpConnection
 from ..models.create_gcp_evidence_connection import CreateGcpEvidenceConnection
 from ..models.create_policy_template import CreatePolicyTemplate
@@ -81,6 +87,7 @@ from ..models.create_role import CreateRole
 from ..models.create_token import CreateToken
 from ..models.created_api_token import CreatedApiToken
 from ..models.created_binding import CreatedBinding
+from ..models.created_environment import CreatedEnvironment
 from ..models.created_organization_api_key import CreatedOrganizationApiKey
 from ..models.created_scim_token import CreatedScimToken
 from ..models.credential_summary import CredentialSummary
@@ -207,6 +214,7 @@ from ..models.put_model_key_request import PutModelKeyRequest
 from ..models.recheck_list import RecheckList
 from ..models.recheck_request import RecheckRequest
 from ..models.recheck_result import RecheckResult
+from ..models.record_setup_plan_pull_request import RecordSetupPlanPullRequest
 from ..models.remove_request import RemoveRequest
 from ..models.report_setup_plan_result import ReportSetupPlanResult
 from ..models.repository_address import RepositoryAddress
@@ -345,6 +353,7 @@ from .default import (
 from .default import (
     create_enterprise_policy_template_version as operation_create_enterprise_policy_template_version,
 )
+from .default import create_environment as operation_create_environment
 from .default import create_gcp_connection as operation_create_gcp_connection
 from .default import create_gcp_evidence_connection as operation_create_gcp_evidence_connection
 from .default import create_organization_api_key as operation_create_organization_api_key
@@ -403,6 +412,9 @@ from .default import find_repository_reviews as operation_find_repository_review
 from .default import (
     get_active_security_policy_revision as operation_get_active_security_policy_revision,
 )
+from .default import get_agentic_qa_finding as operation_get_agentic_qa_finding
+from .default import get_agentic_qa_run as operation_get_agentic_qa_run
+from .default import get_agentic_qa_settings as operation_get_agentic_qa_settings
 from .default import get_architecture_document as operation_get_architecture_document
 from .default import get_aws_install_files as operation_get_aws_install_files
 from .default import get_commit_deploy_verifications as operation_get_commit_deploy_verifications
@@ -451,6 +463,8 @@ from .default import issue_sso_domain_challenge as operation_issue_sso_domain_ch
 from .default import link_telemetry_environment as operation_link_telemetry_environment
 from .default import list_agent_identities as operation_list_agent_identities
 from .default import list_agent_vendor_connections as operation_list_agent_vendor_connections
+from .default import list_agentic_qa_findings as operation_list_agentic_qa_findings
+from .default import list_agentic_qa_runs as operation_list_agentic_qa_runs
 from .default import list_automatic_fix_rules as operation_list_automatic_fix_rules
 from .default import list_azure_monitor_intakes as operation_list_azure_monitor_intakes
 from .default import list_closed_review_candidates as operation_list_closed_review_candidates
@@ -519,6 +533,7 @@ from .default import read_enterprise_config as operation_read_enterprise_config
 from .default import read_enterprise_rule as operation_read_enterprise_rule
 from .default import read_organization_rule as operation_read_organization_rule
 from .default import read_organization_status as operation_read_organization_status
+from .default import record_setup_plan_pull_request as operation_record_setup_plan_pull_request
 from .default import remove_organization_resource as operation_remove_organization_resource
 from .default import rename_aws_connection as operation_rename_aws_connection
 from .default import replace_alarm_watch as operation_replace_alarm_watch
@@ -1342,6 +1357,29 @@ class Operations:
             if not (response.status_code == 201):
                 raise _transport.invalid_response()
             return cast(PolicyTemplateView, response.parsed)
+
+    def create_environment(
+        self,
+        org_id: UUID,
+        *,
+        body: CreateEnvironment,
+    ) -> CreatedEnvironment:
+        """Create an environment
+
+        Requires an unrestricted setup:write token with cloud:connect from a current administrator who can
+        read every repository. Reuse request_id to replay the original creation. A different request for an
+        existing key returns 409. A missing grant returns setup_permission_required with sign_in_url.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = operation_create_environment.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CreatedEnvironment, response.parsed)
 
     def create_gcp_connection(
         self,
@@ -2348,6 +2386,71 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(ActiveSecurityPolicy, response.parsed)
 
+    def get_agentic_qa_finding(
+        self,
+        org_id: UUID,
+        series_id: UUID,
+    ) -> AgenticQaFindingDetail:
+        """Read an Agentic QA finding
+
+        Requires Agentic QA private beta admission and QA read access. Returns the report, verdicts and any
+        visible filed issue. Returns 404 unless the caller can read every repository behind the evidence.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        series_id = _transport.path_uuid("series_id", series_id)
+        with _transport.operation_errors():
+            response = operation_get_agentic_qa_finding.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                series_id=series_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AgenticQaFindingDetail, response.parsed)
+
+    def get_agentic_qa_run(
+        self,
+        org_id: UUID,
+        run_id: UUID,
+    ) -> AgenticQaRunResult:
+        """Read an Agentic QA run
+
+        Requires Agentic QA private beta admission and QA read access. Returns when the run started, its
+        coverage and end reason, and the credits it used.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        run_id = _transport.path_uuid("run_id", run_id)
+        with _transport.operation_errors():
+            response = operation_get_agentic_qa_run.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                run_id=run_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AgenticQaRunResult, response.parsed)
+
+    def get_agentic_qa_settings(
+        self,
+        org_id: UUID,
+    ) -> _transport.RevisionResponse[AgenticQaSettings]:
+        """Read the Agentic QA switch
+
+        Requires Agentic QA private beta admission and QA read access. Returns the current settings and
+        their revision in ETag.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = operation_get_agentic_qa_settings.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(AgenticQaSettings, response.parsed), response.headers.get("ETag")
+            )
+
     def get_architecture_document(
         self,
         org_id: UUID,
@@ -2384,8 +2487,12 @@ class Operations:
     ) -> AwsInstallFiles:
         """Render AWS connection installation files
 
-        Returns CloudFormation and Terraform for the connection's read role. Omit inventory_regions to leave
-        out the inventory grant. No change is applied in AWS.
+        Returns CloudFormation, Terraform and a CloudFormation deploy command for the connection's read
+        role. Pass every planned region in inventory_regions to include the inventory grant, and omit it
+        only when the person declined the grant. Without the grant the connection works but no inventory is
+        collected. To add a region, the grant or a permission boundary, call this again with every region
+        and installed=true, then apply the result to the same role. No change is applied in AWS. Requires an
+        organization-wide setup:write approval and cloud:connect, or a member's browser session.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         conn_id = _transport.path_uuid("conn_id", conn_id)
@@ -3455,6 +3562,58 @@ class Operations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(AgentVendorConnectionPage, response.parsed)
+
+    def list_agentic_qa_findings(
+        self,
+        org_id: UUID,
+        setup_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+    ) -> AgenticQaFindingPage:
+        """List a setup's Agentic QA findings
+
+        Requires Agentic QA private beta admission and QA read access. Returns verdicts and filing status in
+        most recently observed order. Pass next_cursor as cursor until null. Findings outside the caller's
+        repository access are omitted and set withheld.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        setup_id = _transport.path_uuid("setup_id", setup_id)
+        with _transport.operation_errors():
+            response = operation_list_agentic_qa_findings.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                setup_id=setup_id,
+                cursor=cursor,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AgenticQaFindingPage, response.parsed)
+
+    def list_agentic_qa_runs(
+        self,
+        org_id: UUID,
+        setup_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+    ) -> AgenticQaRunPage:
+        """List a setup's Agentic QA runs
+
+        Requires Agentic QA private beta admission and QA read access. Returns run times, coverage, end
+        reasons and credits in newest-first history pages. Pass next_cursor as cursor until null, even on a
+        page containing only skipped triggers.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        setup_id = _transport.path_uuid("setup_id", setup_id)
+        with _transport.operation_errors():
+            response = operation_list_agentic_qa_runs.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                setup_id=setup_id,
+                cursor=cursor,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AgenticQaRunPage, response.parsed)
 
     def list_automatic_fix_rules(
         self,
@@ -5107,6 +5266,36 @@ class Operations:
                 raise _transport.invalid_response()
             return cast(OrganizationSetupStatus, response.parsed)
 
+    def record_setup_plan_pull_request(
+        self,
+        org_id: UUID,
+        plan_id: UUID,
+        item_id: UUID,
+        *,
+        body: RecordSetupPlanPullRequest,
+    ) -> SetupPlan:
+        """Record a setup plan item's pull request
+
+        Records the address of the pull request, or merge request on GitLab, that carries one item's
+        installer. It must be on the organization's own Git host. Sending the current address again changes
+        nothing, and a different one replaces it. An address never completes a setup step. Requires an
+        administrator’s setup:write approval for all repositories.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        plan_id = _transport.path_uuid("plan_id", plan_id)
+        item_id = _transport.path_uuid("item_id", item_id)
+        with _transport.operation_errors():
+            response = operation_record_setup_plan_pull_request.sync_detailed(
+                client=self._api,
+                org_id=org_id,
+                plan_id=plan_id,
+                item_id=item_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupPlan, response.parsed)
+
     def remove_organization_resource(
         self,
         org_id: UUID,
@@ -6652,21 +6841,12 @@ class Operations:
     ) -> EnvironmentDetail:
         """Update an environment and rerun setup
 
-        Requires an administrator with a fresh session. Sending `{}` retries setup with the saved
-        configuration.
-
-        Turning on `alarm_intake_enabled` requires admission to the Investigations private beta. Turning on
-        `deploy_checks_enabled`, `rollout_checks_enabled`, `expectation_reports_enabled` or
-        `verification_check_runs_enabled` requires admission to the Verify private beta. Enabling switches
-        in both groups requires both admissions.
-
-        Turning switches off, resending saved values and changing unrelated settings do not require either
-        admission. Validation and provider restrictions still apply.
-
-        If a required admission is missing, an otherwise authorized request returns HTTP 403 with
-        `private_beta_required`. An organization administrator can open Settings → Workspace → General &
-        Notifications → Private beta. If the list is collapsed, select Show features in private beta. Choose
-        Request access for each required feature.
+        A current administrator can use an unrestricted setup:write token with cloud:connect to change
+        display_name, repositories and aws_connections or send {} to retry setup. The administrator must be
+        able to read all current and proposed repositories. Missing permission returns
+        setup_permission_required with sign_in_url. Other fields require a fresh administrator browser
+        session. Enabling alarm intake requires the Investigations private beta. Enabling deploy checks,
+        rollout checks, expectation reports or verification check runs requires the Verify private beta.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         env_id = _transport.path_uuid("env_id", env_id)
@@ -7141,8 +7321,9 @@ class Operations:
         """Request verification of a cloud connection
 
         Records a cloud_trust approval proposal for an AWS, GCP or Azure connection in this organization.
-        Returns the approval link without running the verifier. Repeat the same request with the same
-        Idempotency-Key to recover the original proposal.
+        Returns the approval link without running the verifier. Browser approval starts it. Repeat the same
+        request with the same Idempotency-Key to recover the original proposal, or its result after
+        approval.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         with _transport.operation_errors():
@@ -7928,6 +8109,29 @@ class AsyncOperations:
             if not (response.status_code == 201):
                 raise _transport.invalid_response()
             return cast(PolicyTemplateView, response.parsed)
+
+    async def create_environment(
+        self,
+        org_id: UUID,
+        *,
+        body: CreateEnvironment,
+    ) -> CreatedEnvironment:
+        """Create an environment
+
+        Requires an unrestricted setup:write token with cloud:connect from a current administrator who can
+        read every repository. Reuse request_id to replay the original creation. A different request for an
+        existing key returns 409. A missing grant returns setup_permission_required with sign_in_url.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = await operation_create_environment.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(CreatedEnvironment, response.parsed)
 
     async def create_gcp_connection(
         self,
@@ -8938,6 +9142,71 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(ActiveSecurityPolicy, response.parsed)
 
+    async def get_agentic_qa_finding(
+        self,
+        org_id: UUID,
+        series_id: UUID,
+    ) -> AgenticQaFindingDetail:
+        """Read an Agentic QA finding
+
+        Requires Agentic QA private beta admission and QA read access. Returns the report, verdicts and any
+        visible filed issue. Returns 404 unless the caller can read every repository behind the evidence.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        series_id = _transport.path_uuid("series_id", series_id)
+        with _transport.operation_errors():
+            response = await operation_get_agentic_qa_finding.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                series_id=series_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AgenticQaFindingDetail, response.parsed)
+
+    async def get_agentic_qa_run(
+        self,
+        org_id: UUID,
+        run_id: UUID,
+    ) -> AgenticQaRunResult:
+        """Read an Agentic QA run
+
+        Requires Agentic QA private beta admission and QA read access. Returns when the run started, its
+        coverage and end reason, and the credits it used.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        run_id = _transport.path_uuid("run_id", run_id)
+        with _transport.operation_errors():
+            response = await operation_get_agentic_qa_run.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                run_id=run_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AgenticQaRunResult, response.parsed)
+
+    async def get_agentic_qa_settings(
+        self,
+        org_id: UUID,
+    ) -> _transport.RevisionResponse[AgenticQaSettings]:
+        """Read the Agentic QA switch
+
+        Requires Agentic QA private beta admission and QA read access. Returns the current settings and
+        their revision in ETag.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        with _transport.operation_errors():
+            response = await operation_get_agentic_qa_settings.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return _transport.RevisionResponse(
+                cast(AgenticQaSettings, response.parsed), response.headers.get("ETag")
+            )
+
     async def get_architecture_document(
         self,
         org_id: UUID,
@@ -8974,8 +9243,12 @@ class AsyncOperations:
     ) -> AwsInstallFiles:
         """Render AWS connection installation files
 
-        Returns CloudFormation and Terraform for the connection's read role. Omit inventory_regions to leave
-        out the inventory grant. No change is applied in AWS.
+        Returns CloudFormation, Terraform and a CloudFormation deploy command for the connection's read
+        role. Pass every planned region in inventory_regions to include the inventory grant, and omit it
+        only when the person declined the grant. Without the grant the connection works but no inventory is
+        collected. To add a region, the grant or a permission boundary, call this again with every region
+        and installed=true, then apply the result to the same role. No change is applied in AWS. Requires an
+        organization-wide setup:write approval and cloud:connect, or a member's browser session.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         conn_id = _transport.path_uuid("conn_id", conn_id)
@@ -10047,6 +10320,58 @@ class AsyncOperations:
             if not (response.status_code == 200):
                 raise _transport.invalid_response()
             return cast(AgentVendorConnectionPage, response.parsed)
+
+    async def list_agentic_qa_findings(
+        self,
+        org_id: UUID,
+        setup_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+    ) -> AgenticQaFindingPage:
+        """List a setup's Agentic QA findings
+
+        Requires Agentic QA private beta admission and QA read access. Returns verdicts and filing status in
+        most recently observed order. Pass next_cursor as cursor until null. Findings outside the caller's
+        repository access are omitted and set withheld.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        setup_id = _transport.path_uuid("setup_id", setup_id)
+        with _transport.operation_errors():
+            response = await operation_list_agentic_qa_findings.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                setup_id=setup_id,
+                cursor=cursor,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AgenticQaFindingPage, response.parsed)
+
+    async def list_agentic_qa_runs(
+        self,
+        org_id: UUID,
+        setup_id: UUID,
+        *,
+        cursor: None | str | Unset = UNSET,
+    ) -> AgenticQaRunPage:
+        """List a setup's Agentic QA runs
+
+        Requires Agentic QA private beta admission and QA read access. Returns run times, coverage, end
+        reasons and credits in newest-first history pages. Pass next_cursor as cursor until null, even on a
+        page containing only skipped triggers.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        setup_id = _transport.path_uuid("setup_id", setup_id)
+        with _transport.operation_errors():
+            response = await operation_list_agentic_qa_runs.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                setup_id=setup_id,
+                cursor=cursor,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(AgenticQaRunPage, response.parsed)
 
     async def list_automatic_fix_rules(
         self,
@@ -11701,6 +12026,36 @@ class AsyncOperations:
                 raise _transport.invalid_response()
             return cast(OrganizationSetupStatus, response.parsed)
 
+    async def record_setup_plan_pull_request(
+        self,
+        org_id: UUID,
+        plan_id: UUID,
+        item_id: UUID,
+        *,
+        body: RecordSetupPlanPullRequest,
+    ) -> SetupPlan:
+        """Record a setup plan item's pull request
+
+        Records the address of the pull request, or merge request on GitLab, that carries one item's
+        installer. It must be on the organization's own Git host. Sending the current address again changes
+        nothing, and a different one replaces it. An address never completes a setup step. Requires an
+        administrator’s setup:write approval for all repositories.
+        """
+        org_id = _transport.path_uuid("org_id", org_id)
+        plan_id = _transport.path_uuid("plan_id", plan_id)
+        item_id = _transport.path_uuid("item_id", item_id)
+        with _transport.operation_errors():
+            response = await operation_record_setup_plan_pull_request.asyncio_detailed(
+                client=self._api,
+                org_id=org_id,
+                plan_id=plan_id,
+                item_id=item_id,
+                body=body,
+            )
+            if not (response.status_code == 200):
+                raise _transport.invalid_response()
+            return cast(SetupPlan, response.parsed)
+
     async def remove_organization_resource(
         self,
         org_id: UUID,
@@ -13246,21 +13601,12 @@ class AsyncOperations:
     ) -> EnvironmentDetail:
         """Update an environment and rerun setup
 
-        Requires an administrator with a fresh session. Sending `{}` retries setup with the saved
-        configuration.
-
-        Turning on `alarm_intake_enabled` requires admission to the Investigations private beta. Turning on
-        `deploy_checks_enabled`, `rollout_checks_enabled`, `expectation_reports_enabled` or
-        `verification_check_runs_enabled` requires admission to the Verify private beta. Enabling switches
-        in both groups requires both admissions.
-
-        Turning switches off, resending saved values and changing unrelated settings do not require either
-        admission. Validation and provider restrictions still apply.
-
-        If a required admission is missing, an otherwise authorized request returns HTTP 403 with
-        `private_beta_required`. An organization administrator can open Settings → Workspace → General &
-        Notifications → Private beta. If the list is collapsed, select Show features in private beta. Choose
-        Request access for each required feature.
+        A current administrator can use an unrestricted setup:write token with cloud:connect to change
+        display_name, repositories and aws_connections or send {} to retry setup. The administrator must be
+        able to read all current and proposed repositories. Missing permission returns
+        setup_permission_required with sign_in_url. Other fields require a fresh administrator browser
+        session. Enabling alarm intake requires the Investigations private beta. Enabling deploy checks,
+        rollout checks, expectation reports or verification check runs requires the Verify private beta.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         env_id = _transport.path_uuid("env_id", env_id)
@@ -13735,8 +14081,9 @@ class AsyncOperations:
         """Request verification of a cloud connection
 
         Records a cloud_trust approval proposal for an AWS, GCP or Azure connection in this organization.
-        Returns the approval link without running the verifier. Repeat the same request with the same
-        Idempotency-Key to recover the original proposal.
+        Returns the approval link without running the verifier. Browser approval starts it. Repeat the same
+        request with the same Idempotency-Key to recover the original proposal, or its result after
+        approval.
         """
         org_id = _transport.path_uuid("org_id", org_id)
         with _transport.operation_errors():

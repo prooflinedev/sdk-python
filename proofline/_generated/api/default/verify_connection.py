@@ -10,6 +10,8 @@ from ...models.approval_required_problem import ApprovalRequiredProblem
 from ...models.approved_verification_type_0 import ApprovedVerificationType0
 from ...models.approved_verification_type_1 import ApprovedVerificationType1
 from ...models.approved_verification_type_2 import ApprovedVerificationType2
+from ...models.closed_proposal_problem_type_0 import ClosedProposalProblemType0
+from ...models.closed_proposal_problem_type_1 import ClosedProposalProblemType1
 from ...models.problem import Problem
 from ...models.request_id_conflict_problem import RequestIdConflictProblem
 from ...models.verify_connection_request import VerifyConnectionRequest
@@ -44,6 +46,8 @@ def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
 ) -> (
     ApprovalRequiredProblem
+    | ClosedProposalProblemType0
+    | ClosedProposalProblemType1
     | RequestIdConflictProblem
     | ApprovedVerificationType0
     | ApprovedVerificationType1
@@ -89,7 +93,14 @@ def _parse_response(
 
     if response.status_code == 409:
 
-        def _parse_response_409(data: object) -> ApprovalRequiredProblem | RequestIdConflictProblem:
+        def _parse_response_409(
+            data: object,
+        ) -> (
+            ApprovalRequiredProblem
+            | ClosedProposalProblemType0
+            | ClosedProposalProblemType1
+            | RequestIdConflictProblem
+        ):
             try:
                 if not isinstance(data, dict):
                     raise TypeError()
@@ -100,13 +111,33 @@ def _parse_response(
                 return componentsschemas_verification_conflict_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                componentsschemas_verification_conflict_type_1 = RequestIdConflictProblem.from_dict(
+                    data
+                )
+
+                return componentsschemas_verification_conflict_type_1
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                componentsschemas_closed_proposal_problem_type_0 = (
+                    ClosedProposalProblemType0.from_dict(data)
+                )
+
+                return componentsschemas_closed_proposal_problem_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
             if not isinstance(data, dict):
                 raise TypeError()
-            componentsschemas_verification_conflict_type_1 = RequestIdConflictProblem.from_dict(
+            componentsschemas_closed_proposal_problem_type_1 = ClosedProposalProblemType1.from_dict(
                 data
             )
 
-            return componentsschemas_verification_conflict_type_1
+            return componentsschemas_closed_proposal_problem_type_1
 
         response_409 = _parse_response_409(response.json())
 
@@ -121,6 +152,8 @@ def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
 ) -> Response[
     ApprovalRequiredProblem
+    | ClosedProposalProblemType0
+    | ClosedProposalProblemType1
     | RequestIdConflictProblem
     | ApprovedVerificationType0
     | ApprovedVerificationType1
@@ -143,6 +176,8 @@ def sync_detailed(
     idempotency_key: UUID,
 ) -> Response[
     ApprovalRequiredProblem
+    | ClosedProposalProblemType0
+    | ClosedProposalProblemType1
     | RequestIdConflictProblem
     | ApprovedVerificationType0
     | ApprovedVerificationType1
@@ -152,8 +187,9 @@ def sync_detailed(
     """Request verification of a cloud connection
 
      Records a cloud_trust approval proposal for an AWS, GCP or Azure connection in this organization.
-    Returns the approval link without running the verifier. Repeat the same request with the same
-    Idempotency-Key to recover the original proposal.
+    Returns the approval link without running the verifier. Browser approval starts it. Repeat the same
+    request with the same Idempotency-Key to recover the original proposal, or its result after
+    approval.
 
     Args:
         org_id (UUID):
@@ -167,7 +203,7 @@ def sync_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[ApprovalRequiredProblem | RequestIdConflictProblem | ApprovedVerificationType0 | ApprovedVerificationType1 | ApprovedVerificationType2 | Problem]
+        Response[ApprovalRequiredProblem | ClosedProposalProblemType0 | ClosedProposalProblemType1 | RequestIdConflictProblem | ApprovedVerificationType0 | ApprovedVerificationType1 | ApprovedVerificationType2 | Problem]
     """
 
     kwargs = _get_kwargs(
@@ -191,6 +227,8 @@ def sync(
     idempotency_key: UUID,
 ) -> (
     ApprovalRequiredProblem
+    | ClosedProposalProblemType0
+    | ClosedProposalProblemType1
     | RequestIdConflictProblem
     | ApprovedVerificationType0
     | ApprovedVerificationType1
@@ -201,8 +239,9 @@ def sync(
     """Request verification of a cloud connection
 
      Records a cloud_trust approval proposal for an AWS, GCP or Azure connection in this organization.
-    Returns the approval link without running the verifier. Repeat the same request with the same
-    Idempotency-Key to recover the original proposal.
+    Returns the approval link without running the verifier. Browser approval starts it. Repeat the same
+    request with the same Idempotency-Key to recover the original proposal, or its result after
+    approval.
 
     Args:
         org_id (UUID):
@@ -216,7 +255,7 @@ def sync(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        ApprovalRequiredProblem | RequestIdConflictProblem | ApprovedVerificationType0 | ApprovedVerificationType1 | ApprovedVerificationType2 | Problem
+        ApprovalRequiredProblem | ClosedProposalProblemType0 | ClosedProposalProblemType1 | RequestIdConflictProblem | ApprovedVerificationType0 | ApprovedVerificationType1 | ApprovedVerificationType2 | Problem
     """
 
     return sync_detailed(
@@ -235,6 +274,8 @@ async def asyncio_detailed(
     idempotency_key: UUID,
 ) -> Response[
     ApprovalRequiredProblem
+    | ClosedProposalProblemType0
+    | ClosedProposalProblemType1
     | RequestIdConflictProblem
     | ApprovedVerificationType0
     | ApprovedVerificationType1
@@ -244,8 +285,9 @@ async def asyncio_detailed(
     """Request verification of a cloud connection
 
      Records a cloud_trust approval proposal for an AWS, GCP or Azure connection in this organization.
-    Returns the approval link without running the verifier. Repeat the same request with the same
-    Idempotency-Key to recover the original proposal.
+    Returns the approval link without running the verifier. Browser approval starts it. Repeat the same
+    request with the same Idempotency-Key to recover the original proposal, or its result after
+    approval.
 
     Args:
         org_id (UUID):
@@ -259,7 +301,7 @@ async def asyncio_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[ApprovalRequiredProblem | RequestIdConflictProblem | ApprovedVerificationType0 | ApprovedVerificationType1 | ApprovedVerificationType2 | Problem]
+        Response[ApprovalRequiredProblem | ClosedProposalProblemType0 | ClosedProposalProblemType1 | RequestIdConflictProblem | ApprovedVerificationType0 | ApprovedVerificationType1 | ApprovedVerificationType2 | Problem]
     """
 
     kwargs = _get_kwargs(
@@ -281,6 +323,8 @@ async def asyncio(
     idempotency_key: UUID,
 ) -> (
     ApprovalRequiredProblem
+    | ClosedProposalProblemType0
+    | ClosedProposalProblemType1
     | RequestIdConflictProblem
     | ApprovedVerificationType0
     | ApprovedVerificationType1
@@ -291,8 +335,9 @@ async def asyncio(
     """Request verification of a cloud connection
 
      Records a cloud_trust approval proposal for an AWS, GCP or Azure connection in this organization.
-    Returns the approval link without running the verifier. Repeat the same request with the same
-    Idempotency-Key to recover the original proposal.
+    Returns the approval link without running the verifier. Browser approval starts it. Repeat the same
+    request with the same Idempotency-Key to recover the original proposal, or its result after
+    approval.
 
     Args:
         org_id (UUID):
@@ -306,7 +351,7 @@ async def asyncio(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        ApprovalRequiredProblem | RequestIdConflictProblem | ApprovedVerificationType0 | ApprovedVerificationType1 | ApprovedVerificationType2 | Problem
+        ApprovalRequiredProblem | ClosedProposalProblemType0 | ClosedProposalProblemType1 | RequestIdConflictProblem | ApprovedVerificationType0 | ApprovedVerificationType1 | ApprovedVerificationType2 | Problem
     """
 
     return (

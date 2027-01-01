@@ -20,6 +20,25 @@ from .agent_session_target import AgentSessionTarget
 from .agent_vendor import AgentVendor
 from .agent_vendor_connection import AgentVendorConnection
 from .agent_vendor_connection_page import AgentVendorConnectionPage
+from .agentic_qa_discovery_status import AgenticQaDiscoveryStatus
+from .agentic_qa_filing_summary import AgenticQaFilingSummary
+from .agentic_qa_finding_category import AgenticQaFindingCategory
+from .agentic_qa_finding_detail import AgenticQaFindingDetail
+from .agentic_qa_finding_page import AgenticQaFindingPage
+from .agentic_qa_finding_result import AgenticQaFindingResult
+from .agentic_qa_issue_result import AgenticQaIssueResult
+from .agentic_qa_observation_result import AgenticQaObservationResult
+from .agentic_qa_publication_state import AgenticQaPublicationState
+from .agentic_qa_run_credit_breakdown import AgenticQaRunCreditBreakdown
+from .agentic_qa_run_credits import AgenticQaRunCredits
+from .agentic_qa_run_page import AgenticQaRunPage
+from .agentic_qa_run_phase_type_0 import AgenticQaRunPhaseType0
+from .agentic_qa_run_provider_cost import AgenticQaRunProviderCost
+from .agentic_qa_run_provider_cost_state_type_0 import AgenticQaRunProviderCostStateType0
+from .agentic_qa_run_result import AgenticQaRunResult
+from .agentic_qa_run_trigger import AgenticQaRunTrigger
+from .agentic_qa_settings import AgenticQaSettings
+from .agentic_qa_verdict import AgenticQaVerdict
 from .alarm_intake_view import AlarmIntakeView
 from .alarm_watch import AlarmWatch
 from .alarm_watch_alarm import AlarmWatchAlarm
@@ -198,6 +217,7 @@ from .create_binding_request import CreateBindingRequest
 from .create_binding_request_required_substitutions import CreateBindingRequestRequiredSubstitutions
 from .create_clerk_enterprise_connection import CreateClerkEnterpriseConnection
 from .create_cluster import CreateCluster
+from .create_environment import CreateEnvironment
 from .create_gcp_connection import CreateGcpConnection
 from .create_gcp_evidence_connection import CreateGcpEvidenceConnection
 from .create_policy_template import CreatePolicyTemplate
@@ -207,6 +227,7 @@ from .create_role import CreateRole
 from .create_token import CreateToken
 from .created_api_token import CreatedApiToken
 from .created_binding import CreatedBinding
+from .created_environment import CreatedEnvironment
 from .created_organization_api_key import CreatedOrganizationApiKey
 from .created_scim_token import CreatedScimToken
 from .credential_summary import CredentialSummary
@@ -697,6 +718,7 @@ from .recheck_list import RecheckList
 from .recheck_record import RecheckRecord
 from .recheck_request import RecheckRequest
 from .recheck_result import RecheckResult
+from .record_setup_plan_pull_request import RecordSetupPlanPullRequest
 from .recorded_comment_guidance import RecordedCommentGuidance
 from .refresh_view import RefreshView
 from .refused_environment import RefusedEnvironment
@@ -873,6 +895,7 @@ from .setup_agent_cloud_evidence import SetupAgentCloudEvidence
 from .setup_agent_recommendation import SetupAgentRecommendation
 from .setup_agent_step_kind_type_0 import SetupAgentStepKindType0
 from .setup_candidates import SetupCandidates
+from .setup_cloud import SetupCloud
 from .setup_cloud_state import SetupCloudState
 from .setup_conversation import SetupConversation
 from .setup_conversation_question_type_0 import SetupConversationQuestionType0
@@ -886,6 +909,7 @@ from .setup_deployment_target_type_3 import SetupDeploymentTargetType3
 from .setup_deployment_targets_response import SetupDeploymentTargetsResponse
 from .setup_diagnosis import SetupDiagnosis
 from .setup_discovery import SetupDiscovery
+from .setup_environment import SetupEnvironment
 from .setup_exchange import SetupExchange
 from .setup_finish_evaluation import SetupFinishEvaluation
 from .setup_finish_state import SetupFinishState
@@ -893,11 +917,15 @@ from .setup_gap import SetupGap
 from .setup_gap_code import SetupGapCode
 from .setup_gap_scope_type_0 import SetupGapScopeType0
 from .setup_gap_scope_type_1 import SetupGapScopeType1
+from .setup_next import SetupNext
+from .setup_next_tool import SetupNextTool
+from .setup_next_tool_arguments import SetupNextToolArguments
 from .setup_plan import SetupPlan
 from .setup_plan_agent_result import SetupPlanAgentResult
 from .setup_plan_item_type_0 import SetupPlanItemType0
 from .setup_plan_item_type_1 import SetupPlanItemType1
 from .setup_plan_list import SetupPlanList
+from .setup_plan_pull_request import SetupPlanPullRequest
 from .setup_plan_report import SetupPlanReport
 from .setup_plan_state import SetupPlanState
 from .setup_rail_step import SetupRailStep
@@ -906,6 +934,12 @@ from .setup_rail_step_state_type_0 import SetupRailStepStateType0
 from .setup_repository_candidate import SetupRepositoryCandidate
 from .setup_repository_deployment_target import SetupRepositoryDeploymentTarget
 from .setup_run import SetupRun
+from .setup_status_agent import SetupStatusAgent
+from .setup_status_document import SetupStatusDocument
+from .setup_status_plan import SetupStatusPlan
+from .setup_step import SetupStep
+from .setup_step_name import SetupStepName
+from .setup_step_state import SetupStepState
 from .setup_wait import SetupWait
 from .severity import Severity
 from .slack_credentials_accepted import SlackCredentialsAccepted
@@ -1034,6 +1068,25 @@ __all__ = (
     "AddGateRequirement",
     "AgentAccountCandidate",
     "AgentCatalogEntry",
+    "AgenticQaDiscoveryStatus",
+    "AgenticQaFilingSummary",
+    "AgenticQaFindingCategory",
+    "AgenticQaFindingDetail",
+    "AgenticQaFindingPage",
+    "AgenticQaFindingResult",
+    "AgenticQaIssueResult",
+    "AgenticQaObservationResult",
+    "AgenticQaPublicationState",
+    "AgenticQaRunCreditBreakdown",
+    "AgenticQaRunCredits",
+    "AgenticQaRunPage",
+    "AgenticQaRunPhaseType0",
+    "AgenticQaRunProviderCost",
+    "AgenticQaRunProviderCostStateType0",
+    "AgenticQaRunResult",
+    "AgenticQaRunTrigger",
+    "AgenticQaSettings",
+    "AgenticQaVerdict",
     "AgentIdentities",
     "AgentIdentity",
     "AgentSession",
@@ -1216,8 +1269,10 @@ __all__ = (
     "CreateCluster",
     "CreatedApiToken",
     "CreatedBinding",
+    "CreatedEnvironment",
     "CreatedOrganizationApiKey",
     "CreatedScimToken",
+    "CreateEnvironment",
     "CreateGcpConnection",
     "CreateGcpEvidenceConnection",
     "CreatePolicyTemplate",
@@ -1708,6 +1763,7 @@ __all__ = (
     "RecheckRequest",
     "RecheckResult",
     "RecordedCommentGuidance",
+    "RecordSetupPlanPullRequest",
     "RefreshView",
     "RefusedEnvironment",
     "RelatedReview",
@@ -1883,6 +1939,7 @@ __all__ = (
     "SetupAgentRecommendation",
     "SetupAgentStepKindType0",
     "SetupCandidates",
+    "SetupCloud",
     "SetupCloudState",
     "SetupConversation",
     "SetupConversationQuestionType0",
@@ -1896,6 +1953,7 @@ __all__ = (
     "SetupDeploymentTargetType3",
     "SetupDiagnosis",
     "SetupDiscovery",
+    "SetupEnvironment",
     "SetupExchange",
     "SetupFinishEvaluation",
     "SetupFinishState",
@@ -1903,11 +1961,15 @@ __all__ = (
     "SetupGapCode",
     "SetupGapScopeType0",
     "SetupGapScopeType1",
+    "SetupNext",
+    "SetupNextTool",
+    "SetupNextToolArguments",
     "SetupPlan",
     "SetupPlanAgentResult",
     "SetupPlanItemType0",
     "SetupPlanItemType1",
     "SetupPlanList",
+    "SetupPlanPullRequest",
     "SetupPlanReport",
     "SetupPlanState",
     "SetupRailStep",
@@ -1916,6 +1978,12 @@ __all__ = (
     "SetupRepositoryCandidate",
     "SetupRepositoryDeploymentTarget",
     "SetupRun",
+    "SetupStatusAgent",
+    "SetupStatusDocument",
+    "SetupStatusPlan",
+    "SetupStep",
+    "SetupStepName",
+    "SetupStepState",
     "SetupWait",
     "Severity",
     "SlackCredentialsAccepted",

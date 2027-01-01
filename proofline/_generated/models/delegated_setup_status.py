@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from ..models.requested_coverage import RequestedCoverage
     from ..models.setup_gap import SetupGap
     from ..models.setup_rail_step import SetupRailStep
+    from ..models.setup_status_document import SetupStatusDocument
     from ..models.stopped_first_review import StoppedFirstReview
 
 
@@ -161,6 +162,9 @@ class DelegatedSetupStatus:
             Literal['mixed_hosting'] | Literal['supported_cloud'] | Literal['unsupported_host_or_none'] | None | Unset):
             Server-evaluated setup completion kind, or null while setup is
              unfinished or on an unsupported source host.
+        setup (None | SetupStatusDocument | Unset): Progress of every environment and the one thing to do next. Always
+            sent;
+             optional so that adding it breaks no published client.
     """
 
     activation_complete: bool
@@ -212,12 +216,14 @@ class DelegatedSetupStatus:
         | None
         | Unset
     ) = UNSET
+    setup: None | SetupStatusDocument | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.onboarding_configured_environment import OnboardingConfiguredEnvironment  # noqa: PLC0415
         from ..models.onboarding_model_step import OnboardingModelStep  # noqa: PLC0415
         from ..models.onboarding_next_step import OnboardingNextStep  # noqa: PLC0415
+        from ..models.setup_status_document import SetupStatusDocument  # noqa: PLC0415
         from ..models.stopped_first_review import StoppedFirstReview  # noqa: PLC0415
 
         activation_complete = self.activation_complete
@@ -423,6 +429,14 @@ class DelegatedSetupStatus:
         else:
             finished_as = self.finished_as
 
+        setup: dict[str, Any] | None | Unset
+        if isinstance(self.setup, Unset):
+            setup = UNSET
+        elif isinstance(self.setup, SetupStatusDocument):
+            setup = self.setup.to_dict()
+        else:
+            setup = self.setup
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -490,6 +504,8 @@ class DelegatedSetupStatus:
             field_dict["requested_review"] = requested_review
         if finished_as is not UNSET:
             field_dict["finished_as"] = finished_as
+        if setup is not UNSET:
+            field_dict["setup"] = setup
 
         return field_dict
 
@@ -513,6 +529,7 @@ class DelegatedSetupStatus:
         from ..models.requested_coverage import RequestedCoverage  # noqa: PLC0415
         from ..models.setup_gap import SetupGap  # noqa: PLC0415
         from ..models.setup_rail_step import SetupRailStep  # noqa: PLC0415
+        from ..models.setup_status_document import SetupStatusDocument  # noqa: PLC0415
         from ..models.stopped_first_review import StoppedFirstReview  # noqa: PLC0415
 
         d = dict(src_dict)
@@ -934,6 +951,23 @@ class DelegatedSetupStatus:
 
         finished_as = _parse_finished_as(d.pop("finished_as", UNSET))
 
+        def _parse_setup(data: object) -> None | SetupStatusDocument | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                setup_type_0 = SetupStatusDocument.from_dict(data)
+
+                return setup_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | SetupStatusDocument | Unset, data)
+
+        setup = _parse_setup(d.pop("setup", UNSET))
+
         delegated_setup_status = cls(
             activation_complete=activation_complete,
             blockers=blockers,
@@ -975,6 +1009,7 @@ class DelegatedSetupStatus:
             stopped_first_review=stopped_first_review,
             requested_review=requested_review,
             finished_as=finished_as,
+            setup=setup,
         )
 
         delegated_setup_status.additional_properties = d

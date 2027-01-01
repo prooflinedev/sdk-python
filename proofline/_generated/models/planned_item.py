@@ -12,6 +12,7 @@ from ..types import UNSET, Unset
 if TYPE_CHECKING:
     from ..models.setup_plan_item_type_0 import SetupPlanItemType0
     from ..models.setup_plan_item_type_1 import SetupPlanItemType1
+    from ..models.setup_plan_pull_request import SetupPlanPullRequest
     from ..models.setup_plan_report import SetupPlanReport
 
 
@@ -27,16 +28,19 @@ class PlannedItem:
             cloud and account.
         report (None | SetupPlanReport | Unset):
         resource_id (None | Unset | UUID):
+        pull_request (None | SetupPlanPullRequest | Unset):
     """
 
     id: UUID
     specification: SetupPlanItemType0 | SetupPlanItemType1
     report: None | SetupPlanReport | Unset = UNSET
     resource_id: None | Unset | UUID = UNSET
+    pull_request: None | SetupPlanPullRequest | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.setup_plan_item_type_0 import SetupPlanItemType0  # noqa: PLC0415
+        from ..models.setup_plan_pull_request import SetupPlanPullRequest  # noqa: PLC0415
         from ..models.setup_plan_report import SetupPlanReport  # noqa: PLC0415
 
         id = str(self.id)
@@ -63,6 +67,14 @@ class PlannedItem:
         else:
             resource_id = self.resource_id
 
+        pull_request: dict[str, Any] | None | Unset
+        if isinstance(self.pull_request, Unset):
+            pull_request = UNSET
+        elif isinstance(self.pull_request, SetupPlanPullRequest):
+            pull_request = self.pull_request.to_dict()
+        else:
+            pull_request = self.pull_request
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -75,6 +87,8 @@ class PlannedItem:
             field_dict["report"] = report
         if resource_id is not UNSET:
             field_dict["resource_id"] = resource_id
+        if pull_request is not UNSET:
+            field_dict["pull_request"] = pull_request
 
         return field_dict
 
@@ -82,6 +96,7 @@ class PlannedItem:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.setup_plan_item_type_0 import SetupPlanItemType0  # noqa: PLC0415
         from ..models.setup_plan_item_type_1 import SetupPlanItemType1  # noqa: PLC0415
+        from ..models.setup_plan_pull_request import SetupPlanPullRequest  # noqa: PLC0415
         from ..models.setup_plan_report import SetupPlanReport  # noqa: PLC0415
 
         d = dict(src_dict)
@@ -138,11 +153,29 @@ class PlannedItem:
 
         resource_id = _parse_resource_id(d.pop("resource_id", UNSET))
 
+        def _parse_pull_request(data: object) -> None | SetupPlanPullRequest | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                pull_request_type_0 = SetupPlanPullRequest.from_dict(data)
+
+                return pull_request_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | SetupPlanPullRequest | Unset, data)
+
+        pull_request = _parse_pull_request(d.pop("pull_request", UNSET))
+
         planned_item = cls(
             id=id,
             specification=specification,
             report=report,
             resource_id=resource_id,
+            pull_request=pull_request,
         )
 
         planned_item.additional_properties = d

@@ -94,8 +94,12 @@ def sync_detailed(
 ) -> Response[AwsInstallFiles | Problem]:
     """Render AWS connection installation files
 
-     Returns CloudFormation and Terraform for the connection's read role. Omit inventory_regions to leave
-    out the inventory grant. No change is applied in AWS.
+     Returns CloudFormation, Terraform and a CloudFormation deploy command for the connection's read
+    role. Pass every planned region in inventory_regions to include the inventory grant, and omit it
+    only when the person declined the grant. Without the grant the connection works but no inventory is
+    collected. To add a region, the grant or a permission boundary, call this again with every region
+    and installed=true, then apply the result to the same role. No change is applied in AWS. Requires an
+    organization-wide setup:write approval and cloud:connect, or a member's browser session.
 
     Args:
         org_id (UUID):
@@ -148,8 +152,12 @@ def sync(
 ) -> AwsInstallFiles | Problem | None:
     """Render AWS connection installation files
 
-     Returns CloudFormation and Terraform for the connection's read role. Omit inventory_regions to leave
-    out the inventory grant. No change is applied in AWS.
+     Returns CloudFormation, Terraform and a CloudFormation deploy command for the connection's read
+    role. Pass every planned region in inventory_regions to include the inventory grant, and omit it
+    only when the person declined the grant. Without the grant the connection works but no inventory is
+    collected. To add a region, the grant or a permission boundary, call this again with every region
+    and installed=true, then apply the result to the same role. No change is applied in AWS. Requires an
+    organization-wide setup:write approval and cloud:connect, or a member's browser session.
 
     Args:
         org_id (UUID):
@@ -197,8 +205,12 @@ async def asyncio_detailed(
 ) -> Response[AwsInstallFiles | Problem]:
     """Render AWS connection installation files
 
-     Returns CloudFormation and Terraform for the connection's read role. Omit inventory_regions to leave
-    out the inventory grant. No change is applied in AWS.
+     Returns CloudFormation, Terraform and a CloudFormation deploy command for the connection's read
+    role. Pass every planned region in inventory_regions to include the inventory grant, and omit it
+    only when the person declined the grant. Without the grant the connection works but no inventory is
+    collected. To add a region, the grant or a permission boundary, call this again with every region
+    and installed=true, then apply the result to the same role. No change is applied in AWS. Requires an
+    organization-wide setup:write approval and cloud:connect, or a member's browser session.
 
     Args:
         org_id (UUID):
@@ -249,8 +261,12 @@ async def asyncio(
 ) -> AwsInstallFiles | Problem | None:
     """Render AWS connection installation files
 
-     Returns CloudFormation and Terraform for the connection's read role. Omit inventory_regions to leave
-    out the inventory grant. No change is applied in AWS.
+     Returns CloudFormation, Terraform and a CloudFormation deploy command for the connection's read
+    role. Pass every planned region in inventory_regions to include the inventory grant, and omit it
+    only when the person declined the grant. Without the grant the connection works but no inventory is
+    collected. To add a region, the grant or a permission boundary, call this again with every region
+    and installed=true, then apply the result to the same role. No change is applied in AWS. Requires an
+    organization-wide setup:write approval and cloud:connect, or a member's browser session.
 
     Args:
         org_id (UUID):

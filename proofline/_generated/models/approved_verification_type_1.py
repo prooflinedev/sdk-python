@@ -14,10 +14,14 @@ T = TypeVar("T", bound="ApprovedVerificationType1")
 
 @_attrs_define
 class ApprovedVerificationType1:
-    """
-    Attributes:
-        provider (Literal['GCP']):
-        report (VerifyReport): The full report of one verify pass.
+    """The result after the approval, which starts the check. `state` is PENDING
+    until a check made after the approval records a result, and later checks
+    can change it. `capabilities` and `population` are always empty because
+    the connection records the state and not each check.
+
+       Attributes:
+           provider (Literal['GCP']):
+           report (VerifyReport): The full report of one verify pass.
     """
 
     provider: Literal["GCP"]
