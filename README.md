@@ -188,6 +188,23 @@ Pass the head of the pull request or merge request, not the commit a CI job chec
 - In a GitLab merge request pipeline on GitLab.com or a self-managed instance, pass `CI_MERGE_REQUEST_SOURCE_BRANCH_SHA` when it is set, and `CI_COMMIT_SHA` otherwise. In a merged results pipeline `CI_COMMIT_SHA` is a merge commit that Proofline never reviewed, so a wait on it ends `INCOMPLETE` with `HEAD_COMMIT_MISMATCH`.
 - In a GitHub Actions `pull_request` workflow, `GITHUB_SHA` is the merge commit. Pass the pull request head, `github.event.pull_request.head.sha`.
 
+## Testing your code
+
+`proofline.testing` runs a fake Proofline server on your machine, so code that uses this SDK can be tested without a token or a network. Your code runs unchanged: point the client at `fake.url`.
+
+```python
+from proofline import ProoflineClient
+from proofline.testing import ORGANIZATION_ID, TOKEN, FakeProofline, fake_finding
+
+with FakeProofline() as fake:
+    review_id = fake.add_review(findings=[fake_finding(claim="The token is logged.")])
+    with ProoflineClient(TOKEN, base_url=fake.url) as client:
+        outcome = client.wait_for_review(ORGANIZATION_ID, review_id)
+    assert outcome.status == "COMPLETED"
+```
+
+It covers `request_review`, `get_review`, `wait_for_review`, `list_reviews` and `iter_reviews`, with sync and async clients; other endpoints answer 404. `add_review(states=...)` returns the next state on each read. `wait_for_review` keeps its real polling interval, so a review that starts as `RUNNING` adds five seconds to the test.
+
 ## Review exports
 
 Analytics exports are in private beta. When the organization selected for the call is not admitted, the call raises `ProoflineError` with HTTP status `403` and `code` `"private_beta_required"`.
