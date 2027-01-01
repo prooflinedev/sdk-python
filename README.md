@@ -190,20 +190,27 @@ Pass the head of the pull request or merge request, not the commit a CI job chec
 
 ## Testing your code
 
-`proofline.testing` runs a fake Proofline server on your machine, so code that uses this SDK can be tested without a token or a network. Your code runs unchanged: point the client at `fake.url`.
+`proofline.testing` runs a fake Proofline server on your machine, so code that uses this SDK can be tested without an account or a network. Point the client at `fake.url`.
 
 ```python
 from proofline import ProoflineClient
-from proofline.testing import ORGANIZATION_ID, TOKEN, FakeProofline, fake_finding
+from proofline.testing import FakeProofline, fake_finding
 
 with FakeProofline() as fake:
-    review_id = fake.add_review(findings=[fake_finding(claim="The token is logged.")])
-    with ProoflineClient(TOKEN, base_url=fake.url) as client:
-        outcome = client.wait_for_review(ORGANIZATION_ID, review_id)
-    assert outcome.status == "COMPLETED"
+    review_id = fake.add_review(pull_request=7, findings=[fake_finding(severity="SERIOUS")])
+    with ProoflineClient(fake.token, base_url=fake.url) as client:
+        outcome = client.wait_for_review(fake.organization_id, review_id)
+assert outcome.status == "COMPLETED"
 ```
 
-It covers `request_review`, `get_review`, `wait_for_review`, `list_reviews` and `iter_reviews`, with sync and async clients; other endpoints answer 404. `add_review(states=...)` returns the next state on each read. `wait_for_review` keeps its real polling interval, so a review that starts as `RUNNING` adds five seconds to the test.
+It works with the sync and async clients and covers requesting, reading, listing, stopping and rerunning reviews, plus the run history of a pull request.
+
+- `add_review(states=...)` returns the next state on each read. `wait_for_review` keeps its real polling interval, so a review that starts as `RUNNING` adds five seconds to the test.
+- `fail(429, retry_after=2)` queues a problem response, which the client retries and raises as it would a real one. `times`, `method` and `path` narrow it.
+- `route(method, path, handler)` answers any other endpoint; the handler takes a `FakeRequest` and returns `(status, document)`.
+- `requests` lists what your code sent: method, path, query, headers and body.
+
+Anything else answers 404, and list filters other than `repository`, `limit` and `cursor` answer 400.
 
 ## Review exports
 
