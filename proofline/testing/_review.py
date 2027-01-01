@@ -1,4 +1,8 @@
-"""One review run and the documents that describe it."""
+"""One review run and the documents that describe it.
+
+A run knows which scripted state it is in and renders the summary and detail
+documents the API returns. ``fake_finding`` lives here too.
+"""
 
 from __future__ import annotations
 

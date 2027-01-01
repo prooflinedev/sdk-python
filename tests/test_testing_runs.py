@@ -1,4 +1,7 @@
-"""proofline.testing: requesting, history, stop and rerun."""
+"""proofline.testing: actions on a pull request.
+
+Requesting a review, the history calls, stop and rerun.
+"""
 
 from __future__ import annotations
 

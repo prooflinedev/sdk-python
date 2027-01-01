@@ -1,4 +1,8 @@
-"""proofline.testing: setups and requests the fake rejects."""
+"""proofline.testing: setups and requests the fake rejects.
+
+Invalid arguments to ``add_review``, ``fail`` and ``route``, and malformed
+query parameters.
+"""
 
 from __future__ import annotations
 

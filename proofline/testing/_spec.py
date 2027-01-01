@@ -1,4 +1,8 @@
-"""The review a test asks for, checked before the server holds it."""
+"""The review a test asks for with ``add_review``.
+
+The arguments are validated here, so a setup that could never work raises in the
+test. A rerun reuses the same spec.
+"""
 
 from __future__ import annotations
 

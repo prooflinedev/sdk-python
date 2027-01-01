@@ -1,4 +1,8 @@
-"""The review endpoints the fake answers by itself."""
+"""The review endpoints the fake answers by itself.
+
+A table maps method and path to one handler each: request, list, history, one
+run, get, stop and rerun. Anything else answers 404.
+"""
 
 from __future__ import annotations
 

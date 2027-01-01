@@ -1,4 +1,9 @@
-"""The fake server a test builds and configures."""
+"""``FakeProofline``, the object a test builds and configures.
+
+It owns the server lifecycle and the lock, logs each request, and decides who
+answers: authentication, then queued failures, then routes, then the built-in
+review calls.
+"""
 
 from __future__ import annotations
 

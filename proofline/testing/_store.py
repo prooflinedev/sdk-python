@@ -1,4 +1,8 @@
-"""The review runs the server holds, in the order they were added."""
+"""The review runs the server holds, in the order they were added.
+
+It numbers the runs of each pull request and answers the lookups: by ID, by
+repository and pull request, and the latest run of each.
+"""
 
 from __future__ import annotations
 

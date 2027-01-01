@@ -1,4 +1,8 @@
-"""What the fake server receives and answers."""
+"""What travels between a client and the fake server.
+
+The request and answer types, the fixed token and IDs, and the problem document
+every error uses. The other modules import from here.
+"""
 
 from __future__ import annotations
 

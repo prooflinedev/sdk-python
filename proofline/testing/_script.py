@@ -1,4 +1,8 @@
-"""What a test scripts: queued problem responses and routes."""
+"""What a test scripts on top of the built-in answers.
+
+The failures queued with ``fail`` and the handlers registered with ``route``,
+with their validation. A route that raises becomes a 500.
+"""
 
 from __future__ import annotations
 

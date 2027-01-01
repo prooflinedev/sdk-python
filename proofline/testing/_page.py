@@ -1,4 +1,8 @@
-"""A page of the review list."""
+"""A page of the review list.
+
+Filtering by repository, newest first, ``limit`` and ``cursor``. Parameters the
+fake does not support answer 400, so a test never passes on an ignored filter.
+"""
 
 from __future__ import annotations
 

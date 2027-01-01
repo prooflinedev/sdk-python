@@ -1,4 +1,8 @@
-"""proofline.testing: reading and listing reviews."""
+"""proofline.testing: reading and listing reviews.
+
+Scripted states, ``wait_for_review``, the list with its filters and pagination,
+and findings.
+"""
 
 from __future__ import annotations
 

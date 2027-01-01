@@ -1,4 +1,7 @@
-"""The real clients pointed at the fake server."""
+"""The real clients pointed at the fake server.
+
+``connect`` yields the sync or the async client, so one test body covers both.
+"""
 
 from __future__ import annotations
 

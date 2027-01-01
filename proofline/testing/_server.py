@@ -1,4 +1,8 @@
-"""The HTTP layer on the loopback interface."""
+"""The HTTP layer.
+
+A threaded server on the loopback interface that turns each connection into a
+``FakeRequest`` and writes the reply back. It knows nothing about reviews.
+"""
 
 from __future__ import annotations
 

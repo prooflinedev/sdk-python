@@ -1,4 +1,8 @@
-"""proofline.testing: failures, routes and the request log."""
+"""proofline.testing: failures and custom answers.
+
+Queued errors and the client's retries, ``route``, the request log, the token
+and uncovered endpoints.
+"""
 
 from __future__ import annotations
 
