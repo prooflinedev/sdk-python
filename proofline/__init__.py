@@ -79,6 +79,7 @@ from .exports import ExportDataset, ExportFormat, ExportGroupBy, ExportPage
 from .knowledge import KnowledgeResult, WalkthroughResult
 from .notifications import NotificationDefaultUpdate, NotificationKind
 from .outcomes import AssessmentGap, CheckGap, ReviewOutcome
+from .walkthrough import render_walkthrough_markdown
 
 
 class SetupPlanItem:
@@ -179,4 +180,5 @@ __all__ = [
     "WalkthroughResult",
     "__version__",
     "models",
+    "render_walkthrough_markdown",
 ]

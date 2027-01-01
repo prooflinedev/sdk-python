@@ -1366,7 +1366,7 @@ def test_mcp_public_types_accept_legacy_and_targeted_calls(tmp_path: Path) -> No
     # Compile consumer code through the public entry point; dynamic HTTP tests
     # cannot catch a missing keyword in just one sync/async method signature.
     lines = ["from proofline import ProoflineClient, AsyncProoflineClient, KnowledgeResult"]
-    lines.append("from proofline import WalkthroughResult")
+    lines.append("from proofline import WalkthroughResult, render_walkthrough_markdown")
     calls = [
         'knowledge.list_wiki_pages("owner/name", commit="a" * 40)',
         'knowledge.get_wiki_page("owner/name", "index")',
@@ -1392,6 +1392,7 @@ def test_mcp_public_types_accept_legacy_and_targeted_calls(tmp_path: Path) -> No
         )
         lines.append("    if read.walkthrough and read.walkthrough.purpose:")
         lines.append("        purpose: str = read.walkthrough.purpose.untrusted_text")
+        lines.append("    rendered: str = render_walkthrough_markdown(read)")
         for expression in calls:
             lines.append(f"    result = {wait}client.{expression}")
             targeted = expression[:-1] + ', organization_id="00000000-0000-7000-8000-000000000001")'
