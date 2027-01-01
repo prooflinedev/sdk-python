@@ -155,6 +155,16 @@ def main() -> None:
             )
             assert history.items == []
             assert [item async for item in client.iter_reviews(ORG, filters=filters)] == []
+            pull_request_filters: ReviewFilters = {
+                "query": QUERY,
+                "repository": repository.repository_id,
+            }
+            assert [
+                item
+                async for item in client.iter_pull_request_reviews(
+                    ORG, "project", 42, filters=pull_request_filters
+                )
+            ] == []
             assert (await client.get_finding(ORG, FINDING)).id == FINDING
             result = await client.wait_for_review(ORG, REVIEW, timeout=2)
             assert result.status == "INCOMPLETE"
@@ -176,13 +186,25 @@ def main() -> None:
             )
             assert history.items == []
             assert list(client.iter_reviews(ORG, filters=filters)) == []
+            pull_request_filters: ReviewFilters = {
+                "query": QUERY,
+                "repository": repository.repository_id,
+            }
+            assert (
+                list(
+                    client.iter_pull_request_reviews(
+                        ORG, "project", 42, filters=pull_request_filters
+                    )
+                )
+                == []
+            )
             assert client.get_finding(ORG, FINDING).id == FINDING
             result = client.wait_for_review(ORG, REVIEW, timeout=2)
             assert result.status == "INCOMPLETE"
             assert result.gaps[0].reason_codes[0] == "WORLD_UNAVAILABLE"
             assert TOKEN not in repr(client)
         asyncio.run(asynchronous())
-        assert len(calls) == 12
+        assert len(calls) == 14
     finally:
         server.shutdown()
         server.server_close()

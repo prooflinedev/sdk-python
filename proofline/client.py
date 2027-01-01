@@ -818,6 +818,51 @@ class ProoflineClient(Operations):
             params["cursor"] = cursor
         raise _review_page_limit(max_pages)
 
+    def iter_pull_request_reviews(
+        self,
+        organization_id: UUID,
+        repository: str,
+        pull_request_number: int,
+        *,
+        page_size: int = 100,
+        max_pages: int = 100,
+        max_items: int = 10_000,
+        filters: ReviewFilters | None = None,
+    ) -> Iterator[ReviewSummary]:
+        """Yield each review run recorded for one pull request, page by page.
+
+        ``repository`` is the leaf repository name, as for ``list_pull_request_reviews``.
+        Iteration uses the same bounds and errors as ``iter_reviews``: ``page_size`` is
+        sent as ``limit`` on every request, ``max_pages`` and ``max_items`` stop a longer
+        history with ``urn:proofline:sdk:pagination-limit``, and a repeated or missing
+        continuation cursor raises ``urn:proofline:sdk:invalid-pagination``.
+        """
+        organization_id = path_uuid("organization_id", organization_id)
+        _review_coordinate("repository", repository)
+        validate_path_number("pull_request_number", pull_request_number)
+        params = _review_filters(filters)
+        _page_limits(page_size, max_pages, max_items)
+        params["limit"] = page_size
+        seen: set[str] = set()
+        cursor = params.get("cursor")
+        if cursor:
+            seen.add(cursor)
+        count = 0
+        for _ in range(max_pages):
+            page = self.list_pull_request_reviews(
+                organization_id, repository, pull_request_number, filters=params
+            )
+            for item in page.items:
+                if count == max_items:
+                    raise _review_item_limit(max_items)
+                yield item
+                count += 1
+            cursor = _next_cursor(page, seen)
+            if cursor is None:
+                return
+            params["cursor"] = cursor
+        raise _review_page_limit(max_pages)
+
     def wait_for_review(
         self,
         organization_id: UUID | str,
@@ -1422,6 +1467,51 @@ class AsyncProoflineClient(AsyncOperations):
         count = 0
         for _ in range(max_pages):
             page = await self.list_reviews(organization_id, **params)
+            for item in page.items:
+                if count == max_items:
+                    raise _review_item_limit(max_items)
+                yield item
+                count += 1
+            cursor = _next_cursor(page, seen)
+            if cursor is None:
+                return
+            params["cursor"] = cursor
+        raise _review_page_limit(max_pages)
+
+    async def iter_pull_request_reviews(
+        self,
+        organization_id: UUID,
+        repository: str,
+        pull_request_number: int,
+        *,
+        page_size: int = 100,
+        max_pages: int = 100,
+        max_items: int = 10_000,
+        filters: ReviewFilters | None = None,
+    ) -> AsyncIterator[ReviewSummary]:
+        """Yield each review run recorded for one pull request, page by page.
+
+        ``repository`` is the leaf repository name, as for ``list_pull_request_reviews``.
+        Iteration uses the same bounds and errors as ``iter_reviews``: ``page_size`` is
+        sent as ``limit`` on every request, ``max_pages`` and ``max_items`` stop a longer
+        history with ``urn:proofline:sdk:pagination-limit``, and a repeated or missing
+        continuation cursor raises ``urn:proofline:sdk:invalid-pagination``.
+        """
+        organization_id = path_uuid("organization_id", organization_id)
+        _review_coordinate("repository", repository)
+        validate_path_number("pull_request_number", pull_request_number)
+        params = _review_filters(filters)
+        _page_limits(page_size, max_pages, max_items)
+        params["limit"] = page_size
+        seen: set[str] = set()
+        cursor = params.get("cursor")
+        if cursor:
+            seen.add(cursor)
+        count = 0
+        for _ in range(max_pages):
+            page = await self.list_pull_request_reviews(
+                organization_id, repository, pull_request_number, filters=params
+            )
             for item in page.items:
                 if count == max_items:
                     raise _review_item_limit(max_items)

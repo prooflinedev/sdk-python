@@ -24,7 +24,7 @@ Error reporters that record the local variables of each stack frame can capture 
 
 Both Python clients send your token to `https://proofline.sh` by default. They do not use `PROOFLINE_BASE_URL` to choose a server. If you omit `base_url` and the variable names another server or contains an invalid URL, the client warns you once at construction. An unset or empty variable produces no warning. To use another server, pass `base_url` explicitly.
 
-With `AsyncProoflineClient`, use `await` for a single result, such as `await client.list_reviews(organization_id)` for one page. Use `async for` with `iter_reviews` to read individual reviews across pages, or with `iter_export_pages` to read export pages. The async client supports asyncio and Trio. For a Trio application, install Trio alongside the SDK.
+With `AsyncProoflineClient`, use `await` for a single result, such as `await client.list_reviews(organization_id)` for one page. Use `async for` with `iter_reviews` to read individual reviews across pages, `iter_pull_request_reviews` to read the review runs of one pull request, or `iter_export_pages` to read export pages. The async client supports asyncio and Trio. For a Trio application, install Trio alongside the SDK.
 
 ```python
 import asyncio
@@ -75,16 +75,28 @@ A provider object ID can replace `full_name` on the same host. For later request
 
 `get_pull_request_review` has no repository ID filter. When project names collide, choose the run from the filtered list and call `get_review(org_id, review_id)` with its review ID.
 
+`iter_pull_request_reviews` yields every review run recorded for one pull request, following continuation cursors page by page. Pass the same `filters` as `list_pull_request_reviews`, including `repository` when GitLab subgroups share a project name.
+
+```python
+with ProoflineClient() as client:
+    for review in client.iter_pull_request_reviews(
+        org_id, "project", 42, filters={"repository": repository_id}, page_size=50
+    ):
+        print(review.id)
+```
+
+Use `async for` with `AsyncProoflineClient`. Iteration shares the bounds and errors of `iter_reviews`: `page_size` (1 through 100) is sent as `limit` on every request, and iteration stops when the latest page has no continuation cursor. Exceeding `max_pages` (default 100) or `max_items` (default 10,000) raises `ProoflineError` with type `urn:proofline:sdk:pagination-limit`. A truncated page without a new continuation cursor, or one that repeats a cursor, raises `urn:proofline:sdk:invalid-pagination`.
+
 ## Review arguments
 
 Both clients raise `ValueError` before sending a request if a review argument breaks any of these rules.
 
-- `organization_id`, `review_id`, `assessment_id`, `finding_id`, `session_id` and `repository_id` must each be a `UUID` or a valid UUID string. `iter_reviews` checks `organization_id` when iteration starts.
-- Pass only the leaf repository name to `list_pull_request_reviews` and `get_pull_request_review`. For `group/sub/project`, pass `"project"`. A slash (`/`) in the name raises `ValueError`.
+- `organization_id`, `review_id`, `assessment_id`, `finding_id`, `session_id` and `repository_id` must each be a `UUID` or a valid UUID string. `iter_reviews` and `iter_pull_request_reviews` check `organization_id` when iteration starts.
+- Pass only the leaf repository name to `list_pull_request_reviews`, `iter_pull_request_reviews` and `get_pull_request_review`. For `group/sub/project`, pass `"project"`. A slash (`/`) in the name raises `ValueError`.
 - Repository names and the `public_key` for `get_deployment_review` must be nonblank strings without ASCII control characters. The values `.` and `..` are invalid. The clients preserve spaces in valid names and keys. Deployment keys can contain slashes.
 - `pull_request_number` and `run_number` must be integers from 1 through `2**63 - 1`. Booleans are invalid.
-- For `list_reviews`, pass `cursor` and `limit` as keyword arguments. For `list_pull_request_reviews` and `iter_reviews`, put them in `filters`. You can omit either value or pass `None`. Otherwise, pass the cursor unchanged as a nonempty string without whitespace or ASCII control characters. Use an integer from 1 through 100 for `limit`. Booleans are invalid. When iteration starts, `iter_reviews` validates any supplied `limit` and uses `page_size` for each request.
-- The `repository` and `environment` filters of `list_reviews`, `list_pull_request_reviews` and `iter_reviews` must each be a `UUID` or a valid UUID string. You can omit either filter or pass `None`. `iter_reviews` checks them when iteration starts.
+- For `list_reviews`, pass `cursor` and `limit` as keyword arguments. For `list_pull_request_reviews`, `iter_reviews` and `iter_pull_request_reviews`, put them in `filters`. You can omit either value or pass `None`. Otherwise, pass the cursor unchanged as a nonempty string without whitespace or ASCII control characters. Use an integer from 1 through 100 for `limit`. Booleans are invalid. When iteration starts, `iter_reviews` and `iter_pull_request_reviews` validate any supplied `limit` and use `page_size` for each request.
+- The `repository` and `environment` filters of `list_reviews`, `list_pull_request_reviews`, `iter_reviews` and `iter_pull_request_reviews` must each be a `UUID` or a valid UUID string. You can omit either filter or pass `None`. `iter_reviews` and `iter_pull_request_reviews` check them when iteration starts.
 
 ## Errors and refusals
 

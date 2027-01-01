@@ -161,6 +161,11 @@ UUID_PATH_ARGUMENTS: list[tuple[str, dict[str, Any], dict[str, Any]]] = [
     ),
     ("rerun_review", {"organization_id": ORG, "review_id": REVIEW}, {}),
     ("iter_reviews", {"organization_id": ORG}, {}),
+    (
+        "iter_pull_request_reviews",
+        {"organization_id": ORG},
+        {"repository": "project", "pull_request_number": 42},
+    ),
 ]
 
 
@@ -173,8 +178,8 @@ async def test_invalid_uuid_path_arguments_send_no_requests(mode: str) -> None:
                     for value in ("not-a-uuid", "../other", "..", "", 1, None):
                         arguments = {**identifiers, field: value, **others}
                         with pytest.raises(ValueError, match=f"^{field} must be a UUID"):
-                            if operation == "iter_reviews":
-                                iterator: Any = client.iter_reviews(**arguments)
+                            if operation in ("iter_reviews", "iter_pull_request_reviews"):
+                                iterator: Any = getattr(client, operation)(**arguments)
                                 await anext(iterator) if mode == "async" else next(iterator)
                             else:
                                 await call(client, operation, **arguments)
