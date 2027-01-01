@@ -71,7 +71,8 @@ def sync_detailed(
 
     Args:
         org_id (UUID):
-        body (CreateGcpConnection):
+        body (CreateGcpConnection): Omit both cluster coordinates for project inventory. Supply
+            both to connect a GKE cluster.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -106,7 +107,8 @@ def sync(
 
     Args:
         org_id (UUID):
-        body (CreateGcpConnection):
+        body (CreateGcpConnection): Omit both cluster coordinates for project inventory. Supply
+            both to connect a GKE cluster.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -136,7 +138,8 @@ async def asyncio_detailed(
 
     Args:
         org_id (UUID):
-        body (CreateGcpConnection):
+        body (CreateGcpConnection): Omit both cluster coordinates for project inventory. Supply
+            both to connect a GKE cluster.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -169,7 +172,8 @@ async def asyncio(
 
     Args:
         org_id (UUID):
-        body (CreateGcpConnection):
+        body (CreateGcpConnection): Omit both cluster coordinates for project inventory. Supply
+            both to connect a GKE cluster.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
