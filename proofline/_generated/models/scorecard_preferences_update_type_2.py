@@ -12,7 +12,8 @@ T = TypeVar("T", bound="ScorecardPreferencesUpdateType2")
 class ScorecardPreferencesUpdateType2:
     """
     Attributes:
-        ignore_unchecked_production_readiness (bool):
+        ignore_unchecked_production_readiness (bool): Deprecated: accepted and ignored. An unchecked rating always shows
+             in the console, so this changes nothing.
     """
 
     ignore_unchecked_production_readiness: bool

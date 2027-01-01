@@ -16,7 +16,9 @@ T = TypeVar("T", bound="ScorecardPreferences")
 class ScorecardPreferences:
     """
     Attributes:
-        ignored_unchecked_dimensions (list[UncheckedDimension]):
+        ignored_unchecked_dimensions (list[UncheckedDimension]): Deprecated: accepted and ignored. An unchecked rating
+            always shows in
+             the console, so this stores nothing and every response is empty.
         inline_policy (InlinePolicy):
         svg_tags_enabled (bool):
         always_post_scorecard_comment (bool | Unset): Whether the repository asks for a compact scorecard comment on
