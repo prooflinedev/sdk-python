@@ -29,6 +29,7 @@ from uuid import UUID, uuid4
 
 from ._generated.models.customer_finding import CustomerFinding
 from ._generated.models.customer_review_detail import CustomerReviewDetail
+from ._generated.models.problem import Problem
 from ._generated.models.rerun_response import RerunResponse
 from ._generated.models.review_page import ReviewPage
 from ._generated.models.run_now_response import RunNowResponse
@@ -40,6 +41,7 @@ _TOKEN = "pln_test_fake_proofline_token"
 _ORGANIZATION_ID = UUID("00000000-0000-4000-8000-00000000f001")
 _REPOSITORY_ID = UUID("00000000-0000-4000-8000-00000000f002")
 _ACTIVE = ("PENDING", "RUNNING")
+_METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE")
 _STATES = ("PENDING", "RUNNING", "COMPLETED", "INCOMPLETE", "FAILED", "STOPPED")
 _COMMIT = re.compile(r"[0-9a-f]{40}")
 _BASE_COMMIT = "b" * 40
@@ -216,7 +218,7 @@ class FakeProofline:
         *,
         pull_request: int = 1,
         repository_id: UUID = _REPOSITORY_ID,
-        repository: str = "repository",
+        repository: str | None = None,
         states: Sequence[str] = ("COMPLETED",),
         findings: Sequence[dict[str, Any]] = (),
         head_commit_sha: str = "a" * 40,
@@ -226,15 +228,28 @@ class FakeProofline:
         Each ``get_review`` returns the next of ``states`` and then repeats the last
         one. Listing shows the latest state read and does not advance it.
         ``repository`` is the leaf name that the pull request history calls take.
+        It is ``"repository"`` for ``fake.repository_id`` and derived from any other ID.
         """
-        if pull_request < 1:
-            raise ValueError("pull_request must be a positive number.")
+        if not _is_whole(pull_request) or pull_request < 1:
+            raise ValueError("pull_request must be a positive whole number.")
+        if not isinstance(repository_id, UUID):
+            raise ValueError("repository_id must be a UUID.")
+        if repository is None:
+            default = repository_id == _REPOSITORY_ID
+            repository = "repository" if default else f"repository-{repository_id.hex}"
+        if not repository or "/" in repository:
+            raise ValueError("repository must be a leaf name, such as 'api'.")
         if not states or any(state not in _STATES for state in states):
             raise ValueError(f"states must be a nonempty sequence of {', '.join(_STATES)}.")
         if not _COMMIT.fullmatch(head_commit_sha):
             raise ValueError("head_commit_sha must be 40 lowercase hexadecimal characters.")
         checked = [_checked(finding) for finding in findings]
         with self._lock:
+            if any(
+                (review.repository == repository) != (review.repository_id == repository_id)
+                for review in self._reviews
+            ):
+                raise ValueError("Each repository_id needs one repository name of its own.")
             return self._add(
                 repository_id=repository_id,
                 repository=repository,
@@ -258,10 +273,14 @@ class FakeProofline:
 
         ``method`` and ``path`` narrow which requests match; by default any does.
         """
-        if not 400 <= status <= 599 or times < 1:
+        if not (_is_whole(status) and 400 <= status <= 599 and _is_whole(times) and times >= 1):
             raise ValueError("Use an error status from 400 to 599 and times of at least 1.")
+        if method is not None:
+            method = _method(method)
+        if path is not None:
+            _check_path(path)
         # The client only honors a whole number of seconds.
-        if retry_after is not None and (not isinstance(retry_after, int) or retry_after < 0):
+        if retry_after is not None and (not _is_whole(retry_after) or retry_after < 0):
             raise ValueError("retry_after must be a whole number of seconds, 0 or more.")
         with self._lock:
             self._failures.append(
@@ -280,6 +299,8 @@ class FakeProofline:
 
         A route replaces the built-in answer. The document is sent as JSON as it is.
         """
+        method = _method(method)
+        _check_path(path)
         with self._lock:
             self._routes[method, path] = handler
 
@@ -322,9 +343,13 @@ class FakeProofline:
                 return *self._builtin(request), {}
         # A route runs outside the lock so it may call back into the fake.
         try:
-            return *route(request), {}
+            status, document = route(request)
+            if not _is_whole(status):
+                raise TypeError(f"The status must be a whole number, not {status!r}.")
+            json.dumps(document)
         except Exception as error:
-            return *_problem(500, f"The route raised {error!r}."), {}
+            return *_problem(500, f"The route failed: {error!r}."), {}
+        return status, document, {}
 
     def _builtin(self, request: FakeRequest) -> Answer:
         method, path = request.method, request.path
@@ -470,8 +495,24 @@ def _checked(finding: dict[str, Any]) -> dict[str, Any]:
         raise ValueError(f"The finding does not match the public contract: {error!r}") from None
 
 
+def _is_whole(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _method(method: str) -> str:
+    if method.upper() not in _METHODS:
+        raise ValueError(f"method must be one of {', '.join(_METHODS)}.")
+    return method.upper()
+
+
+def _check_path(path: str) -> None:
+    if not path.startswith("/") or "?" in path or "#" in path:
+        raise ValueError("path must start with '/' and leave out the query and fragment.")
+
+
 def _problem(status: int, detail: str) -> Answer:
-    return status, {"type": "about:blank", "title": detail, "status": status, "detail": detail}
+    problem = Problem.from_dict({"status": status, "title": detail, "detail": detail})
+    return status, problem.to_dict()
 
 
 def _handler(fake: FakeProofline) -> type[BaseHTTPRequestHandler]:

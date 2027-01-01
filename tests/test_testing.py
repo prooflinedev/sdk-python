@@ -5,12 +5,13 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx2
 import pytest
 
 from proofline import AsyncProoflineClient, ProoflineClient, ProoflineError
+from proofline._generated.models.problem import Problem
 from proofline.testing import FakeProofline, FakeRequest, fake_finding
 
 from .client_session import MODES, Clock, call
@@ -364,3 +365,103 @@ def test_a_malformed_request_gets_an_answer(method: str, path: str, status: int)
             timeout=3,
         )
     assert response.status_code == status
+
+
+def test_problem_answers_are_built_through_the_generated_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    built: list[int] = []
+    original = Problem.from_dict.__func__
+
+    def record(model: type[Problem], document: dict[str, Any]) -> Problem:
+        built.append(document["status"])
+        return original(model, document)
+
+    monkeypatch.setattr(Problem, "from_dict", classmethod(record))
+    with FakeProofline() as fake:
+        response = httpx2.get(fake.url + "/nowhere", timeout=3)
+    assert response.status_code == 401
+    assert built == [401]
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"method": "FETCH"},
+        {"path": "api/v1/organizations"},
+        {"path": "/api/v1/organizations?limit=1"},
+        {"times": 1.5},
+        {"retry_after": True},
+    ],
+)
+def test_a_failure_that_would_never_apply_is_rejected(arguments: dict[str, Any]) -> None:
+    with FakeProofline() as fake, pytest.raises(ValueError):
+        fake.fail(429, **arguments)
+
+
+def test_a_fractional_status_is_rejected() -> None:
+    with FakeProofline() as fake, pytest.raises(ValueError):
+        fake.fail(429.5)
+
+
+@pytest.mark.parametrize(("method", "path"), [("FETCH", "/x"), ("GET", "x"), ("GET", "/x?page=1")])
+def test_a_route_that_would_never_match_is_rejected(method: str, path: str) -> None:
+    with FakeProofline() as fake, pytest.raises(ValueError):
+        fake.route(method, path, lambda request: (200, {}))
+
+
+async def test_methods_are_accepted_in_lowercase() -> None:
+    with FakeProofline() as fake:
+        fake.fail(404, method="get")
+        async with connect("sync", fake) as client:
+            with pytest.raises(ProoflineError) as raised:
+                client.list_reviews(fake.organization_id)
+    assert raised.value.status == 404
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"pull_request": 1.5},
+        {"pull_request": True},
+        {"repository": ""},
+        {"repository": "owner/name"},
+        {"repository_id": "not-a-uuid"},
+    ],
+)
+def test_a_review_the_client_could_not_ask_for_is_rejected(arguments: dict[str, Any]) -> None:
+    with FakeProofline() as fake, pytest.raises(ValueError):
+        fake.add_review(**arguments)
+
+
+def test_a_repository_name_stands_for_one_repository() -> None:
+    other = UUID("11111111-1111-4111-8111-111111111111")
+    with FakeProofline() as fake:
+        fake.add_review(repository="api")
+        with pytest.raises(ValueError):
+            fake.add_review(repository="api", repository_id=other)
+        with pytest.raises(ValueError):
+            fake.add_review(repository="web")
+
+
+async def test_the_default_repository_name_differs_between_repositories() -> None:
+    other = UUID("11111111-1111-4111-8111-111111111111")
+    with FakeProofline() as fake:
+        mine = fake.add_review(pull_request=9)
+        theirs = fake.add_review(pull_request=9, repository_id=other)
+        async with connect("sync", fake) as client:
+            page = client.list_pull_request_reviews(fake.organization_id, "repository", 9)
+    assert mine != theirs
+    assert [item.id for item in page.items] == [mine]
+
+
+@pytest.mark.parametrize("answer", [(200, {"value": object()}), None, (200, {}, {}), ("200", {})])
+def test_a_route_with_a_broken_answer_is_a_500(answer: Any) -> None:
+    with FakeProofline() as fake:
+        fake.route("GET", "/broken", lambda request: answer)
+        response = httpx2.get(
+            fake.url + "/broken",
+            headers={"Authorization": f"Bearer {fake.token}"},
+            timeout=3,
+        )
+    assert response.status_code == 500

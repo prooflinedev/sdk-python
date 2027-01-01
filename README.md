@@ -190,7 +190,7 @@ Pass the head of the pull request or merge request, not the commit a CI job chec
 
 ## Testing your code
 
-`proofline.testing` runs a fake Proofline server on your machine, so code that uses this SDK can be tested without an account or a network. Point the client at `fake.url`.
+`proofline.testing` runs a fake Proofline server on your machine. Point the client at `fake.url` to test your code offline. Pass `fake.token` as its token.
 
 ```python
 from proofline import ProoflineClient
@@ -205,12 +205,13 @@ assert outcome.status == "COMPLETED"
 
 It works with the sync and async clients and covers requesting, reading, listing, stopping and rerunning reviews, plus the run history of a pull request.
 
+- `add_review` creates the runs. `request_review` answers with the latest run of a pull request you added, and 404 for any other.
 - `add_review(states=...)` returns the next state on each read. `wait_for_review` keeps its real polling interval, so a review that starts as `RUNNING` adds five seconds to the test.
 - `fail(429, retry_after=2)` queues a problem response, which the client retries and raises as it would a real one. `times`, `method` and `path` narrow it.
-- `route(method, path, handler)` answers any other endpoint; the handler takes a `FakeRequest` and returns `(status, document)`.
+- `route(method, path, handler)` answers any other endpoint; the handler takes a `FakeRequest` and returns `(status, document)`. The fake sends the document as it is.
 - `requests` lists what your code sent: method, path, query, headers and body.
 
-Anything else answers 404, and list filters other than `repository`, `limit` and `cursor` answer 400.
+Calls outside this list answer 404, and list filters other than `repository`, `limit` and `cursor` answer 400.
 
 ## Review exports
 
