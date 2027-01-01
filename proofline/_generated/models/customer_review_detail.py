@@ -94,9 +94,10 @@ class CustomerReviewDetail:
         base_commit_url (None | str | Unset): Link to `base_commit_sha` on the recorded GitHub or GitLab host. Null when
             the commit cannot
              be linked.
-        base_ref (None | str | Unset): Last recorded GitHub pull request base branch. Null for GitLab or without a
-            GitHub pull
-             request record.
+        base_ref (None | str | Unset): Last recorded GitHub pull request base branch name or GitLab merge request target
+            branch
+             name. Null if Proofline has no record of the change or its target branch. When pinned,
+             `base_branch_commit_sha` identifies the target tip and `base_commit_sha` the merge base.
         change_diagram (ChangeDiagramView | None | Unset): The change-level diagram: the changed call path from the
             pinned code
              index. A diagram recorded by the check evaluator Proofline retired on
@@ -159,9 +160,10 @@ class CustomerReviewDetail:
         head_commit_url (None | str | Unset): Link to the exact reviewed commit on the recorded host, even if the branch
             has moved. Null
              for a patch or when the commit cannot be linked.
-        head_ref (None | str | Unset): Last recorded GitHub pull request head branch. Null for GitLab or without a
-            GitHub pull
-             request record.
+        head_ref (None | str | Unset): Last recorded GitHub pull request head branch name or GitLab merge request source
+            branch
+             name. Null if Proofline has no record of the change or its source branch. The branch can
+             move after the review. `head_commit_sha` identifies the reviewed commit.
         incomplete_causes (list[IncompleteCauseType0 | Literal['UNKNOWN'] | str] | Unset): Why an `INCOMPLETE` review
             ended incomplete, as its incomplete
              assessments recorded it, in name order. `UNKNOWN` alone when none
