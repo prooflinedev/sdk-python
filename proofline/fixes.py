@@ -6,6 +6,7 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
+from ._frames import guard_public_methods
 from ._mcp import AsyncMcpTools, KnowledgeResult, McpTools
 from ._transport import parse_uuid_text, validate_path_number
 
@@ -53,6 +54,7 @@ def _reverification_args(
     return args
 
 
+@guard_public_methods
 class FixesClient(McpTools):
     def list_open_findings(
         self, repository: str, pull_request_number: int, *, organization_id: str | None = None
@@ -128,6 +130,7 @@ class FixesClient(McpTools):
         )
 
 
+@guard_public_methods
 class AsyncFixesClient(AsyncMcpTools):
     async def list_open_findings(
         self, repository: str, pull_request_number: int, *, organization_id: str | None = None

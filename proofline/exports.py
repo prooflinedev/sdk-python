@@ -84,6 +84,11 @@ class ExportPage:
     next_cursor: str | None
 
 
+def _refuse_constant(literal: str) -> None:
+    # json.loads accepts bare NaN, Infinity and -Infinity, which are not JSON.
+    raise ValueError(f"{literal} is not valid JSON.")
+
+
 def decode_export(
     response: httpx2.Response, format: ExportFormat, dataset: ExportDataset
 ) -> ExportPage:
@@ -114,7 +119,7 @@ def decode_export(
                     continue
                 if len(rows) >= MAX_EXPORT_ROWS:
                     raise ValueError("NDJSON export has too many rows.")
-                rows.append(json.loads(line))
+                rows.append(json.loads(line, parse_constant=_refuse_constant))
         if any(
             not isinstance(row, dict) or str(row.get("dataset_version")) != version for row in rows
         ):

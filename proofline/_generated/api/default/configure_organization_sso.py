@@ -69,14 +69,6 @@ def sync_detailed(
      Save or update an organization's OIDC single sign-on connection. Requires a fresh full browser
     session for an organization administrator.
 
-    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
-    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
-    General & Notifications → Private beta, select Show features in private beta if the list is
-    collapsed, then select Request access for Enterprise IAM.
-
-    After access ends, authorized users can still read SSO status and organization administrators can
-    disable SSO enforcement.
-
     Args:
         org_id (UUID):
         body (SsoConnectionUpdate):
@@ -112,14 +104,6 @@ def sync(
      Save or update an organization's OIDC single sign-on connection. Requires a fresh full browser
     session for an organization administrator.
 
-    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
-    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
-    General & Notifications → Private beta, select Show features in private beta if the list is
-    collapsed, then select Request access for Enterprise IAM.
-
-    After access ends, authorized users can still read SSO status and organization administrators can
-    disable SSO enforcement.
-
     Args:
         org_id (UUID):
         body (SsoConnectionUpdate):
@@ -149,14 +133,6 @@ async def asyncio_detailed(
 
      Save or update an organization's OIDC single sign-on connection. Requires a fresh full browser
     session for an organization administrator.
-
-    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
-    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
-    General & Notifications → Private beta, select Show features in private beta if the list is
-    collapsed, then select Request access for Enterprise IAM.
-
-    After access ends, authorized users can still read SSO status and organization administrators can
-    disable SSO enforcement.
 
     Args:
         org_id (UUID):
@@ -190,14 +166,6 @@ async def asyncio(
 
      Save or update an organization's OIDC single sign-on connection. Requires a fresh full browser
     session for an organization administrator.
-
-    Without admission to the Enterprise IAM private beta, an otherwise authorized request returns HTTP
-    403 with `private_beta_required`. An organization administrator can open Settings → Workspace →
-    General & Notifications → Private beta, select Show features in private beta if the list is
-    collapsed, then select Request access for Enterprise IAM.
-
-    After access ends, authorized users can still read SSO status and organization administrators can
-    disable SSO enforcement.
 
     Args:
         org_id (UUID):

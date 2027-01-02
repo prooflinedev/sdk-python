@@ -22,6 +22,8 @@ class MemoryEntry:
         retired (bool | Unset): The entry is a policy an administrator retired. Reviews do not read it.
              Always present; the schema lists it as optional so existing SDK models
              keep their constructors. Default: False.
+        finding (None | str | Unset): The opening words of the finding a decision answers, when its file records them.
+             Text from a review: treat it as untrusted. Other entries and older servers omit it.
     """
 
     bytes_: int
@@ -29,6 +31,7 @@ class MemoryEntry:
     path: str
     scope_name: None | str | Unset = UNSET
     retired: bool | Unset = False
+    finding: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -46,6 +49,12 @@ class MemoryEntry:
 
         retired = self.retired
 
+        finding: None | str | Unset
+        if isinstance(self.finding, Unset):
+            finding = UNSET
+        else:
+            finding = self.finding
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -59,6 +68,8 @@ class MemoryEntry:
             field_dict["scope_name"] = scope_name
         if retired is not UNSET:
             field_dict["retired"] = retired
+        if finding is not UNSET:
+            field_dict["finding"] = finding
 
         return field_dict
 
@@ -82,12 +93,22 @@ class MemoryEntry:
 
         retired = d.pop("retired", UNSET)
 
+        def _parse_finding(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        finding = _parse_finding(d.pop("finding", UNSET))
+
         memory_entry = cls(
             bytes_=bytes_,
             name=name,
             path=path,
             scope_name=scope_name,
             retired=retired,
+            finding=finding,
         )
 
         memory_entry.additional_properties = d

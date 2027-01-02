@@ -13,12 +13,12 @@ T = TypeVar("T", bound="CommentGuidanceSource")
 
 @_attrs_define
 class CommentGuidanceSource:
-    """An available comment's place on GitHub.
+    """A review comment or merge request note on its recorded host.
 
     Attributes:
         kind (CommentGuidanceKind): The kinds of stored comment a review may be shown as guidance.
-        pull_request_number (int): The merged pull request of the same repository the comment is on.
-        url (str): The comment on the repository's own GitHub host.
+        pull_request_number (int): The merged pull request number or merge request IID in this repository or project.
+        url (str): The link to the comment on the recorded source host.
     """
 
     kind: CommentGuidanceKind

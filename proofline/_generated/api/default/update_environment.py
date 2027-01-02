@@ -69,21 +69,12 @@ def sync_detailed(
 ) -> Response[EnvironmentDetail | Problem]:
     """Update an environment and rerun setup
 
-     Requires an administrator with a fresh session. Sending `{}` retries setup with the saved
-    configuration.
-
-    Turning on `alarm_intake_enabled` requires admission to the Investigations private beta. Turning on
-    `deploy_checks_enabled`, `rollout_checks_enabled`, `expectation_reports_enabled` or
-    `verification_check_runs_enabled` requires admission to the Verify private beta. Enabling switches
-    in both groups requires both admissions.
-
-    Turning switches off, resending saved values and changing unrelated settings do not require either
-    admission. Validation and provider restrictions still apply.
-
-    If a required admission is missing, an otherwise authorized request returns HTTP 403 with
-    `private_beta_required`. An organization administrator can open Settings → Workspace → General &
-    Notifications → Private beta. If the list is collapsed, select Show features in private beta. Choose
-    Request access for each required feature.
+     A current administrator can use an unrestricted setup:write token with cloud:connect to change
+    display_name, repositories and aws_connections or send {} to retry setup. The administrator must be
+    able to read all current and proposed repositories. Missing permission returns
+    setup_permission_required with sign_in_url. Other fields require a fresh administrator browser
+    session. Enabling alarm intake requires the Investigations private beta. Enabling deploy checks,
+    rollout checks, expectation reports or verification check runs requires the Verify private beta.
 
     Args:
         org_id (UUID):
@@ -120,21 +111,12 @@ def sync(
 ) -> EnvironmentDetail | Problem | None:
     """Update an environment and rerun setup
 
-     Requires an administrator with a fresh session. Sending `{}` retries setup with the saved
-    configuration.
-
-    Turning on `alarm_intake_enabled` requires admission to the Investigations private beta. Turning on
-    `deploy_checks_enabled`, `rollout_checks_enabled`, `expectation_reports_enabled` or
-    `verification_check_runs_enabled` requires admission to the Verify private beta. Enabling switches
-    in both groups requires both admissions.
-
-    Turning switches off, resending saved values and changing unrelated settings do not require either
-    admission. Validation and provider restrictions still apply.
-
-    If a required admission is missing, an otherwise authorized request returns HTTP 403 with
-    `private_beta_required`. An organization administrator can open Settings → Workspace → General &
-    Notifications → Private beta. If the list is collapsed, select Show features in private beta. Choose
-    Request access for each required feature.
+     A current administrator can use an unrestricted setup:write token with cloud:connect to change
+    display_name, repositories and aws_connections or send {} to retry setup. The administrator must be
+    able to read all current and proposed repositories. Missing permission returns
+    setup_permission_required with sign_in_url. Other fields require a fresh administrator browser
+    session. Enabling alarm intake requires the Investigations private beta. Enabling deploy checks,
+    rollout checks, expectation reports or verification check runs requires the Verify private beta.
 
     Args:
         org_id (UUID):
@@ -166,21 +148,12 @@ async def asyncio_detailed(
 ) -> Response[EnvironmentDetail | Problem]:
     """Update an environment and rerun setup
 
-     Requires an administrator with a fresh session. Sending `{}` retries setup with the saved
-    configuration.
-
-    Turning on `alarm_intake_enabled` requires admission to the Investigations private beta. Turning on
-    `deploy_checks_enabled`, `rollout_checks_enabled`, `expectation_reports_enabled` or
-    `verification_check_runs_enabled` requires admission to the Verify private beta. Enabling switches
-    in both groups requires both admissions.
-
-    Turning switches off, resending saved values and changing unrelated settings do not require either
-    admission. Validation and provider restrictions still apply.
-
-    If a required admission is missing, an otherwise authorized request returns HTTP 403 with
-    `private_beta_required`. An organization administrator can open Settings → Workspace → General &
-    Notifications → Private beta. If the list is collapsed, select Show features in private beta. Choose
-    Request access for each required feature.
+     A current administrator can use an unrestricted setup:write token with cloud:connect to change
+    display_name, repositories and aws_connections or send {} to retry setup. The administrator must be
+    able to read all current and proposed repositories. Missing permission returns
+    setup_permission_required with sign_in_url. Other fields require a fresh administrator browser
+    session. Enabling alarm intake requires the Investigations private beta. Enabling deploy checks,
+    rollout checks, expectation reports or verification check runs requires the Verify private beta.
 
     Args:
         org_id (UUID):
@@ -215,21 +188,12 @@ async def asyncio(
 ) -> EnvironmentDetail | Problem | None:
     """Update an environment and rerun setup
 
-     Requires an administrator with a fresh session. Sending `{}` retries setup with the saved
-    configuration.
-
-    Turning on `alarm_intake_enabled` requires admission to the Investigations private beta. Turning on
-    `deploy_checks_enabled`, `rollout_checks_enabled`, `expectation_reports_enabled` or
-    `verification_check_runs_enabled` requires admission to the Verify private beta. Enabling switches
-    in both groups requires both admissions.
-
-    Turning switches off, resending saved values and changing unrelated settings do not require either
-    admission. Validation and provider restrictions still apply.
-
-    If a required admission is missing, an otherwise authorized request returns HTTP 403 with
-    `private_beta_required`. An organization administrator can open Settings → Workspace → General &
-    Notifications → Private beta. If the list is collapsed, select Show features in private beta. Choose
-    Request access for each required feature.
+     A current administrator can use an unrestricted setup:write token with cloud:connect to change
+    display_name, repositories and aws_connections or send {} to retry setup. The administrator must be
+    able to read all current and proposed repositories. Missing permission returns
+    setup_permission_required with sign_in_url. Other fields require a fresh administrator browser
+    session. Enabling alarm intake requires the Investigations private beta. Enabling deploy checks,
+    rollout checks, expectation reports or verification check runs requires the Verify private beta.
 
     Args:
         org_id (UUID):

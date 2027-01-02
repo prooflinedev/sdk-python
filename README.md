@@ -20,6 +20,8 @@ with ProoflineClient(os.environ["PROOFLINE_TOKEN"]) as client:
 
 When no token is passed, the clients read `PROOFLINE_TOKEN` from the environment, keep the token in memory, and redact it from diagnostic output.
 
+Error reporters that record the local variables of each stack frame can capture credentials. When a client constructor or method raises, the SDK clears the local variables of its own frames and of the HTTP library frames beneath them. Tracebacks keep their file names and line numbers. The frame of an iterator such as `iter_reviews` keeps its filters and the current page, and never holds the token. Variables in your own code are outside the SDK's control, so configure your reporter to filter a token or secret you hold there. A `SecretStr` hides its value when it is printed.
+
 Both Python clients send your token to `https://proofline.sh` by default. They do not use `PROOFLINE_BASE_URL` to choose a server. If you omit `base_url` and the variable names another server or contains an invalid URL, the client warns you once at construction. An unset or empty variable produces no warning. To use another server, pass `base_url` explicitly.
 
 With `AsyncProoflineClient`, use `await` for a single result, such as `await client.list_reviews(organization_id)` for one page. Use `async for` with `iter_reviews` to read individual reviews across pages, or with `iter_export_pages` to read export pages. The async client supports asyncio and Trio. For a Trio application, install Trio alongside the SDK.
@@ -45,7 +47,9 @@ The [SDK guide](https://proofline.sh/docs/sdks/) and [API reference](https://pro
 
 ## Resolve a repository
 
-Use the registered host and full repository path, including any subgroups. The token needs `reviews:read` and access to the repository.
+Pass the registered host and the full project path, including any GitLab subgroups, to `resolve_source_repository`. Use `host="gitlab.com"` for GitLab.com. For a self-managed instance, include any registered port and subpath in `host`. The token needs `reviews:read` and access to the repository.
+
+If two subgroups each have a project named `project`, use the resolved repository ID to list reviews for the intended project. This example looks up merge request 42 in `group/sub/project` on a GitLab instance hosted under `/gitlab`.
 
 ```python
 import os
@@ -53,23 +57,31 @@ from uuid import UUID
 
 from proofline import ProoflineClient, models
 
+org_id = UUID(os.environ["PROOFLINE_ORGANIZATION_ID"])
 with ProoflineClient() as client:
     repository = client.resolve_source_repository(
-        UUID(os.environ["PROOFLINE_ORGANIZATION_ID"]),
+        org_id,
         provider=models.SourceProvider.GITLAB,
-        host="gitlab.com",
-        full_name="group/subgroup/project",
+        host="git.corp.example:8443/gitlab",
+        full_name="group/sub/project",
+    )
+    repository_id = repository.repository_id
+    reviews = client.list_pull_request_reviews(
+        org_id, "project", 42, filters={"repository": repository_id}
     )
 ```
 
 A provider object ID can replace `full_name` on the same host. For later requests, use the returned Proofline `repository_id`, which also resolves on its own within the organization.
+
+`get_pull_request_review` has no repository ID filter. When project names collide, choose the run from the filtered list and call `get_review(org_id, review_id)` with its review ID.
 
 ## Review arguments
 
 Both clients raise `ValueError` before sending a request if a review argument breaks any of these rules.
 
 - `organization_id`, `review_id`, `assessment_id`, `finding_id`, `session_id` and `repository_id` must each be a `UUID` or a valid UUID string. `iter_reviews` checks `organization_id` when iteration starts.
-- Pass a repository path to `list_pull_request_reviews` and `get_pull_request_review`, and a `public_key` to `get_deployment_review`. A path or key must be a nonblank string without ASCII control characters. The values `.` and `..` are invalid. The clients preserve spaces in valid paths and keys.
+- Pass only the leaf repository name to `list_pull_request_reviews` and `get_pull_request_review`. For `group/sub/project`, pass `"project"`. A slash (`/`) in the name raises `ValueError`.
+- Repository names and the `public_key` for `get_deployment_review` must be nonblank strings without ASCII control characters. The values `.` and `..` are invalid. The clients preserve spaces in valid names and keys. Deployment keys can contain slashes.
 - `pull_request_number` and `run_number` must be integers from 1 through `2**63 - 1`. Booleans are invalid.
 - For `list_reviews`, pass `cursor` and `limit` as keyword arguments. For `list_pull_request_reviews` and `iter_reviews`, put them in `filters`. You can omit either value or pass `None`. Otherwise, pass the cursor unchanged as a nonempty string without whitespace or ASCII control characters. Use an integer from 1 through 100 for `limit`. Booleans are invalid. When iteration starts, `iter_reviews` validates any supplied `limit` and uses `page_size` for each request.
 - The `repository` and `environment` filters of `list_reviews`, `list_pull_request_reviews` and `iter_reviews` must each be a `UUID` or a valid UUID string. You can omit either filter or pass `None`. `iter_reviews` checks them when iteration starts.
@@ -80,12 +92,12 @@ A refused request raises `ProoflineError` with the server problem's `status`, `t
 
 A `402` means Proofline couldn't fund the review or rerun. No review started. The error has `status`, `type` and `detail`, with no `refusal`. An active [hosted trial](https://proofline.sh/help/billing/#check-the-hosted-trial) can cover an eligible pull request or merge request review even when the shared credit balance is zero.
 
-- The hosted trial covers about 10 reviews and keeps the last five for pull requests and merge requests you choose. Once only those are left, an automatic review with no other funding ends incomplete with the reason code `OUT_OF_CREDITS`. To use a reserved review, call `request_review` without a `body`, which starts a new review in place of the stopped one, or call `rerun_review`.
+- The hosted trial covers about 10 reviews or lasts one calendar month, whichever comes first. Billing shows the deadline in UTC. The trial keeps its last five reviews for pull requests and merge requests you choose, until that deadline. Once only those are left, an automatic review with no other funding ends incomplete with the reason code `OUT_OF_CREDITS`. To use a reserved review, call `request_review` without a `body`, which starts a new review in place of the stopped one, or call `rerun_review`.
 - Commit, local patch, named-file and whole-repository reviews are outside both the hosted trial and the Free tier. They can run on your organization's own provider key when the repository's review model uses it. Otherwise they need hosted funding, and a request without it returns HTTP `402`. A GitLab account requesting a commit, local patch or named-file review also needs a seat.
 - For hosted reviews, check the author's plan and whether their seat allows spending organization credits. You can [buy credits](https://proofline.sh/help/billing/#buy-credits) only when your deployment enables credit checkout.
 - For pull request and merge request code reviews on the Free tier, [configure your organization's own provider API key](https://proofline.sh/help/review-models/#configure-provider-access). Check the repository's effective review model, including any override. It must use your organization's active key. A Proofline-hosted override still needs hosted funding. If your organization requires zero retention, you can't use your own key. Your provider bills you for model usage.
 - For a pull request or merge request review that uses your key, check whether the author has a paid plan or a workspace plan includes the review. In either case, Proofline charges credits for verification VM time. Otherwise, Proofline records that time without spending a trial slot or organization credits.
-- If a hosted environment check ran out of funding, restore hosted credits for that check before retrying. Changing the code review model alone won't cover it.
+- If a hosted environment check ran out of funding in an automatic pull request or merge request review because the hosted trial reserves its last five reviews, call `request_review` without a `body` or `rerun_review` to use one of them. Otherwise, restore hosted credits before retrying: buy them when checkout is available, redeem a promo code, or contact sales about hosted funding or a partner credit pool. Changing the code review model alone won't cover a hosted environment check.
 - [Contact sales](https://proofline.sh/contact/) to ask about a credit pool for strategic design partners.
 
 If a repository configuration file is partly valid, `validate_repo_config` and
@@ -109,6 +121,30 @@ except ProoflineError as error:
         print(error.detail)
 ```
 
+## Reuse a cached settings schema
+
+`get_configuration_schema_with_revision` returns the settings schema with its `etag`. Pass that value as `if_none_match` on the next read. If the schema still matches, the result is `NotModified`, which has no body, so keep the cached one. Otherwise it is a `RevisionResponse` with the new `body` and `etag`.
+
+```python
+from uuid import UUID
+
+from proofline import ProoflineClient, RevisionResponse, models
+
+cached: RevisionResponse[models.ConfigurationSchema] | None = None
+
+
+def refresh_schema(client: ProoflineClient, org_id: UUID) -> None:
+    global cached
+    if cached and cached.etag:
+        result = client.get_configuration_schema_with_revision(org_id, if_none_match=cached.etag)
+    else:
+        result = client.get_configuration_schema_with_revision(org_id)
+    if isinstance(result, RevisionResponse):
+        cached = result
+```
+
+After `refresh_schema` returns, `cached.body` is the current schema. `AsyncProoflineClient` returns the same types. A `403` or `404` raises `ProoflineError` even when you pass a validator. `get_configuration_schema` returns only the body, so it raises `ProoflineError` with status `304` for a matching validator.
+
 ## Holding a wait to a commit
 
 Pass the GitHub pull request number or GitLab merge request IID as `pull_request_number` to `request_review`. For merge request `!12` in the selected project, pass `12`.
@@ -125,6 +161,20 @@ outcome = client.wait_for_review(
 if outcome.status != "COMPLETED":
     print(outcome.status, outcome.reason)
 ```
+
+In versions before 15.4.0, `wait_for_review` returned `INCOMPLETE` with `CHECK_RECEIPT_ABSENT` for a review whose environments were all checked. From 15.4.0 on, it returns `COMPLETED` when `outcome.review.environment_coverage` is `CHECKED` and no gap remains. A missing, unfinished or unqualified environment check still returns `INCOMPLETE`.
+
+A `COMPLETED` review can have findings. Read what the environment checks found in `outcome.environment_findings`: the findings of each assessment do not hold them, and they have no severity.
+
+Both clients return `outcome.review_url` on the configured origin. The link encodes
+the organization and review UUIDs as two case-sensitive, 22-character Base64url
+segments. Keep passing UUIDs to `wait_for_review`. API requests and the returned
+review still use UUIDs.
+
+Hosted console build `fb72513f12971fe5` (December 25, 2026) was the first to open
+both compact review links and older links with hyphenated UUIDs. If you set
+`base_url` to an independent server, verify that its console opens both forms
+before upgrading the SDK. The SDK makes no version check.
 
 Set `timeout=0` for one read using the client's request timeout. A completed
 review that finishes decoding at the wait deadline still produces an outcome
@@ -326,7 +376,7 @@ with ProoflineClient() as client:
     print(update.written, update.effective_enabled, update.revision)
 ```
 
-With `AsyncProoflineClient`, await the same method. It accepts every `NotificationKind` as a string literal or `models.NotificationKindType0` member, validates inputs before making a request, skips the `PATCH` when the organization override already matches, resends undecided writes (`429`, `502`, `503`, `504`, or a transport timeout) with the identical `Idempotency-Key` and `If-Match`, and re-reads with a fresh `Idempotency-Key` on `412` (`revision_mismatch`) up to `max_conflicts`. Writing defaults requires `org:configure` and GitHub organization ownership.
+With `AsyncProoflineClient`, await the same method. It accepts every `NotificationKind` as a string literal or `models.NotificationKindType0` member, validates inputs before making a request, skips the `PATCH` when the organization override already matches, resends undecided writes (`429`, `502`, `503`, `504`, or a transport timeout) with the identical `Idempotency-Key` and `If-Match`, and re-reads with a fresh `Idempotency-Key` on `412` (`revision_mismatch`) up to `max_conflicts`. The token needs `org:read` for the read and `org:configure` for the write, and its holder must be a GitHub organization owner or a GitLab root group Owner.
 
 ## Fix context and re-verification
 

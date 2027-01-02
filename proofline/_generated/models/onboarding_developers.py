@@ -25,8 +25,8 @@ class OnboardingDevelopers:
        Attributes:
            seated (int): Developers holding a seat in this organization.
            unseated_with_open_pull_requests (int): Authors, bots aside, who hold no seat and have an open pull request
-                that a seat would have reviewed. The seat blocker counts the same
-                authors.
+                that is reviewed only once someone assigns them one. The seat blocker
+                counts the same authors.
            visited (bool): The question was answered: a seat is assigned, or an administrator
                 skipped the step. Never true because nobody has been observed. The
                 finish route reads it to refuse for the reason that actually failed.

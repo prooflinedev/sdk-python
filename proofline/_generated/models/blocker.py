@@ -14,6 +14,7 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.blocker_action import BlockerAction
+    from ..models.setup_diagnosis import SetupDiagnosis
     from ..models.subject import Subject
 
 
@@ -31,8 +32,7 @@ class Blocker:
             Literal['GITHUB_APPROVAL_PENDING'] | Literal['GITHUB_NOT_INSTALLED'] | Literal['PULL_REQUEST_REVIEWS_OFF'] |
             Literal['REPOSITORY_ACCESS_LOST'] | Literal['REPOSITORY_ARCHIVED'] | Literal['REPOSITORY_DISABLED'] |
             Literal['REPOSITORY_SCAN_RUNNING'] | Literal['REVIEW_MODEL_SETUP_REQUIRED'] | Literal['SETUP_NOT_STARTED']):
-            Every condition the projection can report. Adding a variant adds a row to
-             the exhaustive contract test.
+            Every condition the projection and setup diagnoses can report.
         deferrable (bool):
         detail (str): What prevents setup from proceeding.
         lane (Lane): The lane a blocker belongs to. Lanes are independent: an environment
@@ -48,6 +48,8 @@ class Blocker:
         action (BlockerAction | None | Unset):
         expected_within_seconds (int | None | Unset): How long this wait should take. Present for `System` blockers, and
              kept after escalation as the measure the wait overran.
+        diagnosis (None | SetupDiagnosis | Unset): Structured reason, sentence, fix, actor and retry timing shared by
+             setup statuses, sync statuses, API errors and MCP errors.
     """
 
     code: (
@@ -83,10 +85,12 @@ class Blocker:
     subject: Subject
     action: BlockerAction | None | Unset = UNSET
     expected_within_seconds: int | None | Unset = UNSET
+    diagnosis: None | SetupDiagnosis | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.blocker_action import BlockerAction  # noqa: PLC0415
+        from ..models.setup_diagnosis import SetupDiagnosis  # noqa: PLC0415
 
         code: (
             Literal["AWS_REGION_CHECK_INCONCLUSIVE"]
@@ -145,6 +149,14 @@ class Blocker:
         else:
             expected_within_seconds = self.expected_within_seconds
 
+        diagnosis: dict[str, Any] | None | Unset
+        if isinstance(self.diagnosis, Unset):
+            diagnosis = UNSET
+        elif isinstance(self.diagnosis, SetupDiagnosis):
+            diagnosis = self.diagnosis.to_dict()
+        else:
+            diagnosis = self.diagnosis
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -162,12 +174,15 @@ class Blocker:
             field_dict["action"] = action
         if expected_within_seconds is not UNSET:
             field_dict["expected_within_seconds"] = expected_within_seconds
+        if diagnosis is not UNSET:
+            field_dict["diagnosis"] = diagnosis
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.blocker_action import BlockerAction  # noqa: PLC0415
+        from ..models.setup_diagnosis import SetupDiagnosis  # noqa: PLC0415
         from ..models.subject import Subject  # noqa: PLC0415
 
         d = dict(src_dict)
@@ -492,6 +507,23 @@ class Blocker:
             d.pop("expected_within_seconds", UNSET)
         )
 
+        def _parse_diagnosis(data: object) -> None | SetupDiagnosis | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                diagnosis_type_0 = SetupDiagnosis.from_dict(data)
+
+                return diagnosis_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | SetupDiagnosis | Unset, data)
+
+        diagnosis = _parse_diagnosis(d.pop("diagnosis", UNSET))
+
         blocker = cls(
             code=code,
             deferrable=deferrable,
@@ -502,6 +534,7 @@ class Blocker:
             subject=subject,
             action=action,
             expected_within_seconds=expected_within_seconds,
+            diagnosis=diagnosis,
         )
 
         blocker.additional_properties = d

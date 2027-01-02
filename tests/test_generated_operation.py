@@ -21,6 +21,26 @@ from .http_server import Reply, Request, Server
 SDK = Path(__file__).resolve().parents[1]
 
 
+def test_gcp_connection_preserves_positional_cluster_and_accepts_project_only():
+    environment = UUID(int=1)
+    project = dict(
+        environment_id=environment, project_id="orbit-project", project_number="123456789"
+    )
+    expected = {**project, "environment_id": str(environment)}
+    assert models.CreateGcpConnection(**project).to_dict() == expected
+    cluster = models.CreateGcpConnection(
+        "us-central1", "cluster", environment, "orbit-project", "123456789", None
+    )
+    assert cluster.to_dict() == {
+        **expected,
+        "cluster_location": "us-central1",
+        "cluster_name": "cluster",
+        "service_account": None,
+    }
+    with pytest.raises(TypeError, match="project_number"):
+        models.CreateGcpConnection(environment_id=environment, project_id="orbit-project")
+
+
 @pytest.mark.parametrize(
     ("status", "kind", "title", "detail"),
     [

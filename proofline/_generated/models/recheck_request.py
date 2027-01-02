@@ -16,11 +16,14 @@ class RecheckRequest:
     """A request to check a finding, a fix or an evidence record again.
 
     Attributes:
-        id (UUID): The finding, fix application or evidence re-check ID.
+        id (UUID): The finding ID, fix application ID or evidence re-check ID. For a fix,
+             supply the application UUID. Proofline looks up the GitHub pull request
+             number or GitLab merge request IID from that application.
         subject (Literal['evidence'] | Literal['finding'] | Literal['fix']): What a re-check checks again.
-        commit_sha (None | str | Unset): For a finding, the full commit the fix was pushed as, which must be
-             the pull or merge request's live head. For a fix, the head the caller expects;
-             a different projected head is refused. Evidence takes none.
+        commit_sha (None | str | Unset): For a finding, the full SHA is required and must match the new live head
+             of the pull request or merge request. For a fix, the expected SHA is
+             optional. Proofline rejects a mismatch with the projected head of the
+             open pull request or merge request. For evidence, omit this field.
     """
 
     id: UUID

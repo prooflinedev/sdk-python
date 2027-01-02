@@ -43,6 +43,7 @@ from .fixtures import (
     PRIVATE,
     REPOSITORY,
     REVIEW,
+    REVIEW_PATH,
     TOKEN,
     finding,
     page,
@@ -145,9 +146,7 @@ async def test_retry_count_is_bounded_for_rate_limit_and_provider_unavailable(
             assert raised.value.status == status
         assert len(server.requests) == 1
         assert server.requests[0].method == "POST"
-        assert server.requests[0].path.endswith(
-            f"/repositories/{REPOSITORY}/pull-requests/42/review"
-        )
+        assert server.requests[0].path == f"/v2/orgs/{ORG}/repos/{REPOSITORY}/pulls/42/reviews"
         assert json.loads(server.requests[0].body) == {"mode": "FULL"}
 
 
@@ -283,7 +282,7 @@ async def test_retry_after_is_bounded_by_wait_deadline(
         async with session(mode, server.url) as client:
             result = await call(client, "wait_for_review", ORG, REVIEW, timeout=10)
             assert result.status == "TIMED_OUT"
-            assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
+            assert result.review_url == f"{server.url}{REVIEW_PATH}"
         assert len(server.requests) == 1
         assert clock.delays == []
 
@@ -313,7 +312,7 @@ async def test_deadline_expiring_with_a_received_problem_chunk_keeps_retry_polic
             else:
                 result = await call(client, "wait_for_review", ORG, REVIEW, timeout=1)
                 assert result.status == "TIMED_OUT"
-                assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
+                assert result.review_url == f"{server.url}{REVIEW_PATH}"
         assert len(server.requests) == 1
         assert clock.delays == []
 
@@ -352,7 +351,7 @@ async def test_sync_wait_for_review_handles_socket_timeout_just_before_deadline(
 
             assert result.status == "TIMED_OUT"
             assert result.review is None
-            assert result.review_url == (f"http://127.0.0.1/orgs/by-id/{ORG}/reviews/{REVIEW}")
+            assert result.review_url == f"http://127.0.0.1{REVIEW_PATH}"
 
 
 @MODES
@@ -389,7 +388,7 @@ async def test_body_stream_deadline_does_not_turn_authority_into_timeout(
                 if status == 200:
                     result = await call(client, "wait_for_review", ORG, REVIEW, timeout=10)
                     assert result.status == "TIMED_OUT"
-                    assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
+                    assert result.review_url == f"{server.url}{REVIEW_PATH}"
                 else:
                     with pytest.raises(ProoflineError) as raised:
                         await call(client, "wait_for_review", ORG, REVIEW, timeout=10)
@@ -405,7 +404,7 @@ async def test_body_stream_deadline_does_not_turn_authority_into_timeout(
             if status == 200:
                 result = await call(client, "wait_for_review", ORG, REVIEW, timeout=1.0)
                 assert result.status == "TIMED_OUT"
-                assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
+                assert result.review_url == f"{server.url}{REVIEW_PATH}"
             else:
                 with pytest.raises(ProoflineError) as raised:
                     await call(client, "wait_for_review", ORG, REVIEW, timeout=1.0)
@@ -455,7 +454,7 @@ async def test_body_stream_deadline_does_not_turn_authority_into_timeout(
                 result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0.3)
                 assert result.status == "TIMED_OUT"
                 assert result.review is None
-                assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
+                assert result.review_url == f"{server.url}{REVIEW_PATH}"
                 assert time.monotonic() - started < 15.0
             assert attempts == 1
             # The request was sent before the header wait, so the server reads it
@@ -476,7 +475,7 @@ async def test_streaming_and_resolution_keep_deadline_outcomes_explicit(
             started = time.monotonic()
             result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0.2)
             assert result.status == "TIMED_OUT"
-            assert result.review_url == f"{server.url}/orgs/by-id/{ORG}/reviews/{REVIEW}"
+            assert result.review_url == f"{server.url}{REVIEW_PATH}"
             assert time.monotonic() - started < 15.0
     with Server(lambda request, index: Reply(body=finding(), chunk_size=1, pause=0.05)) as server:
         async with session(mode, server.url, timeout=0.2) as client:
@@ -514,7 +513,7 @@ async def test_streaming_and_resolution_keep_deadline_outcomes_explicit(
             result = await call(client, "wait_for_review", ORG, REVIEW, timeout=5.0)
             assert result.status == "TIMED_OUT"
             assert result.review is None
-            assert result.review_url == f"{origin}/orgs/by-id/{ORG}/reviews/{REVIEW}"
+            assert result.review_url == f"{origin}{REVIEW_PATH}"
             assert resolution_started.is_set()
             assert not resolution_finished.is_set()
             # Drain the abandoned resolver worker before the loopback peer closes.
@@ -587,28 +586,27 @@ def test_sync_dns_caps_abandoned_lookup_workers(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(_sync_http, "_LOOKUP_SLOTS", slots)
     started = threading.Event()
     release = threading.Event()
-    result: list[BaseException | list[str]] = []
+    workers: list[threading.Thread] = []
 
     def resolve(host: str, port: int, *args: Any, **kwargs: Any) -> list[Any]:
+        workers.append(threading.current_thread())
         started.set()
         release.wait(5)
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port))]
 
     monkeypatch.setattr(socket, "getaddrinfo", resolve)
-    worker = threading.Thread(
-        target=lambda: _capture_resolution(result),
-        daemon=True,
-    )
-    worker.start()
     try:
+        # The caller gives up, but its worker is still blocked and keeps the slot.
+        with pytest.raises(httpcore2.ConnectTimeout):
+            _sync_http.resolve("stalled.invalid", 443, 0.1)
         assert started.wait(1)
         with pytest.raises(httpcore2.ConnectError, match="Too many host name lookups"):
             _sync_http.resolve("another.invalid", 443, 0.1)
     finally:
         release.set()
-        worker.join(1)
-    assert not worker.is_alive()
-    assert result == [["127.0.0.1"]]
+        for worker in workers:
+            worker.join(1)
+    assert _sync_http.resolve("another.invalid", 443, 1) == ["127.0.0.1"]
 
 
 def test_sync_dns_resets_lookup_slots_after_fork(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -651,9 +649,11 @@ def test_sync_dns_keeps_slot_when_start_was_interrupted_after_worker_started(
     worker_entered = threading.Event()
     release_worker = threading.Event()
     original_start = threading.Thread.start
+    workers: list[threading.Thread] = []
 
     def interrupt_after_start(thread: threading.Thread) -> None:
         original_start(thread)
+        workers.append(thread)
         assert worker_entered.wait(1)
         raise KeyboardInterrupt("interrupted while waiting for thread startup")
 
@@ -664,19 +664,15 @@ def test_sync_dns_keeps_slot_when_start_was_interrupted_after_worker_started(
 
     monkeypatch.setattr(socket, "getaddrinfo", resolve)
     monkeypatch.setattr(threading.Thread, "start", interrupt_after_start)
-    with pytest.raises(KeyboardInterrupt, match="interrupted while waiting"):
-        _sync_http.resolve("example.invalid", 443, 1)
-
-    assert not slots.acquire(blocking=False)
-    release_worker.set()
-    deadline = time.monotonic() + 1
-    acquired = False
-    while time.monotonic() < deadline:
-        if slots.acquire(blocking=False):
-            acquired = True
-            break
-        time.sleep(0.01)
-    assert acquired
+    try:
+        with pytest.raises(KeyboardInterrupt, match="interrupted while waiting"):
+            _sync_http.resolve("example.invalid", 443, 1)
+        assert not slots.acquire(blocking=False)
+    finally:
+        release_worker.set()
+        for worker in workers:
+            worker.join(1)
+    assert slots.acquire(blocking=False)
     slots.release()
 
 
@@ -684,10 +680,11 @@ def test_sync_dns_releases_slot_before_waking_lookup_waiters(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     lookup = _sync_http.Lookup("example.invalid", 443)
+    finished_at_release: list[bool] = []
 
     class CheckingSemaphore:
         def release(self) -> None:
-            assert not lookup._finished.is_set()
+            finished_at_release.append(lookup._finished.is_set())
 
     monkeypatch.setattr(_sync_http, "_LOOKUP_SLOTS", CheckingSemaphore())
     monkeypatch.setattr(
@@ -700,15 +697,9 @@ def test_sync_dns_releases_slot_before_waking_lookup_waiters(
 
     lookup.run()
 
+    assert finished_at_release == [False]
     assert lookup._finished.is_set()
     assert lookup.addresses(0) == ["127.0.0.1"]
-
-
-def _capture_resolution(result: list[BaseException | list[str]]) -> None:
-    try:
-        result.append(_sync_http.resolve("stalled.invalid", 443, 2))
-    except BaseException as error:
-        result.append(error)
 
 
 @MODES
@@ -730,7 +721,7 @@ async def test_invalid_review_filters_send_no_requests(
                     await call(client, "list_reviews", ORG, **filters)
                 with pytest.raises(ValueError, match=field):
                     await call(
-                        client, "list_pull_request_reviews", ORG, "repo/name", 42, filters=filters
+                        client, "list_pull_request_reviews", ORG, "project", 42, filters=filters
                     )
                 with pytest.raises(ValueError, match=field):
                     await collect(client, filters=filters)
@@ -744,7 +735,7 @@ async def test_review_filters_preserve_opaque_cursors_and_page_size(mode: str) -
         async with session(mode, server.url) as client:
             await call(client, "list_reviews", ORG, cursor=cursor, limit=1)
             filters = {"cursor": cursor, "limit": 100}
-            await call(client, "list_pull_request_reviews", ORG, "repo/name", 42, filters=filters)
+            await call(client, "list_pull_request_reviews", ORG, "project", 42, filters=filters)
             await collect(client, filters=filters, page_size=7)
         assert [parse_qs(urlsplit(req.path).query) for req in server.requests] == [
             {"cursor": [cursor], "limit": [str(limit)]} for limit in (1, 100, 7)
@@ -872,6 +863,8 @@ async def test_base_url_environment(
     def respond(request: httpx2.Request) -> httpx2.Response:
         url = request.url
         destinations.append((url.scheme, url.host, url.port, request.headers["Authorization"]))
+        if url.path == f"/api/v1/organizations/{ORG}/reviews/{REVIEW}":
+            return httpx2.Response(200, json=review())
         return httpx2.Response(200, json=finding())
 
     def transport(*args: Any) -> httpx2.MockTransport:
@@ -894,12 +887,16 @@ async def test_base_url_environment(
 
         try:
             await call(client, "get_finding", ORG, FINDING)
+            result = await call(client, "wait_for_review", ORG, REVIEW, timeout=0)
         finally:
             await call(client, "close" if mode == "sync" else "aclose")
         assert len(caught) == int(warns)
 
-    expected = urlsplit(explicit or "https://proofline.sh")
-    assert destinations == [(expected.scheme, expected.hostname, expected.port, f"Bearer {TOKEN}")]
+    origin = explicit or "https://proofline.sh"
+    assert result.review_url == f"{origin}{REVIEW_PATH}"
+    expected = urlsplit(origin)
+    destination = (expected.scheme, expected.hostname, expected.port, f"Bearer {TOKEN}")
+    assert destinations == [destination, destination]
 
 
 @MODES
@@ -1022,6 +1019,18 @@ async def test_get_walkthrough_keeps_order_and_distinguishes_absence_from_denial
             found = await read()
             assert found.walkthrough.model_dump(exclude_unset=True) == summary
             assert found.message is None
+            part = data["walkthrough"]["parts"][0]
+            for target, field in (
+                (part, "number"),
+                (citation, "start_line"),
+                (citation, "end_line"),
+            ):
+                target[field] = -1
+                with pytest.raises(ProoflineError) as invalid:
+                    await read()
+                assert invalid.value.detail == "Invalid or refused MCP response."
+                target[field] = 0
+            assert (await read()).walkthrough.model_dump(exclude_unset=True) == summary
             del arguments["organization_id"]
             data["walkthrough"] = None
             missing = await read()
@@ -1044,7 +1053,7 @@ async def test_get_walkthrough_keeps_order_and_distinguishes_absence_from_denial
                 await read()
             assert denied.value.code == "RESOURCE_NOT_FOUND"
             assert denied.value.detail == "Review unavailable."
-        assert len(server.requests) == 12
+        assert len(server.requests) == 24
 
 
 @pytest.mark.parametrize(

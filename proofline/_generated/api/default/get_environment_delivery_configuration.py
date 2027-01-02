@@ -59,8 +59,10 @@ def sync_detailed(
 ) -> Response[DeliveryConfigurationV2 | Problem]:
     """Read an environment's delivery configuration
 
-     Returns the latest immutable typed delivery-configuration snapshot for an environment. Requires a
-    browser session with access to the organization.
+     Returns the latest immutable typed delivery-configuration snapshot for an environment. A target
+    whose repository you cannot read on its source host, or whose access cannot be confirmed, has an
+    empty release label and GitHub Environment. Requires a browser session with access to the
+    organization or an unrestricted org:read bearer.
 
     Args:
         org_id (UUID):
@@ -94,8 +96,10 @@ def sync(
 ) -> DeliveryConfigurationV2 | Problem | None:
     """Read an environment's delivery configuration
 
-     Returns the latest immutable typed delivery-configuration snapshot for an environment. Requires a
-    browser session with access to the organization.
+     Returns the latest immutable typed delivery-configuration snapshot for an environment. A target
+    whose repository you cannot read on its source host, or whose access cannot be confirmed, has an
+    empty release label and GitHub Environment. Requires a browser session with access to the
+    organization or an unrestricted org:read bearer.
 
     Args:
         org_id (UUID):
@@ -124,8 +128,10 @@ async def asyncio_detailed(
 ) -> Response[DeliveryConfigurationV2 | Problem]:
     """Read an environment's delivery configuration
 
-     Returns the latest immutable typed delivery-configuration snapshot for an environment. Requires a
-    browser session with access to the organization.
+     Returns the latest immutable typed delivery-configuration snapshot for an environment. A target
+    whose repository you cannot read on its source host, or whose access cannot be confirmed, has an
+    empty release label and GitHub Environment. Requires a browser session with access to the
+    organization or an unrestricted org:read bearer.
 
     Args:
         org_id (UUID):
@@ -157,8 +163,10 @@ async def asyncio(
 ) -> DeliveryConfigurationV2 | Problem | None:
     """Read an environment's delivery configuration
 
-     Returns the latest immutable typed delivery-configuration snapshot for an environment. Requires a
-    browser session with access to the organization.
+     Returns the latest immutable typed delivery-configuration snapshot for an environment. A target
+    whose repository you cannot read on its source host, or whose access cannot be confirmed, has an
+    empty release label and GitHub Environment. Requires a browser session with access to the
+    organization or an unrestricted org:read bearer.
 
     Args:
         org_id (UUID):

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from base64 import urlsafe_b64encode
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from datetime import timedelta
 from string import hexdigits
@@ -17,6 +18,7 @@ from anyio import sleep as async_sleep
 from pydantic import SecretStr
 
 from . import _transport, notifications
+from ._frames import guard_public_methods
 from ._generated.api.default import (
     get_agent_session,
     get_agent_session_prompt,
@@ -34,7 +36,7 @@ from ._generated.api.default import (
     request_commit_review,
     request_file_review,
     request_patch_review,
-    request_review,
+    request_pull_review,
     rerun_review,
     start_agent_session,
     stop_review,
@@ -162,10 +164,10 @@ def _configuration(
 
 
 def _review_url(base_url: str, organization_id: UUID, review_id: UUID) -> str:
-    return (
-        f"{base_url}/orgs/by-id/{quote(str(organization_id), safe='')}"
-        f"/reviews/{quote(str(review_id), safe='')}"
-    )
+    def compact(value: UUID) -> str:
+        return urlsafe_b64encode(value.bytes).rstrip(b"=").decode("ascii")
+
+    return f"{base_url}/orgs/by-id/{compact(organization_id)}/reviews/{compact(review_id)}"
 
 
 def _ascii_control(character: str) -> bool:
@@ -182,6 +184,13 @@ def _review_coordinate(field: str, value: object) -> None:
         raise ValueError(
             f"{field} must be a nonblank string without ASCII control characters "
             "and cannot be '.' or '..'."
+        )
+    if field == "repository" and "/" in value:
+        raise ValueError(
+            "Pass the leaf repository name without an owner or group (no '/'). "
+            "If GitLab subgroups share a project name, use "
+            'filters={"repository": repository_id} on list_pull_request_reviews '
+            "or call get_review with the review ID."
         )
 
 
@@ -356,10 +365,19 @@ def _export_next_cursor(page: ExportPage, seen: set[str]) -> str | None:
             "urn:proofline:sdk:invalid-pagination",
             "The export page has no new continuation cursor.",
         )
+    try:
+        _export_cursor(cursor)
+    except ValueError:
+        raise ProoflineError(
+            0,
+            "urn:proofline:sdk:invalid-pagination",
+            "The export page has a malformed continuation cursor.",
+        ) from None
     seen.add(cursor)
     return cursor
 
 
+@guard_public_methods
 class ProoflineClient(Operations):
     """Synchronous typed HTTP operations.
 
@@ -526,6 +544,13 @@ class ProoflineClient(Operations):
         *,
         filters: ReviewFilters | None = None,
     ) -> ReviewPage:
+        """List reviews by leaf repository name. Omit the owner or group.
+
+        If GitLab subgroups share a project name, pass ``filters={"repository": repository_id}``.
+        Get the ID from ``resolve_source_repository`` using the registered host and full path,
+        for example ``host="git.corp.example:8443/gitlab"`` and ``full_name="group/sub/project"``.
+        A slash in ``repository`` raises ``ValueError`` before the request.
+        """
         organization_id = path_uuid("organization_id", organization_id)
         _review_coordinate("repository", repository)
         validate_path_number("pull_request_number", pull_request_number)
@@ -543,6 +568,12 @@ class ProoflineClient(Operations):
     def get_pull_request_review(
         self, organization_id: UUID, repository: str, pull_request_number: int, run_number: int
     ) -> CustomerReviewDetail:
+        """Get a run by leaf repository name. Omit the owner or group.
+
+        A slash in ``repository`` raises ``ValueError`` before the request. If GitLab subgroups
+        share a project name, filter ``list_pull_request_reviews`` by repository ID and call
+        ``get_review`` with the review ID.
+        """
         organization_id = path_uuid("organization_id", organization_id)
         _review_coordinate("repository", repository)
         validate_path_number("pull_request_number", pull_request_number)
@@ -690,7 +721,7 @@ class ProoflineClient(Operations):
         repository_id = path_uuid("repository_id", repository_id)
         validate_path_number("pull_request_number", pull_request_number)
         return self._call(
-            request_review.sync_detailed,
+            request_pull_review.sync_detailed,
             RunNowResponse,
             organization_id,
             repository_id,
@@ -1007,6 +1038,7 @@ class ProoflineClient(Operations):
                 return notifications.written_result(updated, canonical_kind, desired, conflicts)
 
 
+@guard_public_methods
 class AsyncProoflineClient(AsyncOperations):
     @_transport.warn_ignored_base_url
     def __init__(
@@ -1171,6 +1203,13 @@ class AsyncProoflineClient(AsyncOperations):
         *,
         filters: ReviewFilters | None = None,
     ) -> ReviewPage:
+        """List reviews by leaf repository name. Omit the owner or group.
+
+        If GitLab subgroups share a project name, pass ``filters={"repository": repository_id}``.
+        Get the ID from ``resolve_source_repository`` using the registered host and full path,
+        for example ``host="git.corp.example:8443/gitlab"`` and ``full_name="group/sub/project"``.
+        A slash in ``repository`` raises ``ValueError`` before the request.
+        """
         organization_id = path_uuid("organization_id", organization_id)
         _review_coordinate("repository", repository)
         validate_path_number("pull_request_number", pull_request_number)
@@ -1188,6 +1227,12 @@ class AsyncProoflineClient(AsyncOperations):
     async def get_pull_request_review(
         self, organization_id: UUID, repository: str, pull_request_number: int, run_number: int
     ) -> CustomerReviewDetail:
+        """Get a run by leaf repository name. Omit the owner or group.
+
+        A slash in ``repository`` raises ``ValueError`` before the request. If GitLab subgroups
+        share a project name, filter ``list_pull_request_reviews`` by repository ID and call
+        ``get_review`` with the review ID.
+        """
         organization_id = path_uuid("organization_id", organization_id)
         _review_coordinate("repository", repository)
         validate_path_number("pull_request_number", pull_request_number)
@@ -1352,7 +1397,7 @@ class AsyncProoflineClient(AsyncOperations):
         repository_id = path_uuid("repository_id", repository_id)
         validate_path_number("pull_request_number", pull_request_number)
         return await self._call(
-            request_review.asyncio_detailed,
+            request_pull_review.asyncio_detailed,
             RunNowResponse,
             organization_id,
             repository_id,

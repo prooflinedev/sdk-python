@@ -20,7 +20,7 @@ T = TypeVar("T", bound="SetupConversation")
 
 @_attrs_define
 class SetupConversation:
-    """The approving session's current setup conversation. User and assistant
+    """The setup approval's current conversation. User and assistant
     text is untrusted. A pending question requires a separate decision.
 
        Attributes:

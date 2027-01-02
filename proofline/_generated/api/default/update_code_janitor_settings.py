@@ -44,6 +44,11 @@ def _parse_response(
 
         return response_200
 
+    if response.status_code == 403:
+        response_403 = Problem.from_dict(response.json())
+
+        return response_403
+
     response_default = Problem.from_dict(response.json())
 
     return response_default
@@ -70,10 +75,10 @@ def sync_detailed(
     """Save a repository's Code Janitor settings
 
      Replaces the repository's Code Janitor settings. Requires a browser session and write access to the
-    repository. Only a repository settings administrator can authorize automatic drafts or test judging.
-    A writer can turn Janitor off without changing the judging policy. A save over a newer revision
-    returns HTTP 409. The organization must have access to the Code Janitor private beta. Without
-    access, an otherwise authorized request returns HTTP 403 with `private_beta_required`.
+    repository. A configured Super Admin signed in within 24 hours can use the installed GitHub App
+    instead of personal write access when Slack questions are off. Only a repository settings
+    administrator can authorize automatic drafts or test judging. A writer can turn Janitor off without
+    changing the judging policy. A save over a newer revision returns HTTP 409.
 
     Args:
         org_id (UUID):
@@ -111,10 +116,10 @@ def sync(
     """Save a repository's Code Janitor settings
 
      Replaces the repository's Code Janitor settings. Requires a browser session and write access to the
-    repository. Only a repository settings administrator can authorize automatic drafts or test judging.
-    A writer can turn Janitor off without changing the judging policy. A save over a newer revision
-    returns HTTP 409. The organization must have access to the Code Janitor private beta. Without
-    access, an otherwise authorized request returns HTTP 403 with `private_beta_required`.
+    repository. A configured Super Admin signed in within 24 hours can use the installed GitHub App
+    instead of personal write access when Slack questions are off. Only a repository settings
+    administrator can authorize automatic drafts or test judging. A writer can turn Janitor off without
+    changing the judging policy. A save over a newer revision returns HTTP 409.
 
     Args:
         org_id (UUID):
@@ -147,10 +152,10 @@ async def asyncio_detailed(
     """Save a repository's Code Janitor settings
 
      Replaces the repository's Code Janitor settings. Requires a browser session and write access to the
-    repository. Only a repository settings administrator can authorize automatic drafts or test judging.
-    A writer can turn Janitor off without changing the judging policy. A save over a newer revision
-    returns HTTP 409. The organization must have access to the Code Janitor private beta. Without
-    access, an otherwise authorized request returns HTTP 403 with `private_beta_required`.
+    repository. A configured Super Admin signed in within 24 hours can use the installed GitHub App
+    instead of personal write access when Slack questions are off. Only a repository settings
+    administrator can authorize automatic drafts or test judging. A writer can turn Janitor off without
+    changing the judging policy. A save over a newer revision returns HTTP 409.
 
     Args:
         org_id (UUID):
@@ -186,10 +191,10 @@ async def asyncio(
     """Save a repository's Code Janitor settings
 
      Replaces the repository's Code Janitor settings. Requires a browser session and write access to the
-    repository. Only a repository settings administrator can authorize automatic drafts or test judging.
-    A writer can turn Janitor off without changing the judging policy. A save over a newer revision
-    returns HTTP 409. The organization must have access to the Code Janitor private beta. Without
-    access, an otherwise authorized request returns HTTP 403 with `private_beta_required`.
+    repository. A configured Super Admin signed in within 24 hours can use the installed GitHub App
+    instead of personal write access when Slack questions are off. Only a repository settings
+    administrator can authorize automatic drafts or test judging. A writer can turn Janitor off without
+    changing the judging policy. A save over a newer revision returns HTTP 409.
 
     Args:
         org_id (UUID):

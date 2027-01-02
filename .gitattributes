@@ -1,0 +1,2 @@
+# The generated-code check compares bytes, so check text out with LF on every OS.
+* text=auto eol=lf

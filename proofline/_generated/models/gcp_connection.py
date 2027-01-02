@@ -8,6 +8,7 @@ from uuid import UUID
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.evidence_kind import EvidenceKind
 from ..types import UNSET, Unset
 
 T = TypeVar("T", bound="GcpConnection")
@@ -17,8 +18,8 @@ T = TypeVar("T", bound="GcpConnection")
 class GcpConnection:
     """
     Attributes:
-        cluster_location (str):
-        cluster_name (str):
+        cluster_location (str): Empty for a whole-project inventory connection.
+        cluster_name (str): Empty for a whole-project inventory connection.
         environment_id (UUID):
         id (UUID):
         permission_manifest_version (str):
@@ -51,6 +52,10 @@ class GcpConnection:
              treat it as text, never as markup.
         trusted_aws_principal (None | str | Unset): Deployment-owned AWS identity. This is public trust configuration,
              never an access credential or a client-selected principal.
+        connection_kind (EvidenceKind | Unset): One Google Cloud evidence kind.
+        permissions (list[str] | Unset): The project reads granted to service_account by either installer.
+        script (str | Unset): Save as a shell script.
+        terraform (Any | Unset): Save as a Terraform .tf.json file.
     """
 
     cluster_location: str
@@ -76,6 +81,10 @@ class GcpConnection:
     revoked_at: datetime.datetime | None | Unset = UNSET
     stage_detail: None | str | Unset = UNSET
     trusted_aws_principal: None | str | Unset = UNSET
+    connection_kind: EvidenceKind | Unset = UNSET
+    permissions: list[str] | Unset = UNSET
+    script: str | Unset = UNSET
+    terraform: Any | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -131,6 +140,18 @@ class GcpConnection:
         else:
             trusted_aws_principal = self.trusted_aws_principal
 
+        connection_kind: str | Unset = UNSET
+        if not isinstance(self.connection_kind, Unset):
+            connection_kind = self.connection_kind.value
+
+        permissions: list[str] | Unset = UNSET
+        if not isinstance(self.permissions, Unset):
+            permissions = self.permissions
+
+        script = self.script
+
+        terraform = self.terraform
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -154,6 +175,14 @@ class GcpConnection:
             field_dict["stage_detail"] = stage_detail
         if trusted_aws_principal is not UNSET:
             field_dict["trusted_aws_principal"] = trusted_aws_principal
+        if connection_kind is not UNSET:
+            field_dict["connection_kind"] = connection_kind
+        if permissions is not UNSET:
+            field_dict["permissions"] = permissions
+        if script is not UNSET:
+            field_dict["script"] = script
+        if terraform is not UNSET:
+            field_dict["terraform"] = terraform
 
         return field_dict
 
@@ -315,6 +344,19 @@ class GcpConnection:
 
         trusted_aws_principal = _parse_trusted_aws_principal(d.pop("trusted_aws_principal", UNSET))
 
+        _connection_kind = d.pop("connection_kind", UNSET)
+        connection_kind: EvidenceKind | Unset
+        if isinstance(_connection_kind, Unset):
+            connection_kind = UNSET
+        else:
+            connection_kind = EvidenceKind(_connection_kind)
+
+        permissions = cast(list[str], d.pop("permissions", UNSET))
+
+        script = d.pop("script", UNSET)
+
+        terraform = d.pop("terraform", UNSET)
+
         gcp_connection = cls(
             cluster_location=cluster_location,
             cluster_name=cluster_name,
@@ -330,6 +372,10 @@ class GcpConnection:
             revoked_at=revoked_at,
             stage_detail=stage_detail,
             trusted_aws_principal=trusted_aws_principal,
+            connection_kind=connection_kind,
+            permissions=permissions,
+            script=script,
+            terraform=terraform,
         )
 
         gcp_connection.additional_properties = d

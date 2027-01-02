@@ -11,19 +11,20 @@ T = TypeVar("T", bound="ApprovedVerificationType0")
 
 @_attrs_define
 class ApprovedVerificationType0:
-    """Receipt for the asynchronous watch. Its verdict arrives later.
+    """The connection's current asynchronous watch, which the approval started.
+    Its verdict arrives later.
 
-    Attributes:
-        connection_id (UUID):
-        provider (Literal['AWS']):
-        verification_generation (int):
-        verification_watch (Literal['FAST'] | Literal['SLOW']): Which watch proves one confirmation.
+       Attributes:
+           connection_id (UUID):
+           provider (Literal['AWS']):
+           verification_generation (int):
+           verification_watch (Literal['FAST'] | Literal['SLOW']): Which watch proves one confirmation.
 
-             Recorded on the connection, not derived from the installer, because the
-             two come apart: an `OTHER_TOOLING` connection whose administrator says
-             the apply ran is watched fast. A screen that derived the wait from intent
-             would promise fourteen days of checking beside a detail reading "attempt
-             12 of 40".
+                Recorded on the connection, not derived from the installer, because the
+                two come apart: an `OTHER_TOOLING` connection whose administrator says
+                the apply ran is watched fast. A screen that derived the wait from intent
+                would promise fourteen days of checking beside a detail reading "attempt
+                12 of 40".
     """
 
     connection_id: UUID

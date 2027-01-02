@@ -28,10 +28,11 @@ class ApiTokenView:
         kind (Literal['SERVICE_ACCOUNT'] | TokenKindType0):
         name (str):
         organization_id (UUID):
-        scopes (list[ApiScopeType0 | Literal['agent_sessions:start'] | Literal['coverage:write'] |
-            Literal['investigations:request'] | Literal['knowledge:read'] | Literal['org:configure'] | Literal['org:read'] |
-            Literal['plans:implement'] | Literal['recorder:ai'] | Literal['recorder:issues'] | Literal['recorder:read'] |
-            Literal['recorder:reports'] | Literal['scans:request'] | Literal['setup:write'] | Literal['ui_preview:mint']]):
+        scopes (list[ApiScopeType0 | Literal['agent_sessions:start'] | Literal['cloud:connect'] |
+            Literal['coverage:write'] | Literal['investigations:request'] | Literal['knowledge:read'] |
+            Literal['org:configure'] | Literal['org:read'] | Literal['plans:implement'] | Literal['recorder:ai'] |
+            Literal['recorder:issues'] | Literal['recorder:read'] | Literal['recorder:reports'] | Literal['scans:request'] |
+            Literal['setup:write'] | Literal['ui_preview:mint']]):
         created_by_name (None | str | Unset): The creator's GitHub profile name, when they set one. Display only.
         last_used_at (datetime.datetime | None | Unset):
         repository_ids (list[UUID] | None | Unset):
@@ -52,6 +53,7 @@ class ApiTokenView:
     scopes: list[
         ApiScopeType0
         | Literal["agent_sessions:start"]
+        | Literal["cloud:connect"]
         | Literal["coverage:write"]
         | Literal["investigations:request"]
         | Literal["knowledge:read"]
@@ -101,6 +103,7 @@ class ApiTokenView:
         for scopes_item_data in self.scopes:
             scopes_item: (
                 Literal["agent_sessions:start"]
+                | Literal["cloud:connect"]
                 | Literal["coverage:write"]
                 | Literal["investigations:request"]
                 | Literal["knowledge:read"]
@@ -251,6 +254,7 @@ class ApiTokenView:
             ) -> (
                 ApiScopeType0
                 | Literal["agent_sessions:start"]
+                | Literal["cloud:connect"]
                 | Literal["coverage:write"]
                 | Literal["investigations:request"]
                 | Literal["knowledge:read"]
@@ -373,57 +377,68 @@ class ApiTokenView:
                 except (TypeError, ValueError, AttributeError, KeyError):
                     pass
                 try:
-                    if not (type(data) is str and data == "scans:request"):
+                    if not (type(data) is str and data == "cloud:connect"):
                         raise TypeError()
-                    componentsschemas_api_scope_type_10 = cast(Literal["scans:request"], data)
-                    if componentsschemas_api_scope_type_10 != "scans:request":
+                    componentsschemas_api_scope_type_10 = cast(Literal["cloud:connect"], data)
+                    if componentsschemas_api_scope_type_10 != "cloud:connect":
                         raise ValueError(
-                            f"/components/schemas/ApiScope_type_10 must match const 'scans:request', got '{componentsschemas_api_scope_type_10}'"
+                            f"/components/schemas/ApiScope_type_10 must match const 'cloud:connect', got '{componentsschemas_api_scope_type_10}'"
                         )
                     return componentsschemas_api_scope_type_10
                 except (TypeError, ValueError, AttributeError, KeyError):
                     pass
                 try:
-                    if not (type(data) is str and data == "org:configure"):
+                    if not (type(data) is str and data == "scans:request"):
                         raise TypeError()
-                    componentsschemas_api_scope_type_11 = cast(Literal["org:configure"], data)
-                    if componentsschemas_api_scope_type_11 != "org:configure":
+                    componentsschemas_api_scope_type_11 = cast(Literal["scans:request"], data)
+                    if componentsschemas_api_scope_type_11 != "scans:request":
                         raise ValueError(
-                            f"/components/schemas/ApiScope_type_11 must match const 'org:configure', got '{componentsschemas_api_scope_type_11}'"
+                            f"/components/schemas/ApiScope_type_11 must match const 'scans:request', got '{componentsschemas_api_scope_type_11}'"
                         )
                     return componentsschemas_api_scope_type_11
                 except (TypeError, ValueError, AttributeError, KeyError):
                     pass
                 try:
-                    if not (type(data) is str and data == "org:read"):
+                    if not (type(data) is str and data == "org:configure"):
                         raise TypeError()
-                    componentsschemas_api_scope_type_12 = cast(Literal["org:read"], data)
-                    if componentsschemas_api_scope_type_12 != "org:read":
+                    componentsschemas_api_scope_type_12 = cast(Literal["org:configure"], data)
+                    if componentsschemas_api_scope_type_12 != "org:configure":
                         raise ValueError(
-                            f"/components/schemas/ApiScope_type_12 must match const 'org:read', got '{componentsschemas_api_scope_type_12}'"
+                            f"/components/schemas/ApiScope_type_12 must match const 'org:configure', got '{componentsschemas_api_scope_type_12}'"
                         )
                     return componentsschemas_api_scope_type_12
                 except (TypeError, ValueError, AttributeError, KeyError):
                     pass
                 try:
-                    if not (type(data) is str and data == "ui_preview:mint"):
+                    if not (type(data) is str and data == "org:read"):
                         raise TypeError()
-                    componentsschemas_api_scope_type_13 = cast(Literal["ui_preview:mint"], data)
-                    if componentsschemas_api_scope_type_13 != "ui_preview:mint":
+                    componentsschemas_api_scope_type_13 = cast(Literal["org:read"], data)
+                    if componentsschemas_api_scope_type_13 != "org:read":
                         raise ValueError(
-                            f"/components/schemas/ApiScope_type_13 must match const 'ui_preview:mint', got '{componentsschemas_api_scope_type_13}'"
+                            f"/components/schemas/ApiScope_type_13 must match const 'org:read', got '{componentsschemas_api_scope_type_13}'"
                         )
                     return componentsschemas_api_scope_type_13
                 except (TypeError, ValueError, AttributeError, KeyError):
                     pass
+                try:
+                    if not (type(data) is str and data == "ui_preview:mint"):
+                        raise TypeError()
+                    componentsschemas_api_scope_type_14 = cast(Literal["ui_preview:mint"], data)
+                    if componentsschemas_api_scope_type_14 != "ui_preview:mint":
+                        raise ValueError(
+                            f"/components/schemas/ApiScope_type_14 must match const 'ui_preview:mint', got '{componentsschemas_api_scope_type_14}'"
+                        )
+                    return componentsschemas_api_scope_type_14
+                except (TypeError, ValueError, AttributeError, KeyError):
+                    pass
                 if not (type(data) is str and data == "investigations:request"):
                     raise TypeError()
-                componentsschemas_api_scope_type_14 = cast(Literal["investigations:request"], data)
-                if componentsschemas_api_scope_type_14 != "investigations:request":
+                componentsschemas_api_scope_type_15 = cast(Literal["investigations:request"], data)
+                if componentsschemas_api_scope_type_15 != "investigations:request":
                     raise ValueError(
-                        f"/components/schemas/ApiScope_type_14 must match const 'investigations:request', got '{componentsschemas_api_scope_type_14}'"
+                        f"/components/schemas/ApiScope_type_15 must match const 'investigations:request', got '{componentsschemas_api_scope_type_15}'"
                     )
-                return componentsschemas_api_scope_type_14
+                return componentsschemas_api_scope_type_15
 
             scopes_item = _parse_scopes_item(scopes_item_data)
 

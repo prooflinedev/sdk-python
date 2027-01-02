@@ -35,9 +35,9 @@ class OrganizationSetupStatus:
              `GITHUB_APP_NOT_INSTALLED` is open; that gap's command, `proofline
              init`, prints the same page and waits for the installation.
         console_url (None | str | Unset): The GitLab connection page for this organization on the HTTPS console.
-        gitlab_connection (GitlabConnection | None | Unset): For GitLab organizations, whether the root group is
-            connected and
-             has selected projects. This state is independent of the gap list.
+        gitlab_connection (GitlabConnection | None | Unset): For GitLab organizations, the root group connection,
+            project selection
+             and background Read status for requested reviews.
     """
 
     gaps: list[SetupGap]

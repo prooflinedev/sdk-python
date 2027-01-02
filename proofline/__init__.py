@@ -1,5 +1,8 @@
 """Typed clients for the bearer-authorized Proofline review API."""
 
+from collections.abc import Mapping
+from typing import Any
+
 from pydantic import SecretStr
 
 from ._generated import models
@@ -16,10 +19,12 @@ from ._generated.models import (
     ConfigurationPlanRequestInput,
     CoverageUploadRequest,
     CoverageUploadResponse,
+    CreateAwsRequest,
     CustomerAssessmentDetail,
     CustomerFinding,
     CustomerReviewDetail,
     DeliveryStallThresholdRequest,
+    DeliveryTargetMappingRequest,
     EnterpriseConfigurationPlanRequest,
     EnterpriseConfigurationPlanRequestInput,
     FileReviewRequest,
@@ -36,6 +41,8 @@ from ._generated.models import (
     PostgresCatalogBindingSettings,
     ProposeChange,
     RecheckRequest,
+    RecordSetupPlanPullRequest,
+    ReportSetupPlanResult,
     RepositoryGuidance,
     RepositoryNames,
     RerunResponse,
@@ -47,21 +54,48 @@ from ._generated.models import (
     ScanResponse,
     SecretValue,
     SendSetupMessage,
+    SetSetupDeploymentTargetRequest,
+    SetupDeploymentTargetKind,
+    SetupPlanAgentResult,
     StartSession,
     StopResponse,
     StoredSecret,
+    SubmitSetupPlan,
     UploadedReport,
     ValidateRepositoryConfiguration,
     VerificationProvider,
     VerifyConnectionRequest,
 )
 from ._transport import VERSION as __version__
-from ._transport import ConfigurationProblem, ProoflineError, RevisionResponse, RunNowRefusal
+from ._transport import (
+    ConfigurationProblem,
+    NotModified,
+    ProoflineError,
+    RevisionResponse,
+    RunNowRefusal,
+)
 from .client import AsyncProoflineClient, ProoflineClient, ReviewFilters
 from .exports import ExportDataset, ExportFormat, ExportGroupBy, ExportPage
 from .knowledge import KnowledgeResult, WalkthroughResult
 from .notifications import NotificationDefaultUpdate, NotificationKind
 from .outcomes import AssessmentGap, CheckGap, RecheckOutcome, RecheckStatus, ReviewOutcome
+
+
+class SetupPlanItem:
+    """Parse a plan item into the connection or environment model for SubmitSetupPlan."""
+
+    @staticmethod
+    def from_dict(
+        item: Mapping[str, Any],
+    ) -> models.SetupPlanItemType0 | models.SetupPlanItemType1:
+        match item.get("kind"):
+            case "connection":
+                return models.SetupPlanItemType0.from_dict(item)
+            case "environment":
+                return models.SetupPlanItemType1.from_dict(item)
+            case _:
+                raise ValueError("A setup plan item must be a connection or environment.")
+
 
 __all__ = [
     "AgentSession",
@@ -80,10 +114,12 @@ __all__ = [
     "ConfigurationProblem",
     "CoverageUploadRequest",
     "CoverageUploadResponse",
+    "CreateAwsRequest",
     "CustomerAssessmentDetail",
     "CustomerFinding",
     "CustomerReviewDetail",
     "DeliveryStallThresholdRequest",
+    "DeliveryTargetMappingRequest",
     "EnterpriseConfigurationPlanRequest",
     "EnterpriseConfigurationPlanRequestInput",
     "ExportDataset",
@@ -95,6 +131,7 @@ __all__ = [
     "KnowledgeResult",
     "LearningDecisionAction",
     "LearningDecisionRequest",
+    "NotModified",
     "NotificationDefaultPatch",
     "NotificationDefaultUpdate",
     "NotificationKind",
@@ -111,6 +148,8 @@ __all__ = [
     "RecheckOutcome",
     "RecheckRequest",
     "RecheckStatus",
+    "RecordSetupPlanPullRequest",
+    "ReportSetupPlanResult",
     "RepositoryGuidance",
     "RepositoryNames",
     "RerunResponse",
@@ -127,9 +166,14 @@ __all__ = [
     "SecretStr",
     "SecretValue",
     "SendSetupMessage",
+    "SetSetupDeploymentTargetRequest",
+    "SetupDeploymentTargetKind",
+    "SetupPlanAgentResult",
+    "SetupPlanItem",
     "StartSession",
     "StopResponse",
     "StoredSecret",
+    "SubmitSetupPlan",
     "UploadedReport",
     "ValidateRepositoryConfiguration",
     "VerificationProvider",

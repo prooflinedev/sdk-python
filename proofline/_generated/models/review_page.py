@@ -30,6 +30,12 @@ class ReviewPage:
         excluded_truncated (bool | None | Unset): Whether more than 1,000 matching reviews were hidden by
             `exclude_status`.
              Present alongside `excluded_count`.
+        repeat_reviews_spent_head_sha (None | str | Unset): The current head of an open GitLab merge request, once that
+            commit had
+             two more automatic reviews after its first. Reopening the merge request
+             or changing its target branch then starts no review of the commit; a
+             person can still request one. Present only on the first page of one
+             merge request's runs.
     """
 
     filters: ReviewFilters
@@ -39,6 +45,7 @@ class ReviewPage:
     next_cursor: None | str | Unset = UNSET
     excluded_count: int | None | Unset = UNSET
     excluded_truncated: bool | None | Unset = UNSET
+    repeat_reviews_spent_head_sha: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -75,6 +82,12 @@ class ReviewPage:
         else:
             excluded_truncated = self.excluded_truncated
 
+        repeat_reviews_spent_head_sha: None | str | Unset
+        if isinstance(self.repeat_reviews_spent_head_sha, Unset):
+            repeat_reviews_spent_head_sha = UNSET
+        else:
+            repeat_reviews_spent_head_sha = self.repeat_reviews_spent_head_sha
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -92,6 +105,8 @@ class ReviewPage:
             field_dict["excluded_count"] = excluded_count
         if excluded_truncated is not UNSET:
             field_dict["excluded_truncated"] = excluded_truncated
+        if repeat_reviews_spent_head_sha is not UNSET:
+            field_dict["repeat_reviews_spent_head_sha"] = repeat_reviews_spent_head_sha
 
         return field_dict
 
@@ -148,6 +163,17 @@ class ReviewPage:
 
         excluded_truncated = _parse_excluded_truncated(d.pop("excluded_truncated", UNSET))
 
+        def _parse_repeat_reviews_spent_head_sha(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        repeat_reviews_spent_head_sha = _parse_repeat_reviews_spent_head_sha(
+            d.pop("repeat_reviews_spent_head_sha", UNSET)
+        )
+
         review_page = cls(
             filters=filters,
             items=items,
@@ -156,6 +182,7 @@ class ReviewPage:
             next_cursor=next_cursor,
             excluded_count=excluded_count,
             excluded_truncated=excluded_truncated,
+            repeat_reviews_spent_head_sha=repeat_reviews_spent_head_sha,
         )
 
         review_page.additional_properties = d

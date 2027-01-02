@@ -35,7 +35,9 @@ class OnboardingEnvironmentDraft:
             Literal['CLOUD_BUILD'] | Literal['CLOUDFLARE'] | Literal['GITHUB_ACTIONS'] | Literal['UNREAD'] |
             Literal['VERCEL'] | None | Unset): What delivers this environment. Absent reads as GitHub Actions, which
              every draft written before the question existed meant.
-        github_environment_name (None | str | Unset): None is a named draft, never an implicit code-only environment.
+        github_environment_name (None | str | Unset): The GitHub environment this draft selects, or null for a draft
+            without one. Empty when the caller cannot read the repository. A save that sends it back empty keeps the stored
+            name.
         protection_deferred (bool | Unset):  Default: False.
         review_focus (ReviewFocus | Unset): Explicit owner choices; absent settings preserve full coverage.
         risk_domain_mode (None | OnboardingRiskDomainMode | Unset):
