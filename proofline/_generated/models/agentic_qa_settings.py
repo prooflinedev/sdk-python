@@ -26,6 +26,8 @@ class AgenticQaSettings:
         timezone (str): The IANA zone inferred schedules occur in.
         updated_at (datetime.datetime | None | Unset): When the switch was last saved; absent before the first save.
         discovery (AgenticQaDiscoveryStatus | None | Unset): Absent when the switch is off or no sync has been recorded.
+        daily_cap_credits (int | Unset): Whole credits available per local day for automatic run admission. Default:
+            600.
     """
 
     configured: bool
@@ -33,6 +35,7 @@ class AgenticQaSettings:
     timezone: str
     updated_at: datetime.datetime | None | Unset = UNSET
     discovery: AgenticQaDiscoveryStatus | None | Unset = UNSET
+    daily_cap_credits: int | Unset = 600
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -58,6 +61,8 @@ class AgenticQaSettings:
         else:
             discovery = self.discovery
 
+        daily_cap_credits = self.daily_cap_credits
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -71,6 +76,8 @@ class AgenticQaSettings:
             field_dict["updated_at"] = updated_at
         if discovery is not UNSET:
             field_dict["discovery"] = discovery
+        if daily_cap_credits is not UNSET:
+            field_dict["daily_cap_credits"] = daily_cap_credits
 
         return field_dict
 
@@ -117,12 +124,15 @@ class AgenticQaSettings:
 
         discovery = _parse_discovery(d.pop("discovery", UNSET))
 
+        daily_cap_credits = d.pop("daily_cap_credits", UNSET)
+
         agentic_qa_settings = cls(
             configured=configured,
             enabled=enabled,
             timezone=timezone,
             updated_at=updated_at,
             discovery=discovery,
+            daily_cap_credits=daily_cap_credits,
         )
 
         agentic_qa_settings.additional_properties = d

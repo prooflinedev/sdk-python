@@ -6,8 +6,10 @@ from dataclasses import dataclass, field
 from typing import Literal
 from uuid import UUID
 
+from ._generated.models.customer_assessment import CustomerAssessment
 from ._generated.models.customer_code_assessment import CustomerCodeAssessment
 from ._generated.models.customer_review_detail import CustomerReviewDetail
+from ._generated.models.review_investigation_finding import ReviewInvestigationFinding
 from ._generated.types import Unset
 from ._transport import ProoflineError
 
@@ -18,6 +20,12 @@ _KNOWN_ASSESSMENTS = frozenset(
     ("PENDING", "RUNNING", "COMPLETED", "INCOMPLETE", "FAILED", "STOPPED", "SUPERSEDED", "EXCLUDED")
 )
 _WITHHELD_MARKER = "[withheld: environment value]"
+_FINDING_WITHHELD = "ENVIRONMENT_FINDING_WITHHELD"
+_FINDING_WITHHELD_REASON = (
+    "Proofline withholds the text of an environment finding because the evidence values it checks "
+    "that text against are missing. It keeps them for 30 days. Request a new review to check the "
+    "environment again."
+)
 _HEAD_REASONS = {
     "HEAD_COMMIT_MISMATCH": "The review is pinned to another head commit.",
     "HEAD_COMMIT_UNAVAILABLE": "The review names no head commit.",
@@ -45,11 +53,19 @@ class AssessmentGap:
 
 @dataclass(frozen=True)
 class ReviewOutcome:
+    """The result of a wait.
+
+    ``environment_findings`` is what the environment checks found. The findings
+    of each assessment do not hold these, and a ``COMPLETED`` review can have
+    them. They have no severity, lifecycle or file location.
+    """
+
     status: OutcomeStatus
     review_url: str
     review: CustomerReviewDetail | None = field(default=None, repr=False)
     gaps: tuple[AssessmentGap, ...] = field(default=(), repr=False)
     reason: str | None = None
+    environment_findings: tuple[ReviewInvestigationFinding, ...] = field(default=(), repr=False)
 
 
 def text(value: object) -> str | None:
@@ -101,6 +117,24 @@ def _code_assessment(review: CustomerReviewDetail) -> CustomerCodeAssessment | N
     if any(finding.risk_domain == _WITHHELD_MARKER for finding in code.findings):
         return None
     return code
+
+
+def _checked_without_receipt(review: CustomerReviewDetail, assessment: CustomerAssessment) -> bool:
+    # Since 5 November 2026 an environment check records no receipt and reads
+    # NOT_ATTEMPTED; the review's coverage answers instead, and only CHECKED
+    # replaces the receipt.
+    return (
+        review.environment_coverage == "CHECKED"
+        and assessment.status == "COMPLETED"
+        and not assessment.checks.receipt_recorded
+        and assessment.checks.status == "NOT_ATTEMPTED"
+        and not assessment.checks.families
+    )
+
+
+def _environment_findings(review: CustomerReviewDetail) -> tuple[ReviewInvestigationFinding, ...]:
+    found = review.investigation_findings
+    return tuple(found) if isinstance(found, list) else ()
 
 
 def _validate(review: CustomerReviewDetail, review_id: UUID | None) -> None:
@@ -183,6 +217,7 @@ def outcome(
                     kind,
                 )
             )
+    found = _environment_findings(review)
     for assessment in review.assessments:
         reasons = (
             tuple(assessment.reason_codes) if isinstance(assessment.reason_codes, list) else ()
@@ -204,7 +239,14 @@ def outcome(
             for check in assessment.checks.families
             if check.outcome not in COMPLETE_CHECKS or check.lifecycle not in COMPLETE_LIFECYCLES
         )
-        if not assessment.checks.receipt_recorded:
+        if _checked_without_receipt(review, assessment):
+            if any(
+                finding.assessment_id == assessment.id
+                and _WITHHELD_MARKER in (finding.title, finding.detail)
+                for finding in found
+            ):
+                reasons = (*reasons, _FINDING_WITHHELD)
+        elif not assessment.checks.receipt_recorded:
             reasons = (*reasons, "CHECK_RECEIPT_ABSENT")
         elif assessment.checks.status not in COMPLETE_CHECKS or checks:
             reasons = (*reasons, "CHECKS_UNRESOLVED")
@@ -254,7 +296,10 @@ def outcome(
                 gaps.append(AssessmentGap(None, review.status, tuple(review_reasons)))
         if not gaps:
             gaps.append(AssessmentGap(None, review.status, ("REVIEW_STATE_UNAVAILABLE",)))
-    if head_gap is None:
-        return ReviewOutcome(status, review_url, review, tuple(gaps))
-    gaps.append(AssessmentGap(None, "UNKNOWN", (head_gap,)))
-    return ReviewOutcome(status, review_url, review, tuple(gaps), _HEAD_REASONS[head_gap])
+    reason = None
+    if status == "INCOMPLETE" and any(_FINDING_WITHHELD in gap.reason_codes for gap in gaps):
+        reason = _FINDING_WITHHELD_REASON
+    if head_gap is not None:
+        gaps.append(AssessmentGap(None, "UNKNOWN", (head_gap,)))
+        reason = _HEAD_REASONS[head_gap]
+    return ReviewOutcome(status, review_url, review, tuple(gaps), reason, found)

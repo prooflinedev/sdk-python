@@ -750,6 +750,14 @@ async def test_shared_review_outcome_contract(mode: str, monkeypatch: pytest.Mon
                 }
                 for gap in result.gaps
             ] == case["gaps"], case["name"]
+            answered = settled if pending else body
+            assert [finding.title for finding in result.environment_findings] == [
+                finding["title"] for finding in answered.get("investigation_findings", [])
+            ], case["name"]
+            if any("ENVIRONMENT_FINDING_WITHHELD" in gap.reason_codes for gap in result.gaps):
+                assert "keeps them for 30 days" in (result.reason or "")
+            else:
+                assert result.reason is None, case["name"]
 
 
 def test_setup_plan_item_selects_the_model_from_the_kind() -> None:

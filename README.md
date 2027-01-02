@@ -162,6 +162,10 @@ if outcome.status != "COMPLETED":
     print(outcome.status, outcome.reason)
 ```
 
+In versions before 15.4.0, `wait_for_review` returned `INCOMPLETE` with `CHECK_RECEIPT_ABSENT` for a review whose environments were all checked. From 15.4.0 on, it returns `COMPLETED` when `outcome.review.environment_coverage` is `CHECKED` and no gap remains. A missing, unfinished or unqualified environment check still returns `INCOMPLETE`.
+
+A `COMPLETED` review can have findings. Read what the environment checks found in `outcome.environment_findings`: the findings of each assessment do not hold them, and they have no severity.
+
 Both clients return `outcome.review_url` on the configured origin. The link encodes
 the organization and review UUIDs as two case-sensitive, 22-character Base64url
 segments. Keep passing UUIDs to `wait_for_review`. API requests and the returned
