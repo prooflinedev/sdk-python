@@ -7,26 +7,43 @@ import json
 import sys
 from pathlib import Path
 
-from generate import HTTP_METHODS, json_operations
+from generate import HTTP_METHODS, json_operations, supports_bearer_auth
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> None:
     document = json.loads((ROOT / "openapi.public.json").read_text(encoding="utf-8"))
-    declared = {
+    bearer_operations = {
         operation["operationId"]
         for item in json_operations(document)["paths"].values()
         for method, operation in item.items()
         if method in HTTP_METHODS
     }
+    browser_only = {
+        operation["operationId"]
+        for item in document["paths"].values()
+        for method, operation in item.items()
+        if method in HTTP_METHODS
+        and "operationId" in operation
+        and not supports_bearer_auth(operation)
+    }
+    if not browser_only:
+        raise SystemExit("The public contract no longer declares browser-session-only operations.")
+    if bearer_operations & browser_only:
+        raise SystemExit("Browser-session-only operations must not be exposed by bearer clients.")
     generated = {
         path.stem
         for path in (ROOT / "proofline/_generated/api").glob("*/*.py")
         if path.name != "__init__.py"
     }
-    if declared != generated:
+    if browser_only & generated:
+        raise SystemExit(
+            "Browser-session-only operations must not be generated for bearer clients."
+        )
+    if bearer_operations != generated:
         raise SystemExit("Generated JSON operations differ from the public contract.")
+    declared = bearer_operations
     sys.path.insert(0, str(ROOT))
     from proofline import AsyncProoflineClient, ProoflineClient, ReviewFilters
 
