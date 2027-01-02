@@ -85,7 +85,9 @@ def sync_detailed(
 
     Args:
         org_id (UUID):
-        id (UUID): The finding, fix application or evidence re-check ID.
+        id (UUID): The finding ID, fix application ID or evidence re-check ID. For a fix,
+             supply the application UUID. Proofline looks up the GitHub pull request
+             number or GitLab merge request IID from that application.
         subject (Literal['evidence'] | Literal['finding'] | Literal['fix']): What a re-check
             checks again.
 
@@ -131,7 +133,9 @@ def sync(
 
     Args:
         org_id (UUID):
-        id (UUID): The finding, fix application or evidence re-check ID.
+        id (UUID): The finding ID, fix application ID or evidence re-check ID. For a fix,
+             supply the application UUID. Proofline looks up the GitHub pull request
+             number or GitLab merge request IID from that application.
         subject (Literal['evidence'] | Literal['finding'] | Literal['fix']): What a re-check
             checks again.
 
@@ -172,7 +176,9 @@ async def asyncio_detailed(
 
     Args:
         org_id (UUID):
-        id (UUID): The finding, fix application or evidence re-check ID.
+        id (UUID): The finding ID, fix application ID or evidence re-check ID. For a fix,
+             supply the application UUID. Proofline looks up the GitHub pull request
+             number or GitLab merge request IID from that application.
         subject (Literal['evidence'] | Literal['finding'] | Literal['fix']): What a re-check
             checks again.
 
@@ -216,7 +222,9 @@ async def asyncio(
 
     Args:
         org_id (UUID):
-        id (UUID): The finding, fix application or evidence re-check ID.
+        id (UUID): The finding ID, fix application ID or evidence re-check ID. For a fix,
+             supply the application UUID. Proofline looks up the GitHub pull request
+             number or GitLab merge request IID from that application.
         subject (Literal['evidence'] | Literal['finding'] | Literal['fix']): What a re-check
             checks again.
 

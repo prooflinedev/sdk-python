@@ -22,13 +22,16 @@ class RecheckResult:
     """One re-check of one subject.
 
     Attributes:
-        commit_sha (str): The commit re-checked: the newer pull request head for a finding or
-             a fix, and the reviewed commit for evidence.
+        commit_sha (str): The pull request or merge request head checked in this attempt. For a
+             finding, this is the new head the review checked. For a fix, it is the
+             head the investigation checked. For evidence, it is the reviewed commit.
         outcome (Literal['found'] | Literal['not_established'] | Literal['not_found'] | Literal['pending']): The one
             result of a re-check.
         started_at (datetime.datetime):
         subject (Literal['evidence'] | Literal['finding'] | Literal['fix']): What a re-check checks again.
-        subject_id (UUID):
+        subject_id (UUID): The finding ID, fix application ID or evidence re-check ID. For a fix,
+             this UUID identifies the application that stores the GitHub pull request
+             number or GitLab merge request IID.
         reason (None | str | Unset): The engine's own answer or the cause of `not_established`, such as
              `STILL_PRESENT`, `NO_COUNTEREXAMPLE` or `NOT_REVERIFIED_BY_REVIEW`.
         record (None | RecheckRecord | Unset): The record that decides the outcome; absent while an evidence
