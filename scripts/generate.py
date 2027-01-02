@@ -146,7 +146,7 @@ def keep_committed_order(schemas: dict, committed: dict[str, list[str]]) -> None
 
 def keep_gcp_constructor(model: Path) -> None:
     """Keep the original positional GKE arguments when cluster fields become optional."""
-    source = model.read_text()
+    source = model.read_text(encoding="utf-8")
     lines = source.splitlines(keepends=True)
     cls = next(node for node in ast.parse(source).body if isinstance(node, ast.ClassDef))
     fields = [node for node in cls.body if isinstance(node, ast.AnnAssign)]
@@ -170,7 +170,7 @@ def keep_gcp_constructor(model: Path) -> None:
         '    raise TypeError("GCP requires environment_id, project_id and project_number")\n\n',
     ]
     lines.insert(1, "from typing import Never\nfrom attrs import field as _attrs_field\n")
-    model.write_text("".join(lines))
+    model.write_text("".join(lines), encoding="utf-8", newline="\n")
 
 
 def check_version() -> None:
